@@ -18,7 +18,8 @@ public partial class FileDialogJumpPickerWindow : Window
         IntPtr fileDialogOwnerHwnd,
         bool autoForegroundStickyMode = false,
         IntPtr standaloneTargetHwnd = default,
-        Func<string, IntPtr, Task>? standalonePasteCallback = null)
+        Func<string, IntPtr, Task>? standalonePasteCallback = null,
+        Func<string, Task>? dialogCopyCallback = null)
     {
         _fileDialogOwnerHwnd = fileDialogOwnerHwnd;
         _mouseScreenX = mouseScreenX;
@@ -28,6 +29,7 @@ public partial class FileDialogJumpPickerWindow : Window
         _isStandaloneMode = standaloneTargetHwnd != IntPtr.Zero;
         _standaloneTargetHwnd = standaloneTargetHwnd;
         _standalonePasteCallback = standalonePasteCallback;
+        _dialogCopyCallback = dialogCopyCallback;
         _ownerFocusHwndBeforePickerActivation = CaptureOwnerFocusBeforePickerActivation(fileDialogOwnerHwnd);
         // 自动弹出模式强制贴对话框；其他模式服从用户的跟随设置。
         _dockBesideDialog = fileDialogOwnerHwnd != IntPtr.Zero

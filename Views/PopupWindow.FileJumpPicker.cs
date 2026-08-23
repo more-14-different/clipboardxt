@@ -87,7 +87,8 @@ public partial class PopupWindow : Window
                 {
                     picker = new FileDialogJumpPickerWindow(
                         capturedCandidates, preferIdx, jumpX, jumpY, _appSettings!, dialogForPicker,
-                        autoForegroundStickyMode);
+                        autoForegroundStickyMode,
+                        dialogCopyCallback: FileJumpCopyPathAsync);
                     _activeFileJumpPicker = picker;
                     picker.Closed += (_, _) =>
                     {

@@ -99,6 +99,13 @@ public partial class FileDialogJumpPickerWindow : Window
                 return;
             }
 
+            if (_dialogCopyCallback != null && dlgHwnd != IntPtr.Zero)
+            {
+                _ = _dialogCopyCallback(path);
+                Dispatcher.BeginInvoke(new Action(Close), System.Windows.Threading.DispatcherPriority.Background);
+                return;
+            }
+
             // 2. 将易阻塞的剪贴板写入转移到后台 STA 线程 (Fallback)
             var pasteThread = new System.Threading.Thread(() =>
             {

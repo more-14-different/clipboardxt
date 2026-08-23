@@ -64,9 +64,15 @@ public partial class PopupWindow : Window
                 bool shiftNow = (Win32.GetAsyncKeyState(0x10) & 0x8000) != 0
                     || (Win32.GetAsyncKeyState(0xA0) & 0x8000) != 0
                     || (Win32.GetAsyncKeyState(0xA1) & 0x8000) != 0;
+                bool altNow = (Win32.GetAsyncKeyState(0x12) & 0x8000) != 0
+                    || (Win32.GetAsyncKeyState(0xA4) & 0x8000) != 0
+                    || (Win32.GetAsyncKeyState(0xA5) & 0x8000) != 0;
+                bool winNow = (Win32.GetAsyncKeyState(0x5B) & 0x8000) != 0
+                    || (Win32.GetAsyncKeyState(0x5C) & 0x8000) != 0;
                 bool pasteChord =
-                    (kb.vkCode == Win32.VK_V && ctrlNow)
-                    || (kb.vkCode == Win32.VK_INSERT && shiftNow);
+                    !altNow && !winNow
+                    && ((kb.vkCode == Win32.VK_V && ctrlNow)
+                        || (kb.vkCode == Win32.VK_INSERT && shiftNow));
                 if (pasteChord)
                 {
                     var fg = Win32.GetForegroundWindow();

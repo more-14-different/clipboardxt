@@ -34,6 +34,7 @@ public partial class FileDialogJumpPickerWindow
     private readonly bool _isStandaloneMode;
     private readonly IntPtr _standaloneTargetHwnd;
     private readonly Func<string, IntPtr, Task>? _standalonePasteCallback;
+    private readonly Func<string, Task>? _dialogCopyCallback;
     private readonly IntPtr _ownerFocusHwndBeforePickerActivation;
 
     private IntPtr _jumpKeyboardHook;

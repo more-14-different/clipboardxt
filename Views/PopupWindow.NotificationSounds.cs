@@ -5,7 +5,7 @@ namespace ClipboardManager;
 
 public partial class PopupWindow : Window
 {
-    private bool _globalCopySoundKeyDown;
+    private uint _globalCopySoundKeyDown;
     private uint _globalPasteSoundKeyDown;
     private long _lastCopyStartedSoundTick;
 
@@ -24,7 +24,7 @@ public partial class PopupWindow : Window
     private void PlayCopyStartedSoundForClipboardUpdate()
     {
         var now = Environment.TickCount64;
-        if (_lastCopyStartedSoundTick != 0 && now - _lastCopyStartedSoundTick <= 10_000)
+        if (_lastCopyStartedSoundTick != 0 && now - _lastCopyStartedSoundTick <= 3_000)
         {
             _lastCopyStartedSoundTick = 0;
             return;
@@ -51,26 +51,38 @@ public partial class PopupWindow : Window
         bool shiftDown = (Win32.GetAsyncKeyState(0x10) & 0x8000) != 0
             || (Win32.GetAsyncKeyState(0xA0) & 0x8000) != 0
             || (Win32.GetAsyncKeyState(0xA1) & 0x8000) != 0;
+        bool altDown = (Win32.GetAsyncKeyState(0x12) & 0x8000) != 0
+            || (Win32.GetAsyncKeyState(0xA4) & 0x8000) != 0
+            || (Win32.GetAsyncKeyState(0xA5) & 0x8000) != 0;
+        bool winDown = (Win32.GetAsyncKeyState(0x5B) & 0x8000) != 0
+            || (Win32.GetAsyncKeyState(0x5C) & 0x8000) != 0;
 
-        if (kb.vkCode == 0x43) // C
+        // 面板热键只负责显隐 UI；即使用户把它设为含 C/V 的组合，也不是复制粘贴动作。
+        if (IsOpenPanelHotkey(kb.vkCode, ctrlDown, altDown, shiftDown, winDown))
+            return;
+
+        var isCopyChord = !altDown && !winDown
+            && ((kb.vkCode == 0x43 && ctrlDown) // Ctrl+C / Ctrl+Shift+C
+                || (kb.vkCode == Win32.VK_INSERT && ctrlDown && !shiftDown)); // Ctrl+Insert
+        if (isKeyDown && isCopyChord && _globalCopySoundKeyDown == 0)
         {
-            if (isKeyDown && ctrlDown && !_globalCopySoundKeyDown)
-            {
-                _globalCopySoundKeyDown = true;
-                _lastCopyStartedSoundTick = Environment.TickCount64;
-                Dispatcher.BeginInvoke(PlayCopyStartedSound);
-            }
-            else if (isKeyUp)
-            {
-                _globalCopySoundKeyDown = false;
-            }
+            _globalCopySoundKeyDown = kb.vkCode;
+            _lastCopyStartedSoundTick = Environment.TickCount64;
+            Dispatcher.BeginInvoke(PlayCopyStartedSound);
+        }
+        else if (isKeyUp && _globalCopySoundKeyDown == kb.vkCode)
+        {
+            _globalCopySoundKeyDown = 0;
         }
 
         var isPasteKey = kb.vkCode == Win32.VK_V || kb.vkCode == Win32.VK_INSERT;
         if (!isPasteKey) return;
+        var isPasteChord = !altDown && !winDown
+            && ((kb.vkCode == Win32.VK_V && ctrlDown) // Ctrl+V / Ctrl+Shift+V
+                || (kb.vkCode == Win32.VK_INSERT && shiftDown)); // Shift+Insert
         if (isKeyDown
             && _globalPasteSoundKeyDown == 0
-            && ((kb.vkCode == Win32.VK_V && ctrlDown) || (kb.vkCode == Win32.VK_INSERT && shiftDown)))
+            && isPasteChord)
         {
             _globalPasteSoundKeyDown = kb.vkCode;
             Dispatcher.BeginInvoke(PlayPasteStartedSound);
@@ -80,5 +92,17 @@ public partial class PopupWindow : Window
             _globalPasteSoundKeyDown = 0;
             Dispatcher.BeginInvoke(PlayPasteSucceededSound);
         }
+    }
+
+    private bool IsOpenPanelHotkey(uint key, bool ctrl, bool alt, bool shift, bool win)
+    {
+        if (_appSettings == null || key != _appSettings.HotkeyKey) return false;
+        const uint modifierMask = Win32.MOD_CONTROL | Win32.MOD_ALT | Win32.MOD_SHIFT | Win32.MOD_WIN | Win32.MOD_CAPS;
+        var actual = (ctrl ? Win32.MOD_CONTROL : 0u)
+            | (alt ? Win32.MOD_ALT : 0u)
+            | (shift ? Win32.MOD_SHIFT : 0u)
+            | (win ? Win32.MOD_WIN : 0u)
+            | ((Win32.GetAsyncKeyState(0x14) & 0x8000) != 0 ? Win32.MOD_CAPS : 0u);
+        return actual == (_appSettings.HotkeyModifiers & modifierMask);
     }
 }

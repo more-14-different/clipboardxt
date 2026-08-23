@@ -74,12 +74,15 @@ public partial class PopupWindow : Window
 
         try
         {
-            await session.ExecuteStandaloneClipboardPasteAsync(
+            PlayPasteStartedSound();
+            var result = await session.ExecuteStandaloneClipboardPasteAsync(
                 text,
                 "filejump_paste",
                 maxRetries: 5,
                 delayMs: 20,
                 markSelfWroteClipboard: MarkSelfWroteClipboard);
+            if (result.Success)
+                PlayPasteSucceededSound();
         }
         catch (Exception ex)
         {
@@ -91,6 +94,17 @@ public partial class PopupWindow : Window
             _isSettingClipboard = previousIsSettingClipboard;
             _pasteInProgress = previousPasteInProgress;
         }
+    }
+
+    /// <summary>文件对话框旁的被动路径面板：Ctrl+Enter / Ctrl+Click 仅复制路径，不向宿主发送粘贴键。</summary>
+    internal async Task FileJumpCopyPathAsync(string text)
+    {
+        _lastCopyStartedSoundTick = Environment.TickCount64;
+        PlayCopyStartedSound();
+
+        // 保留普通外部复制一致的 WM_CLIPBOARDUPDATE 流程：成功音及历史入库均由监控器确认。
+        if (!await FastClipboardTextWriter.TrySetAsync(_hwnd, text))
+            _lastCopyStartedSoundTick = 0;
     }
 
     private async Task<AltVTextPasteSession.ClipboardWriteResult> TrySetTextLocallyAsync(
