@@ -68,6 +68,25 @@ internal static class UiLanguage
 
     public static string T(string? source) => EnglishTranslations.Translate(source, IsEnglish);
 
+    /// <summary>
+    /// 更新会在运行时变化的中文源文本，同时刷新本地化缓存。
+    /// 直接给 TextBlock.Text 赋无汉字值（例如 FIFO/LIFO）会被旧的 XAML 初始值覆盖。
+    /// </summary>
+    public static void SetDynamicText(TextBlock element, string chineseSource)
+    {
+        AttachAndApply(element);
+        var state = States.GetOrCreateValue(element);
+        if (!state.Properties.TryGetValue(TextBlock.TextProperty, out var propertyState))
+        {
+            element.SetCurrentValue(TextBlock.TextProperty, IsEnglish ? T(chineseSource) : chineseSource);
+            AttachAndApply(element);
+            return;
+        }
+
+        propertyState.ChineseSource = chineseSource;
+        ApplyProperty(element, TextBlock.TextProperty, propertyState);
+    }
+
     public static void ApplyTo(WinForms.ContextMenuStrip? menu)
     {
         if (menu == null) return;

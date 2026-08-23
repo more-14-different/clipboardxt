@@ -54,6 +54,7 @@ public partial class PopupWindow : Window
 
         try
         {
+            PlayCopyStartedSoundForClipboardUpdate();
             var source = _sourceTracker.CaptureForClipboardUpdate();
 
             if (TryReadClipboardBool(() => System.Windows.Clipboard.ContainsFileDropList(), nameof(System.Windows.Clipboard.ContainsFileDropList)))
@@ -72,6 +73,7 @@ public partial class PopupWindow : Window
                     _historyStore.TryInsert(fe);
                     AutoBatchEnqueueIfNeeded(fe, fromClipboardMonitor: true);
                     RefreshFilter();
+                    PlayCopySucceededSound();
                     return;
                 }
             }
@@ -90,6 +92,7 @@ public partial class PopupWindow : Window
                     _historyStore.TryInsert(te);
                     AutoBatchEnqueueIfNeeded(te, fromClipboardMonitor: true);
                     RefreshFilter();
+                    PlayCopySucceededSound();
                     return;
                 }
             }
@@ -147,6 +150,7 @@ public partial class PopupWindow : Window
                             if (_appSettings != null)
                                 _imageOcrQueue?.Enqueue(ie, _appSettings, OnImageOcrEntryUpdated);
                             RefreshFilter();
+                            PlayCopySucceededSound();
                             ClipboardDiagnosticsLog.Write($"monitor history inserted image outBytes={pngData.Length}");
                         }
                         catch (Exception ex)

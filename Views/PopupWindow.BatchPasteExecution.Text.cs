@@ -54,6 +54,7 @@ public partial class PopupWindow : Window
         if (ownsGlobalPasteState)
             _sequentialPasteHold = true;
         _pasteInProgress = true;
+        PlayPasteStartedSound();
         try
         {
             ClearPendingDelete();
@@ -116,6 +117,7 @@ public partial class PopupWindow : Window
                 {
                     ClipboardDiagnosticsLog.Write("paste batchText success path=directText mode=nonClipboard");
                 }
+                PlayPasteSucceededSound();
             }
 
             // 已插入合并条目时不再对原条目重排：用户期望「仅合并字符串顶上去，原条目不动」。

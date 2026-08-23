@@ -68,4 +68,9 @@
     <None Include="native\Everything64.dll" Link="Everything64.dll" CopyToOutputDirectory="PreserveNewest" Condition="Exists('native\Everything64.dll')" />
   </ItemGroup>
 
+  <!-- CC0 短提示音；保留目录结构，设置中的相对路径可在普通构建与 publish 后一致解析。 -->
+  <ItemGroup Condition="'$(ClipboardXProduct)' != 'FileJumpOnly'">
+    <Content Include="Sounds\**\*" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
+  </ItemGroup>
+
 </Project>

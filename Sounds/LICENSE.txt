@@ -1,0 +1,17 @@
+ClipboardX notification sounds
+
+Source: Kenney Interface Sounds
+https://kenney.nl/assets/interface-sounds
+
+License: Creative Commons CC0 1.0 Universal
+https://creativecommons.org/publicdomain/zero/1.0/
+
+The bundled WAV files were converted and latency-trimmed from the original OGG files:
+
+- copy-start.wav: Audio/toggle_001.ogg
+- copy-success.wav: Audio/toggle_002.ogg
+- paste-start.wav: Audio/open_001.ogg
+- paste-success.wav: Audio/close_001.ogg
+- mode-normal.wav: Audio/select_003.ogg
+- mode-fifo.wav: Audio/select_004.ogg
+- mode-lifo.wav: Audio/select_005.ogg

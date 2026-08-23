@@ -30,12 +30,13 @@ public partial class PopupWindow : Window
     {
         ApplyBatchModeChromeResources();
         if (BatchModeHeaderText == null) return;
-        BatchModeHeaderText.Text = GetBatchMode() switch
+        var text = GetBatchMode() switch
         {
             BatchPasteQueueMode.Fifo => "FIFO",
             BatchPasteQueueMode.Lifo => "LIFO",
             _ => "普通"
         };
+        UiLanguage.SetDynamicText(BatchModeHeaderText, text);
     }
 
     /// <summary>顶栏模式 Tag、列表队列角标、列表选中/悬停与托盘图标共用 <see cref="TrayIconSvg"/> 模式主色。</summary>

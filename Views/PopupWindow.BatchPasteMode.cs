@@ -61,7 +61,16 @@ public partial class PopupWindow : Window
         SyncBatchPasteKeyboardHook();
 #endif
         if (prev != mode)
+        {
+            var soundPath = mode switch
+            {
+                BatchPasteQueueMode.Fifo => _appSettings.FifoModeSoundPath,
+                BatchPasteQueueMode.Lifo => _appSettings.LifoModeSoundPath,
+                _ => _appSettings.NormalModeSoundPath
+            };
+            ClipboardManager.Services.NotificationSoundPlayer.Play(soundPath);
             BatchPasteModeChanged?.Invoke(this, EventArgs.Empty);
+        }
     }
 
     /// <summary>顺序：普通（关队列）→ LIFO → FIFO → 普通。全局快捷键由 App 侧消息窗口注册，与顶栏左键相同。</summary>

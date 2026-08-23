@@ -77,6 +77,13 @@ public partial class AppSettings
         BatchModeCycleHotkeyKey = BatchModeCycleHotkeyKey,
         BatchPasteMergeText = BatchPasteMergeText,
         BatchQueueAutoSwitchToNormalAfterQueueDone = BatchQueueAutoSwitchToNormalAfterQueueDone,
+        CopyStartedSoundPath = CopyStartedSoundPath ?? "",
+        CopySucceededSoundPath = CopySucceededSoundPath ?? "",
+        PasteStartedSoundPath = PasteStartedSoundPath ?? "",
+        PasteSucceededSoundPath = PasteSucceededSoundPath ?? "",
+        NormalModeSoundPath = NormalModeSoundPath ?? "",
+        FifoModeSoundPath = FifoModeSoundPath ?? "",
+        LifoModeSoundPath = LifoModeSoundPath ?? "",
         QuickPastes = QuickPastes.Select(q => new QuickPasteEntry { Phrase = q.Phrase, Content = q.Content }).ToList(),
         FolderFavorites = FolderFavorites.Select(f => new FolderFavoriteEntry { Phrase = f.Phrase, Path = f.Path }).ToList(),
         LastFileDialogFolder = LastFileDialogFolder,
@@ -166,6 +173,13 @@ public partial class AppSettings
         BatchModeCycleHotkeyKey = source.BatchModeCycleHotkeyKey;
         BatchPasteMergeText = source.BatchPasteMergeText;
         BatchQueueAutoSwitchToNormalAfterQueueDone = source.BatchQueueAutoSwitchToNormalAfterQueueDone;
+        CopyStartedSoundPath = source.CopyStartedSoundPath ?? "";
+        CopySucceededSoundPath = source.CopySucceededSoundPath ?? "";
+        PasteStartedSoundPath = source.PasteStartedSoundPath ?? "";
+        PasteSucceededSoundPath = source.PasteSucceededSoundPath ?? "";
+        NormalModeSoundPath = source.NormalModeSoundPath ?? "";
+        FifoModeSoundPath = source.FifoModeSoundPath ?? "";
+        LifoModeSoundPath = source.LifoModeSoundPath ?? "";
         RecentFolderMaxCount = source.RecentFolderMaxCount;
         RecentFolderAutoAddMinCount = source.RecentFolderAutoAddMinCount;
         ExplorerEverythingQuickFindEnabled = source.ExplorerEverythingQuickFindEnabled;

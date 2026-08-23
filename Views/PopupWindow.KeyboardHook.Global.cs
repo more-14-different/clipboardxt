@@ -13,6 +13,8 @@ public partial class PopupWindow : Window
         bool isKeyUp,
         out IntPtr result)
     {
+        HandleGlobalClipboardSoundKeys(kb, isKeyDown, isKeyUp);
+
         // 拦截 Win+V（系统剪贴板历史快捷键），替换为 ClipboardX
         // Win 键 (0x5B/0x5C) + V 键 (0x56)
         // 仅当设置中启用了 ReplaceSystemWinV 时才拦截

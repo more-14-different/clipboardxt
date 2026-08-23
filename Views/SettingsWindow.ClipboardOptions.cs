@@ -7,7 +7,14 @@ using KeyEventArgs = System.Windows.Input.KeyEventArgs;
 namespace ClipboardManager;
 
 public partial class SettingsWindow : Window
-{    private static string ModifierDisplayName(string m) => m switch
+{
+    private void SoundSettings_Click(object sender, RoutedEventArgs e)
+    {
+        var window = new SoundSettingsWindow(_settings) { Owner = this };
+        window.ShowDialog();
+    }
+
+    private static string ModifierDisplayName(string m) => m switch
     {
         "Alt" => "Alt",
         "Win" => "Win",

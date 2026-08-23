@@ -336,6 +336,8 @@
                             <RowDefinition Height="Auto" />
                             <RowDefinition Height="10" />
                             <RowDefinition Height="Auto" />
+                            <RowDefinition Height="10" />
+                            <RowDefinition Height="Auto" />
                         </Grid.RowDefinitions>
                         <Grid.ColumnDefinitions>
                             <ColumnDefinition Width="Auto" />
@@ -653,6 +655,17 @@
                         </Border>
 
                         <Button Grid.Row="58" Grid.ColumnSpan="2"
+                                HorizontalAlignment="Left" VerticalAlignment="Top" Height="34" Padding="16,0"
+                                FontSize="13" Background="{DynamicResource SurfaceBrush}"
+                                Foreground="{DynamicResource PrimaryText}" BorderBrush="{DynamicResource ThemeBorder}"
+                                Cursor="Hand" Click="SoundSettings_Click">
+                            <StackPanel Orientation="Horizontal">
+                                <TextBlock Text="♪" FontSize="17" Margin="0,0,8,0" VerticalAlignment="Center" />
+                                <TextBlock Text="声音提醒…" VerticalAlignment="Center" />
+                            </StackPanel>
+                        </Button>
+
+                        <Button Grid.Row="60" Grid.ColumnSpan="2"
                                 HorizontalAlignment="Left" VerticalAlignment="Top" Height="34" Padding="16,0"
                                 FontSize="13" Background="{DynamicResource DangerBg}" Foreground="White"
                                 BorderBrush="Transparent" Cursor="Hand" Click="ClearHistory_Click">

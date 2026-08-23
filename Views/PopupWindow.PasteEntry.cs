@@ -36,6 +36,7 @@ public partial class PopupWindow : Window
     {
         hidePopupAfter = hidePopupAfter && !_popupPinned;
         _pasteInProgress = true;
+        PlayPasteStartedSound();
         // 单次粘贴成功后会改为 true，让 finally 跳过同步清标志，由后台定时器在回波窗口结束后清。
         bool deferPasteFlagToTimer = false;
         bool clipboardOk = false;
@@ -60,7 +61,10 @@ public partial class PopupWindow : Window
         }
 
         if (await TryPasteEntryIntoFileJumpSearchAsync(item, hidePopupAfter))
+        {
+            PlayPasteSucceededSound();
             return;
+        }
 
         if (_targetWindow != IntPtr.Zero && !Win32.IsWindow(_targetWindow))
             _targetWindow = IntPtr.Zero;
@@ -73,6 +77,7 @@ public partial class PopupWindow : Window
             ClipboardDiagnosticsLog.Write(
                 $"paste success path=externalTextSink len={item.TextContent?.Length ?? 0}");
             HidePopup();
+            PlayPasteSucceededSound();
             return;
         }
 
@@ -182,6 +187,7 @@ public partial class PopupWindow : Window
 
             var pasteDispatch = textPasteSession.DispatchPaste();
             textPasteSession.LogSuccessPath("paste", "clipboardProvider", pasteDispatch);
+            PlayPasteSucceededSound();
 
             // 连续粘贴：整轮结束后再 TailSettle；段间另有 SequentialInterSegmentDelayMs。
             // 单次粘贴：以前同步 await 600ms 回波窗口，导致「按完按钮要等一下」的卡顿；
@@ -200,6 +206,7 @@ public partial class PopupWindow : Window
         else if (usedNonClipboardTextInsert)
         {
             ClipboardDiagnosticsLog.Write("paste success path=directText mode=nonClipboard");
+            PlayPasteSucceededSound();
             deferPasteFlagToTimer = false;
         }
         }

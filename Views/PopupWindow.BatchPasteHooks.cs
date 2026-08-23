@@ -34,6 +34,7 @@ public partial class PopupWindow : Window
             || (GetBatchMode() != BatchPasteQueueMode.Off && _batchQueue.Count > 0)
             || _awaitHotkeyAltChordCleanup
             || _batchQueueAwaitingNextPasteToSwitchOff
+            || HasGlobalClipboardShortcutSounds()
             || (_appSettings?.ReplaceSystemWinV ?? false);
         if (need)
             InstallKeyboardHook();

@@ -29,11 +29,13 @@ public partial class PopupWindow : Window
     /// <summary>非文本路径仍复用相同的目标窗口 heuristics。</summary>
     private void SendPasteToTarget()
     {
+        PlayPasteStartedSound();
         var decision = PasteTargetHeuristics.DecideMode(_targetWindow, _appSettings?.PasteSimulationMode ?? PasteSimulationModes.CtrlV);
         if (decision.Mode == PasteSimulationModes.ShiftInsert)
             SendShiftInsertPaste();
         else
             SendCtrlVPaste();
+        PlayPasteSucceededSound();
     }
 
     // Shift+Insert 是系统级粘贴，但 Excel 等软件对模拟输入更挑：
