@@ -26,12 +26,6 @@ namespace ClipboardManager;
 
 public partial class PopupWindow : Window
 {
-    private void BatchModeHeader_Click(object sender, MouseButtonEventArgs e)
-    {
-        e.Handled = true;
-        CycleBatchPasteMode();
-    }
-
     private void BatchModeHeader_RightClick(object sender, MouseButtonEventArgs e)
     {
         e.Handled = true;

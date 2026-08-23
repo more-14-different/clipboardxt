@@ -26,46 +26,59 @@ namespace ClipboardManager;
 
 public partial class PopupWindow : Window
 {
-    private void TypeFilter_Click(object sender, MouseButtonEventArgs e) => CycleTypeFilter();
-
-    private void CycleTypeFilter()
+    private void TypeFilterTabs_SelectionChanged(object sender, SelectionChangedEventArgs e)
     {
-        _quickPhraseOnly = false;
-        _typeFilter = _typeFilter switch
+        if (e.Source == TypeFilterTabs)
+            SelectTypeFilterTab(TypeFilterTabs.SelectedIndex);
+    }
+
+    private int CurrentTypeFilterTabIndex => _quickPhraseOnly
+        ? 4
+        : _typeFilter switch
         {
-            null => EntryType.Text,
-            EntryType.Text => EntryType.Image,
-            EntryType.Image => EntryType.Files,
+            EntryType.Text => 1,
+            EntryType.Image => 2,
+            EntryType.Files => 3,
+            _ => 0
+        };
+
+    private void CycleTypeFilter(int direction = 1)
+    {
+        var current = CurrentTypeFilterTabIndex;
+        var next = direction < 0
+            ? current is >= 1 and <= 3 ? current - 1 : 3
+            : current is >= 0 and <= 2 ? current + 1 : 0;
+        SelectTypeFilterTab(next);
+    }
+
+    private void SelectTypeFilterTab(int index)
+    {
+        index = Math.Clamp(index, 0, 4);
+        var quickPhraseOnly = index == 4;
+        EntryType? typeFilter = index switch
+        {
+            1 => EntryType.Text,
+            2 => EntryType.Image,
+            3 => EntryType.Files,
             _ => null
         };
+        if (_quickPhraseOnly == quickPhraseOnly && _typeFilter == typeFilter) return;
+
+        _quickPhraseOnly = quickPhraseOnly;
+        _typeFilter = typeFilter;
         UpdateTypeFilterUi();
         RefreshFilter();
     }
 
     private void ToggleQuickPhraseFilter()
     {
-        _quickPhraseOnly = !_quickPhraseOnly;
-        if (_quickPhraseOnly)
-        {
-            _typeFilter = null;
-        }
-        UpdateTypeFilterUi();
-        RefreshFilter();
+        SelectTypeFilterTab(_quickPhraseOnly ? 0 : 4);
     }
 
     private void UpdateTypeFilterUi()
     {
-        var (kind, text) = _quickPhraseOnly
-            ? (CommandIconKind.QuickPhrase, "短语")
-            : _typeFilter switch
-            {
-                EntryType.Text => (CommandIconKind.Text, "文本"),
-                EntryType.Image => (CommandIconKind.Image, "图片"),
-                EntryType.Files => (CommandIconKind.File, "文件"),
-                _ => (CommandIconKind.Filter, "全部")
-            };
-        TypeFilterIcon.Source = CommandIconSvg.Get(kind);
-        TypeFilterText.Text = text;
+        if (TypeFilterTabs.SelectedIndex != CurrentTypeFilterTabIndex)
+            TypeFilterTabs.SelectedIndex = CurrentTypeFilterTabIndex;
     }
 
     private void PasteByIndex(int index)

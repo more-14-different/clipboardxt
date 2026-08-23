@@ -41,28 +41,33 @@
                     <RowDefinition Height="Auto"/>
                 </Grid.RowDefinitions>
 
-                <Grid x:Name="FileJumpHeaderPanel" Grid.Row="0" Margin="16,14,16,10">
-                    <Grid.ColumnDefinitions>
-                        <ColumnDefinition Width="*"/>
-                        <ColumnDefinition Width="Auto"/>
-                    </Grid.ColumnDefinitions>
+                <Grid x:Name="FileJumpHeaderPanel" Grid.Row="0" Margin="16,12,16,10">
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto"/>
+                        <RowDefinition Height="Auto"/>
+                    </Grid.RowDefinitions>
                     <StackPanel Orientation="Horizontal">
                         <Image Source="{local:SvgIcon Kind=Folder}" Width="18" Height="18"
                                Margin="0,0,8,0" VerticalAlignment="Center"/>
                         <TextBlock Text="跳转到文件夹" FontSize="15" FontWeight="SemiBold"
                                    Foreground="{DynamicResource PrimaryText}" VerticalAlignment="Center"/>
                     </StackPanel>
-                    <Border Grid.Column="1" Background="{DynamicResource SurfaceBrush}" CornerRadius="10"
-                            Padding="8,3" Margin="8,0,0,0" Cursor="Hand"
-                            MouseLeftButtonUp="FileJumpTypeFilter_Click"
-                        ToolTip="类型筛选（Tab 切换）">
-                        <StackPanel Orientation="Horizontal">
-                            <Image x:Name="FileJumpTypeFilterIcon" Source="{local:SvgIcon Kind=Filter}"
-                                   Width="14" Height="14" VerticalAlignment="Center"/>
-                            <TextBlock x:Name="FileJumpTypeFilterText" Text="全部" FontSize="11" Margin="5,0,0,0"
-                                       Foreground="{DynamicResource SecondaryText}" VerticalAlignment="Center"/>
-                        </StackPanel>
-                    </Border>
+                    <Grid Grid.Row="1" Margin="0,10,0,0">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="38"/>
+                            <ColumnDefinition Width="*"/>
+                        </Grid.ColumnDefinitions>
+                        <TextBlock Text="范围" FontSize="10" Foreground="{DynamicResource MutedText}"
+                                   VerticalAlignment="Center"/>
+                        <TabControl x:Name="FileJumpFilterTabs" Grid.Column="1" SelectedIndex="0"
+                                    Style="{StaticResource PanelTabControlStyle}"
+                                    ItemContainerStyle="{StaticResource PanelTabItemStyle}"
+                                    SelectionChanged="FileJumpFilterTabs_SelectionChanged">
+                            <TabItem Header="1 全部" ToolTip="Alt+1；Tab / Shift+Tab 切换"/>
+                            <TabItem Header="2 收藏" ToolTip="Alt+2"/>
+                            <TabItem Header="3 常用" ToolTip="Alt+3"/>
+                        </TabControl>
+                    </Grid>
                 </Grid>
 
                 <Border Grid.Row="1" Height="1" VerticalAlignment="Bottom" Background="{DynamicResource ThemeSeparator}"/>

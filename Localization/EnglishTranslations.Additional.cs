@@ -124,6 +124,22 @@ internal static partial class EnglishTranslations
 
     private static readonly Dictionary<string, string> AdditionalExact = new(StringComparer.Ordinal)
     {
+        ["内容"] = "Content",
+        ["范围"] = "Scope",
+        ["1 全部"] = "1 All",
+        ["2 文本"] = "2 Text",
+        ["2 收藏"] = "2 Favorites",
+        ["3 常用"] = "3 Recent",
+        ["4 文件"] = "4 Files",
+        ["点击或使用面板主键+Tab"] = "Click or use the panel modifier+Tab",
+        ["1 普通"] = "1 Normal",
+        ["Alt+1；Tab / Shift+Tab 切换"] = "Alt+1; switch with Tab / Shift+Tab",
+        ["右键可一次粘贴全部队列；Alt+Shift+1…3 直接切换模式"] = "Right-click to paste the entire queue; Alt+Shift+1…3 selects a mode directly",
+        ["内容标签"] = "Content Tabs",
+        ["范围标签"] = "Scope Tabs",
+        ["Tab 前进、Shift+Tab 后退；Alt+数字直接选择全部、文本、图片或文件。短语可点击标签或用面板主键+Tab。"] = "Tab moves forward and Shift+Tab moves back; Alt+number directly selects All, Text, Image, or Files. Click the Phrases tab or use the panel modifier+Tab for phrases.",
+        ["Tab 前进、Shift+Tab 后退；Alt+数字直接选择全部、收藏或常用。"] = "Tab moves forward and Shift+Tab moves back; Alt+number directly selects All, Favorites, or Recent.",
+        ["原快捷键循环切换模式；也可点击标签，或用 Alt+Shift+数字直接选择普通、FIFO、LIFO。"] = "Use the existing shortcut to cycle modes, click a tab, or press Alt+Shift+number to select Normal, FIFO, or LIFO directly.",
         ["界面语言"] = "Interface Language",
         ["剪贴板面板"] = "Clipboard Panel",
         ["显示语言"] = "Display Language",

@@ -56,62 +56,78 @@
             </Grid.RowDefinitions>
 
             <!-- Header -->
-            <Grid Grid.Row="0" Margin="16,14,16,10">
-                <Grid.ColumnDefinitions>
-                    <ColumnDefinition Width="*"/>
-                    <ColumnDefinition Width="Auto"/>
-                    <ColumnDefinition Width="Auto"/>
-                    <ColumnDefinition Width="Auto"/>
-                    <ColumnDefinition Width="Auto"/>
-                </Grid.ColumnDefinitions>
-                <StackPanel Orientation="Horizontal" Cursor="SizeAll"
-                            MouseLeftButtonDown="Header_DragStart">
-                    <Image Source="{local:SvgIcon Kind=Clipboard}" Width="18" Height="18"
-                           Margin="0,0,8,0" VerticalAlignment="Center"/>
-                    <TextBlock Text="剪切板历史" FontSize="15" FontWeight="SemiBold"
-                               Foreground="{DynamicResource PrimaryText}" VerticalAlignment="Center"/>
-                    <TextBlock x:Name="ItemCountText" FontSize="12" Foreground="{DynamicResource SecondaryText}"
-                               VerticalAlignment="Center" Margin="8,1,0,0"/>
-                </StackPanel>
-                <Border x:Name="BatchModeHeaderBorder" Grid.Column="1" Cursor="Hand"
-                        Margin="0,0,8,0" Padding="10,4" CornerRadius="10"
-                        Background="{DynamicResource BatchModeTagFill}"
-                        MouseLeftButtonUp="BatchModeHeader_Click"
-                        MouseRightButtonUp="BatchModeHeader_RightClick"
-                        ToolTip="批量：左键循环 普通→LIFO→FIFO（与设置里「批量模式切换键」相同）；右键菜单可一次粘贴队列。Shift+↑↓ 扩展多选。普通：多选 Enter 顺序连贴；FIFO/LIFO：多选 Enter 入队（角标、置顶），新复制自动入队，在他处每次 Ctrl+V 或 Shift+Insert 出队一条">
-                    <Border.Style>
-                        <Style TargetType="Border">
-                            <Style.Triggers>
-                                <Trigger Property="IsMouseOver" Value="True">
-                                    <Setter Property="Opacity" Value="0.92"/>
-                                </Trigger>
-                            </Style.Triggers>
-                        </Style>
-                    </Border.Style>
-                    <TextBlock x:Name="BatchModeHeaderText" Text="普通" FontSize="11" FontWeight="SemiBold"
-                               Foreground="{DynamicResource BatchModeTagFg}" VerticalAlignment="Center"/>
-                </Border>
-                <Border x:Name="PinHeaderBorder" Grid.Column="2" Background="Transparent" CornerRadius="8"
-                        Cursor="Hand" Margin="0,0,6,0" Padding="4,2"
-                        MouseLeftButtonUp="Pin_Click" ToolTip="置顶：粘贴后保持窗口打开，便于连续粘贴">
-                    <Image x:Name="PinHeaderIcon" Source="{local:SvgIcon Kind=Pin}" Width="16" Height="16"
-                           VerticalAlignment="Center"/>
-                </Border>
-                <Border Grid.Column="3" Background="Transparent" Cursor="Hand" Margin="0,0,10,0"
-                        MouseLeftButtonUp="Settings_Click" ToolTip="设置">
-                    <Image Source="{local:SvgIcon Kind=Settings}" Width="16" Height="16" VerticalAlignment="Center"/>
-                </Border>
-                <!-- Type filter button -->
-                <Border Grid.Column="4" Background="{DynamicResource SurfaceBrush}" CornerRadius="10"
-                        Padding="8,3" Cursor="Hand" MouseLeftButtonUp="TypeFilter_Click"
-                        ToolTip="类型筛选（Tab 切换）">
-                    <StackPanel Orientation="Horizontal">
-                        <Image x:Name="TypeFilterIcon" Source="{local:SvgIcon Kind=Filter}"
-                               Width="14" Height="14" VerticalAlignment="Center"/>
-                        <TextBlock x:Name="TypeFilterText" Text="全部" FontSize="11" Margin="5,0,0,0"
-                                   Foreground="{DynamicResource SecondaryText}" VerticalAlignment="Center"/>
+            <Grid Grid.Row="0" Margin="16,12,16,10">
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="Auto"/>
+                    <RowDefinition Height="Auto"/>
+                    <RowDefinition Height="Auto"/>
+                </Grid.RowDefinitions>
+                <Grid>
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*"/>
+                        <ColumnDefinition Width="Auto"/>
+                        <ColumnDefinition Width="Auto"/>
+                    </Grid.ColumnDefinitions>
+                    <StackPanel Orientation="Horizontal" Cursor="SizeAll"
+                                MouseLeftButtonDown="Header_DragStart">
+                        <Image Source="{local:SvgIcon Kind=Clipboard}" Width="18" Height="18"
+                               Margin="0,0,8,0" VerticalAlignment="Center"/>
+                        <TextBlock Text="剪切板历史" FontSize="15" FontWeight="SemiBold"
+                                   Foreground="{DynamicResource PrimaryText}" VerticalAlignment="Center"/>
+                        <TextBlock x:Name="ItemCountText" FontSize="12" Foreground="{DynamicResource SecondaryText}"
+                                   VerticalAlignment="Center" Margin="8,1,0,0"/>
                     </StackPanel>
-                </Border>
+                    <Border x:Name="PinHeaderBorder" Grid.Column="1" Background="Transparent" CornerRadius="8"
+                            Cursor="Hand" Margin="0,0,10,0" Padding="4,2"
+                            MouseLeftButtonUp="Pin_Click" ToolTip="置顶：粘贴后保持窗口打开，便于连续粘贴">
+                        <Image x:Name="PinHeaderIcon" Source="{local:SvgIcon Kind=Pin}" Width="16" Height="16"
+                               VerticalAlignment="Center"/>
+                    </Border>
+                    <Border Grid.Column="2" Background="Transparent" Cursor="Hand"
+                            MouseLeftButtonUp="Settings_Click" ToolTip="设置">
+                        <Image Source="{local:SvgIcon Kind=Settings}" Width="16" Height="16" VerticalAlignment="Center"/>
+                    </Border>
+                </Grid>
+
+                <Grid Grid.Row="1" Margin="0,10,0,0">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="38"/>
+                        <ColumnDefinition Width="*"/>
+                    </Grid.ColumnDefinitions>
+                    <TextBlock Text="内容" FontSize="10" Foreground="{DynamicResource MutedText}"
+                               VerticalAlignment="Center"/>
+                    <TabControl x:Name="TypeFilterTabs" Grid.Column="1" SelectedIndex="0"
+                                Style="{StaticResource PanelTabControlStyle}"
+                                ItemContainerStyle="{StaticResource PanelTabItemStyle}"
+                                SelectionChanged="TypeFilterTabs_SelectionChanged">
+                        <TabItem Header="1 全部" ToolTip="Alt+1；Tab / Shift+Tab 切换"/>
+                        <TabItem Header="2 文本" ToolTip="Alt+2"/>
+                        <TabItem Header="3 图片" ToolTip="Alt+3"/>
+                        <TabItem Header="4 文件" ToolTip="Alt+4"/>
+                        <TabItem Header="短语" ToolTip="点击或使用面板主键+Tab"/>
+                    </TabControl>
+                </Grid>
+
+                <Grid Grid.Row="2" Margin="0,5,0,0">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="38"/>
+                        <ColumnDefinition Width="*"/>
+                    </Grid.ColumnDefinitions>
+                    <TextBlock Text="粘贴" FontSize="10" Foreground="{DynamicResource MutedText}"
+                               VerticalAlignment="Center"/>
+                    <Border x:Name="BatchModeHeaderBorder" Grid.Column="1" Background="Transparent"
+                            MouseRightButtonUp="BatchModeHeader_RightClick"
+                            ToolTip="右键可一次粘贴全部队列；Alt+Shift+1…3 直接切换模式">
+                        <TabControl x:Name="BatchModeTabs" SelectedIndex="0"
+                                    Style="{StaticResource PanelTabControlStyle}"
+                                    ItemContainerStyle="{StaticResource BatchModeTabItemStyle}"
+                                    SelectionChanged="BatchModeTabs_SelectionChanged">
+                            <TabItem Header="1 普通" ToolTip="Alt+Shift+1"/>
+                            <TabItem Header="2 FIFO" ToolTip="Alt+Shift+2"/>
+                            <TabItem Header="3 LIFO" ToolTip="Alt+Shift+3"/>
+                        </TabControl>
+                    </Border>
+                </Grid>
             </Grid>
 
             <Border Grid.Row="0" Height="1" VerticalAlignment="Bottom" Background="{DynamicResource ThemeSeparator}"/>

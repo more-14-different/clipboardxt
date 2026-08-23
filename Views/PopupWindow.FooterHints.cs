@@ -67,7 +67,11 @@ public partial class PopupWindow : Window
             "仅看短语",
             "只显示快捷短语；再按一次恢复完整列表。",
             PanelHintTone.Filter);
-        var typeFilterHint = new PanelHintItem("Tab", "类型筛选", "循环切换全部、文本、图片、文件等类型。", PanelHintTone.Filter);
+        var typeFilterHint = new PanelHintItem(
+            "Tab / Alt+1…4",
+            "内容标签",
+            "Tab 前进、Shift+Tab 后退；Alt+数字直接选择全部、文本、图片或文件。短语可点击标签或用面板主键+Tab。",
+            PanelHintTone.Filter);
         var caretHint = new PanelHintItem(
             "←→ / Ctrl+←→",
             "搜索光标",
@@ -126,9 +130,9 @@ public partial class PopupWindow : Window
         selectionItems.Add(rangeHint);
         var batchCy = _appSettings?.BatchModeCycleHotkeyDisplayName ?? "Alt+/";
         var batchModeHint = new PanelHintItem(
-            batchCy,
+            $"{batchCy} / Alt+Shift+1…3",
             "批量模式",
-            "循环切换普通 → LIFO → FIFO；与顶栏批量标签左键操作相同，可在设置中修改快捷键。",
+            "原快捷键循环切换模式；也可点击标签，或用 Alt+Shift+数字直接选择普通、FIFO、LIFO。",
             PanelHintTone.Manage);
         manageItems.Add(batchModeHint);
 #endif

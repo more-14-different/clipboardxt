@@ -194,6 +194,40 @@ public sealed class PopupMainKeyCommandResolverTests
         Assert.Equal((CommandKind)expected, Resolve(ContextFor(key)).Kind);
     }
 
+    [Theory]
+    [InlineData(0x31u, 0)]
+    [InlineData(0x33u, 2)]
+    public void Resolve_AltNumberSelectsContentTab(uint key, int index)
+    {
+        var command = Resolve(ContextFor(key, alt: true));
+
+        Assert.Equal(CommandKind.SelectTypeFilter, command.Kind);
+        Assert.Equal(index, command.Value);
+    }
+
+    [Theory]
+    [InlineData(0x31u, 0)]
+    [InlineData(0x32u, 1)]
+    [InlineData(0x33u, 2)]
+    public void Resolve_AltShiftNumberSelectsPasteModeTab(uint key, int index)
+    {
+        var command = Resolve(ContextFor(key, alt: true, shift: true));
+
+        Assert.Equal(CommandKind.SelectBatchPasteMode, command.Kind);
+        Assert.Equal(index, command.Value);
+    }
+
+    [Theory]
+    [InlineData(false, 1)]
+    [InlineData(true, -1)]
+    public void Resolve_TabCyclesContentTabsInBothDirections(bool shift, int direction)
+    {
+        var command = Resolve(ContextFor(0x09, shift: shift));
+
+        Assert.Equal(CommandKind.CycleTypeFilter, command.Kind);
+        Assert.Equal(direction, command.Value);
+    }
+
     [Fact]
     public void Resolve_UnknownUnmodifiedKeyRequiresCharacterTranslation()
     {

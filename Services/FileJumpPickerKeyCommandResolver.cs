@@ -13,6 +13,7 @@ internal static class FileJumpPickerKeyCommandResolver
         CutSearchSelection,
         JumpQuickIndex,
         ToggleFavoritesFilter,
+        SelectFilter,
         ScrollPage,
         MoveBoundary,
         SelectAllSearchText,
@@ -67,6 +68,9 @@ internal static class FileJumpPickerKeyCommandResolver
         if (context.Shift && !context.Ctrl && !context.Alt && key == Win32.VK_DELETE)
             return new Command(CommandKind.CutSearchSelection);
 
+        if (context.Alt && !context.Ctrl && !context.Shift && key is >= 0x31 and <= 0x33)
+            return new Command(CommandKind.SelectFilter, (int)(key - 0x31));
+
         if (context.PanelModifierMatch)
         {
             if (key is >= 0x31 and <= 0x39)
@@ -112,7 +116,7 @@ internal static class FileJumpPickerKeyCommandResolver
             Win32.VK_ESCAPE => new Command(CommandKind.Escape),
             Win32.VK_BACK when context.HasSearchText => new Command(CommandKind.DeleteSearch, -1),
             Win32.VK_DELETE when context.HasSearchText => new Command(CommandKind.DeleteSearch, 1),
-            0x09 => new Command(CommandKind.ToggleFavoritesFilter),
+            0x09 => new Command(CommandKind.ToggleFavoritesFilter, context.Shift ? -1 : 1),
             _ => default,
         };
     }

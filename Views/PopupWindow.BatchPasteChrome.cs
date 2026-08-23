@@ -29,14 +29,14 @@ public partial class PopupWindow : Window
     private void UpdateBatchHeaderUi()
     {
         ApplyBatchModeChromeResources();
-        if (BatchModeHeaderText == null) return;
-        var text = GetBatchMode() switch
+        var selectedIndex = GetBatchMode() switch
         {
-            BatchPasteQueueMode.Fifo => "FIFO",
-            BatchPasteQueueMode.Lifo => "LIFO",
-            _ => "普通"
+            BatchPasteQueueMode.Fifo => 1,
+            BatchPasteQueueMode.Lifo => 2,
+            _ => 0
         };
-        UiLanguage.SetDynamicText(BatchModeHeaderText, text);
+        if (BatchModeTabs.SelectedIndex != selectedIndex)
+            BatchModeTabs.SelectedIndex = selectedIndex;
     }
 
     /// <summary>顶栏模式 Tag、列表队列角标、列表选中/悬停与托盘图标共用 <see cref="TrayIconSvg"/> 模式主色。</summary>

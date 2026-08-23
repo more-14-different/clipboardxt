@@ -26,6 +26,19 @@ namespace ClipboardManager;
 
 public partial class PopupWindow : Window
 {
+    private void BatchModeTabs_SelectionChanged(object sender, SelectionChangedEventArgs e)
+    {
+        if (e.Source != BatchModeTabs) return;
+        var mode = BatchModeTabs.SelectedIndex switch
+        {
+            1 => BatchPasteQueueMode.Fifo,
+            2 => BatchPasteQueueMode.Lifo,
+            _ => BatchPasteQueueMode.Off
+        };
+        if (mode != GetBatchMode())
+            SetBatchPasteMode(mode);
+    }
+
     private BatchPasteQueueMode GetBatchMode()
     {
         if (_appSettings == null) return BatchPasteQueueMode.Off;
@@ -73,7 +86,7 @@ public partial class PopupWindow : Window
         }
     }
 
-    /// <summary>顺序：普通（关队列）→ LIFO → FIFO → 普通。全局快捷键由 App 侧消息窗口注册，与顶栏左键相同。</summary>
+    /// <summary>顺序：普通（关队列）→ LIFO → FIFO → 普通。全局快捷键由 App 侧消息窗口注册；顶栏标签可直接选择。</summary>
     public void CycleBatchPasteMode()
     {
         var now = Environment.TickCount64;

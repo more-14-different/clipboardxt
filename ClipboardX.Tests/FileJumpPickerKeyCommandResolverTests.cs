@@ -150,6 +150,29 @@ public sealed class FileJumpPickerKeyCommandResolverTests
     }
 
     [Theory]
+    [InlineData(0x31u, 0)]
+    [InlineData(0x32u, 1)]
+    [InlineData(0x33u, 2)]
+    public void Resolve_AltNumberSelectsRangeTab(uint key, int index)
+    {
+        var command = Resolve(CreateContext(key, alt: true));
+
+        Assert.Equal(CommandKind.SelectFilter, command.Kind);
+        Assert.Equal(index, command.Value);
+    }
+
+    [Theory]
+    [InlineData(false, 1)]
+    [InlineData(true, -1)]
+    public void Resolve_TabCyclesRangeTabsInBothDirections(bool shift, int direction)
+    {
+        var command = Resolve(CreateContext(0x09, shift: shift));
+
+        Assert.Equal(CommandKind.ToggleFavoritesFilter, command.Kind);
+        Assert.Equal(direction, command.Value);
+    }
+
+    [Theory]
     [InlineData('x', true)]
     [InlineData(' ', true)]
     [InlineData('\n', false)]

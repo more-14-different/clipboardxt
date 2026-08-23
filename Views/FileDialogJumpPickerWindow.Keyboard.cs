@@ -66,7 +66,10 @@ public partial class FileDialogJumpPickerWindow : Window
                 JumpByQuickIndex(command.Value);
                 break;
             case KeyCommandKind.ToggleFavoritesFilter:
-                ToggleFavoritesFilter();
+                ToggleFavoritesFilter(command.Value);
+                break;
+            case KeyCommandKind.SelectFilter:
+                SelectFileJumpFilter(command.Value);
                 break;
             case KeyCommandKind.ScrollPage:
                 if (command.FlushSearch)

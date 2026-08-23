@@ -27,6 +27,8 @@ internal static class PopupMainKeyCommandResolver
         Escape,
         DeleteBackward,
         CycleTypeFilter,
+        SelectTypeFilter,
+        SelectBatchPasteMode,
         DeleteForwardOrItem,
     }
 
@@ -58,6 +60,14 @@ internal static class PopupMainKeyCommandResolver
             return new Command(CommandKind.PasteClipboardIntoSearch);
         if (context.Shift && !context.Ctrl && !context.Alt && key == Win32.VK_DELETE)
             return new Command(CommandKind.CutSearchSelection);
+
+        if (context.Alt && !context.Ctrl)
+        {
+            if (context.Shift && key is >= 0x31 and <= 0x33)
+                return new Command(CommandKind.SelectBatchPasteMode, (int)(key - 0x31));
+            if (!context.Shift && key is >= 0x31 and <= 0x34)
+                return new Command(CommandKind.SelectTypeFilter, (int)(key - 0x31));
+        }
 
         if (context.PanelModifier)
         {
@@ -103,7 +113,7 @@ internal static class PopupMainKeyCommandResolver
             Win32.VK_RIGHT => new Command(CommandKind.MoveCaret, 1, Shift: context.Shift),
             Win32.VK_ESCAPE => new Command(CommandKind.Escape),
             Win32.VK_BACK => new Command(CommandKind.DeleteBackward),
-            0x09 => new Command(CommandKind.CycleTypeFilter),
+            0x09 => new Command(CommandKind.CycleTypeFilter, context.Shift ? -1 : 1),
             Win32.VK_DELETE => new Command(CommandKind.DeleteForwardOrItem),
             _ => new Command(CommandKind.TranslateCharacter),
         };

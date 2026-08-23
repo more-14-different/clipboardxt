@@ -1,4 +1,5 @@
 using System.Windows;
+using ClipboardManager.Models;
 using MainCommand = ClipboardManager.PopupMainKeyCommandResolver.Command;
 using MainCommandKind = ClipboardManager.PopupMainKeyCommandResolver.CommandKind;
 using SearchEditCommand = ClipboardManager.SearchEditKeyCommandResolver.Command;
@@ -72,7 +73,18 @@ public partial class PopupWindow : Window
                 DeleteSearchBackward(ctrl: false);
                 break;
             case MainCommandKind.CycleTypeFilter:
-                CycleTypeFilter();
+                CycleTypeFilter(command.Value);
+                break;
+            case MainCommandKind.SelectTypeFilter:
+                SelectTypeFilterTab(command.Value);
+                break;
+            case MainCommandKind.SelectBatchPasteMode:
+                SetBatchPasteMode(command.Value switch
+                {
+                    1 => BatchPasteQueueMode.Fifo,
+                    2 => BatchPasteQueueMode.Lifo,
+                    _ => BatchPasteQueueMode.Off
+                });
                 break;
             case MainCommandKind.DeleteForwardOrItem:
                 if (_searchText.Length > 0)

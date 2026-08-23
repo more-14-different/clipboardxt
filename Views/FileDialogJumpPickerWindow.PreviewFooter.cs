@@ -165,7 +165,11 @@ public partial class FileDialogJumpPickerWindow : Window
             "无搜索时移动到列表首项或末项；搜索时移动文本光标。",
             PanelHintTone.Navigation);
         var pageHint = new PanelHintItem("PgUp / PgDn", "翻页", "列表向上或向下翻页。", PanelHintTone.Navigation);
-        var filterHint = new PanelHintItem("Tab", "过滤", "依次切换：全部 → 收藏 → 常用。", PanelHintTone.Filter);
+        var filterHint = new PanelHintItem(
+            "Tab / Alt+1…3",
+            "范围标签",
+            "Tab 前进、Shift+Tab 后退；Alt+数字直接选择全部、收藏或常用。",
+            PanelHintTone.Filter);
         var favoriteHint = new PanelHintItem(
             _settings.FileJumpFavoriteHotkeyDisplayName,
             "收藏",
@@ -304,14 +308,29 @@ public partial class FileDialogJumpPickerWindow : Window
             && win == ((modifiers & Win32.MOD_WIN) != 0);
     }
 
-    private void ToggleFavoritesFilter()
+    private void ToggleFavoritesFilter(int direction = 1)
     {
-        _filterMode = _filterMode switch
+        var currentIndex = (int)_filterMode;
+        SelectFileJumpFilter((currentIndex + (direction < 0 ? 2 : 1)) % 3);
+    }
+
+    private void FileJumpFilterTabs_SelectionChanged(object sender, SelectionChangedEventArgs e)
+    {
+        if (e.Source == FileJumpFilterTabs)
+            SelectFileJumpFilter(FileJumpFilterTabs.SelectedIndex);
+    }
+
+    private void SelectFileJumpFilter(int index)
+    {
+        var next = index switch
         {
-            FileJumpPickerFilterMode.All => FileJumpPickerFilterMode.FavoritesOnly,
-            FileJumpPickerFilterMode.FavoritesOnly => FileJumpPickerFilterMode.RecentOnly,
+            1 => FileJumpPickerFilterMode.FavoritesOnly,
+            2 => FileJumpPickerFilterMode.RecentOnly,
             _ => FileJumpPickerFilterMode.All
         };
+        if (_filterMode == next) return;
+
+        _filterMode = next;
         UpdateFilterModeUi();
         ResetSearchEditorState();
         var keepPath = (ItemsList.SelectedItem as FileJumpPickerRow)?.Path;
@@ -323,18 +342,11 @@ public partial class FileDialogJumpPickerWindow : Window
         }
     }
 
-    private void FileJumpTypeFilter_Click(object sender, MouseButtonEventArgs e) => ToggleFavoritesFilter();
-
     private void UpdateFilterModeUi()
     {
-        var (kind, text) = _filterMode switch
-        {
-            FileJumpPickerFilterMode.FavoritesOnly => (CommandIconKind.Favorite, "收藏"),
-            FileJumpPickerFilterMode.RecentOnly => (CommandIconKind.Folder, "常用"),
-            _ => (CommandIconKind.Filter, "全部")
-        };
-        FileJumpTypeFilterIcon.Source = CommandIconSvg.Get(kind);
-        FileJumpTypeFilterText.Text = text;
+        var selectedIndex = (int)_filterMode;
+        if (FileJumpFilterTabs.SelectedIndex != selectedIndex)
+            FileJumpFilterTabs.SelectedIndex = selectedIndex;
     }
 }
 
