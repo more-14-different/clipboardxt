@@ -19,11 +19,11 @@ internal static class Program
 
     private static int Main(string[] args)
     {
-        // 默认：仓库根目录 assets/clipboard.ico（从 tools/GenAppIcon/bin/.../net8.0 向上 5 层）
+        // 默认：Windows 项目 Assets/clipboard.ico（从 tools/GenAppIcon/bin/.../net8.0 向上 5 层）
         var outPath = args.Length > 0
             ? args[0]
-            : Path.GetFullPath(Path.Combine(AppContext.BaseDirectory, "..", "..", "..", "..", "..", "assets",
-                "clipboard.ico"));
+            : Path.GetFullPath(Path.Combine(AppContext.BaseDirectory, "..", "..", "..", "..", "..", "src",
+                "ClipboardX.Windows", "Assets", "clipboard.ico"));
 
         Directory.CreateDirectory(Path.GetDirectoryName(outPath)!);
 

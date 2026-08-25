@@ -8,9 +8,10 @@ $ErrorActionPreference = 'Stop'
 $here = $PSScriptRoot
 $proj = Join-Path $here 'ClipboardXShellNavigate.vcxproj'
 $repoRoot = (Resolve-Path (Join-Path $here '..\..')).Path
+$windowsProject = Join-Path $repoRoot 'src\ClipboardX.Windows'
 $outDirs = @(
-    (Join-Path $repoRoot 'bin\Release\net8.0-windows'),
-    (Join-Path $repoRoot 'bin\Debug\net8.0-windows')
+    (Join-Path $windowsProject 'bin\Release\net8.0-windows10.0.19041.0'),
+    (Join-Path $windowsProject 'bin\Debug\net8.0-windows10.0.19041.0')
 )
 
 function Find-MsBuild {

@@ -45,7 +45,7 @@ Implications:
 Observed design direction:
 
 - Items are loaded into an application model.
-- Search/filter operates on the model rather than a DB-side full-text index.
+- src/ClipboardX.Windows/Search/filter operates on the model rather than a DB-side full-text index.
 - UI filtering is more mature than a simple direct scan:
   - debounce exists
   - filtering is done in batches to keep UI responsive

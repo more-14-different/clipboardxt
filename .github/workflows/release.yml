@@ -55,7 +55,7 @@ jobs:
       # 勿对 FDD 使用 EnableCompressionInSingleFile（NETSDK1176：仅独立应用支持捆绑内压缩）。
       - name: Publish — 不含运行时
         run: >
-          dotnet publish ClipboardManager.csproj -c Release -r win-x64
+          dotnet publish src/ClipboardX.Windows/ClipboardX.Windows.csproj -c Release -r win-x64
           -p:ClipboardXProduct=${{ matrix.flavor }}
           -p:SelfContained=false
           -p:PublishSingleFile=true
@@ -67,7 +67,7 @@ jobs:
 
       - name: Publish — 自带运行时（单文件）
         run: >
-          dotnet publish ClipboardManager.csproj -c Release -r win-x64
+          dotnet publish src/ClipboardX.Windows/ClipboardX.Windows.csproj -c Release -r win-x64
           -p:ClipboardXProduct=${{ matrix.flavor }}
           -p:SelfContained=true
           -p:PublishSingleFile=true
@@ -101,12 +101,12 @@ jobs:
         run: |
           $v = '${{ steps.ver.outputs.version }}'
           $iscc = "C:\Program Files (x86)\Inno Setup 6\ISCC.exe"
-          & $iscc /DAppVersion=$v /DPublishDir=..\publish\fdd installer\clipboardx.iss
-          $setupFdd = "installer\Output\ClipboardX-$v-setup.exe"
+          & $iscc /DAppVersion=$v /DPublishDir=..\..\publish\fdd packaging\windows\clipboardx.iss
+          $setupFdd = "packaging\windows\Output\ClipboardX-$v-setup.exe"
           if (-not (Test-Path $setupFdd)) { throw "Missing $setupFdd" }
           Copy-Item $setupFdd "ClipboardX-$v-setup.exe"
-          & $iscc /DAppVersion=$v /DPublishDir=..\publish\sc /DSETUP_SKIP_DOTNET /DSetupOutputSuffix=-setup-self-contained installer\clipboardx.iss
-          $setupSc = "installer\Output\ClipboardX-$v-setup-self-contained.exe"
+          & $iscc /DAppVersion=$v /DPublishDir=..\..\publish\sc /DSETUP_SKIP_DOTNET /DSetupOutputSuffix=-setup-self-contained packaging\windows\clipboardx.iss
+          $setupSc = "packaging\windows\Output\ClipboardX-$v-setup-self-contained.exe"
           if (-not (Test-Path $setupSc)) { throw "Missing $setupSc" }
           Copy-Item $setupSc "ClipboardX-$v-setup-self-contained.exe"
 

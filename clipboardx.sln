@@ -3,17 +3,21 @@ Microsoft Visual Studio Solution File, Format Version 12.00
 # Visual Studio Version 17
 VisualStudioVersion = 17.5.2.0
 MinimumVisualStudioVersion = 10.0.40219.1
-Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "ClipboardManager", "ClipboardManager.csproj", "{4C33B2FC-8ED4-E55A-11F5-4D3FB4C61C90}"
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "ClipboardX.Windows", "src\ClipboardX.Windows\ClipboardX.Windows.csproj", "{4C33B2FC-8ED4-E55A-11F5-4D3FB4C61C90}"
+EndProject
+Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "src", "src", "{2E73F927-D337-4A1B-9D2F-9939A028B28A}"
+EndProject
+Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "tests", "tests", "{B1E270A7-EC31-40C5-98E4-5B77BC5AD891}"
 EndProject
 Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "tools", "tools", "{07C2787E-EAC7-C090-1BA3-A61EC2A24D84}"
 EndProject
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "GenAppIcon", "tools\GenAppIcon\GenAppIcon.csproj", "{E474778B-2BD4-169C-5713-83F2D842CDA4}"
 EndProject
-Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "ClipboardX.Core", "ClipboardX.Core\ClipboardX.Core.csproj", "{EAD8770B-A595-4686-9212-60A96D208F27}"
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "ClipboardX.Core", "src\ClipboardX.Core\ClipboardX.Core.csproj", "{EAD8770B-A595-4686-9212-60A96D208F27}"
 EndProject
-Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "ClipboardX.Mac", "ClipboardX.Mac\ClipboardX.Mac.csproj", "{5E1B7B87-852A-4B82-AA18-32DF4FA85C0B}"
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "ClipboardX.Mac", "src\ClipboardX.Mac\ClipboardX.Mac.csproj", "{5E1B7B87-852A-4B82-AA18-32DF4FA85C0B}"
 EndProject
-Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "ClipboardX.Tests", "ClipboardX.Tests\ClipboardX.Tests.csproj", "{422B87B7-28D9-4BA7-AAA8-308B348127F2}"
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "ClipboardX.Tests", "tests\ClipboardX.Tests\ClipboardX.Tests.csproj", "{422B87B7-28D9-4BA7-AAA8-308B348127F2}"
 EndProject
 Global
 	GlobalSection(SolutionConfigurationPlatforms) = preSolution
@@ -90,6 +94,10 @@ Global
 		HideSolutionNode = FALSE
 	EndGlobalSection
 	GlobalSection(NestedProjects) = preSolution
+		{4C33B2FC-8ED4-E55A-11F5-4D3FB4C61C90} = {2E73F927-D337-4A1B-9D2F-9939A028B28A}
+		{EAD8770B-A595-4686-9212-60A96D208F27} = {2E73F927-D337-4A1B-9D2F-9939A028B28A}
+		{5E1B7B87-852A-4B82-AA18-32DF4FA85C0B} = {2E73F927-D337-4A1B-9D2F-9939A028B28A}
+		{422B87B7-28D9-4BA7-AAA8-308B348127F2} = {B1E270A7-EC31-40C5-98E4-5B77BC5AD891}
 		{E474778B-2BD4-169C-5713-83F2D842CDA4} = {07C2787E-EAC7-C090-1BA3-A61EC2A24D84}
 	EndGlobalSection
 	GlobalSection(ExtensibilityGlobals) = postSolution

@@ -67,3 +67,10 @@ ClipboardXt 围绕三个键盘优先的面板构建；三个面板均支持中�
 ---
 
 Source and releases: [more-14-different/clipboardxt](https://github.com/more-14-different/clipboardxt) · License: [MIT](LICENSE)
+
+## Development / 开发
+
+- Windows app: `dotnet build src/ClipboardX.Windows/ClipboardX.Windows.csproj`
+- Tests: `dotnet test tests/ClipboardX.Tests/ClipboardX.Tests.csproj`
+- Solution: `dotnet build clipboardx.sln`
+- Repository boundaries and placement rules: [docs/Project-Structure.md](docs/Project-Structure.md)

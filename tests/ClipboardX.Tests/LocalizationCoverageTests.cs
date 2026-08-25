@@ -34,7 +34,8 @@ public class LocalizationCoverageTests
     public void EveryChineseXamlUiValue_HasEnglishTranslation()
     {
         var root = FindRepositoryRoot();
-        var values = Directory.EnumerateFiles(Path.Combine(root, "Views"), "*.xaml")
+        var presentation = Path.Combine(root, "src", "ClipboardX.Windows", "Presentation");
+        var values = Directory.EnumerateFiles(presentation, "*.xaml", SearchOption.AllDirectories)
             .Select(XDocument.Load)
             .SelectMany(document => document.DescendantNodes().OfType<XText>()
                 .Select(text => text.Value.Trim())
@@ -56,7 +57,7 @@ public class LocalizationCoverageTests
     public void RuntimeGeneratedUiLiterals_HaveEnglishTranslations()
     {
         var root = FindRepositoryRoot();
-        var views = Path.Combine(root, "Views");
+        var presentation = Path.Combine(root, "src", "ClipboardX.Windows", "Presentation");
         var filePatterns = new[]
         {
             "SettingsWindow*.cs",
@@ -77,7 +78,10 @@ public class LocalizationCoverageTests
         };
 
         var files = filePatterns
-            .SelectMany(pattern => Directory.EnumerateFiles(views, pattern))
+            .SelectMany(pattern => Directory.EnumerateFiles(
+                presentation,
+                pattern,
+                SearchOption.AllDirectories))
             .Distinct(StringComparer.OrdinalIgnoreCase);
         var literals = files.SelectMany(file => File.ReadLines(file)
                 .Where(line => !line.TrimStart().StartsWith("//", StringComparison.Ordinal))
@@ -99,8 +103,11 @@ public class LocalizationCoverageTests
     public void AppDialogsTrayAndInstallerLiterals_HaveEnglishTranslations()
     {
         var root = FindRepositoryRoot();
-        var files = Directory.EnumerateFiles(root, "App.*.cs")
-            .Concat(Directory.EnumerateFiles(Path.Combine(root, "Install"), "*.cs"));
+        var windowsProject = Path.Combine(root, "src", "ClipboardX.Windows");
+        var files = Directory.EnumerateFiles(Path.Combine(windowsProject, "App"), "App.*.cs")
+            .Concat(Directory.EnumerateFiles(
+                Path.Combine(windowsProject, "Infrastructure", "Installation"),
+                "*.cs"));
         var literals = files.SelectMany(file => File.ReadLines(file)
                 .Where(line => !line.TrimStart().StartsWith("//", StringComparison.Ordinal))
                 .Where(line => !line.Contains("Console.WriteLine", StringComparison.Ordinal))

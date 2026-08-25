@@ -21,7 +21,7 @@
     <Product>ClipboardX</Product>
     <Company>ClipboardX</Company>
     <RepositoryUrl>https://github.com/chaojimct/clipboardx</RepositoryUrl>
-    <ApplicationIcon>assets\clipboard.ico</ApplicationIcon>
+    <ApplicationIcon>Assets\clipboard.ico</ApplicationIcon>
     <!-- 多显示器不同缩放时，PerMonitorV2 与 WM_DPICHANGED 配合；避免跨屏拖动时错位/缩放突变 -->
     <ApplicationHighDpiMode>PerMonitorV2</ApplicationHighDpiMode>
   </PropertyGroup>
@@ -49,28 +49,20 @@
     <PackageReference Include="System.IO.Pipes.AccessControl" Version="5.0.0" />
   </ItemGroup>
 
-  <!-- tools/ 内为独立小工具，勿随主工程一并编译 -->
-  <!-- ClipboardX/ 为独立 Avalonia 解决方案，与根目录 WPF 无关；勿纳入默认 **\*.cs 扫描 -->
-  <ItemGroup>
-    <Compile Remove="tools\**\*" />
-    <Compile Remove="ClipboardX\**\*" />
-    <Compile Remove="ClipboardX.Core\**\*" />
-    <Compile Remove="ClipboardX.Mac\**\*" />
-    <Compile Remove="ClipboardX.Tests\**\*" />
-    <Compile Remove="artifacts\**\*" />
-  </ItemGroup>
-
   <!-- 原生 Shell 跳转 DLL：须 Link 到输出根目录（与 ShellDialogDeepNavigate 用 BaseDirectory\*.dll 解析一致）；否则默认会落在 native\...\bin\... 子目录下单文件解压后仍找不到 -->
   <ItemGroup Condition="'$(ClipboardXProduct)' != 'ClipboardOnly'">
-    <None Include="native\ShellNavigate\bin\x64\Release\ClipboardXShellNavigate.dll" Link="ClipboardXShellNavigate.dll" CopyToOutputDirectory="PreserveNewest" Condition="Exists('native\ShellNavigate\bin\x64\Release\ClipboardXShellNavigate.dll')" />
-    <None Include="native\ShellNavigate\bin\Win32\Release\ClipboardXShellNavigate32.dll" Link="ClipboardXShellNavigate32.dll" CopyToOutputDirectory="PreserveNewest" Condition="Exists('native\ShellNavigate\bin\Win32\Release\ClipboardXShellNavigate32.dll')" />
+    <None Include="..\..\native\ShellNavigate\bin\x64\Release\ClipboardXShellNavigate.dll" Link="ClipboardXShellNavigate.dll" CopyToOutputDirectory="PreserveNewest" Condition="Exists('..\..\native\ShellNavigate\bin\x64\Release\ClipboardXShellNavigate.dll')" />
+    <None Include="..\..\native\ShellNavigate\bin\Win32\Release\ClipboardXShellNavigate32.dll" Link="ClipboardXShellNavigate32.dll" CopyToOutputDirectory="PreserveNewest" Condition="Exists('..\..\native\ShellNavigate\bin\Win32\Release\ClipboardXShellNavigate32.dll')" />
     <!-- voidtools SDK：与程序集同目录加载；见 native\ 下说明 -->
-    <None Include="native\Everything64.dll" Link="Everything64.dll" CopyToOutputDirectory="PreserveNewest" Condition="Exists('native\Everything64.dll')" />
+    <None Include="..\..\native\Everything64.dll" Link="Everything64.dll" CopyToOutputDirectory="PreserveNewest" Condition="Exists('..\..\native\Everything64.dll')" />
   </ItemGroup>
 
   <!-- CC0 短提示音；保留目录结构，设置中的相对路径可在普通构建与 publish 后一致解析。 -->
   <ItemGroup Condition="'$(ClipboardXProduct)' != 'FileJumpOnly'">
-    <Content Include="Sounds\**\*" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
+    <Content Include="Assets\Sounds\**\*"
+             Link="Sounds\%(RecursiveDir)%(Filename)%(Extension)"
+             CopyToOutputDirectory="PreserveNewest"
+             CopyToPublishDirectory="PreserveNewest" />
   </ItemGroup>
 
 </Project>

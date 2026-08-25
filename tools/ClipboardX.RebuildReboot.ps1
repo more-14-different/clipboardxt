@@ -25,8 +25,9 @@ if ($StopOnly -and $BuildOnly) {
 
 $ScriptPath = $MyInvocation.MyCommand.Definition
 $ToolsDir = Split-Path -Parent $ScriptPath
-$ProjectRoot = Split-Path -Parent $ToolsDir
-$ProjectFile = Join-Path $ProjectRoot "ClipboardManager.csproj"
+$RepositoryRoot = Split-Path -Parent $ToolsDir
+$ProjectDir = Join-Path $RepositoryRoot "src\ClipboardX.Windows"
+$ProjectFile = Join-Path $ProjectDir "ClipboardX.Windows.csproj"
 $Configuration = if ($Release) { "Release" } else { "Debug" }
 
 function Resolve-AssemblyName {
@@ -68,7 +69,7 @@ function Resolve-TargetFramework {
 
 $AssemblyName = Resolve-AssemblyName -Flavor $Product
 
-Set-Location $ProjectRoot
+Set-Location $RepositoryRoot
 
 function Stop-LauncherHosts {
     if (-not (Get-Command Get-CimInstance -ErrorAction SilentlyContinue)) {
@@ -114,7 +115,7 @@ $TargetFramework = Resolve-TargetFramework `
     -ProjectPath $ProjectFile `
     -BuildConfiguration $Configuration `
     -Flavor $Product
-$ExePath = Join-Path $ProjectRoot "bin\$Configuration\$TargetFramework\$AssemblyName.exe"
+$ExePath = Join-Path $ProjectDir "bin\$Configuration\$TargetFramework\$AssemblyName.exe"
 
 if (-not $NoBuild) {
     & dotnet @(Get-DotnetBuildArgs)
@@ -132,7 +133,7 @@ if (-not (Test-Path -LiteralPath $ExePath)) {
 }
 
 if ($Console) {
-    Push-Location $ProjectRoot
+    Push-Location $ProjectDir
     try {
         & $ExePath
         exit $LASTEXITCODE
@@ -141,5 +142,5 @@ if ($Console) {
         Pop-Location
     }
 } else {
-    Start-Process -FilePath $ExePath -WorkingDirectory $ProjectRoot -WindowStyle Hidden
+    Start-Process -FilePath $ExePath -WorkingDirectory $ProjectDir -WindowStyle Hidden
 }

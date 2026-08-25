@@ -20,7 +20,7 @@
   </ItemGroup>
 
   <ItemGroup>
-    <ProjectReference Include="..\ClipboardManager.csproj" AdditionalProperties="UseAppHost=false;OutDir=artifacts\test-ref\" />
+    <ProjectReference Include="..\..\src\ClipboardX.Windows\ClipboardX.Windows.csproj" AdditionalProperties="UseAppHost=false;OutDir=..\..\artifacts\test-ref\" />
   </ItemGroup>
 
 </Project>

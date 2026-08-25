@@ -204,18 +204,18 @@ Provider settle 通常发生在粘贴快捷键已经发出之后，主要影响�
 
 主要实现位置：
 
-- [`App.xaml.cs`](../App.xaml.cs): 应用启动和 provider 命令模式入口。
-- [`Services/AltVClipboardProvider.cs`](../Services/AltVClipboardProvider.cs)
-- [`Services/AltVClipboardProvider.Session.cs`](../Services/AltVClipboardProvider.Session.cs)
-- [`Services/AltVTextPasteSession.cs`](../Services/AltVTextPasteSession.cs)
-- [`Views/PopupWindow.PasteClipboard.cs`](../Views/PopupWindow.PasteClipboard.cs)
-- [`Views/PopupWindow.PasteEntry.cs`](../Views/PopupWindow.PasteEntry.cs)
-- [`Views/PopupWindow.PasteEntry.Text.cs`](../Views/PopupWindow.PasteEntry.Text.cs)
-- [`Views/PopupWindow.ForegroundWatcher.cs`](../Views/PopupWindow.ForegroundWatcher.cs)
-- [`Views/PopupWindow.ClipboardMonitoring.Update.cs`](../Views/PopupWindow.ClipboardMonitoring.Update.cs)
-- [`Views/FileDialogJumpPickerWindow.Keyboard.cs`](../Views/FileDialogJumpPickerWindow.Keyboard.cs)
-- [`Views/FileDialogJumpPickerWindow.RefreshNavigation.cs`](../Views/FileDialogJumpPickerWindow.RefreshNavigation.cs)
-- [`FileJump/FileDialogJumpHelper.Detection.cs`](../FileJump/FileDialogJumpHelper.Detection.cs)
+- [`src/ClipboardX.Windows/App.xaml.cs`](../src/ClipboardX.Windows/App.xaml.cs): 应用启动和 provider 命令模式入口。
+- [`src/ClipboardX.Windows/Services/AltV/AltVClipboardProvider.cs`](../src/ClipboardX.Windows/Services/AltV/AltVClipboardProvider.cs)
+- [`src/ClipboardX.Windows/Services/AltV/AltVClipboardProvider.Session.cs`](../src/ClipboardX.Windows/Services/AltV/AltVClipboardProvider.Session.cs)
+- [`src/ClipboardX.Windows/Services/AltV/AltVTextPasteSession.cs`](../src/ClipboardX.Windows/Services/AltV/AltVTextPasteSession.cs)
+- [`src/ClipboardX.Windows/Presentation/Popup/PopupWindow.PasteClipboard.cs`](../src/ClipboardX.Windows/Presentation/Popup/PopupWindow.PasteClipboard.cs)
+- [`src/ClipboardX.Windows/Presentation/Popup/PopupWindow.PasteEntry.cs`](../src/ClipboardX.Windows/Presentation/Popup/PopupWindow.PasteEntry.cs)
+- [`src/ClipboardX.Windows/Presentation/Popup/PopupWindow.PasteEntry.Text.cs`](../src/ClipboardX.Windows/Presentation/Popup/PopupWindow.PasteEntry.Text.cs)
+- [`src/ClipboardX.Windows/Presentation/Popup/PopupWindow.ForegroundWatcher.cs`](../src/ClipboardX.Windows/Presentation/Popup/PopupWindow.ForegroundWatcher.cs)
+- [`src/ClipboardX.Windows/Presentation/Popup/PopupWindow.ClipboardMonitoring.Update.cs`](../src/ClipboardX.Windows/Presentation/Popup/PopupWindow.ClipboardMonitoring.Update.cs)
+- [`src/ClipboardX.Windows/Presentation/FileDialogPicker/FileDialogJumpPickerWindow.Keyboard.cs`](../src/ClipboardX.Windows/Presentation/FileDialogPicker/FileDialogJumpPickerWindow.Keyboard.cs)
+- [`src/ClipboardX.Windows/Presentation/FileDialogPicker/FileDialogJumpPickerWindow.RefreshNavigation.cs`](../src/ClipboardX.Windows/Presentation/FileDialogPicker/FileDialogJumpPickerWindow.RefreshNavigation.cs)
+- [`src/ClipboardX.Windows/Features/FileJump/FileDialogJumpHelper.Detection.cs`](../src/ClipboardX.Windows/Features/FileJump/FileDialogJumpHelper.Detection.cs)
 
 本次诊断使用：
 

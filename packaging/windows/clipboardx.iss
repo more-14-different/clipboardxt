@@ -1,16 +1,16 @@
 ; ClipboardX Inno Setup Script
 ; 框架依赖（默认）:
-;   iscc /DAppVersion=1.2.0 /DPublishDir=..\publish\fdd clipboardx.iss
+;   iscc /DAppVersion=1.2.0 /DPublishDir=..\..\publish\fdd clipboardx.iss
 ;   → ClipboardX-{version}-setup.exe，安装前检测 .NET 8 桌面运行时。
 ; 自包含:
-;   iscc /DAppVersion=1.2.0 /DPublishDir=..\publish\sc /DSETUP_SKIP_DOTNET /DSetupOutputSuffix=-setup-self-contained clipboardx.iss
+;   iscc /DAppVersion=1.2.0 /DPublishDir=..\..\publish\sc /DSETUP_SKIP_DOTNET /DSetupOutputSuffix=-setup-self-contained clipboardx.iss
 ;   → ClipboardX-{version}-setup-self-contained.exe，不检测运行时。
 
 #ifndef AppVersion
   #define AppVersion "0.0.0"
 #endif
 #ifndef PublishDir
-  #define PublishDir "..\publish\fdd"
+  #define PublishDir "..\..\publish\fdd"
 #endif
 #ifndef SetupOutputSuffix
   #define SetupOutputSuffix "-setup"
@@ -26,7 +26,7 @@ AppPublisherURL=https://github.com/chaojimct/clipboardx
 DefaultDirName={userpf}\ClipboardX
 DefaultGroupName=ClipboardX
 DisableProgramGroupPage=yes
-LicenseFile=..\LICENSE
+LicenseFile=..\..\LICENSE
 OutputBaseFilename=ClipboardX-{#AppVersion}{#SetupOutputSuffix}
 Compression=lzma2
 SolidCompression=yes
@@ -34,7 +34,7 @@ WizardStyle=modern
 PrivilegesRequired=lowest
 PrivilegesRequiredOverridesAllowed=dialog
 UninstallDisplayIcon={app}\ClipboardX.exe
-SetupIconFile=..\assets\clipboard.ico
+SetupIconFile=..\..\src\ClipboardX.Windows\Assets\clipboard.ico
 ArchitecturesInstallIn64BitMode=x64compatible
 CloseApplications=force
 RestartApplications=no

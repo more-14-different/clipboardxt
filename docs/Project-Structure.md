@@ -1,0 +1,49 @@
+# Project Structure
+
+The repository separates buildable products from repository-level tooling and packaging:
+
+```text
+clipboardx/
+├─ src/
+│  ├─ ClipboardX.Windows/
+│  ├─ ClipboardX.Core/
+│  └─ ClipboardX.Mac/
+├─ tests/
+│  └─ ClipboardX.Tests/
+├─ native/
+├─ packaging/windows/
+├─ tools/
+├─ scripts/
+└─ docs/
+```
+
+## Boundaries
+
+- `src/ClipboardX.Windows/` is the main WPF project. Its project directory is also its default MSBuild source boundary; repository-level projects and artifacts must not be pulled into it with broad compile globs.
+- `Presentation/` groups WPF files by window or shared UI component. Partial files for one window stay together.
+- `Features/` contains cohesive Windows product capabilities that already have a clear ownership boundary. Moving a file here must not imply a namespace or assembly change.
+- `Services/` contains application services. Large partial families may use a dedicated child directory, but new generic catch-all directories should be avoided.
+- `Platform/Windows/` contains Windows-only interop and platform mechanisms.
+- `Infrastructure/` contains deployment and other non-UI application infrastructure.
+- `src/ClipboardX.Core/` is currently consumed by `ClipboardX.Mac`; the Windows history/search implementation remains separate.
+- `tests/ClipboardX.Tests/` tests the Windows project and should gradually mirror its feature/component groupings.
+- `native/`, `packaging/`, `tools/`, and `scripts/` remain repository-level because they are not source inputs of the WPF project.
+
+## Change Rules
+
+1. Keep path-only moves separate from namespace changes and behavior changes.
+2. Update the solution, project references, XAML resource URIs, release workflow, packaging scripts, tools, and documentation in the same path-migration change.
+3. Preserve the runtime output contract for native DLLs and the `Sounds/` directory.
+4. Do not create a new class library solely to make the directory tree look cleaner. Add a project boundary only when ownership and dependency direction are enforceable.
+5. Keep all partial files for a class in one component directory until behavior has been extracted into independent types.
+
+## Validation Checklist
+
+- Build `Full`.
+- Build `ClipboardOnly`.
+- Build `FileJumpOnly`.
+- Run `ClipboardX.Tests`.
+- Build the solution so `ClipboardX.Core`, `ClipboardX.Mac`, and tools are covered.
+- Verify WPF resource dictionaries and the output `Sounds/` layout.
+- Verify native DLL discovery for non-clipboard builds.
+- Validate publish output and Inno Setup paths before a release.

@@ -30,9 +30,9 @@ Current text paste flow is:
 
 Relevant code:
 
-- [AltVTextPasteSession.cs](E:\MCP\Projecto\clipboardx\Services\AltVTextPasteSession.cs)
-- [AltVClipboardProvider.cs](E:\MCP\Projecto\clipboardx\Services\AltVClipboardProvider.cs)
-- [PasteTargetHeuristics.cs](E:\MCP\Projecto\clipboardx\PasteTargetHeuristics.cs)
+- [AltVTextPasteSession.cs](../src/ClipboardX.Windows/Services/AltV/AltVTextPasteSession.cs)
+- [AltVClipboardProvider.cs](../src/ClipboardX.Windows/Services/AltV/AltVClipboardProvider.cs)
+- [PasteTargetHeuristics.cs](../src/ClipboardX.Windows/Services/PasteTargetHeuristics.cs)
 
 ## Target Classification
 

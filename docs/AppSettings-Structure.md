@@ -6,14 +6,14 @@
 
 | File | Responsibility |
 |---|---|
-| `Models/AppSettings.cs` | `QuickPasteEntry`, core settings fields, the operation-state toggle/session store owner, file-jump settings fields, popup sizing fields, batch settings fields, recent-folder data fields, and exclusion app fields. |
-| `Models/AppSettings.RecentFolders.cs` | Recent file-dialog folder confirmation, insertion, normalization, app install-directory guard, and removal. |
-| `Models/AppSettings.ExplorerQuickFind.cs` | Explorer quick-find and file-jump Everything feature settings fields. |
-| `Models/AppSettings.Display.cs` | Hotkey display-name properties and virtual-key formatting. |
-| `Models/AppSettings.Normalize.cs` | Runtime normalization/default repair for popup sizes, page keys, and star toggle keys. |
-| `Models/AppSettings.Persistence.cs` | Settings file locations, load path, legacy settings migration, and recent-folder migration. |
-| `Models/AppSettings.Save.cs` | Debounced async save, synchronous save, and pending-save flush. |
-| `Models/AppSettings.Copy.cs` | Shallow copy used for debounced save snapshots. |
+| `src/ClipboardX.Windows/Models/AppSettings.cs` | `QuickPasteEntry`, core settings fields, the operation-state toggle/session store owner, file-jump settings fields, popup sizing fields, batch settings fields, recent-folder data fields, and exclusion app fields. |
+| `src/ClipboardX.Windows/Models/AppSettings.RecentFolders.cs` | Recent file-dialog folder confirmation, insertion, normalization, app install-directory guard, and removal. |
+| `src/ClipboardX.Windows/Models/AppSettings.ExplorerQuickFind.cs` | Explorer quick-find and file-jump Everything feature settings fields. |
+| `src/ClipboardX.Windows/Models/AppSettings.Display.cs` | Hotkey display-name properties and virtual-key formatting. |
+| `src/ClipboardX.Windows/Models/AppSettings.Normalize.cs` | Runtime normalization/default repair for popup sizes, page keys, and star toggle keys. |
+| `src/ClipboardX.Windows/Models/AppSettings.Persistence.cs` | Settings file locations, load path, legacy settings migration, and recent-folder migration. |
+| `src/ClipboardX.Windows/Models/AppSettings.Save.cs` | Debounced async save, synchronous save, and pending-save flush. |
+| `src/ClipboardX.Windows/Models/AppSettings.Copy.cs` | Shallow copy used for debounced save snapshots. |
 
 ## Placement Rules
 

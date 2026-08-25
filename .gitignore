@@ -9,10 +9,11 @@ obj/
 
 # Build artifacts
 artifacts/
+.artifacts/
 build/
 publish/
 publish-self-contained/
-installer/Output/
+packaging/windows/Output/
 ClipboardX-*-win-x64-*.zip
 
 ClipboardX/

@@ -8,7 +8,7 @@ Use this checklist after refactors that touch `PopupWindow`, paste behavior, cli
 2. Start the app from the repository root:
 
    ```powershell
-   dotnet run --project ClipboardManager.csproj
+   dotnet run --project src/ClipboardX.Windows/ClipboardX.Windows.csproj
    ```
 
 3. Use a plain text target such as Notepad, VS Code, or another editor for paste checks.

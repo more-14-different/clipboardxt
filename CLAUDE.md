@@ -4,11 +4,11 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## Build & Run
 
-- **Development:** `dotnet run` (requires .NET 8 SDK, Windows)
-- **Release publish (framework-dependent):** `dotnet publish ClipboardManager.csproj -c Release -r win-x64 -p:SelfContained=false -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true -p:IncludeAllContentForSelfExtract=true -o ./out/fdd`
+- **Development:** `dotnet run --project src/ClipboardX.Windows/ClipboardX.Windows.csproj` (requires .NET 8 SDK, Windows)
+- **Release publish (framework-dependent):** `dotnet publish src/ClipboardX.Windows/ClipboardX.Windows.csproj -c Release -r win-x64 -p:SelfContained=false -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true -p:IncludeAllContentForSelfExtract=true -o ./out/fdd`
 - **Release publish (self-contained):** add `-p:SelfContained=true -p:EnableCompressionInSingleFile=true -o ./out/sc`
 - **Native DLLs:** `powershell -ExecutionPolicy Bypass -File native/ShellNavigate/build.ps1` (requires MSVC Build Tools)
-- **No test suite exists** in this repository.
+- **Tests:** `dotnet test tests/ClipboardX.Tests/ClipboardX.Tests.csproj`
 
 ## Product Flavors
 
@@ -31,20 +31,23 @@ Conditional compilation (`#if CLIPX_CLIPBOARD`, `#if CLIPX_FILEJUMP`) gates feat
 
 ### Core subsystems
 - **Clipboard history:** `ClipboardHistoryStore` (SQLite/WAL at `Data/clipboard_history.db`), `ClipboardEntry`, `ClipboardGate`
-- **PopupWindow** (`Views/PopupWindow.xaml.cs`, ~264KB): Central UI with low-level keyboard/mouse hooks. Split into partial classes: `PopupWindow.KeyboardHook.cs`, `PopupWindow.MouseHook.cs`
-- **File dialog jump:** `FileJump/FileDialogJumpHelper` + `FileManagerPathCollector` -- multi-strategy path reading from Explorer (COM `Shell.Application.Windows`), Total Commander (messages), XYplorer (WM_COPYDATA), Directory Opus, WPS, and generic `#32770` dialogs via UI Automation
-- **Shell injection:** `FileJump/ShellDialogDeepNavigate` injects native DLL into `#32770` dialogs to call `IShellBrowser::BrowseObject` for deep navigation. The native C++ DLL is at `native/ShellNavigate/ClipboardXShellNavigate.cpp`
-- **Everything IPC:** `Services/EverythingIpc` + `Services/ExplorerQuickFindController` -- uses voidtools `Everything64.dll` SDK for fast file search from Explorer
-- **Settings:** `Models/AppSettings.cs` (~36KB) -- JSON persistence, `ShallowCopy()` for change tracking, `Load()` with migration
+- **PopupWindow** (`src/ClipboardX.Windows/Presentation/Popup/PopupWindow.xaml.cs`, ~264KB): Central UI with low-level keyboard/mouse hooks. Split into partial classes: `PopupWindow.KeyboardHook.cs`, `PopupWindow.MouseHook.cs`
+- **File dialog jump:** `src/ClipboardX.Windows/Features/FileJump/FileDialogJumpHelper` + `FileManagerPathCollector` -- multi-strategy path reading from Explorer (COM `Shell.Application.Windows`), Total Commander (messages), XYplorer (WM_COPYDATA), Directory Opus, WPS, and generic `#32770` dialogs via UI Automation
+- **Shell injection:** `src/ClipboardX.Windows/Features/FileJump/ShellDialogDeepNavigate` injects native DLL into `#32770` dialogs to call `IShellBrowser::BrowseObject` for deep navigation. The native C++ DLL is at `native/ShellNavigate/ClipboardXShellNavigate.cpp`
+- **Everything IPC:** `src/ClipboardX.Windows/Services/ExplorerQuickFind/EverythingIpc` + `src/ClipboardX.Windows/Services/ExplorerQuickFind/ExplorerQuickFindController` -- uses voidtools `Everything64.dll` SDK for fast file search from Explorer
+- **Settings:** `src/ClipboardX.Windows/Models/AppSettings.cs` (~36KB) -- JSON persistence, `ShallowCopy()` for change tracking, `Load()` with migration
 
-### Key files by size (largest = most complex)
-1. `Views/PopupWindow.xaml.cs` (~264KB) -- main UI, hotkeys, clipboard monitoring, auto-sync
-2. `Models/AppSettings.cs` (~36KB) -- all settings with defaults and serialization
-3. `FileJump/FileDialogJumpHelper.cs` (~58KB) -- dialog detection, path reading, navigation strategies
-4. `FileJump/FileManagerPathCollector.cs` (~46KB) -- Explorer/TC/XY/DOpus path collection
-5. `Views/PopupWindow.KeyboardHook.cs` (~27KB) -- keyboard hook callback
-6. `Interop/Win32Interop.cs` (~23KB) -- Win32 P/Invoke declarations
-7. `FileJump/ShellDialogDeepNavigate.cs` (~22KB) -- DLL injection for dialog navigation
+### Repository layout
+
+- `src/ClipboardX.Windows/` -- main WPF product; UI partial families are grouped by component under `Presentation/`.
+- `src/ClipboardX.Core/` -- cross-platform storage/search types currently consumed by the Mac project.
+- `src/ClipboardX.Mac/` -- Avalonia macOS application.
+- `tests/ClipboardX.Tests/` -- Windows application tests.
+- `native/` -- native Everything SDK and ShellNavigate code.
+- `packaging/windows/` -- Inno Setup packaging.
+- `tools/` and `scripts/` -- development utilities and operational scripts.
+
+Keep namespaces stable when moving files. A directory move and a class/namespace refactor should be separate changes.
 
 ## Data Storage
 
@@ -52,13 +55,13 @@ Conditional compilation (`#if CLIPX_CLIPBOARD`, `#if CLIPX_FILEJUMP`) gates feat
 - **Installed mode:** `%LocalAppData%\ClipboardX\`
 - SQLite WAL for clipboard history, JSON for settings and custom file dialog rules
 
-## ClipboardX/ Subdirectory
+## Cross-platform projects
 
-Separate **Avalonia cross-platform** solution (`ClipboardX.sln`), excluded from the main WPF build. Uses DI, CommunityToolkit.Mvvm, and platform abstractions. File dialog jump is Windows-only.
+`src/ClipboardX.Mac/` is a separate Avalonia application and references `src/ClipboardX.Core/`. The Windows WPF project does not currently reference `ClipboardX.Core`; do not assume the two history-store implementations are interchangeable. File dialog jump remains Windows-only.
 
 ## Release Process
 
-1. Update version in `ClipboardManager.csproj` `<Version>`
+1. Update version in `src/ClipboardX.Windows/ClipboardX.Windows.csproj` `<Version>`
 2. Update `CHANGELOG.md` with new version entry (GitHub Release auto-extracts from this)
 3. Update `README.md` version history section
 4. Commit, tag `v*`, push tag → triggers `.github/workflows/release.yml` CI

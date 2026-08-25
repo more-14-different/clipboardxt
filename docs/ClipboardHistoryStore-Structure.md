@@ -6,14 +6,14 @@
 
 | File | Responsibility |
 |---|---|
-| `Services/ClipboardHistoryStore.cs` | Shared constants, pinyin mode, database path/connection string, constructor. |
-| `Services/ClipboardHistoryStore.Schema.cs` | Schema creation, migrations, connection opening, timestamp helpers, and command creation. |
-| `Services/ClipboardHistoryStore.Archive.cs` | Archive bucket table creation, bucket selection, and archive/delete core flow. |
-| `Services/ClipboardHistoryStore.Search.cs` | Newest/history loading, FTS/search queries, managed pinyin search, search clauses, and LIKE escaping. |
-| `Services/ClipboardHistoryStore.PruneRead.cs` | Prune/archive excess entries and materialize `ClipboardEntry` rows from SQLite readers. |
-| `Services/ClipboardHistoryStore.Write.cs` | Insert, delete/archive by id, copied-at/text/star/shortcut updates. |
-| `Services/ClipboardHistoryStore.Pinyin.cs` | Pinyin blob rebuild and searchable text construction helpers. |
-| `Services/ClipboardHistoryStore.Delete.cs` | Bulk deletion of non-shortcut history entries. |
+| `src/ClipboardX.Windows/Services/ClipboardHistory/ClipboardHistoryStore.cs` | Shared constants, pinyin mode, database path/connection string, constructor. |
+| `src/ClipboardX.Windows/Services/ClipboardHistory/ClipboardHistoryStore.Schema.cs` | Schema creation, migrations, connection opening, timestamp helpers, and command creation. |
+| `src/ClipboardX.Windows/Services/ClipboardHistory/ClipboardHistoryStore.Archive.cs` | Archive bucket table creation, bucket selection, and archive/delete core flow. |
+| `src/ClipboardX.Windows/Services/ClipboardHistory/ClipboardHistoryStore.Search.cs` | Newest/history loading, FTS/search queries, managed pinyin search, search clauses, and LIKE escaping. |
+| `src/ClipboardX.Windows/Services/ClipboardHistory/ClipboardHistoryStore.PruneRead.cs` | Prune/archive excess entries and materialize `ClipboardEntry` rows from SQLite readers. |
+| `src/ClipboardX.Windows/Services/ClipboardHistory/ClipboardHistoryStore.Write.cs` | Insert, delete/archive by id, copied-at/text/star/shortcut updates. |
+| `src/ClipboardX.Windows/Services/ClipboardHistory/ClipboardHistoryStore.Pinyin.cs` | Pinyin blob rebuild and searchable text construction helpers. |
+| `src/ClipboardX.Windows/Services/ClipboardHistory/ClipboardHistoryStore.Delete.cs` | Bulk deletion of non-shortcut history entries. |
 
 ## Placement Rules
 
