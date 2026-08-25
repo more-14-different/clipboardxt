@@ -32,7 +32,7 @@ public partial class PopupWindow : Window
     /// 对话框再次到前台时，重新采集候选路径；
     /// 若能确定最近一次外部文件管理器路径，且与对话框当前路径不同，则自动同步过去。
     /// </summary>
-    /// <param name="previousForegroundHwnd">本次获得前台之前的窗口；仅当其为可解析目录的外部管理器时才用 <see cref="_lastExternalFolder"/> 驱动跳转，避免用户在对话框内改路径后到其它程序再切回被误拉到资源管理器旧目录。</param>
+    /// <param name="previousForegroundHwnd">本次获得前台之前的窗口；仅当其为可解析目录的外部管理器时才用 <see cref="_recentExternalFolder"/> 驱动跳转，避免用户在对话框内改路径后到其它程序再切回被误拉到资源管理器旧目录。</param>
     private void TryAutoSyncPathOnDialogReturn(IntPtr foregroundHwnd, IntPtr previousForegroundHwnd)
     {
         if (_appSettings == null) return;
@@ -84,7 +84,7 @@ public partial class PopupWindow : Window
         SchedulePrecheck(0);
     }
 
-    /// <summary>仅当前台刚从「能采到文件夹路径、且不是文件对话框」的窗口切来时，才信任 <see cref="_lastExternalFolder"/> 作为自动同步目标。</summary>
+    /// <summary>仅当前台刚从「能采到文件夹路径、且不是文件对话框」的窗口切来时，才信任 <see cref="_recentExternalFolder"/> 作为自动同步目标。</summary>
     private bool ShouldPreferLastExternalFolderForAutoSync(IntPtr previousForegroundHwnd)
     {
         if (previousForegroundHwnd == IntPtr.Zero || previousForegroundHwnd == _hwnd || !Win32.IsWindow(previousForegroundHwnd))
@@ -112,15 +112,15 @@ public partial class PopupWindow : Window
         var allowShellInject = _appSettings.EnableShellNavigateInject;
         var preferLastExternal = ShouldPreferLastExternalFolderForAutoSync(previousForegroundHwnd);
 
-        // 直接读取前一个窗口的最新路径，而非使用可能过时的 _lastExternalFolder
+        // 直接读取前一个窗口的最新路径，而非使用可能过时的最近外部目录快照。
         var preferredExternalFolder = "";
         if (preferLastExternal && previousForegroundHwnd != IntPtr.Zero)
         {
             var directPath = FileManagerPathCollector.TryGetFolderForWindow(previousForegroundHwnd, fresh: true);
             if (!string.IsNullOrEmpty(directPath) && Directory.Exists(directPath))
                 preferredExternalFolder = directPath.Trim();
-            else if (!string.IsNullOrEmpty(_lastExternalFolder))
-                preferredExternalFolder = _lastExternalFolder.Trim();
+            else if (_recentExternalFolder.Current is { } recentExternal)
+                preferredExternalFolder = recentExternal.Path;
         }
 
         var mem = !string.IsNullOrEmpty(preferredExternalFolder)

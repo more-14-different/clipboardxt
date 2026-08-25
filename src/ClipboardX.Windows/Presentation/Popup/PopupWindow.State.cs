@@ -223,18 +223,16 @@ public partial class PopupWindow : Window
     /// <summary>对话框路径快照分层等待调度代数。</summary>
     private readonly LatestOperationTracker _dialogSnapshotSchedule = new();
     private readonly FileJumpSnapshotDebounceTracker _fileJumpSnapshotDebounce = new();
-    /// <summary>最近一次离开外部文件管理器时记录到的路径；用于切回文件对话框时优先同步。</summary>
-    private string _lastExternalFolder = "";
-    private IntPtr _lastExternalManagerRoot = IntPtr.Zero;
+    /// <summary>最近一次离开外部文件管理器时记录到的窗口与路径；用于切回文件对话框时优先同步。</summary>
+    private readonly RecentExternalFolderTracker _recentExternalFolder = new();
     /// <summary>
     /// 前台切换只投递最新一组窗口，实际 Shell COM / UIA 路径解析由单个后台 STA worker 串行完成。
     /// 不能在 WPF Dispatcher 上直接解析：Shell 缓存过期或 Explorer 忙时一次调用可阻塞数秒。
     /// </summary>
     private readonly FileJumpFolderResolveQueue _fileJumpFolderResolveQueue = new();
     /// <summary>Picker 打开时轮询 Explorer 窗口路径变化的定时器。</summary>
-    private System.Windows.Threading.DispatcherTimer? _explorerPathPollTimer;
-    private string _explorerPathPollLastPath = "";
-    private IntPtr _explorerPathPollHwnd;
+    private readonly FileJumpRepeatingTimer _explorerPathPollTimer = new();
+    private readonly ExplorerPathPollTracker _explorerPathPoll = new();
     private readonly FileJumpNavigationSuppressionTracker _fileJumpNavigationSuppression = new();
 
     public event Action? SettingsRequested;

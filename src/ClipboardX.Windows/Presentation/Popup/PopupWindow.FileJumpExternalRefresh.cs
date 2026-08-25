@@ -74,56 +74,45 @@ public partial class PopupWindow : Window
         if (explorerHwnd == IntPtr.Zero || !Win32.IsWindow(explorerHwnd)) return;
         if (_activeFileJumpPicker == null) return;
 
-        _explorerPathPollHwnd = explorerHwnd;
-        _explorerPathPollLastPath = FileManagerPathCollector.TryGetFolderForWindow(explorerHwnd, fresh: true) ?? "";
+        var initialPath = FileManagerPathCollector.TryGetFolderForWindow(explorerHwnd, fresh: true);
+        _explorerPathPoll.Start(explorerHwnd, initialPath);
 
-        _explorerPathPollTimer = new System.Windows.Threading.DispatcherTimer
-        {
-            Interval = TimeSpan.FromMilliseconds(600)
-        };
-        _explorerPathPollTimer.Tick += ExplorerPathPollTick;
-        _explorerPathPollTimer.Start();
+        _explorerPathPollTimer.Start(
+            TimeSpan.FromMilliseconds(600),
+            ExplorerPathPollTick);
     }
 
     private void StopExplorerPathPoll()
     {
-        if (_explorerPathPollTimer != null)
-        {
-            _explorerPathPollTimer.Stop();
-            _explorerPathPollTimer.Tick -= ExplorerPathPollTick;
-            _explorerPathPollTimer = null;
-        }
-        _explorerPathPollLastPath = "";
-        _explorerPathPollHwnd = IntPtr.Zero;
+        _explorerPathPollTimer.Stop();
+        _explorerPathPoll.Stop();
     }
 
-    private void ExplorerPathPollTick(object? sender, EventArgs e)
+    private void ExplorerPathPollTick()
     {
-        if (_activeFileJumpPicker == null || _explorerPathPollHwnd == IntPtr.Zero)
+        if (_activeFileJumpPicker == null || _explorerPathPoll.Current is not { } poll)
         {
             StopExplorerPathPoll();
             return;
         }
-        if (!Win32.IsWindow(_explorerPathPollHwnd))
+        if (!Win32.IsWindow(poll.TargetHwnd))
         {
             StopExplorerPathPoll();
             return;
         }
         // 前台已不在该 Explorer 窗口，停止轮询
         var fg = Win32.GetForegroundWindow();
-        if (fg != _explorerPathPollHwnd)
+        if (fg != poll.TargetHwnd)
         {
             StopExplorerPathPoll();
             return;
         }
 
-        var currentPath = FileManagerPathCollector.TryGetFolderForWindow(_explorerPathPollHwnd, fresh: true) ?? "";
-        if (string.Equals(currentPath, _explorerPathPollLastPath, StringComparison.OrdinalIgnoreCase))
-            return;
+        var currentPath = FileManagerPathCollector.TryGetFolderForWindow(poll.TargetHwnd, fresh: true);
+        if (!_explorerPathPoll.TryObservePath(currentPath)) return;
 
         // 路径变化了，刷新 picker 列表
-        _explorerPathPollLastPath = currentPath;
-        TryRefreshPickerForNewExternalFolder(_explorerPathPollHwnd);
+        TryRefreshPickerForNewExternalFolder(poll.TargetHwnd);
     }
 
     /// <summary>

@@ -38,6 +38,11 @@ clipboardx/
 5. Keep all partial files for a class in one component directory until behavior has been extracted into independent types.
 6. Do not retain empty partial classes as category markers. Directory names and structure documents carry that information without adding compile units.
 
+## Living Engineering Notes
+
+- `Performance-Tuning-Backlog.md` records measured or code-backed optimization opportunities that are intentionally deferred to separately scoped work.
+- `Paste-Latency-Baseline.md` is the focused architecture and measurement baseline for clipboard and file-jump paste latency.
+
 ## Validation Checklist
 
 - Build `Full`.

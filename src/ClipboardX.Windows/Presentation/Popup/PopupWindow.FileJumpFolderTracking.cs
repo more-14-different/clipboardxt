@@ -175,12 +175,11 @@ public partial class PopupWindow : Window
     private void ApplyExternalManagerFolderResolution(IntPtr root, string normalized)
     {
         if (_fileJumpFolderResolveQueue.IsStopping) return;
-        if (string.Equals(_lastExternalFolder, normalized, StringComparison.OrdinalIgnoreCase)
-            && _lastExternalManagerRoot == root)
-            return;
+        if (!_recentExternalFolder.TryRemember(root, normalized)) return;
 
-        _lastExternalFolder = normalized;
-        _lastExternalManagerRoot = root;
-        ShellNavigateLog.Write("filejump", $"external folder updated root=0x{root.ToInt64():X} path=\"{normalized}\"");
+        var current = _recentExternalFolder.Current!;
+        ShellNavigateLog.Write(
+            "filejump",
+            $"external folder updated root=0x{current.RootHwnd.ToInt64():X} path=\"{current.Path}\"");
     }
 }

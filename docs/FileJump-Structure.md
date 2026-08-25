@@ -10,6 +10,7 @@ File-jump behavior is split across platform mechanisms, UI coordination, and ind
 | `src/ClipboardX.Windows/Services/FileJump/` | UI-independent picker commands, path comparison, retry limits, operation tokens, and short-lived interaction state. |
 | `src/ClipboardX.Windows/Presentation/FileDialogPicker/` | Picker window presentation and direct user interaction. |
 | `src/ClipboardX.Windows/Presentation/Popup/FileJumpOneShotTimer.cs` | Replaceable WPF one-shot timer adapter for picker-open and auto-open delays. |
+| `src/ClipboardX.Windows/Presentation/Popup/FileJumpRepeatingTimer.cs` | Replaceable WPF repeating timer adapter for Explorer path polling. |
 | `src/ClipboardX.Windows/Presentation/Popup/PopupWindow.FileJump*.cs` | WPF dispatcher/timer coordination and application of collection or navigation results. |
 | `tests/ClipboardX.Tests/FileJump/` | Focused tests mirroring the capability boundary. |
 
@@ -25,12 +26,14 @@ File-jump behavior is split across platform mechanisms, UI coordination, and ind
 | `FileJumpPathComparer.cs` | Central path normalization and case-insensitive comparison used by sync and suppression logic. |
 | `FileJumpSnapshotDebounceTracker.cs` | Owns per-dialog debounce state for foreground path snapshots. |
 | `FileJumpFolderResolveQueue.cs` | Coalesces the latest dialog/external-manager requests and grants a single background-worker start. |
+| `RecentExternalFolderTracker.cs` | Owns the normalized, deduplicated external-manager folder snapshot used by auto-sync. |
+| `ExplorerPathPollTracker.cs` | Owns the active Explorer HWND, last observed path, and path-change detection. |
 | `FileJumpPickerKeyCommandResolver.cs` | Converts picker keyboard state into UI-independent commands. |
 
 ## Boundary Rules
 
-1. `DispatcherTimer`, WPF dispatcher calls, HWND validation, foreground checks, and window lifecycle stay in presentation coordination files; replaceable one-shot timer lifetime belongs in `FileJumpOneShotTimer`.
+1. WPF dispatcher calls, HWND validation, foreground checks, and window lifecycle stay in presentation coordination files; replaceable timer lifetime belongs in `FileJumpOneShotTimer` or `FileJumpRepeatingTimer`.
 2. Generation counters must not be reintroduced as raw `PopupWindow` integer fields; use `LatestOperationTracker`.
-3. Auto-interaction lifecycle, background-request coalescing, retry counts, double-tap timing, snapshot debounce, suppression deadlines, and path normalization stay in focused service types with deterministic tests.
+3. Auto-interaction lifecycle, background-request coalescing, retry counts, double-tap timing, snapshot debounce, suppression deadlines, recent external-folder snapshots, Explorer polling state, and path normalization stay in focused service types with deterministic tests.
 4. Shell COM, UI Automation, window classification, and navigation injection remain platform mechanisms under `Features/FileJump/`.
 5. STA worker creation and native path resolution stay in presentation; `FileJumpFolderResolveQueue` owns only pending-request and worker-claim state.
