@@ -59,10 +59,7 @@ public static class ProcessElevation
         }
     }
 
-    /// <summary>
-    /// 从<strong>已提升</strong>进程启动同一 exe 的非提升实例（常见为 <c>cmd /c start ""</c>），成功则返回 true（调用方应退出当前进程）。
-    /// </summary>
-    public static bool TryStartUnelevatedCopyAndExit(string[]? startupArgs)
+    internal static bool TryStartUnelevatedCopy(string[]? startupArgs)
     {
         var exe = Environment.ProcessPath;
         if (string.IsNullOrEmpty(exe) || !File.Exists(exe))
@@ -72,25 +69,27 @@ public static class ProcessElevation
 
         try
         {
-            var argTail = startupArgs is { Length: > 0 }
-                ? " " + string.Join(" ", startupArgs.Select(EscapeArgumentForProcessStart))
+            var arguments = startupArgs is { Length: > 0 }
+                ? string.Join(" ", startupArgs.Select(EscapeArgumentForProcessStart))
                 : "";
-            var psi = new ProcessStartInfo
-            {
-                FileName = "cmd.exe",
-                Arguments = $"/c start \"\" \"{exe}\"{argTail}",
-                UseShellExecute = false,
-                CreateNoWindow = true,
-                WindowStyle = ProcessWindowStyle.Hidden
-            };
-            using var p = Process.Start(psi);
-            return p != null;
+            return Services.ExplorerShellLauncher.TryExecute(
+                exe,
+                arguments,
+                Path.GetDirectoryName(exe) ?? "",
+                hidden: true);
         }
         catch
         {
             return false;
         }
     }
+
+    /// <summary>
+    /// 从已提升进程通过桌面 Explorer 启动同一 exe 的普通权限实例；
+    /// 成功则返回 true（调用方应退出当前进程）。
+    /// </summary>
+    public static bool TryStartUnelevatedCopyAndExit(string[]? startupArgs) =>
+        TryStartUnelevatedCopy(startupArgs);
 
     /// <summary>同路径、同参数再启动一实例（不请求 UAC），用于同权限下重启。</summary>
     public static bool TryStartSameExeCopy(string[]? startupArgs)

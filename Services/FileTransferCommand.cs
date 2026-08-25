@@ -20,6 +20,17 @@ internal static class FileTransferCommand
     internal static bool IsRequested(IReadOnlyList<string> args) =>
         args.Any(IsOperationArgument);
 
+    internal static bool TryCaptureThroughUnelevatedExplorer(ShellFileTransferOperation operation)
+    {
+        var argument = operation == ShellFileTransferOperation.Move
+            ? MoveArgument
+            : CopyArgument;
+        var launched = ProcessElevation.TryStartUnelevatedCopy([argument]);
+        ClipboardDiagnosticsLog.Write(
+            $"explorer selection broker launch operation={operation} ok={launched}");
+        return launched;
+    }
+
     internal static bool TryCapture(IReadOnlyList<string> args, out FileTransferCommandRequest request)
     {
         request = new FileTransferCommandRequest(ShellFileTransferOperation.Copy, []);
@@ -48,6 +59,8 @@ internal static class FileTransferCommand
             sources = ShellFileTransferService.NormalizeSources(
                 ExplorerSelectionCollector.Collect(Win32.GetForegroundWindow()));
         request = new FileTransferCommandRequest(operation, sources.ToArray());
+        ClipboardDiagnosticsLog.Write(
+            $"explorer selection broker capture operation={operation} explicit={explicitPaths.Length} count={sources.Count}");
         return sources.Count > 0;
     }
 
@@ -64,13 +77,18 @@ internal static class FileTransferCommand
             using var writer = new StreamWriter(client, leaveOpen: true) { AutoFlush = true };
             using var reader = new StreamReader(client, leaveOpen: true);
             writer.WriteLine(JsonSerializer.Serialize(request));
-            return string.Equals(
+            var queued = string.Equals(
                 reader.ReadLineAsync(timeout.Token).AsTask().GetAwaiter().GetResult(),
                 "queued",
                 StringComparison.Ordinal);
+            ClipboardDiagnosticsLog.Write(
+                $"explorer selection broker send operation={request.Operation} count={request.SourcePaths.Length} queued={queued}");
+            return queued;
         }
-        catch
+        catch (Exception ex)
         {
+            ClipboardDiagnosticsLog.Write(
+                $"explorer selection broker send failed: {ex.GetType().Name}: {ex.Message}");
             return false;
         }
     }
@@ -108,6 +126,8 @@ internal sealed class FileTransferCommandServer : IDisposable
                     : JsonSerializer.Deserialize<FileTransferCommandRequest>(json);
                 if (request is { SourcePaths.Length: > 0 })
                 {
+                    ClipboardDiagnosticsLog.Write(
+                        $"explorer selection broker receive operation={request.Operation} count={request.SourcePaths.Length}");
                     _handler(request);
                     await writer.WriteLineAsync("queued").ConfigureAwait(false);
                 }

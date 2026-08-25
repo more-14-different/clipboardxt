@@ -13,9 +13,18 @@ public partial class PopupWindow
         IntPtr sourceWindow = default)
     {
         sourceWindow = sourceWindow == IntPtr.Zero ? Win32.GetForegroundWindow() : sourceWindow;
+        if (capturedSources == null
+            && ProcessElevation.IsCurrentProcessElevated()
+            && FileTransferCommand.TryCaptureThroughUnelevatedExplorer(operation))
+        {
+            return;
+        }
+
         var sources = capturedSources == null
             ? ExplorerSelectionCollector.Collect(sourceWindow)
             : ShellFileTransferService.NormalizeSources(capturedSources);
+        ClipboardDiagnosticsLog.Write(
+            $"explorer transfer begin operation={operation} brokered={capturedSources != null} sources={sources.Count}");
         if (sources.Count == 0)
         {
             LocalizedMessageBox.Show(
@@ -131,7 +140,12 @@ public partial class PopupWindow
         Func<string, Task> onSelected)
     {
         if (_appSettings == null) return;
-        if (_activeFileJumpPicker != null || _fileJumpPickerOpenInProgress) return;
+        if (_activeFileJumpPicker != null || _fileJumpPickerOpenInProgress)
+        {
+            ClipboardDiagnosticsLog.Write(
+                $"target folder picker suppressed active={_activeFileJumpPicker != null} opening={_fileJumpPickerOpenInProgress}");
+            return;
+        }
 
         var candidates = new List<FileJumpCandidate>();
         void Add(string label, string? raw)
@@ -166,6 +180,8 @@ public partial class PopupWindow
             purpose: purpose,
             targetFolderCallback: onSelected);
         _activeFileJumpPicker = picker;
+        ClipboardDiagnosticsLog.Write(
+            $"target folder picker show purpose={purpose} candidates={candidates.Count} sources={sourceHints.Count}");
         picker.Closed += (_, _) =>
         {
             if (ReferenceEquals(_activeFileJumpPicker, picker))
