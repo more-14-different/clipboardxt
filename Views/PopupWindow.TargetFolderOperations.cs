@@ -42,7 +42,7 @@ public partial class PopupWindow
         {
             var result = await ShellFileTransferService.ExecuteAsync(sources, destination, operation, _hwnd);
             await Dispatcher.InvokeAsync(() => ShowTransferResultIfNeeded(result, purpose));
-        });
+        }, sourceWindow);
     }
 
     private void BeginExportSelectedToFolder(ClipboardEntry? contextEntry = null)
@@ -58,8 +58,11 @@ public partial class PopupWindow
             .Select(item => item.ExistingPath!)
             .Where(path => !string.IsNullOrWhiteSpace(path))
             .ToList();
-        OpenTargetFolderPicker(TargetFolderPickerPurpose.Export, sourceHints,
-            destination => ExportPlanToFolderAsync(plan, destination));
+        OpenTargetFolderPicker(
+            TargetFolderPickerPurpose.Export,
+            sourceHints,
+            destination => ExportPlanToFolderAsync(plan, destination),
+            _targetWindow);
     }
 
     private async Task ExportPlanToFolderAsync(
@@ -137,7 +140,8 @@ public partial class PopupWindow
     private void OpenTargetFolderPicker(
         TargetFolderPickerPurpose purpose,
         IReadOnlyList<string> sourceHints,
-        Func<string, Task> onSelected)
+        Func<string, Task> onSelected,
+        IntPtr interactionTargetWindow = default)
     {
         if (_appSettings == null) return;
         if (_activeFileJumpPicker != null || _fileJumpPickerOpenInProgress)
@@ -169,6 +173,9 @@ public partial class PopupWindow
             Add(UiLanguage.T("常用"), recent);
         Add(UiLanguage.T("上次目录"), _appSettings.LastFileDialogFolder);
 
+        if (interactionTargetWindow == IntPtr.Zero || !Win32.IsWindow(interactionTargetWindow))
+            interactionTargetWindow = Win32.GetForegroundWindow();
+
         Win32.GetCursorPos(out var cursor);
         var picker = new FileDialogJumpPickerWindow(
             candidates,
@@ -177,6 +184,7 @@ public partial class PopupWindow
             cursor.Y,
             _appSettings,
             IntPtr.Zero,
+            standaloneTargetHwnd: interactionTargetWindow,
             purpose: purpose,
             targetFolderCallback: onSelected);
         _activeFileJumpPicker = picker;
