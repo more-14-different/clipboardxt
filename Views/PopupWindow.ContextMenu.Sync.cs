@@ -54,6 +54,9 @@ public partial class PopupWindow : Window
         CtxPasteAsFileBorder.Visibility = policy.ShowPasteAsFile
             ? Visibility.Visible
             : Visibility.Collapsed;
+        CtxExportToBorder.Visibility = policy.ShowPasteAsFile
+            ? Visibility.Visible
+            : Visibility.Collapsed;
         CtxPasteJsonFileBorder.Visibility = entry.Type == EntryType.Text && IsWellFormedJson(entry.TextContent)
             ? Visibility.Visible
             : Visibility.Collapsed;
@@ -64,6 +67,7 @@ public partial class PopupWindow : Window
         {
             CtxPasteHotkeyText.Text = _appSettings.ClipboardPasteHotkeyDisplayName;
             CtxPasteAsFileHotkeyText.Text = _appSettings.ClipboardPasteAsFileHotkeyDisplayName;
+            CtxExportToHotkeyText.Text = _appSettings.ClipboardExportToHotkeyDisplayName;
             CtxPasteJsonHotkeyText.Text = _appSettings.ClipboardPasteJsonHotkeyDisplayName;
             CtxEditTextHotkeyText.Text = _appSettings.ClipboardEditTextHotkeyDisplayName;
             CtxShortcutHotkeyText.Text = _appSettings.ClipboardShortcutPhraseHotkeyDisplayName;

@@ -28,6 +28,8 @@ public partial class PopupWindow : Window
 {
     private const int HotkeyId = 9001;
     private const int HotkeyJumpLastFolderId = 9002;
+    private const int HotkeyExplorerCopyToId = 9003;
+    private const int HotkeyExplorerMoveToId = 9004;
     private static readonly bool EnableExternalClipboardProviderForAltV = true;
 
     private readonly List<ClipboardEntry> _allItems = new();
@@ -195,7 +197,7 @@ public partial class PopupWindow : Window
     private bool _lockPopupWindowNomove;
     private List<QuickPasteEntry> _quickPastes = new();
     private readonly ClipboardHistoryStore _historyStore = new();
-    private ImageOcrQueue? _imageOcrQueue;
+    private ImageOcrQueue? _imageOcrQueue = null;
     private AppSettings? _appSettings;
     private IntPtr _lastForegroundForDialogTrack = IntPtr.Zero;
     private long _lastFileDialogSeenTick;
@@ -256,6 +258,10 @@ public partial class PopupWindow : Window
     private int _fileJumpHotkeyCollectGen;
     private uint _fileJumpHotkeyModifiers;
     private uint _fileJumpHotkeyKey;
+    private uint _explorerCopyToHotkeyModifiers;
+    private uint _explorerCopyToHotkeyKey;
+    private uint _explorerMoveToHotkeyModifiers;
+    private uint _explorerMoveToHotkeyKey;
 
     private IntPtr _fileJumpAutoMouseHook;
 #if CLIPX_FILEJUMP

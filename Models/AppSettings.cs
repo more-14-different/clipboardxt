@@ -167,6 +167,8 @@ public partial class AppSettings
     public uint ClipboardPasteHotkeyKey { get; set; } = Win32.VK_RETURN;
     public uint ClipboardPasteAsFileHotkeyModifiers { get; set; } = Win32.MOD_CONTROL | Win32.MOD_SHIFT;
     public uint ClipboardPasteAsFileHotkeyKey { get; set; } = Win32.VK_RETURN;
+    public uint ClipboardExportToHotkeyModifiers { get; set; } = Win32.MOD_CONTROL | Win32.MOD_SHIFT;
+    public uint ClipboardExportToHotkeyKey { get; set; } = 0x45; // E
     public uint ClipboardPasteJsonHotkeyModifiers { get; set; } = Win32.MOD_CONTROL | Win32.MOD_ALT;
     public uint ClipboardPasteJsonHotkeyKey { get; set; } = Win32.VK_RETURN;
     public uint ClipboardEditTextHotkeyModifiers { get; set; }
@@ -183,6 +185,12 @@ public partial class AppSettings
     public uint FileJumpEditPhraseHotkeyKey { get; set; } = 0x71; // F2
     public uint FileJumpRemoveRecentHotkeyModifiers { get; set; }
     public uint FileJumpRemoveRecentHotkeyKey { get; set; } = Win32.VK_DELETE;
+
+    /// <summary>Explorer 当前多选项目的全局“复制到/移动到”快捷键。</summary>
+    public uint ExplorerCopyToHotkeyModifiers { get; set; } = Win32.MOD_CONTROL | Win32.MOD_ALT;
+    public uint ExplorerCopyToHotkeyKey { get; set; } = 0x43; // C
+    public uint ExplorerMoveToHotkeyModifiers { get; set; } = Win32.MOD_CONTROL | Win32.MOD_ALT;
+    public uint ExplorerMoveToHotkeyKey { get; set; } = 0x4D; // M
 
     public string PanelModifierKey { get; set; } = "Ctrl";
 

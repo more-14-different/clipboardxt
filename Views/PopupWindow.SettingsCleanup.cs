@@ -47,6 +47,8 @@ public partial class PopupWindow : Window
 #if CLIPX_FILEJUMP
         UninstallForegroundWatcher();
 #endif
+        Win32.UnregisterHotKey(_hwnd, HotkeyExplorerCopyToId);
+        Win32.UnregisterHotKey(_hwnd, HotkeyExplorerMoveToId);
 #if CLIPX_CLIPBOARD
         Win32.UnregisterHotKey(_hwnd, HotkeyId);
 #endif

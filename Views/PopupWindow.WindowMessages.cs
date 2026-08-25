@@ -163,6 +163,14 @@ public partial class PopupWindow : Window
                         TryJumpFileDialogToLastFolder();
                         handled = true;
                         break;
+                    case HotkeyExplorerCopyToId:
+                        BeginExplorerTransfer(Services.ShellFileTransferOperation.Copy);
+                        handled = true;
+                        break;
+                    case HotkeyExplorerMoveToId:
+                        BeginExplorerTransfer(Services.ShellFileTransferOperation.Move);
+                        handled = true;
+                        break;
                 }
                 break;
         }

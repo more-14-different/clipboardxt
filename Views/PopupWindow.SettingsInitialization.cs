@@ -45,6 +45,10 @@ public partial class PopupWindow : Window
         _quickPastes = settings.QuickPastes;
         _fileJumpHotkeyModifiers = settings.FileJumpHotkeyModifiers;
         _fileJumpHotkeyKey = settings.FileJumpHotkeyKey;
+        _explorerCopyToHotkeyModifiers = settings.ExplorerCopyToHotkeyModifiers;
+        _explorerCopyToHotkeyKey = settings.ExplorerCopyToHotkeyKey;
+        _explorerMoveToHotkeyModifiers = settings.ExplorerMoveToHotkeyModifiers;
+        _explorerMoveToHotkeyKey = settings.ExplorerMoveToHotkeyKey;
         ApplyPopupPanelLayout(settings);
 
 #if CLIPX_CLIPBOARD
@@ -90,6 +94,13 @@ public partial class PopupWindow : Window
                 "提示", MessageBoxButton.OK, MessageBoxImage.Warning);
         }
 #endif
+
+        if (!RegisterExplorerTransferHotkeys())
+        {
+            LocalizedMessageBox.Show(
+                $"Explorer 文件操作快捷键注册失败：{settings.ExplorerCopyToHotkeyDisplayName} / {settings.ExplorerMoveToHotkeyDisplayName}",
+                "提示", MessageBoxButton.OK, MessageBoxImage.Warning);
+        }
 
 #if CLIPX_CLIPBOARD
         Win32.AddClipboardFormatListener(_hwnd);

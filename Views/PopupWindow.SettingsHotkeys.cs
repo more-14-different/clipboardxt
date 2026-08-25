@@ -56,4 +56,48 @@ public partial class PopupWindow : Window
         _fileJumpHotkeyKey = key;
         return true;
     }
+
+    private bool RegisterExplorerTransferHotkeys()
+    {
+        Win32.UnregisterHotKey(_hwnd, HotkeyExplorerCopyToId);
+        Win32.UnregisterHotKey(_hwnd, HotkeyExplorerMoveToId);
+        var copyOk = Win32.RegisterHotKey(
+            _hwnd,
+            HotkeyExplorerCopyToId,
+            _explorerCopyToHotkeyModifiers | Win32.MOD_NOREPEAT,
+            _explorerCopyToHotkeyKey);
+        var moveOk = Win32.RegisterHotKey(
+            _hwnd,
+            HotkeyExplorerMoveToId,
+            _explorerMoveToHotkeyModifiers | Win32.MOD_NOREPEAT,
+            _explorerMoveToHotkeyKey);
+        if (copyOk && moveOk) return true;
+        Win32.UnregisterHotKey(_hwnd, HotkeyExplorerCopyToId);
+        Win32.UnregisterHotKey(_hwnd, HotkeyExplorerMoveToId);
+        return false;
+    }
+
+    private bool UpdateExplorerTransferHotkeys(
+        uint copyModifiers,
+        uint copyKey,
+        uint moveModifiers,
+        uint moveKey)
+    {
+        var oldCopyModifiers = _explorerCopyToHotkeyModifiers;
+        var oldCopyKey = _explorerCopyToHotkeyKey;
+        var oldMoveModifiers = _explorerMoveToHotkeyModifiers;
+        var oldMoveKey = _explorerMoveToHotkeyKey;
+        _explorerCopyToHotkeyModifiers = copyModifiers;
+        _explorerCopyToHotkeyKey = copyKey;
+        _explorerMoveToHotkeyModifiers = moveModifiers;
+        _explorerMoveToHotkeyKey = moveKey;
+        if (RegisterExplorerTransferHotkeys()) return true;
+
+        _explorerCopyToHotkeyModifiers = oldCopyModifiers;
+        _explorerCopyToHotkeyKey = oldCopyKey;
+        _explorerMoveToHotkeyModifiers = oldMoveModifiers;
+        _explorerMoveToHotkeyKey = oldMoveKey;
+        RegisterExplorerTransferHotkeys();
+        return false;
+    }
 }

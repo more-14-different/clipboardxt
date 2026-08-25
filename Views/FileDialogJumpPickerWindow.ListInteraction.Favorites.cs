@@ -5,6 +5,7 @@ using System.Linq;
 using System.Windows;
 using System.Windows.Controls;
 using ClipboardManager.Models;
+using ClipboardManager.Services;
 using Media = System.Windows.Media;
 using Orientation = System.Windows.Controls.Orientation;
 
@@ -18,11 +19,14 @@ public partial class FileDialogJumpPickerWindow : Window
         CtxCommitSelection.IsEnabled = row != null;
         CtxTransferPath.IsEnabled = row != null;
         CtxCommitSelection.Header = UiLanguage.T(
-            _isStandaloneMode
+            IsTargetFolderMode
+                ? _purpose.ActionLabel()
+                : _isStandaloneMode
                 ? "打开文件夹"
                 : _autoForegroundStickyMode
                     ? "切换目录"
                     : "跳转到目录");
+        CtxTransferPath.Visibility = IsTargetFolderMode ? Visibility.Collapsed : Visibility.Visible;
         CtxTransferPath.Header = UiLanguage.T(
             _isStandaloneMode ? "粘贴路径" : "复制路径");
         CtxAddFavorite.Visibility = row is { IsFavorite: false } ? Visibility.Visible : Visibility.Collapsed;

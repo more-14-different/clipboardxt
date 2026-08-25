@@ -36,6 +36,8 @@ public partial class PopupWindow : Window
 
     private void CtxPasteAsFile_Click(object sender, MouseButtonEventArgs e) => ActivateCtxPasteAsFile();
 
+    private void CtxExportTo_Click(object sender, MouseButtonEventArgs e) => ActivateCtxExportTo();
+
     private void CtxPasteJsonFile_Click(object sender, MouseButtonEventArgs e) => ActivateCtxPasteJsonFile();
 
     private void CtxShortcut_Click(object sender, MouseButtonEventArgs e) => ActivateCtxShortcut();

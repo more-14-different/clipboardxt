@@ -122,6 +122,27 @@ public partial class PopupWindow : Window
                 UpdateSearchUI();
         }
 
+        if (settings.ExplorerCopyToHotkeyModifiers != _explorerCopyToHotkeyModifiers
+            || settings.ExplorerCopyToHotkeyKey != _explorerCopyToHotkeyKey
+            || settings.ExplorerMoveToHotkeyModifiers != _explorerMoveToHotkeyModifiers
+            || settings.ExplorerMoveToHotkeyKey != _explorerMoveToHotkeyKey)
+        {
+            if (!UpdateExplorerTransferHotkeys(
+                    settings.ExplorerCopyToHotkeyModifiers,
+                    settings.ExplorerCopyToHotkeyKey,
+                    settings.ExplorerMoveToHotkeyModifiers,
+                    settings.ExplorerMoveToHotkeyKey))
+            {
+                LocalizedMessageBox.Show(
+                    "Explorer 文件操作快捷键注册失败，已恢复原快捷键。",
+                    "提示", MessageBoxButton.OK, MessageBoxImage.Warning);
+                settings.ExplorerCopyToHotkeyModifiers = _explorerCopyToHotkeyModifiers;
+                settings.ExplorerCopyToHotkeyKey = _explorerCopyToHotkeyKey;
+                settings.ExplorerMoveToHotkeyModifiers = _explorerMoveToHotkeyModifiers;
+                settings.ExplorerMoveToHotkeyKey = _explorerMoveToHotkeyKey;
+            }
+        }
+
         if (searchColdArchivesChanged && !clearOperationState)
         {
             CancelPendingSearchRefresh();

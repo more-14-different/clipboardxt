@@ -1,0 +1,155 @@
+using System.IO.Pipes;
+using System.IO;
+using System.Security.AccessControl;
+using System.Security.Principal;
+using System.Text.Json;
+using System.Linq;
+
+namespace ClipboardManager.Services;
+
+internal sealed record FileTransferCommandRequest(
+    ShellFileTransferOperation Operation,
+    string[] SourcePaths);
+
+internal static class FileTransferCommand
+{
+    internal const string CopyArgument = "--clipboardx-copy-to-selection";
+    internal const string MoveArgument = "--clipboardx-move-to-selection";
+    internal static string PipeName => AppPaths.MutexName + "_FileTransfer_v1";
+
+    internal static bool IsRequested(IReadOnlyList<string> args) =>
+        args.Any(IsOperationArgument);
+
+    internal static bool TryCapture(IReadOnlyList<string> args, out FileTransferCommandRequest request)
+    {
+        request = new FileTransferCommandRequest(ShellFileTransferOperation.Copy, []);
+        var operationIndex = -1;
+        var operation = ShellFileTransferOperation.Copy;
+        for (var i = 0; i < args.Count; i++)
+        {
+            if (string.Equals(args[i], CopyArgument, StringComparison.OrdinalIgnoreCase))
+            {
+                operationIndex = i;
+                operation = ShellFileTransferOperation.Copy;
+                break;
+            }
+            if (string.Equals(args[i], MoveArgument, StringComparison.OrdinalIgnoreCase))
+            {
+                operationIndex = i;
+                operation = ShellFileTransferOperation.Move;
+                break;
+            }
+        }
+        if (operationIndex < 0) return false;
+
+        var explicitPaths = args.Skip(operationIndex + 1).Where(arg => !arg.StartsWith("--")).ToArray();
+        var sources = ShellFileTransferService.NormalizeSources(explicitPaths);
+        if (sources.Count == 0)
+            sources = ShellFileTransferService.NormalizeSources(
+                ExplorerSelectionCollector.Collect(Win32.GetForegroundWindow()));
+        request = new FileTransferCommandRequest(operation, sources.ToArray());
+        return sources.Count > 0;
+    }
+
+    internal static bool TrySendToRunningInstance(
+        FileTransferCommandRequest request,
+        int timeoutMilliseconds = 1200)
+    {
+        try
+        {
+            using var timeout = new CancellationTokenSource(timeoutMilliseconds);
+            using var client = new NamedPipeClientStream(
+                ".", PipeName, PipeDirection.InOut, PipeOptions.Asynchronous);
+            client.ConnectAsync(timeoutMilliseconds, timeout.Token).GetAwaiter().GetResult();
+            using var writer = new StreamWriter(client, leaveOpen: true) { AutoFlush = true };
+            using var reader = new StreamReader(client, leaveOpen: true);
+            writer.WriteLine(JsonSerializer.Serialize(request));
+            return string.Equals(
+                reader.ReadLineAsync(timeout.Token).AsTask().GetAwaiter().GetResult(),
+                "queued",
+                StringComparison.Ordinal);
+        }
+        catch
+        {
+            return false;
+        }
+    }
+
+    private static bool IsOperationArgument(string value) =>
+        string.Equals(value, CopyArgument, StringComparison.OrdinalIgnoreCase)
+        || string.Equals(value, MoveArgument, StringComparison.OrdinalIgnoreCase);
+}
+
+internal sealed class FileTransferCommandServer : IDisposable
+{
+    private readonly Action<FileTransferCommandRequest> _handler;
+    private readonly CancellationTokenSource _stop = new();
+    private readonly Task _listenTask;
+
+    internal FileTransferCommandServer(Action<FileTransferCommandRequest> handler)
+    {
+        _handler = handler;
+        _listenTask = Task.Run(ListenAsync);
+    }
+
+    private async Task ListenAsync()
+    {
+        while (!_stop.IsCancellationRequested)
+        {
+            try
+            {
+                await using var server = CreateServer();
+                await server.WaitForConnectionAsync(_stop.Token).ConfigureAwait(false);
+                using var reader = new StreamReader(server, leaveOpen: true);
+                await using var writer = new StreamWriter(server, leaveOpen: true) { AutoFlush = true };
+                var json = await reader.ReadLineAsync(_stop.Token).ConfigureAwait(false);
+                var request = string.IsNullOrWhiteSpace(json)
+                    ? null
+                    : JsonSerializer.Deserialize<FileTransferCommandRequest>(json);
+                if (request is { SourcePaths.Length: > 0 })
+                {
+                    _handler(request);
+                    await writer.WriteLineAsync("queued").ConfigureAwait(false);
+                }
+                else
+                {
+                    await writer.WriteLineAsync("invalid").ConfigureAwait(false);
+                }
+            }
+            catch (OperationCanceledException) when (_stop.IsCancellationRequested) { break; }
+            catch
+            {
+                if (_stop.IsCancellationRequested) break;
+                await Task.Delay(80).ConfigureAwait(false);
+            }
+        }
+    }
+
+    private static NamedPipeServerStream CreateServer()
+    {
+        using var identity = WindowsIdentity.GetCurrent();
+        var sid = identity.User ?? throw new InvalidOperationException("Cannot determine current user SID.");
+        var security = new PipeSecurity();
+        security.SetAccessRuleProtection(true, false);
+        security.SetOwner(sid);
+        security.AddAccessRule(new PipeAccessRule(sid, PipeAccessRights.FullControl, AccessControlType.Allow));
+        return NamedPipeServerStreamAcl.Create(
+            FileTransferCommand.PipeName,
+            PipeDirection.InOut,
+            1,
+            PipeTransmissionMode.Byte,
+            PipeOptions.Asynchronous | PipeOptions.FirstPipeInstance,
+            0,
+            0,
+            security,
+            HandleInheritability.None,
+            0);
+    }
+
+    public void Dispose()
+    {
+        _stop.Cancel();
+        try { _listenTask.Wait(300); } catch { }
+        _stop.Dispose();
+    }
+}

@@ -8,6 +8,7 @@ using System.Text.Json;
 using System.Threading;
 using System.Threading.Tasks;
 using System.Windows;
+using ClipboardManager.Services;
 using System.Windows.Controls;
 using System.Windows.Controls.Primitives;
 using System.Windows.Input;
@@ -59,6 +60,14 @@ public partial class PopupWindow : Window
 
             if (TryReadClipboardBool(() => System.Windows.Clipboard.ContainsFileDropList(), nameof(System.Windows.Clipboard.ContainsFileDropList)))
             {
+                var dataObject = TryReadClipboard(
+                    () => System.Windows.Clipboard.GetDataObject(),
+                    nameof(System.Windows.Clipboard.GetDataObject));
+                if (ClipboardFileDropEffectReader.IsMove(dataObject))
+                {
+                    ClipboardDiagnosticsLog.Write("monitor FILES skip Preferred DropEffect=Move");
+                    return;
+                }
                 var files = TryReadClipboard(() => System.Windows.Clipboard.GetFileDropList(), nameof(System.Windows.Clipboard.GetFileDropList));
                 if (files != null && files.Count > 0)
                 {

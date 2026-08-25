@@ -1,6 +1,7 @@
 using System.Diagnostics;
 using System.IO;
 using Microsoft.Win32;
+using ClipboardManager.Services;
 
 namespace ClipboardManager;
 
@@ -94,6 +95,7 @@ public static partial class PerUserInstall
         }
 
         TryRemoveStartMenuShortcut();
+        ExplorerTransferContextMenuRegistration.Remove();
 
         try
         {

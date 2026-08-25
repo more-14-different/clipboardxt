@@ -1,4 +1,5 @@
 using ClipboardManager.Models;
+using ClipboardManager.Services;
 using System.Collections.Generic;
 using System.Threading;
 using System.Threading.Tasks;
@@ -35,6 +36,8 @@ public partial class FileDialogJumpPickerWindow
     private readonly IntPtr _standaloneTargetHwnd;
     private readonly Func<string, IntPtr, Task>? _standalonePasteCallback;
     private readonly Func<string, Task>? _dialogCopyCallback;
+    private readonly TargetFolderPickerPurpose _purpose;
+    private readonly Func<string, Task>? _targetFolderCallback;
     private readonly IntPtr _ownerFocusHwndBeforePickerActivation;
 
     private IntPtr _jumpKeyboardHook;
@@ -114,6 +117,7 @@ public partial class FileDialogJumpPickerWindow
     public string? SelectedPath { get; private set; }
     public IntPtr OwnerDialogHwnd => _fileDialogOwnerHwnd;
     public bool IsAutoForegroundStickyMode => _autoForegroundStickyMode;
+    internal bool IsTargetFolderMode => _purpose != TargetFolderPickerPurpose.Navigate;
     internal bool CanReceiveSearchPaste => IsLoaded && IsVisible;
 
     internal void SetClipboardPopupInteraction(bool active)

@@ -14,6 +14,8 @@ ClipboardXt is built around three keyboard-first panels. All three support Chine
 
 Open a searchable history of text, images, and files without taking focus from the app you are using. Preview, edit, favorite, OCR, or paste an item directly; multi-selection and FIFO/LIFO queues cover repeated and batch-paste workflows.
 
+File-history entries retain their original paths rather than duplicating file contents into ClipboardXt's database. Selected clipboard entries can be exported directly to a folder, while files and folders selected in File Explorer can be copied or moved through the shared folder picker, either from Explorer's context menu or configurable global shortcuts.
+
 ### Folder Jump Panel
 
 Jump an Open/Save dialog to a folder collected from File Explorer, recent locations, or favorites. The same panel can also work independently to find folders, open them in File Explorer, or deliver a selected path to the target app.
@@ -43,6 +45,8 @@ ClipboardXt 围绕三个键盘优先的面板构建；三个面板均支持中�
 ### 剪贴板面板
 
 在不打断当前应用输入焦点的前提下，检索文本、图片和文件历史。可直接预览、编辑、收藏、OCR 或粘贴条目，并通过多选与 FIFO/LIFO 队列完成连续和批量粘贴。
+
+文件历史只保留原始路径，不会把文件内容再复制一份进 ClipboardXt 数据库。剪贴板面板的多选条目可直接「导出到」目标目录；资源管理器中选中的多个文件/文件夹则可通过右键菜单或可配置全局快捷键「复制到 / 移动到」，三者复用同一个目录选择面板。
 
 ### 文件夹跳转面板
 

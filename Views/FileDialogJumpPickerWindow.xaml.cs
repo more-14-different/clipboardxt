@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Threading.Tasks;
 using System.Windows;
+using ClipboardManager.Services;
 
 namespace ClipboardManager;
 
@@ -19,17 +20,21 @@ public partial class FileDialogJumpPickerWindow : Window
         bool autoForegroundStickyMode = false,
         IntPtr standaloneTargetHwnd = default,
         Func<string, IntPtr, Task>? standalonePasteCallback = null,
-        Func<string, Task>? dialogCopyCallback = null)
+        Func<string, Task>? dialogCopyCallback = null,
+        TargetFolderPickerPurpose purpose = TargetFolderPickerPurpose.Navigate,
+        Func<string, Task>? targetFolderCallback = null)
     {
         _fileDialogOwnerHwnd = fileDialogOwnerHwnd;
         _mouseScreenX = mouseScreenX;
         _mouseScreenY = mouseScreenY;
         _settings = settings;
         _autoForegroundStickyMode = autoForegroundStickyMode;
-        _isStandaloneMode = standaloneTargetHwnd != IntPtr.Zero;
+        _isStandaloneMode = standaloneTargetHwnd != IntPtr.Zero || purpose != TargetFolderPickerPurpose.Navigate;
         _standaloneTargetHwnd = standaloneTargetHwnd;
         _standalonePasteCallback = standalonePasteCallback;
         _dialogCopyCallback = dialogCopyCallback;
+        _purpose = purpose;
+        _targetFolderCallback = targetFolderCallback;
         _ownerFocusHwndBeforePickerActivation = CaptureOwnerFocusBeforePickerActivation(fileDialogOwnerHwnd);
         // 自动弹出模式强制贴对话框；其他模式服从用户的跟随设置。
         _dockBesideDialog = fileDialogOwnerHwnd != IntPtr.Zero
@@ -39,6 +44,11 @@ public partial class FileDialogJumpPickerWindow : Window
         _collectorSnapshot = collectorItems.ToList();
 
         InitializeComponent();
+        if (IsTargetFolderMode)
+        {
+            Title = purpose.WindowTitle();
+            FileJumpHeaderText.Text = purpose.ActionLabel();
+        }
         var rememberedState = settings.RememberPanelOperationState
             ? settings.PanelOperationStates.FileJumpPicker
             : null;

@@ -14,6 +14,7 @@ public partial class AppSettings
 
     public string ClipboardPasteHotkeyDisplayName => FormatHotkey(ClipboardPasteHotkeyModifiers, ClipboardPasteHotkeyKey);
     public string ClipboardPasteAsFileHotkeyDisplayName => FormatHotkey(ClipboardPasteAsFileHotkeyModifiers, ClipboardPasteAsFileHotkeyKey);
+    public string ClipboardExportToHotkeyDisplayName => FormatHotkey(ClipboardExportToHotkeyModifiers, ClipboardExportToHotkeyKey);
     public string ClipboardPasteJsonHotkeyDisplayName => FormatHotkey(ClipboardPasteJsonHotkeyModifiers, ClipboardPasteJsonHotkeyKey);
     public string ClipboardEditTextHotkeyDisplayName => FormatHotkey(ClipboardEditTextHotkeyModifiers, ClipboardEditTextHotkeyKey);
     public string ClipboardShortcutPhraseHotkeyDisplayName => FormatHotkey(ClipboardShortcutPhraseHotkeyModifiers, ClipboardShortcutPhraseHotkeyKey);
@@ -21,6 +22,8 @@ public partial class AppSettings
     public string FileJumpFavoriteHotkeyDisplayName => FormatHotkey(FileJumpFavoriteHotkeyModifiers, FileJumpFavoriteHotkeyKey);
     public string FileJumpEditPhraseHotkeyDisplayName => FormatHotkey(FileJumpEditPhraseHotkeyModifiers, FileJumpEditPhraseHotkeyKey);
     public string FileJumpRemoveRecentHotkeyDisplayName => FormatHotkey(FileJumpRemoveRecentHotkeyModifiers, FileJumpRemoveRecentHotkeyKey);
+    public string ExplorerCopyToHotkeyDisplayName => FormatHotkey(ExplorerCopyToHotkeyModifiers, ExplorerCopyToHotkeyKey);
+    public string ExplorerMoveToHotkeyDisplayName => FormatHotkey(ExplorerMoveToHotkeyModifiers, ExplorerMoveToHotkeyKey);
 
     /// <summary>用于设置中单键展示（无修饰键）。</summary>
     public static string FormatSingleVk(uint vk) => VkToName(vk);

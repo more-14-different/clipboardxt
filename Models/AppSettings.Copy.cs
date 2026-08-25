@@ -57,6 +57,8 @@ public partial class AppSettings
         ClipboardPasteHotkeyKey = ClipboardPasteHotkeyKey,
         ClipboardPasteAsFileHotkeyModifiers = ClipboardPasteAsFileHotkeyModifiers,
         ClipboardPasteAsFileHotkeyKey = ClipboardPasteAsFileHotkeyKey,
+        ClipboardExportToHotkeyModifiers = ClipboardExportToHotkeyModifiers,
+        ClipboardExportToHotkeyKey = ClipboardExportToHotkeyKey,
         ClipboardPasteJsonHotkeyModifiers = ClipboardPasteJsonHotkeyModifiers,
         ClipboardPasteJsonHotkeyKey = ClipboardPasteJsonHotkeyKey,
         ClipboardEditTextHotkeyModifiers = ClipboardEditTextHotkeyModifiers,
@@ -71,6 +73,10 @@ public partial class AppSettings
         FileJumpEditPhraseHotkeyKey = FileJumpEditPhraseHotkeyKey,
         FileJumpRemoveRecentHotkeyModifiers = FileJumpRemoveRecentHotkeyModifiers,
         FileJumpRemoveRecentHotkeyKey = FileJumpRemoveRecentHotkeyKey,
+        ExplorerCopyToHotkeyModifiers = ExplorerCopyToHotkeyModifiers,
+        ExplorerCopyToHotkeyKey = ExplorerCopyToHotkeyKey,
+        ExplorerMoveToHotkeyModifiers = ExplorerMoveToHotkeyModifiers,
+        ExplorerMoveToHotkeyKey = ExplorerMoveToHotkeyKey,
         PanelModifierKey = PanelModifierKey,
         BatchPasteMode = BatchPasteMode,
         BatchModeCycleHotkeyModifiers = BatchModeCycleHotkeyModifiers,
@@ -154,6 +160,8 @@ public partial class AppSettings
         ClipboardPasteHotkeyKey = source.ClipboardPasteHotkeyKey;
         ClipboardPasteAsFileHotkeyModifiers = source.ClipboardPasteAsFileHotkeyModifiers;
         ClipboardPasteAsFileHotkeyKey = source.ClipboardPasteAsFileHotkeyKey;
+        ClipboardExportToHotkeyModifiers = source.ClipboardExportToHotkeyModifiers;
+        ClipboardExportToHotkeyKey = source.ClipboardExportToHotkeyKey;
         ClipboardPasteJsonHotkeyModifiers = source.ClipboardPasteJsonHotkeyModifiers;
         ClipboardPasteJsonHotkeyKey = source.ClipboardPasteJsonHotkeyKey;
         ClipboardEditTextHotkeyModifiers = source.ClipboardEditTextHotkeyModifiers;
@@ -168,6 +176,10 @@ public partial class AppSettings
         FileJumpEditPhraseHotkeyKey = source.FileJumpEditPhraseHotkeyKey;
         FileJumpRemoveRecentHotkeyModifiers = source.FileJumpRemoveRecentHotkeyModifiers;
         FileJumpRemoveRecentHotkeyKey = source.FileJumpRemoveRecentHotkeyKey;
+        ExplorerCopyToHotkeyModifiers = source.ExplorerCopyToHotkeyModifiers;
+        ExplorerCopyToHotkeyKey = source.ExplorerCopyToHotkeyKey;
+        ExplorerMoveToHotkeyModifiers = source.ExplorerMoveToHotkeyModifiers;
+        ExplorerMoveToHotkeyKey = source.ExplorerMoveToHotkeyKey;
         PanelModifierKey = source.PanelModifierKey;
         BatchModeCycleHotkeyModifiers = source.BatchModeCycleHotkeyModifiers;
         BatchModeCycleHotkeyKey = source.BatchModeCycleHotkeyKey;

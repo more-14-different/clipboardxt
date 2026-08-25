@@ -66,6 +66,16 @@ public partial class FileDialogJumpPickerWindow : Window
     {
         var dlgHwnd = _fileDialogOwnerHwnd;
         var normalizedPath = NormalizeCommitNavigatePath(path);
+        if (IsTargetFolderMode)
+        {
+            if (string.IsNullOrEmpty(normalizedPath) || !Directory.Exists(normalizedPath)) return;
+            SelectedPath = normalizedPath;
+            _settings.RecordRecentFolderUse(normalizedPath);
+            _suppressJumpHook = true;
+            Hide();
+            _ = RunTargetFolderCallbackAndCloseAsync(normalizedPath);
+            return;
+        }
         if (!pasteText
             && dlgHwnd != IntPtr.Zero
             && _autoForegroundStickyMode
@@ -232,6 +242,24 @@ public partial class FileDialogJumpPickerWindow : Window
         };
         th.SetApartmentState(ApartmentState.STA);
         th.Start();
+    }
+
+    private async Task RunTargetFolderCallbackAndCloseAsync(string path)
+    {
+        try
+        {
+            if (_targetFolderCallback != null)
+                await _targetFolderCallback(path);
+        }
+        catch (Exception ex)
+        {
+            ClipboardDiagnosticsLog.Write($"target folder operation failed path=\"{path}\": {ex}");
+        }
+        finally
+        {
+            if (Dispatcher.CheckAccess()) Close();
+            else _ = Dispatcher.BeginInvoke(new Action(Close));
+        }
     }
 
 }

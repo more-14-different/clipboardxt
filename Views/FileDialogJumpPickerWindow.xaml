@@ -49,7 +49,7 @@
                     <StackPanel Orientation="Horizontal">
                         <Image Source="{local:SvgIcon Kind=Folder}" Width="18" Height="18"
                                Margin="0,0,8,0" VerticalAlignment="Center"/>
-                        <TextBlock Text="跳转到文件夹" FontSize="15" FontWeight="SemiBold"
+                        <TextBlock x:Name="FileJumpHeaderText" Text="跳转到文件夹" FontSize="15" FontWeight="SemiBold"
                                    Foreground="{DynamicResource PrimaryText}" VerticalAlignment="Center"/>
                     </StackPanel>
                     <Grid Grid.Row="1" Margin="0,10,0,0">

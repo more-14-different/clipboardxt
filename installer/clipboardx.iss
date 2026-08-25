@@ -62,6 +62,22 @@ Filename: "{app}\ClipboardX.exe"; Description: "启动 ClipboardX"; Flags: nowai
 
 [Registry]
 Root: HKCU; Subkey: "Software\Microsoft\Windows\CurrentVersion\Run"; ValueType: string; ValueName: "ClipboardX"; ValueData: """{app}\ClipboardX.exe"""; Tasks: runonstartup; Flags: uninsdeletevalue
+Root: HKCU; Subkey: "Software\Classes\*\shell\ClipboardX.CopyTo"; ValueType: string; ValueName: "MUIVerb"; ValueData: "ClipboardX 复制到…"; Flags: uninsdeletekey
+Root: HKCU; Subkey: "Software\Classes\*\shell\ClipboardX.CopyTo"; ValueType: string; ValueName: "Icon"; ValueData: """{app}\ClipboardX.exe"",0"
+Root: HKCU; Subkey: "Software\Classes\*\shell\ClipboardX.CopyTo"; ValueType: string; ValueName: "MultiSelectModel"; ValueData: "Player"
+Root: HKCU; Subkey: "Software\Classes\*\shell\ClipboardX.CopyTo\command"; ValueType: string; ValueData: """{app}\ClipboardX.exe"" --clipboardx-copy-to-selection"
+Root: HKCU; Subkey: "Software\Classes\*\shell\ClipboardX.MoveTo"; ValueType: string; ValueName: "MUIVerb"; ValueData: "ClipboardX 移动到…"; Flags: uninsdeletekey
+Root: HKCU; Subkey: "Software\Classes\*\shell\ClipboardX.MoveTo"; ValueType: string; ValueName: "Icon"; ValueData: """{app}\ClipboardX.exe"",0"
+Root: HKCU; Subkey: "Software\Classes\*\shell\ClipboardX.MoveTo"; ValueType: string; ValueName: "MultiSelectModel"; ValueData: "Player"
+Root: HKCU; Subkey: "Software\Classes\*\shell\ClipboardX.MoveTo\command"; ValueType: string; ValueData: """{app}\ClipboardX.exe"" --clipboardx-move-to-selection"
+Root: HKCU; Subkey: "Software\Classes\Directory\shell\ClipboardX.CopyTo"; ValueType: string; ValueName: "MUIVerb"; ValueData: "ClipboardX 复制到…"; Flags: uninsdeletekey
+Root: HKCU; Subkey: "Software\Classes\Directory\shell\ClipboardX.CopyTo"; ValueType: string; ValueName: "Icon"; ValueData: """{app}\ClipboardX.exe"",0"
+Root: HKCU; Subkey: "Software\Classes\Directory\shell\ClipboardX.CopyTo"; ValueType: string; ValueName: "MultiSelectModel"; ValueData: "Player"
+Root: HKCU; Subkey: "Software\Classes\Directory\shell\ClipboardX.CopyTo\command"; ValueType: string; ValueData: """{app}\ClipboardX.exe"" --clipboardx-copy-to-selection"
+Root: HKCU; Subkey: "Software\Classes\Directory\shell\ClipboardX.MoveTo"; ValueType: string; ValueName: "MUIVerb"; ValueData: "ClipboardX 移动到…"; Flags: uninsdeletekey
+Root: HKCU; Subkey: "Software\Classes\Directory\shell\ClipboardX.MoveTo"; ValueType: string; ValueName: "Icon"; ValueData: """{app}\ClipboardX.exe"",0"
+Root: HKCU; Subkey: "Software\Classes\Directory\shell\ClipboardX.MoveTo"; ValueType: string; ValueName: "MultiSelectModel"; ValueData: "Player"
+Root: HKCU; Subkey: "Software\Classes\Directory\shell\ClipboardX.MoveTo\command"; ValueType: string; ValueData: """{app}\ClipboardX.exe"" --clipboardx-move-to-selection"
 
 [UninstallRun]
 Filename: "taskkill"; Parameters: "/f /im ClipboardX.exe"; Flags: runhidden; RunOnceId: "KillClipboardX"

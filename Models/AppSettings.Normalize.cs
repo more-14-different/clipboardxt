@@ -45,6 +45,7 @@ public partial class AppSettings
             s.StarToggleHotkeyKey = 0x44;
         if (s.ClipboardPasteHotkeyKey == 0) s.ClipboardPasteHotkeyKey = Win32.VK_RETURN;
         if (s.ClipboardPasteAsFileHotkeyKey == 0) s.ClipboardPasteAsFileHotkeyKey = Win32.VK_RETURN;
+        if (s.ClipboardExportToHotkeyKey == 0) s.ClipboardExportToHotkeyKey = 0x45;
         if (s.ClipboardPasteJsonHotkeyKey == 0) s.ClipboardPasteJsonHotkeyKey = Win32.VK_RETURN;
         if (s.ClipboardEditTextHotkeyKey == 0) s.ClipboardEditTextHotkeyKey = 0x71;
         if (s.ClipboardShortcutPhraseHotkeyKey == 0) s.ClipboardShortcutPhraseHotkeyKey = 0x53;
@@ -52,6 +53,8 @@ public partial class AppSettings
         if (s.FileJumpFavoriteHotkeyKey == 0) s.FileJumpFavoriteHotkeyKey = 0x44;
         if (s.FileJumpEditPhraseHotkeyKey == 0) s.FileJumpEditPhraseHotkeyKey = 0x71;
         if (s.FileJumpRemoveRecentHotkeyKey == 0) s.FileJumpRemoveRecentHotkeyKey = Win32.VK_DELETE;
+        if (s.ExplorerCopyToHotkeyKey == 0) s.ExplorerCopyToHotkeyKey = 0x43;
+        if (s.ExplorerMoveToHotkeyKey == 0) s.ExplorerMoveToHotkeyKey = 0x4D;
         if (s.PanelPageScrollUpModifiers == s.PanelPageScrollDownModifiers
             && s.PanelPageScrollUpKey == s.PanelPageScrollDownKey)
         {

@@ -7,6 +7,7 @@ using System.Windows.Media;
 using System.Windows.Media.Imaging;
 using WinForms = System.Windows.Forms;
 using Application = System.Windows.Application;
+using ClipboardManager.Services;
 
 namespace ClipboardManager;
 
@@ -107,6 +108,9 @@ public partial class App : Application
             return;
         }
 
+        if (TryPrepareFileTransferCommand(e.Args))
+            return;
+
         var addFolderFavoriteRequested = FolderFavoriteCommand.IsRequested(e.Args);
         string? requestedFavoritePath = null;
         if (addFolderFavoriteRequested)
@@ -164,6 +168,12 @@ public partial class App : Application
         _mutex = new Mutex(true, AppPaths.MutexName, out bool isNew);
         if (!isNew)
         {
+            if (_startupFileTransferRequest is { } transferRequest
+                && FileTransferCommand.TrySendToRunningInstance(transferRequest, 1800))
+            {
+                Shutdown(0);
+                return;
+            }
 #if DEBUG
             try { Console.WriteLine("ClipboardX 已在运行中（互斥锁），本进程将退出。请查看托盘或结束旧进程。"); } catch { }
 #endif
@@ -180,10 +190,12 @@ public partial class App : Application
         if (_settings.ReplaceSystemWinV)
             SystemClipboardHelper.SetSystemClipboardHistoryEnabled(false);
         PerUserInstall.EnsureUninstallRegistrationIfNeeded();
+        ExplorerTransferContextMenuRegistration.EnsureForCurrentExecutable();
         StartupRegistration.Apply(_settings.RunAtStartup, _settings.RunAsAdministrator);
 
         _popup = new PopupWindow();
         _popup.Initialize(_settings);
+        StartFileTransferCommandServer();
         _popup.SettingsRequested += OpenSettings;
         _popup.BatchPasteModeChanged += (_, _) =>
             Dispatcher.Invoke(RefreshTrayIcon);
@@ -204,6 +216,7 @@ public partial class App : Application
         SyncExplorerQuickFindHook();
 #endif
         _ = CheckForUpdatesOnStartupAsync();
+        DispatchStartupFileTransferRequest();
     }
 
     private void OnPopupShellForegroundMayOcclude()
@@ -255,6 +268,8 @@ public partial class App : Application
 
         _folderFavoriteCommandServer?.Dispose();
         _folderFavoriteCommandServer = null;
+        _fileTransferCommandServer?.Dispose();
+        _fileTransferCommandServer = null;
         AppSettings.FlushPendingSave();
 
         if (_settings.ClearHistoryOnExit)

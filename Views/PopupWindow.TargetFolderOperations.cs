@@ -1,0 +1,201 @@
+using System.Text;
+using System.IO;
+using System.Windows;
+using ClipboardManager.Services;
+
+namespace ClipboardManager;
+
+public partial class PopupWindow
+{
+    internal void BeginExplorerTransfer(
+        ShellFileTransferOperation operation,
+        IReadOnlyList<string>? capturedSources = null,
+        IntPtr sourceWindow = default)
+    {
+        sourceWindow = sourceWindow == IntPtr.Zero ? Win32.GetForegroundWindow() : sourceWindow;
+        var sources = capturedSources == null
+            ? ExplorerSelectionCollector.Collect(sourceWindow)
+            : ShellFileTransferService.NormalizeSources(capturedSources);
+        if (sources.Count == 0)
+        {
+            LocalizedMessageBox.Show(
+                "请先在 Windows 资源管理器中选择要处理的文件或文件夹。",
+                "ClipboardX",
+                MessageBoxButton.OK,
+                MessageBoxImage.Information);
+            return;
+        }
+
+        var purpose = operation == ShellFileTransferOperation.Move
+            ? TargetFolderPickerPurpose.Move
+            : TargetFolderPickerPurpose.Copy;
+        OpenTargetFolderPicker(purpose, sources, async destination =>
+        {
+            var result = await ShellFileTransferService.ExecuteAsync(sources, destination, operation, _hwnd);
+            await Dispatcher.InvokeAsync(() => ShowTransferResultIfNeeded(result, purpose));
+        });
+    }
+
+    private void BeginExportSelectedToFolder(ClipboardEntry? contextEntry = null)
+    {
+        var entries = GetOrderedEntriesForFileExport(contextEntry);
+        var plan = ClipboardFileExportPlanner.Build(entries);
+        if (plan.Count == 0) return;
+
+        CloseContextMenuPopup();
+        HidePopup();
+        var sourceHints = plan
+            .Where(item => item.Kind == ClipboardFileExportPlanner.ItemKind.ExistingPath)
+            .Select(item => item.ExistingPath!)
+            .Where(path => !string.IsNullOrWhiteSpace(path))
+            .ToList();
+        OpenTargetFolderPicker(TargetFolderPickerPurpose.Export, sourceHints,
+            destination => ExportPlanToFolderAsync(plan, destination));
+    }
+
+    private async Task ExportPlanToFolderAsync(
+        IReadOnlyList<ClipboardFileExportPlanner.Item> plan,
+        string destination)
+    {
+        var existingPaths = plan
+            .Where(item => item.Kind == ClipboardFileExportPlanner.ItemKind.ExistingPath)
+            .Select(item => item.ExistingPath!)
+            .Where(path => !string.IsNullOrWhiteSpace(path))
+            .ToList();
+        var validExistingPaths = ShellFileTransferService.NormalizeSources(existingPaths);
+        var missingPathCount = existingPaths.Count - validExistingPaths.Count;
+
+        ShellFileTransferResult transfer = validExistingPaths.Count == 0
+            ? new ShellFileTransferResult(true, false, 0, 0)
+            : await ShellFileTransferService.ExecuteAsync(
+                validExistingPaths,
+                destination,
+                ShellFileTransferOperation.Copy,
+                _hwnd);
+
+        if (!transfer.Succeeded)
+        {
+            await Dispatcher.InvokeAsync(() => ShowTransferResultIfNeeded(
+                transfer,
+                TargetFolderPickerPurpose.Export));
+            return;
+        }
+
+        var generated = 0;
+        var generatedFailures = 0;
+        var timestamp = DateTime.Now;
+        var batchToken = Guid.NewGuid().ToString("N")[..8];
+        foreach (var item in plan.Where(item => item.Kind != ClipboardFileExportPlanner.ItemKind.ExistingPath))
+        {
+            generated++;
+            var fileName = ClipboardFileExportPlanner.BuildTempFileName(timestamp, batchToken, generated, item.Kind);
+            var path = MakeUniqueDestinationPath(destination, fileName);
+            try
+            {
+                switch (item.Kind)
+                {
+                    case ClipboardFileExportPlanner.ItemKind.Text:
+                    case ClipboardFileExportPlanner.ItemKind.Json:
+                        await File.WriteAllTextAsync(path, item.Text ?? "", new UTF8Encoding(false));
+                        break;
+                    case ClipboardFileExportPlanner.ItemKind.Png:
+                        await File.WriteAllBytesAsync(
+                            path,
+                            ClipboardImageCodec.NormalizePngBytes(item.ImageData ?? []));
+                        break;
+                }
+            }
+            catch (Exception ex)
+            {
+                generatedFailures++;
+                ClipboardDiagnosticsLog.Write($"export to folder failed file=\"{path}\": {ex}");
+            }
+        }
+
+        await Dispatcher.InvokeAsync(() =>
+        {
+            if (missingPathCount > 0 || generatedFailures > 0)
+            {
+                LocalizedMessageBox.Show(
+                    $"导出未完全完成。{(missingPathCount > 0 ? $" {missingPathCount} 个源路径已不存在。" : "")}{(generatedFailures > 0 ? $" {generatedFailures} 个生成文件写入失败。" : "")}",
+                    "ClipboardX",
+                    MessageBoxButton.OK,
+                    MessageBoxImage.Warning);
+            }
+        });
+    }
+
+    private void OpenTargetFolderPicker(
+        TargetFolderPickerPurpose purpose,
+        IReadOnlyList<string> sourceHints,
+        Func<string, Task> onSelected)
+    {
+        if (_appSettings == null) return;
+        if (_activeFileJumpPicker != null || _fileJumpPickerOpenInProgress) return;
+
+        var candidates = new List<FileJumpCandidate>();
+        void Add(string label, string? raw)
+        {
+            if (string.IsNullOrWhiteSpace(raw)) return;
+            try
+            {
+                var full = Path.GetFullPath(raw.Trim());
+                if (!Directory.Exists(full)) return;
+                if (!candidates.Any(candidate => string.Equals(candidate.Path, full, StringComparison.OrdinalIgnoreCase)))
+                    candidates.Add(new FileJumpCandidate(label, full));
+            }
+            catch { }
+        }
+
+        foreach (var source in sourceHints)
+            Add(UiLanguage.T("来源目录"), Path.GetDirectoryName(source));
+        foreach (var favorite in _appSettings.FolderFavorites)
+            Add(UiLanguage.T("收藏"), favorite.Path);
+        foreach (var recent in _appSettings.RecentFileDialogFolders)
+            Add(UiLanguage.T("常用"), recent);
+        Add(UiLanguage.T("上次目录"), _appSettings.LastFileDialogFolder);
+
+        Win32.GetCursorPos(out var cursor);
+        var picker = new FileDialogJumpPickerWindow(
+            candidates,
+            0,
+            cursor.X,
+            cursor.Y,
+            _appSettings,
+            IntPtr.Zero,
+            purpose: purpose,
+            targetFolderCallback: onSelected);
+        _activeFileJumpPicker = picker;
+        picker.Closed += (_, _) =>
+        {
+            if (ReferenceEquals(_activeFileJumpPicker, picker))
+                _activeFileJumpPicker = null;
+        };
+        picker.Show();
+    }
+
+    private static string MakeUniqueDestinationPath(string directory, string fileName)
+    {
+        var candidate = Path.Combine(directory, fileName);
+        if (!File.Exists(candidate) && !Directory.Exists(candidate)) return candidate;
+        var stem = Path.GetFileNameWithoutExtension(fileName);
+        var extension = Path.GetExtension(fileName);
+        for (var index = 2; index < 10_000; index++)
+        {
+            candidate = Path.Combine(directory, $"{stem} ({index}){extension}");
+            if (!File.Exists(candidate) && !Directory.Exists(candidate)) return candidate;
+        }
+        return Path.Combine(directory, $"{stem}-{Guid.NewGuid():N}{extension}");
+    }
+
+    private static void ShowTransferResultIfNeeded(
+        ShellFileTransferResult result,
+        TargetFolderPickerPurpose purpose)
+    {
+        if (result.Succeeded) return;
+        var message = result.Aborted
+            ? $"{purpose.ActionLabel()}操作已取消。"
+            : $"{purpose.ActionLabel()}操作未完成（错误 {result.ErrorCode}）。";
+        LocalizedMessageBox.Show(message, "ClipboardX", MessageBoxButton.OK, MessageBoxImage.Warning);
+    }
+}

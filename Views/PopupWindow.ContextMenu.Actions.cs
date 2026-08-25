@@ -30,6 +30,7 @@ public partial class PopupWindow : Window
     {
         Paste,
         PasteAsFile,
+        ExportTo,
         PasteJson,
         EditText,
         ShortcutPhrase,
@@ -56,6 +57,8 @@ public partial class PopupWindow : Window
             return Dispatch(ClipboardItemAction.Paste);
         if (Match(_appSettings.ClipboardPasteAsFileHotkeyModifiers, _appSettings.ClipboardPasteAsFileHotkeyKey))
             return Dispatch(ClipboardItemAction.PasteAsFile);
+        if (Match(_appSettings.ClipboardExportToHotkeyModifiers, _appSettings.ClipboardExportToHotkeyKey))
+            return Dispatch(ClipboardItemAction.ExportTo);
         if (Match(_appSettings.ClipboardPasteJsonHotkeyModifiers, _appSettings.ClipboardPasteJsonHotkeyKey))
             return Dispatch(ClipboardItemAction.PasteJson);
         if (Match(_appSettings.ClipboardEditTextHotkeyModifiers, _appSettings.ClipboardEditTextHotkeyKey))
@@ -85,6 +88,9 @@ public partial class PopupWindow : Window
                 break;
             case ClipboardItemAction.PasteAsFile:
                 ActivateCtxPasteAsFile();
+                break;
+            case ClipboardItemAction.ExportTo:
+                ActivateCtxExportTo();
                 break;
             case ClipboardItemAction.PasteJson
                 when entry.Type == EntryType.Text && IsWellFormedJson(entry.TextContent):
@@ -146,6 +152,13 @@ public partial class PopupWindow : Window
         var contextEntry = _contextEntry;
         CloseContextMenuPopup();
         PasteSelectedItemsAsFilesForExplorer(contextEntry);
+    }
+
+    private void ActivateCtxExportTo()
+    {
+        var contextEntry = _contextEntry;
+        CloseContextMenuPopup();
+        BeginExportSelectedToFolder(contextEntry);
     }
 
     private void ActivateCtxPasteJsonFile()

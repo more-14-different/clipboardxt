@@ -70,6 +70,7 @@ public partial class PopupWindow : Window
         Add(CtxSoftLinePasteBorder, ActivateCtxSoftLinePaste);
         Add(CtxOpenUrlsBorder, ActivateCtxOpenUrls);
         Add(CtxPasteAsFileBorder, ActivateCtxPasteAsFile);
+        Add(CtxExportToBorder, ActivateCtxExportTo);
         Add(CtxPasteJsonFileBorder, ActivateCtxPasteJsonFile);
         Add(CtxEditTextBorder, ActivateCtxEditText);
         Add(CtxStarBorder, ActivateCtxStar);

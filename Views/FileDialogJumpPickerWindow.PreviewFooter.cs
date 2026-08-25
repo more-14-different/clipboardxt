@@ -15,6 +15,7 @@ using System.Windows.Interop;
 using System.Windows.Media;
 using System.Windows.Threading;
 using ClipboardManager.Models;
+using ClipboardManager.Services;
 using Media = System.Windows.Media;
 using Orientation = System.Windows.Controls.Orientation;
 
@@ -111,7 +112,20 @@ public partial class FileDialogJumpPickerWindow : Window
         PanelHintItem commitHint;
         PanelHintItem transferHint;
 
-        if (_isStandaloneMode)
+        if (IsTargetFolderMode)
+        {
+            commitHint = new(
+                "Enter / Click",
+                _purpose.ActionLabel(),
+                "选择目标文件夹并立即执行；不会打开该文件夹。",
+                PanelHintTone.Action);
+            transferHint = new(
+                "Esc",
+                "取消",
+                "取消本次操作，不改变源项目。",
+                PanelHintTone.Exit);
+        }
+        else if (_isStandaloneMode)
         {
             commitHint = new("Enter / Click", "打开", "在资源管理器中打开当前选中的文件夹。", PanelHintTone.Action);
             transferHint = new(
@@ -206,7 +220,9 @@ public partial class FileDialogJumpPickerWindow : Window
         if (numberHint != null) coreItems.Add(numberHint);
         coreItems.Add(searchHint);
 
-        var modeDescription = _isStandaloneMode
+        var modeDescription = IsTargetFolderMode
+            ? $"选择目标目录并{_purpose.ActionLabel()}；不会打开该目录。"
+            : _isStandaloneMode
             ? "打开文件夹，或把完整路径送回原窗口。"
             : _autoForegroundStickyMode
                 ? "为文件对话框切换目录；选择后面板仍保持跟随。"
