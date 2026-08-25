@@ -15,7 +15,7 @@ public partial class PopupWindow
         sourceWindow = sourceWindow == IntPtr.Zero ? Win32.GetForegroundWindow() : sourceWindow;
         if (capturedSources == null
             && ProcessElevation.IsCurrentProcessElevated()
-            && FileTransferCommand.TryCaptureThroughUnelevatedExplorer(operation))
+            && FileTransferCommand.TryCaptureThroughUnelevatedExplorer(operation, sourceWindow))
         {
             return;
         }

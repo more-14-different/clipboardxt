@@ -15,20 +15,46 @@ internal static class FileTransferCommand
 {
     internal const string CopyArgument = "--clipboardx-copy-to-selection";
     internal const string MoveArgument = "--clipboardx-move-to-selection";
+    internal const string SourceWindowArgumentPrefix = "--clipboardx-source-window=";
     internal static string PipeName => AppPaths.MutexName + "_FileTransfer_v1";
 
     internal static bool IsRequested(IReadOnlyList<string> args) =>
         args.Any(IsOperationArgument);
 
-    internal static bool TryCaptureThroughUnelevatedExplorer(ShellFileTransferOperation operation)
+    internal static bool TryCaptureThroughUnelevatedExplorer(
+        ShellFileTransferOperation operation,
+        IntPtr sourceWindow)
     {
         var argument = operation == ShellFileTransferOperation.Move
             ? MoveArgument
             : CopyArgument;
-        var launched = ProcessElevation.TryStartUnelevatedCopy([argument]);
+        var launched = ProcessElevation.TryStartUnelevatedCopy(
+            [argument, FormatSourceWindowArgument(sourceWindow)]);
         ClipboardDiagnosticsLog.Write(
-            $"explorer selection broker launch operation={operation} ok={launched}");
+            $"explorer selection broker launch operation={operation} source=0x{sourceWindow.ToInt64():X} ok={launched}");
         return launched;
+    }
+
+    internal static string FormatSourceWindowArgument(IntPtr sourceWindow) =>
+        $"{SourceWindowArgumentPrefix}{sourceWindow.ToInt64():X}";
+
+    internal static IntPtr ReadSourceWindowArgument(
+        IReadOnlyList<string> args,
+        IntPtr fallback)
+    {
+        foreach (var arg in args)
+        {
+            if (!arg.StartsWith(SourceWindowArgumentPrefix, StringComparison.OrdinalIgnoreCase))
+                continue;
+            var raw = arg[SourceWindowArgumentPrefix.Length..];
+            if (long.TryParse(
+                    raw,
+                    System.Globalization.NumberStyles.AllowHexSpecifier,
+                    System.Globalization.CultureInfo.InvariantCulture,
+                    out var value))
+                return new IntPtr(value);
+        }
+        return fallback;
     }
 
     internal static bool TryCapture(IReadOnlyList<string> args, out FileTransferCommandRequest request)
@@ -56,8 +82,12 @@ internal static class FileTransferCommand
         var explicitPaths = args.Skip(operationIndex + 1).Where(arg => !arg.StartsWith("--")).ToArray();
         var sources = ShellFileTransferService.NormalizeSources(explicitPaths);
         if (sources.Count == 0)
+        {
+            var foreground = Win32.GetForegroundWindow();
+            var sourceWindow = ReadSourceWindowArgument(args, foreground);
             sources = ShellFileTransferService.NormalizeSources(
-                ExplorerSelectionCollector.Collect(Win32.GetForegroundWindow()));
+                ExplorerSelectionCollector.Collect(sourceWindow));
+        }
         request = new FileTransferCommandRequest(operation, sources.ToArray());
         ClipboardDiagnosticsLog.Write(
             $"explorer selection broker capture operation={operation} explicit={explicitPaths.Length} count={sources.Count}");

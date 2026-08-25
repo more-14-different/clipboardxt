@@ -17,6 +17,15 @@ internal static class ExplorerSelectionCollector
 
         var result = new List<string>();
         var seen = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        if (IsDesktopHostClass(Win32.GetWindowClassName(foregroundHwnd))
+            || IsDesktopHostClass(Win32.GetWindowClassName(root)))
+        {
+            ReadDesktopSelectedItems(result, seen);
+            ClipboardDiagnosticsLog.Write(
+                $"explorer selection collect source=desktop count={result.Count}");
+            return result;
+        }
+
         Type? shellType = Type.GetTypeFromProgID("Shell.Application");
         object? shell = null;
         object? windows = null;
@@ -57,14 +66,54 @@ internal static class ExplorerSelectionCollector
         return result;
     }
 
+    internal static bool IsDesktopHostClass(string? windowClass) =>
+        string.Equals(windowClass, "Progman", StringComparison.OrdinalIgnoreCase)
+        || string.Equals(windowClass, "WorkerW", StringComparison.OrdinalIgnoreCase);
+
+    private static void ReadDesktopSelectedItems(List<string> result, HashSet<string> seen)
+    {
+        object? desktopView = null;
+        try
+        {
+            if (!ExplorerShellLauncher.TryGetDesktopFolderView(out desktopView)
+                || desktopView == null)
+                return;
+            ReadSelectedItemsFromDocument(desktopView, result, seen);
+        }
+        catch (Exception ex)
+        {
+            ClipboardDiagnosticsLog.Write(
+                $"Explorer desktop selection failed: {ex.GetType().Name}: {ex.Message}");
+        }
+        finally
+        {
+            Release(desktopView);
+        }
+    }
+
     private static void ReadSelectedItems(object window, List<string> result, HashSet<string> seen)
     {
         object? document = null;
-        object? selected = null;
         try
         {
             document = Invoke(window, "Document", BindingFlags.GetProperty);
             if (document == null) return;
+            ReadSelectedItemsFromDocument(document, result, seen);
+        }
+        finally
+        {
+            Release(document);
+        }
+    }
+
+    private static void ReadSelectedItemsFromDocument(
+        object document,
+        List<string> result,
+        HashSet<string> seen)
+    {
+        object? selected = null;
+        try
+        {
             selected = Invoke(document, "SelectedItems", BindingFlags.InvokeMethod)
                        ?? Invoke(document, "SelectedItems", BindingFlags.GetProperty);
             if (selected == null) return;
@@ -87,7 +136,6 @@ internal static class ExplorerSelectionCollector
         finally
         {
             Release(selected);
-            Release(document);
         }
     }
 

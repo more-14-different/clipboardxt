@@ -23,24 +23,7 @@ internal static class ExplorerShellLauncher
     {
         try
         {
-            var shellWindows = (IShellWindows)(object)new ShellWindows();
-            object location = CsidlDesktop;
-            object unused = new object();
-            var provider = (IServiceProvider)shellWindows.FindWindowSW(
-                ref location,
-                ref unused,
-                SwcDesktop,
-                out _,
-                SwfoNeedDispatch);
-
-            var service = SidTopLevelBrowser;
-            var browserInterface = typeof(IShellBrowser).GUID;
-            var browser = (IShellBrowser)provider.QueryService(ref service, ref browserInterface);
-            var view = browser.QueryActiveShellView();
-            var dispatchInterface = typeof(IDispatch).GUID;
-            var folderView = (IShellFolderViewDual)view.GetItemObject(
-                SvgioBackground,
-                ref dispatchInterface);
+            var folderView = GetDesktopFolderView();
             var shellDispatch = (IShellDispatch2)folderView.Application;
             shellDispatch.ShellExecute(
                 executable,
@@ -56,6 +39,45 @@ internal static class ExplorerShellLauncher
                 $"Explorer shell launch failed: {ex.GetType().Name}: {ex.Message}");
             return false;
         }
+    }
+
+    /// <summary>取得由桌面 Explorer 进程承载的桌面文件夹视图自动化对象。</summary>
+    internal static bool TryGetDesktopFolderView(out object? folderView)
+    {
+        try
+        {
+            folderView = GetDesktopFolderView();
+            return true;
+        }
+        catch (Exception ex)
+        {
+            folderView = null;
+            ClipboardDiagnosticsLog.Write(
+                $"Explorer desktop view lookup failed: {ex.GetType().Name}: {ex.Message}");
+            return false;
+        }
+    }
+
+    private static IShellFolderViewDual GetDesktopFolderView()
+    {
+        var shellWindows = (IShellWindows)(object)new ShellWindows();
+        object location = CsidlDesktop;
+        object unused = new object();
+        var provider = (IServiceProvider)shellWindows.FindWindowSW(
+            ref location,
+            ref unused,
+            SwcDesktop,
+            out _,
+            SwfoNeedDispatch);
+
+        var service = SidTopLevelBrowser;
+        var browserInterface = typeof(IShellBrowser).GUID;
+        var browser = (IShellBrowser)provider.QueryService(ref service, ref browserInterface);
+        var view = browser.QueryActiveShellView();
+        var dispatchInterface = typeof(IDispatch).GUID;
+        return (IShellFolderViewDual)view.GetItemObject(
+            SvgioBackground,
+            ref dispatchInterface);
     }
 
     [ComImport]
