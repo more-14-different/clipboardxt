@@ -21,8 +21,18 @@ using Orientation = System.Windows.Controls.Orientation;
 namespace ClipboardManager;
 
 public partial class FileDialogJumpPickerWindow : Window
-{    private void CommitSelection(string path, bool pasteText = false)
+{
+    private void CommitSelection(string path, bool pasteText = false)
     {
+        // Enter / click 的主操作在所有五类文件夹面板中都要求目标目录真实存在：
+        // 文件对话框跳转、全局打开，以及导出/复制/移动目标选择。
+        // Ctrl+Enter 只是复制或粘贴路径文本，仍允许使用当前已失效的路径文字。
+        if (!pasteText && !TryNormalizeExistingCommitPath(path, out _))
+        {
+            ShowUnavailableFolderWarning(path);
+            return;
+        }
+
         ClearSearchText();
         // 所有模式统一走 CommitNavigateKeepOpen：
         //   pasteText=true（Ctrl+Enter/Ctrl+Click）→ 独立面板模式通过 callback 复用主面板完整粘贴，跟随文件对话框模式仅纯净复制到剪贴板
@@ -31,16 +41,52 @@ public partial class FileDialogJumpPickerWindow : Window
         CommitNavigateKeepOpen(path, pasteText);
     }
 
+    internal static bool TryNormalizeExistingCommitPath(string? path, out string normalizedPath)
+    {
+        normalizedPath = NormalizeCommitNavigatePath(path);
+        return normalizedPath.Length > 0 && Directory.Exists(normalizedPath);
+    }
+
     private static string NormalizeCommitNavigatePath(string? path)
     {
         if (string.IsNullOrWhiteSpace(path)) return "";
         try
         {
-            return Path.GetFullPath(path.Trim()).TrimEnd('\\', '/');
+            return Path.TrimEndingDirectorySeparator(Path.GetFullPath(path.Trim()));
         }
         catch
         {
-            return path.Trim().TrimEnd('\\', '/');
+            return Path.TrimEndingDirectorySeparator(path.Trim());
+        }
+    }
+
+    private void ShowUnavailableFolderWarning(string? path)
+    {
+        var displayPath = string.IsNullOrWhiteSpace(path)
+            ? UiLanguage.T("（空路径）")
+            : path.Trim();
+        var message =
+            $"{UiLanguage.T("所选文件夹已不存在或无法访问。")}\n\n" +
+            $"{displayPath}\n\n" +
+            UiLanguage.T("请检查该路径，或从收藏/常用路径中移除这个失效项。");
+
+        var previousSuppressJumpHook = _suppressJumpHook;
+        var previousSuppressDismiss = _suppressDismissForSubDialog;
+        _suppressJumpHook = true;
+        _suppressDismissForSubDialog = true;
+        try
+        {
+            System.Windows.MessageBox.Show(
+                this,
+                message,
+                UiLanguage.T("文件夹不可用"),
+                MessageBoxButton.OK,
+                MessageBoxImage.Warning);
+        }
+        finally
+        {
+            _suppressDismissForSubDialog = previousSuppressDismiss;
+            _suppressJumpHook = previousSuppressJumpHook;
         }
     }
 
