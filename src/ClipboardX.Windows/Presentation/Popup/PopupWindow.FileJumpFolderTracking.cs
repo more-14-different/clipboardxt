@@ -64,19 +64,7 @@ public partial class PopupWindow : Window
         if (_appSettings == null || previousHwnd == IntPtr.Zero || previousHwnd == _hwnd) return;
         if (!Win32.IsWindow(previousHwnd)) return;
 
-        var startWorker = false;
-        lock (_externalFolderResolveGate)
-        {
-            if (_externalFolderResolveStopping) return;
-            _pendingDialogFolderResolvePrevious = previousHwnd;
-            if (!_externalFolderResolveWorkerRunning)
-            {
-                _externalFolderResolveWorkerRunning = true;
-                startWorker = true;
-            }
-        }
-
-        if (startWorker)
+        if (_fileJumpFolderResolveQueue.EnqueueDialog(previousHwnd))
             StartExternalFolderResolveWorker();
     }
 
@@ -107,20 +95,7 @@ public partial class PopupWindow : Window
     /// </summary>
     private void ScheduleRememberExternalManagerFolders(IntPtr previousHwnd, IntPtr currentHwnd)
     {
-        var startWorker = false;
-        lock (_externalFolderResolveGate)
-        {
-            if (_externalFolderResolveStopping) return;
-            _pendingExternalFolderResolvePrevious = previousHwnd;
-            _pendingExternalFolderResolveCurrent = currentHwnd;
-            if (!_externalFolderResolveWorkerRunning)
-            {
-                _externalFolderResolveWorkerRunning = true;
-                startWorker = true;
-            }
-        }
-
-        if (startWorker)
+        if (_fileJumpFolderResolveQueue.EnqueueExternal(previousHwnd, currentHwnd))
             StartExternalFolderResolveWorker();
     }
 
@@ -138,38 +113,12 @@ public partial class PopupWindow : Window
 
     private void ExternalManagerFolderResolveLoop()
     {
-        while (true)
+        while (_fileJumpFolderResolveQueue.TryTake(out var request))
         {
-            IntPtr dialogPreviousHwnd;
-            IntPtr previousHwnd;
-            IntPtr currentHwnd;
-            lock (_externalFolderResolveGate)
-            {
-                if (_externalFolderResolveStopping)
-                {
-                    _externalFolderResolveWorkerRunning = false;
-                    return;
-                }
-
-                dialogPreviousHwnd = _pendingDialogFolderResolvePrevious;
-                previousHwnd = _pendingExternalFolderResolvePrevious;
-                currentHwnd = _pendingExternalFolderResolveCurrent;
-                _pendingDialogFolderResolvePrevious = IntPtr.Zero;
-                _pendingExternalFolderResolvePrevious = IntPtr.Zero;
-                _pendingExternalFolderResolveCurrent = IntPtr.Zero;
-                if (dialogPreviousHwnd == IntPtr.Zero
-                    && previousHwnd == IntPtr.Zero
-                    && currentHwnd == IntPtr.Zero)
-                {
-                    _externalFolderResolveWorkerRunning = false;
-                    return;
-                }
-            }
-
-            ResolveDialogFolderAndPost(dialogPreviousHwnd);
-            ResolveExternalManagerFolderAndPost(previousHwnd);
-            if (currentHwnd != previousHwnd)
-                ResolveExternalManagerFolderAndPost(currentHwnd);
+            ResolveDialogFolderAndPost(request.DialogPreviousHwnd);
+            ResolveExternalManagerFolderAndPost(request.ExternalPreviousHwnd);
+            if (request.ExternalCurrentHwnd != request.ExternalPreviousHwnd)
+                ResolveExternalManagerFolderAndPost(request.ExternalCurrentHwnd);
         }
     }
 
@@ -225,7 +174,7 @@ public partial class PopupWindow : Window
 
     private void ApplyExternalManagerFolderResolution(IntPtr root, string normalized)
     {
-        if (_externalFolderResolveStopping) return;
+        if (_fileJumpFolderResolveQueue.IsStopping) return;
         if (string.Equals(_lastExternalFolder, normalized, StringComparison.OrdinalIgnoreCase)
             && _lastExternalManagerRoot == root)
             return;

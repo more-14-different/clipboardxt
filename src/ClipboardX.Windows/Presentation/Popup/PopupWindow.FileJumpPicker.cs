@@ -128,27 +128,16 @@ public partial class PopupWindow : Window
             return;
         }
 
-        _fileJumpOpenDelayTimer = new DispatcherTimer
+        _fileJumpPickerOpenDelay.Schedule(TimeSpan.FromMilliseconds(delayMs), () =>
         {
-            Interval = TimeSpan.FromMilliseconds(delayMs),
-        };
-        _fileJumpOpenDelayTimer.Tick += (_, _) =>
-        {
-            _fileJumpOpenDelayTimer?.Stop();
-            _fileJumpOpenDelayTimer = null;
             if (!_fileJumpDelaySession.IsCurrent(delaySession)) return;
             QueueOpenFileJumpPicker();
-        };
-        _fileJumpOpenDelayTimer.Start();
+        });
     }
 
     private void CancelFileJumpPickerDelay()
     {
-        if (_fileJumpOpenDelayTimer != null)
-        {
-            _fileJumpOpenDelayTimer.Stop();
-            _fileJumpOpenDelayTimer = null;
-        }
+        _fileJumpPickerOpenDelay.Cancel();
         _fileJumpDelaySession.Advance();
     }
 

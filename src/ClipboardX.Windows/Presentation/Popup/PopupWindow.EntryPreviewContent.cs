@@ -54,12 +54,7 @@ public partial class PopupWindow : Window
         ClearEntryPreviewTextBlock(EntryPreviewSourceFocus);
         ClearEntryPreviewTextBlock(EntryPreviewSourceMethod);
 
-        if (_previewImageFiles == null || entry == null || !ReferenceEquals(_previewImageFilesSource, entry))
-        {
-            _previewImageFiles = null;
-            _previewImageFileIndex = 0;
-            _previewImageFilesSource = entry;
-        }
+        _entryPreviewImageNavigator.SelectSource(entry);
 
         if (entry == null) return;
         UpdateEntryPreviewShortcutPhrase(entry);
@@ -83,11 +78,11 @@ public partial class PopupWindow : Window
             }
             else if (entry.IsMultiImageFiles)
             {
-                _previewImageFiles = entry.GetImageFilePaths();
-                if (_previewImageFiles.Length > 0)
+                var previewImageFiles = entry.GetImageFilePaths();
+                _entryPreviewImageNavigator.SetImageCount(previewImageFiles.Length);
+                if (previewImageFiles.Length > 0)
                 {
-                    _previewImageFileIndex %= _previewImageFiles.Length;
-                    EntryPreviewImageMeta.Text = $"共 {entry.FilePaths!.Length} 个文件 · {_previewImageFiles.Length} 张图片";
+                    EntryPreviewImageMeta.Text = $"共 {entry.FilePaths!.Length} 个文件 · {previewImageFiles.Length} 张图片";
                     EntryPreviewImageMeta.Visibility = Visibility.Visible;
                 }
             }
@@ -97,16 +92,17 @@ public partial class PopupWindow : Window
                 EntryPreviewImageMeta.Visibility = Visibility.Visible;
             }
 
-            var bmp = LoadEntryPreviewBitmap(entry, _previewImageFileIndex);
+            var bmp = LoadEntryPreviewBitmap(entry, _entryPreviewImageNavigator.CurrentIndex);
             if (bmp != null)
             {
                 EntryPreviewImage.Source = bmp;
                 EntryPreviewImage.Visibility = Visibility.Visible;
             }
 
-            if (_previewImageFiles is { Length: > 1 })
+            if (_entryPreviewImageNavigator.CanNavigate)
             {
-                EntryPreviewImgIndex.Text = $"{_previewImageFileIndex + 1} / {_previewImageFiles.Length}";
+                EntryPreviewImgIndex.Text =
+                    $"{_entryPreviewImageNavigator.CurrentIndex + 1} / {_entryPreviewImageNavigator.ImageCount}";
                 EntryPreviewImageNav.Visibility = Visibility.Visible;
             }
 

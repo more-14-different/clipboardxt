@@ -29,9 +29,7 @@ public partial class PopupWindow : Window
     private void CloseEntryPreviewBubble()
     {
         EntryPreviewPopup.IsOpen = false;
-        _previewImageFiles = null;
-        _previewImageFileIndex = 0;
-        _previewImageFilesSource = null;
+        _entryPreviewImageNavigator.Clear();
     }
 
     private void ToggleEntryPreviewBubble()

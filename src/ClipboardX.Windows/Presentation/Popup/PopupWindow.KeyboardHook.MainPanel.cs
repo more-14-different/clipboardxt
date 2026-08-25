@@ -76,10 +76,10 @@ public partial class PopupWindow : Window
         if (KeyPassthroughHelper.ShouldPassthrough(_appSettings, kb.vkCode, true, _passthroughModifierLatch))
             return Win32.CallNextHookEx(_keyboardHook, nCode, wParam, lParam);
 
-        // WH_KEYBOARD_LL 在 GlobalHookDispatcher 后台线程执行，不能读取 WPF Popup.IsOpen。
-        // _previewImageFiles 仅在预览打开时赋值、关闭时清空，可作为线程安全的导航状态快照。
+        // WH_KEYBOARD_LL 在 GlobalHookDispatcher 后台线程执行，不能读取 WPF Popup.IsOpen；
+        // 导航器通过不可变快照提供线程安全的可导航状态。
         if (!ctrlHeld && !altHeld && !shiftHeld
-            && _previewImageFiles is { Length: > 1 }
+            && _entryPreviewImageNavigator.CanNavigate
             && kb.vkCode is Win32.VK_LEFT or Win32.VK_RIGHT)
         {
             var delta = kb.vkCode == Win32.VK_LEFT ? -1 : 1;

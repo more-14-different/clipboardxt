@@ -207,7 +207,7 @@ internal static partial class EnglishTranslations
         ["返回 / 关闭"] = "Back / Close",
         ["复制路径"] = "Copy Path",
         ["复制所选文件夹的完整路径，不改变文件对话框目录。"] = "Copy the selected folder's full path without changing the file dialog directory.",
-        ["共 {entry.FilePaths!.Length} 个文件 · {_previewImageFiles.Length} 张图片"] = "{entry.FilePaths!.Length} files · {_previewImageFiles.Length} images",
+        ["共 {entry.FilePaths!.Length} 个文件 · {previewImageFiles.Length} 张图片"] = "{entry.FilePaths!.Length} files · {previewImageFiles.Length} images",
         ["关键词"] = "Keyword",
         ["管理菜单"] = "Management Menu",
         ["过滤"] = "Filter",

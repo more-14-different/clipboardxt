@@ -59,9 +59,7 @@ public partial class PopupWindow : Window
 
     private void NavigatePreviewImage(int delta)
     {
-        if (!EntryPreviewPopup.IsOpen || _previewImageFiles is not { Length: > 1 }) return;
-        _previewImageFileIndex = ((_previewImageFileIndex + delta) % _previewImageFiles.Length + _previewImageFiles.Length)
-            % _previewImageFiles.Length;
+        if (!EntryPreviewPopup.IsOpen || !_entryPreviewImageNavigator.TryMove(delta)) return;
         if (ItemsList.SelectedItem is ClipboardEntry entry)
             UpdateEntryPreviewBubbleContent(entry);
         PositionEntryPreviewPopup();

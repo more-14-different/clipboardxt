@@ -10,19 +10,14 @@ public partial class PopupWindow : Window
         if (_appSettings == null || !_appSettings.FileJumpPickerOpenWhenDialogForeground) return;
         if (foregroundHwnd == IntPtr.Zero) return;
 
-        _fileJumpAutoOpenDebounceTimer?.Stop();
-        _fileJumpAutoOpenDebounceTimer = null;
         var hwndCapture = foregroundHwnd;
         var delayMs = Math.Clamp(_appSettings.FileJumpPickerShowDelayMs, 0, 10000);
         // 打开/保存窗到前台时，系统常在极短时间内多次触发；延时为 0 时仍用约一帧的防抖合并，避免并行多个 STA 采集线程。
         // 原先固定 80ms 会明显拖慢「立即弹出」的体感。
         var effectiveMs = delayMs <= 0 ? 16 : delayMs;
 
-        _fileJumpAutoOpenDebounceTimer = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(effectiveMs) };
-        _fileJumpAutoOpenDebounceTimer.Tick += (_, _) =>
+        _fileJumpAutoOpenDelay.Schedule(TimeSpan.FromMilliseconds(effectiveMs), () =>
         {
-            _fileJumpAutoOpenDebounceTimer?.Stop();
-            _fileJumpAutoOpenDebounceTimer = null;
             try
             {
                 TryAutoOpenFileJumpPickerWhenDialogForegroundAfterDebounce(hwndCapture);
@@ -31,27 +26,17 @@ public partial class PopupWindow : Window
             {
                 ShellNavigateLog.Write("filejump", "TryAutoOpenFileJumpPickerWhenDialogForegroundAfterDebounce: " + ex);
             }
-        };
-        _fileJumpAutoOpenDebounceTimer.Start();
+        });
     }
 
     private void ScheduleAutoOpenFileJumpPickerRetry(IntPtr dialogHwnd, IntPtr dialogRoot)
     {
         if (dialogHwnd == IntPtr.Zero || dialogRoot == IntPtr.Zero) return;
         if (!_fileJumpAutoOpenRetry.TryGetNextDelay(dialogRoot, out var retryDelayMs)) return;
-        _fileJumpAutoOpenDebounceTimer?.Stop();
-        _fileJumpAutoOpenDebounceTimer = new DispatcherTimer
-        {
-            Interval = TimeSpan.FromMilliseconds(retryDelayMs)
-        };
         var capturedDialog = dialogHwnd;
-        _fileJumpAutoOpenDebounceTimer.Tick += (_, _) =>
-        {
-            _fileJumpAutoOpenDebounceTimer?.Stop();
-            _fileJumpAutoOpenDebounceTimer = null;
-            TryAutoOpenFileJumpPickerWhenDialogForegroundAfterDebounce(capturedDialog);
-        };
-        _fileJumpAutoOpenDebounceTimer.Start();
+        _fileJumpAutoOpenDelay.Schedule(
+            TimeSpan.FromMilliseconds(retryDelayMs),
+            () => TryAutoOpenFileJumpPickerWhenDialogForegroundAfterDebounce(capturedDialog));
     }
 
     /// <summary>

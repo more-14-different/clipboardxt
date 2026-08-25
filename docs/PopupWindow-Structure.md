@@ -87,6 +87,7 @@
 | `src/ClipboardX.Windows/Presentation/Popup/PopupWindow.BatchPasteExecution.FileDrop.cs` | One-shot image/file batch paste through a combined FileDropList. |
 | `src/ClipboardX.Windows/Presentation/Popup/PopupWindow.BatchPasteSequential.cs` | Sequential paste timing, target clipboard-consume wait, and deferred history reorder. |
 | `src/ClipboardX.Windows/Presentation/Popup/PopupWindow.BatchPasteKeyboardMenu.cs` | Keyboard entry into batch/context menu selection. |
+| `src/ClipboardX.Windows/Presentation/Popup/FileJumpOneShotTimer.cs` | Replaceable one-shot DispatcherTimer lifetime for file-jump delays. |
 | `src/ClipboardX.Windows/Presentation/Popup/PopupWindow.FileJumpFolderTracking.cs` | Dialog snapshot scheduling plus serialized dialog/external-manager folder resolution. |
 | `src/ClipboardX.Windows/Presentation/Popup/PopupWindow.FileJumpHotkey.cs` | Manual file-dialog jump hotkey flow and candidate collection. |
 | `src/ClipboardX.Windows/Presentation/Popup/PopupWindow.FileJumpExternalRefresh.cs` | Refreshing an open file-jump picker from external file-manager foreground changes. |
@@ -102,7 +103,7 @@
 - Keep hook callbacks and message handlers thin. They should validate state and dispatch to focused helpers.
 - Keep foreground-event coalescing, recent-dialog timing, and overlay filtering in `src/ClipboardX.Windows/Services/Foreground/`.
 - Keep file-jump strategies in `src/ClipboardX.Windows/Features/FileJump/` or `src/ClipboardX.Windows/Services/` when they can be expressed without direct popup UI access.
-- Keep file-jump operation tokens, automatic interaction state, retry limits, double-tap timing, path comparison, and navigation suppression in `src/ClipboardX.Windows/Services/FileJump/`.
+- Keep file-jump operation tokens, background-request coalescing, automatic interaction state, retry limits, double-tap timing, path comparison, and navigation suppression in `src/ClipboardX.Windows/Services/FileJump/`.
 - Keep clipboard storage/search behavior in `src/ClipboardX.Windows/Services/ClipboardHistory/ClipboardHistoryStore.cs`, `src/ClipboardX.Windows/Search/`, or model types rather than in popup UI files.
 - Keep search editor, query, matching, and refresh-lifecycle state in `src/ClipboardX.Windows/Services/Search/`; popup partials retain WPF rendering and collection coordination.
 - Keep clipboard write mechanisms and self-write echo state in `src/ClipboardX.Windows/Services/Clipboard/`.
@@ -111,11 +112,12 @@
 - Keep Alt hotkey cleanup lifetime, menu Alt gesture state, and keyboard-hook activation policy in `src/ClipboardX.Windows/Services/Keyboard/`.
 - Keep UI-independent cyclic menu selection state in `src/ClipboardX.Windows/Services/Navigation/CyclicMenuNavigator.cs`.
 - Keep popup placement calculation, DPI coordinate mapping, caret fallback caching, and popup toggle debounce in `src/ClipboardX.Windows/Services/Popup/`.
+- Keep entry-preview source/count/index navigation state in `src/ClipboardX.Windows/Services/Preview/`.
 - Keep keyboard/mouse multi-selection cursor transitions in `src/ClipboardX.Windows/Services/SelectionCursorController.cs`.
 
 ## Refactoring Direction
 
 The partial split is a staging step, not the final architecture. Good candidates for later extraction are:
 
-- file-jump auto-open/auto-sync scheduling into a coordinator;
+- remaining file-jump snapshot/full-collect timer scheduling into a coordinator;
 - popup placement and remaining DPI correction into focused helpers where they can be kept UI-independent.

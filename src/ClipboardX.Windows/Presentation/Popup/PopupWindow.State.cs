@@ -197,8 +197,8 @@ public partial class PopupWindow : Window
     /// </summary>
     private bool _fileJumpPickerOpenInProgress;
     private readonly LatestOperationTracker _fileJumpPickerSession = new();
-    private DispatcherTimer? _fileJumpOpenDelayTimer;
-    private DispatcherTimer? _fileJumpAutoOpenDebounceTimer;
+    private readonly FileJumpOneShotTimer _fileJumpPickerOpenDelay = new();
+    private readonly FileJumpOneShotTimer _fileJumpAutoOpenDelay = new();
     private readonly FileJumpAutoOpenRetryTracker _fileJumpAutoOpenRetry = new();
     private readonly LatestOperationTracker _fileJumpDelaySession = new();
     /// <summary>「对话框到前台自动执行」路径采集异步化，避免与 UI 线程争抢；递增后过时结果丢弃。</summary>
@@ -230,12 +230,7 @@ public partial class PopupWindow : Window
     /// 前台切换只投递最新一组窗口，实际 Shell COM / UIA 路径解析由单个后台 STA worker 串行完成。
     /// 不能在 WPF Dispatcher 上直接解析：Shell 缓存过期或 Explorer 忙时一次调用可阻塞数秒。
     /// </summary>
-    private readonly object _externalFolderResolveGate = new();
-    private IntPtr _pendingDialogFolderResolvePrevious;
-    private IntPtr _pendingExternalFolderResolvePrevious;
-    private IntPtr _pendingExternalFolderResolveCurrent;
-    private bool _externalFolderResolveWorkerRunning;
-    private volatile bool _externalFolderResolveStopping = false;
+    private readonly FileJumpFolderResolveQueue _fileJumpFolderResolveQueue = new();
     /// <summary>Picker 打开时轮询 Explorer 窗口路径变化的定时器。</summary>
     private System.Windows.Threading.DispatcherTimer? _explorerPathPollTimer;
     private string _explorerPathPollLastPath = "";
@@ -258,7 +253,5 @@ public partial class PopupWindow : Window
     private volatile bool _isBatchMenuPopupOpen;
     private volatile bool _isContextPopupOpen;
 
-    private int _previewImageFileIndex;
-    private volatile string[]? _previewImageFiles;
-    private ClipboardEntry? _previewImageFilesSource;
+    private readonly EntryPreviewImageNavigator _entryPreviewImageNavigator = new();
 }

@@ -31,16 +31,10 @@ public partial class PopupWindow : Window
 #if CLIPX_FILEJUMP
         UninstallFileJumpPersistFolderHook();
         DisarmFileJumpClickToNavigate();
-        lock (_externalFolderResolveGate)
-        {
-            _externalFolderResolveStopping = true;
-            _pendingDialogFolderResolvePrevious = IntPtr.Zero;
-            _pendingExternalFolderResolvePrevious = IntPtr.Zero;
-            _pendingExternalFolderResolveCurrent = IntPtr.Zero;
-        }
+        _fileJumpFolderResolveQueue.Stop();
         _fileJumpAutoInteraction.ClearFirstJumpDone();
-        _fileJumpAutoOpenDebounceTimer?.Stop();
-        _fileJumpAutoOpenDebounceTimer = null;
+        _fileJumpAutoOpenDelay.Cancel();
+        _fileJumpPickerOpenDelay.Cancel();
 #endif
         UninstallKeyboardHook();
         UninstallMouseHook();
