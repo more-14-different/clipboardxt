@@ -1,26 +1,8 @@
-using System.Collections.ObjectModel;
-using System.Collections.Specialized;
-using System.Diagnostics;
-using System.IO;
-using System.Runtime.InteropServices;
-using System.Text;
-using System.Text.Json;
-using System.Threading;
-using System.Threading.Tasks;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Controls.Primitives;
 using System.Windows.Input;
-using System.Windows.Interop;
-using System.Windows.Media;
-using System.Windows.Media.Imaging;
-using System.Windows.Threading;
 using Brush = System.Windows.Media.Brush;
-using Button = System.Windows.Controls.Button;
-using Orientation = System.Windows.Controls.Orientation;
-using TextBox = System.Windows.Controls.TextBox;
-using HorizontalAlignment = System.Windows.HorizontalAlignment;
-using ClipboardManager.Models;
 
 namespace ClipboardManager;
 
@@ -37,17 +19,15 @@ public partial class PopupWindow : Window
         BatchMenuPopup.PlacementTarget = BatchModeHeaderBorder;
         BatchMenuPopup.Placement = PlacementMode.Bottom;
         RebuildBatchMenuNav();
-        _batchNavIndex = 0;
         BatchMenuPopup.IsOpen = true;
         ApplyBatchMenuHighlight();
     }
 
     private void CloseBatchMenuNavUi()
     {
-        foreach (var (row, _) in _batchMenuNav)
+        foreach (var (row, _) in _batchMenuNav.Items)
             row.ClearValue(Border.BackgroundProperty);
         _batchMenuNav.Clear();
-        _batchNavIndex = 0;
     }
 
     private void RebuildBatchMenuNav()
@@ -61,21 +41,19 @@ public partial class PopupWindow : Window
     {
         var hi = FindResource("SelectedBrush") as Brush ?? System.Windows.Media.Brushes.LightGray;
         for (int i = 0; i < _batchMenuNav.Count; i++)
-            _batchMenuNav[i].Row.Background = i == _batchNavIndex ? hi : System.Windows.Media.Brushes.Transparent;
+            _batchMenuNav.Items[i].Row.Background = _batchMenuNav.IsSelected(i) ? hi : System.Windows.Media.Brushes.Transparent;
     }
 
     private void MoveBatchMenuHighlight(int delta)
     {
-        if (_batchMenuNav.Count == 0) return;
-        _batchNavIndex = (_batchNavIndex + delta + _batchMenuNav.Count) % _batchMenuNav.Count;
+        if (!_batchMenuNav.Move(delta)) return;
         ApplyBatchMenuHighlight();
     }
 
     private void ActivateBatchMenuHighlight()
     {
-        if (_batchMenuNav.Count == 0) return;
-        if (_batchNavIndex < 0 || _batchNavIndex >= _batchMenuNav.Count) return;
-        _batchMenuNav[_batchNavIndex].Activate();
+        if (_batchMenuNav.TryGetSelected(out var selected))
+            selected.Activate();
     }
 
     private async void ActivateBatchPasteAll()
@@ -108,7 +86,7 @@ public partial class PopupWindow : Window
             await RunSequentialPastesAsync(list);
 #if CLIPX_CLIPBOARD
         if (wasFifoOrLifo && list.Count > 0 && (_appSettings?.BatchQueueAutoSwitchToNormalAfterQueueDone ?? true))
-            _batchQueueAwaitingNextPasteToSwitchOff = true;
+            _batchPasteCompletion.MarkAwaitingSwitchOff();
         SyncBatchPasteKeyboardHook();
 #endif
     }

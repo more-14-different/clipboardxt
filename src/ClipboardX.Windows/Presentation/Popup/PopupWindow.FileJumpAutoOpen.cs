@@ -1,26 +1,5 @@
-using System.Collections.ObjectModel;
-using System.Collections.Specialized;
-using System.Diagnostics;
-using System.IO;
-using System.Runtime.InteropServices;
-using System.Text;
-using System.Text.Json;
-using System.Threading;
-using System.Threading.Tasks;
 using System.Windows;
-using System.Windows.Controls;
-using System.Windows.Controls.Primitives;
-using System.Windows.Input;
-using System.Windows.Interop;
-using System.Windows.Media;
-using System.Windows.Media.Imaging;
 using System.Windows.Threading;
-using Brush = System.Windows.Media.Brush;
-using Button = System.Windows.Controls.Button;
-using Orientation = System.Windows.Controls.Orientation;
-using TextBox = System.Windows.Controls.TextBox;
-using HorizontalAlignment = System.Windows.HorizontalAlignment;
-using ClipboardManager.Models;
 
 namespace ClipboardManager;
 
@@ -59,18 +38,11 @@ public partial class PopupWindow : Window
     private void ScheduleAutoOpenFileJumpPickerRetry(IntPtr dialogHwnd, IntPtr dialogRoot)
     {
         if (dialogHwnd == IntPtr.Zero || dialogRoot == IntPtr.Zero) return;
-        if (_fileJumpAutoOpenRetryRoot != dialogRoot)
-        {
-            _fileJumpAutoOpenRetryRoot = dialogRoot;
-            _fileJumpAutoOpenRetryCount = 0;
-        }
-        if (_fileJumpAutoOpenRetryCount >= 2) return;
-
-        _fileJumpAutoOpenRetryCount++;
+        if (!_fileJumpAutoOpenRetry.TryGetNextDelay(dialogRoot, out var retryDelayMs)) return;
         _fileJumpAutoOpenDebounceTimer?.Stop();
         _fileJumpAutoOpenDebounceTimer = new DispatcherTimer
         {
-            Interval = TimeSpan.FromMilliseconds(_fileJumpAutoOpenRetryCount == 1 ? 160 : 260)
+            Interval = TimeSpan.FromMilliseconds(retryDelayMs)
         };
         var capturedDialog = dialogHwnd;
         _fileJumpAutoOpenDebounceTimer.Tick += (_, _) =>
@@ -92,9 +64,9 @@ public partial class PopupWindow : Window
         if (_fileJumpPickerOpenInProgress && _activeFileJumpPicker == null) return;
         if (_activeFileJumpPicker != null) return;
 
-        if (_fileJumpAutoOpenPickerDoneRoot != IntPtr.Zero
-            && !Win32.IsWindow(_fileJumpAutoOpenPickerDoneRoot))
-            _fileJumpAutoOpenPickerDoneRoot = IntPtr.Zero;
+        if (_fileJumpAutoInteraction.PickerOpenedRoot != IntPtr.Zero
+            && !Win32.IsWindow(_fileJumpAutoInteraction.PickerOpenedRoot))
+            _fileJumpAutoInteraction.ClearPickerOpened();
 
         var fgNow = Win32.GetForegroundWindow();
         var dialogHwnd = ResolveFileJumpTargetHwndInternal(fgNow);
@@ -107,20 +79,15 @@ public partial class PopupWindow : Window
         if (!IsForegroundFocusOnFileDialogRoot(dialogRoot))
             return;
 
-        if (_fileJumpAutoOpenRetryRoot != dialogRoot)
-        {
-            _fileJumpAutoOpenRetryRoot = dialogRoot;
-            _fileJumpAutoOpenRetryCount = 0;
-        }
+        _fileJumpAutoOpenRetry.ObserveRoot(dialogRoot);
 
-        if (dialogRoot == _fileJumpAutoOpenPickerDoneRoot)
+        if (_fileJumpAutoInteraction.HasOpenedPicker(dialogRoot))
             return;
 
         var mem = _appSettings.LastFileDialogFolder?.Trim();
         var allowShellInject = _appSettings.EnableShellNavigateInject;
 
-        unchecked { _fileJumpAutoForegroundCollectGen++; }
-        var gen = _fileJumpAutoForegroundCollectGen;
+        var gen = _fileJumpAutoForegroundCollect.Advance();
         var dialogHwndCapture = dialogHwnd;
         var dialogRootCapture = dialogRoot;
         var memCapture = mem;
@@ -129,13 +96,13 @@ public partial class PopupWindow : Window
 
         void StaCollect()
         {
-            if (gen != _fileJumpAutoForegroundCollectGen) return;
+            if (!_fileJumpAutoForegroundCollect.IsCurrent(gen)) return;
             List<FileJumpCandidate> quick;
             try
             {
                 quick = FileManagerPathCollector.CollectCandidates(dialogHwndCapture, memCapture,
                     skipAlternateUiAutomation: true, stopAfterCandidateCount: 2,
-                    shouldAbort: () => gen != _fileJumpAutoForegroundCollectGen,
+                    shouldAbort: () => !_fileJumpAutoForegroundCollect.IsCurrent(gen),
                     recentFolders: recentCapture);
             }
             catch (Exception ex)
@@ -144,13 +111,13 @@ public partial class PopupWindow : Window
                 quick = new List<FileJumpCandidate>();
             }
 
-            if (gen != _fileJumpAutoForegroundCollectGen) return;
+            if (!_fileJumpAutoForegroundCollect.IsCurrent(gen)) return;
 
             if (quick.Count >= 2)
             {
                 Dispatcher.BeginInvoke(() =>
                 {
-                    if (gen != _fileJumpAutoForegroundCollectGen) return;
+                    if (!_fileJumpAutoForegroundCollect.IsCurrent(gen)) return;
                     TryAutoOpenFileJumpPickerAfterCollect(
                         dialogHwndCapture,
                         dialogRootCapture,
@@ -162,13 +129,13 @@ public partial class PopupWindow : Window
                 return;
             }
 
-            if (gen != _fileJumpAutoForegroundCollectGen) return;
+            if (!_fileJumpAutoForegroundCollect.IsCurrent(gen)) return;
 
             List<FileJumpCandidate> candidates;
             try
             {
                 candidates = FileManagerPathCollector.CollectCandidates(dialogHwndCapture, memCapture,
-                    shouldAbort: () => gen != _fileJumpAutoForegroundCollectGen,
+                    shouldAbort: () => !_fileJumpAutoForegroundCollect.IsCurrent(gen),
                     recentFolders: recentCapture);
             }
             catch (Exception ex)
@@ -179,7 +146,7 @@ public partial class PopupWindow : Window
 
             Dispatcher.BeginInvoke(() =>
             {
-                if (gen != _fileJumpAutoForegroundCollectGen) return;
+                if (!_fileJumpAutoForegroundCollect.IsCurrent(gen)) return;
                 TryAutoOpenFileJumpPickerAfterCollect(dialogHwndCapture, dialogRootCapture, candidates, allowCapture);
             }, DispatcherPriority.Normal);
         }
@@ -213,7 +180,7 @@ public partial class PopupWindow : Window
         if (!IsForegroundFocusOnFileDialogRoot(dialogRootNow)) return;
         if (IsFileJumpNavigationSuppressed(dialogHwnd)) return;
 
-        if (dialogRootNow == _fileJumpAutoOpenPickerDoneRoot) return;
+        if (_fileJumpAutoInteraction.HasOpenedPicker(dialogRootNow)) return;
 
         if (candidates.Count == 0)
         {
@@ -221,10 +188,9 @@ public partial class PopupWindow : Window
             return;
         }
 
-        _fileJumpAutoOpenRetryRoot = IntPtr.Zero;
-        _fileJumpAutoOpenRetryCount = 0;
+        _fileJumpAutoOpenRetry.Clear();
         var prefer = PreferCandidateIndex(dialogHwnd, candidates);
-        _fileJumpAutoOpenPickerDoneRoot = dialogRootNow;
+        _fileJumpAutoInteraction.MarkPickerOpened(dialogRootNow);
 
         // A 方案：「自动跳转到最佳路径」与「自动弹出列表」可叠加 ——
         // 弹出列表的同时立刻直跳首条，用户能在列表里再换。
@@ -232,7 +198,7 @@ public partial class PopupWindow : Window
         if (autoNavigate)
         {
             NavigateToFolderInBackground(dialogHwnd, candidates[prefer].Path, allowShellInject);
-            _fileJumpAutoFirstJumpDoneRoot = dialogRootNow;
+            _fileJumpAutoInteraction.MarkFirstJumpDone(dialogRootNow);
             DisarmFileJumpClickToNavigate();
         }
 

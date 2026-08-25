@@ -47,8 +47,7 @@ public partial class PopupWindow : Window
         var hasMatchingPicker = ActivePickerMatchesDialog(dialogRoot);
         if (!hasMatchingPicker && !_appSettings.FileJumpAutoSyncOnReturn) return;
 
-        unchecked { _fileJumpAutoSyncScheduleGen++; }
-        var scheduleGen = _fileJumpAutoSyncScheduleGen;
+        var scheduleGen = _fileJumpAutoSyncSchedule.Advance();
         var hwndCapture = dialogHwnd;
         var rootCapture = dialogRoot;
         var prevCapture = previousForegroundHwnd;
@@ -62,7 +61,7 @@ public partial class PopupWindow : Window
             timer.Tick += (_, _) =>
             {
                 timer.Stop();
-                if (scheduleGen != _fileJumpAutoSyncScheduleGen) return;
+                if (!_fileJumpAutoSyncSchedule.IsCurrent(scheduleGen)) return;
                 if (!TryAutoSyncForegroundStable(hwndCapture, rootCapture))
                 {
                     if (p < 2)
@@ -130,8 +129,7 @@ public partial class PopupWindow : Window
 
         var recentCapture = CopyRecentForJump(_appSettings);
 
-        unchecked { _fileJumpAutoSyncCollectGen++; }
-        var gen = _fileJumpAutoSyncCollectGen;
+        var gen = _fileJumpAutoSyncCollect.Advance();
         var dialogCapture = dialogHwnd;
         var dialogRootCapture = dialogRoot;
 
@@ -151,7 +149,7 @@ public partial class PopupWindow : Window
 
             Dispatcher.BeginInvoke(() =>
             {
-                if (gen != _fileJumpAutoSyncCollectGen) return;
+                if (!_fileJumpAutoSyncCollect.IsCurrent(gen)) return;
                 if (candidates.Count == 0) return;
 
                 var preferredPath = ResolvePreferredExternalFolder(candidates, preferredExternalFolder);
@@ -173,9 +171,7 @@ public partial class PopupWindow : Window
                         && !string.IsNullOrEmpty(currentFolderRead))
                     {
                         currentFolder = currentFolderRead;
-                        var norm1 = NormalizeFolderPathForCompare(currentFolderRead);
-                        var norm2 = NormalizeFolderPathForCompare(capturedPreferred);
-                        if (string.Equals(norm1, norm2, StringComparison.OrdinalIgnoreCase))
+                        if (FileJumpPathComparer.Equals(currentFolderRead, capturedPreferred))
                             return;
                     }
 
@@ -239,10 +235,7 @@ public partial class PopupWindow : Window
         if (!string.IsNullOrWhiteSpace(preferredExternalFolder))
         {
             var matched = candidates.FirstOrDefault(c =>
-                string.Equals(
-                    NormalizeFolderPathForCompare(c.Path),
-                    NormalizeFolderPathForCompare(preferredExternalFolder),
-                    StringComparison.OrdinalIgnoreCase));
+                FileJumpPathComparer.Equals(c.Path, preferredExternalFolder));
             if (matched != null && !string.IsNullOrEmpty(matched.Path))
                 return matched.Path;
 

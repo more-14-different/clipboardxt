@@ -12,7 +12,7 @@ public partial class PopupWindow
         var plan = ClipboardFileExportPlanner.Build(entries);
         if (plan.Count == 0) return;
 
-        _pasteInProgress = true;
+        _pasteExecution.BeginPaste();
         var createdTempPaths = new List<string>();
         try
         {
@@ -87,7 +87,7 @@ public partial class PopupWindow
         }
         finally
         {
-            _pasteInProgress = false;
+            _pasteExecution.EndPaste();
         }
     }
 

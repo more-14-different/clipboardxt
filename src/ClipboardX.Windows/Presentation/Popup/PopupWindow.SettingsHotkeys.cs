@@ -32,11 +32,14 @@ public partial class PopupWindow : Window
         Win32.UnregisterHotKey(_hwnd, HotkeyId);
         if (!Win32.RegisterHotKey(_hwnd, HotkeyId, modifiers | Win32.MOD_NOREPEAT, key))
         {
-            Win32.RegisterHotKey(_hwnd, HotkeyId, _hotkeyModifiers | Win32.MOD_NOREPEAT, _hotkeyKey);
+            Win32.RegisterHotKey(
+                _hwnd,
+                HotkeyId,
+                _clipboardPopupHotkey.Modifiers | Win32.MOD_NOREPEAT,
+                _clipboardPopupHotkey.Key);
             return false;
         }
-        _hotkeyModifiers = modifiers;
-        _hotkeyKey = key;
+        _clipboardPopupHotkey = new HotkeyBinding(modifiers, key);
         return true;
     }
 #else
@@ -49,11 +52,11 @@ public partial class PopupWindow : Window
         if (!Win32.RegisterHotKey(_hwnd, HotkeyJumpLastFolderId, modifiers | Win32.MOD_NOREPEAT, key))
         {
             Win32.RegisterHotKey(_hwnd, HotkeyJumpLastFolderId,
-                _fileJumpHotkeyModifiers | Win32.MOD_NOREPEAT, _fileJumpHotkeyKey);
+                _fileJumpHotkey.Modifiers | Win32.MOD_NOREPEAT,
+                _fileJumpHotkey.Key);
             return false;
         }
-        _fileJumpHotkeyModifiers = modifiers;
-        _fileJumpHotkeyKey = key;
+        _fileJumpHotkey = new HotkeyBinding(modifiers, key);
         return true;
     }
 
@@ -71,13 +74,13 @@ public partial class PopupWindow : Window
         var copyOk = Win32.RegisterHotKey(
             _hwnd,
             HotkeyExplorerCopyToId,
-            _explorerCopyToHotkeyModifiers | Win32.MOD_NOREPEAT,
-            _explorerCopyToHotkeyKey);
+            _explorerCopyToHotkey.Modifiers | Win32.MOD_NOREPEAT,
+            _explorerCopyToHotkey.Key);
         var moveOk = Win32.RegisterHotKey(
             _hwnd,
             HotkeyExplorerMoveToId,
-            _explorerMoveToHotkeyModifiers | Win32.MOD_NOREPEAT,
-            _explorerMoveToHotkeyKey);
+            _explorerMoveToHotkey.Modifiers | Win32.MOD_NOREPEAT,
+            _explorerMoveToHotkey.Key);
         return new ExplorerTransferHotkeyRegistrationResult(copyOk, moveOk);
     }
 
@@ -87,21 +90,15 @@ public partial class PopupWindow : Window
         uint moveModifiers,
         uint moveKey)
     {
-        var oldCopyModifiers = _explorerCopyToHotkeyModifiers;
-        var oldCopyKey = _explorerCopyToHotkeyKey;
-        var oldMoveModifiers = _explorerMoveToHotkeyModifiers;
-        var oldMoveKey = _explorerMoveToHotkeyKey;
-        _explorerCopyToHotkeyModifiers = copyModifiers;
-        _explorerCopyToHotkeyKey = copyKey;
-        _explorerMoveToHotkeyModifiers = moveModifiers;
-        _explorerMoveToHotkeyKey = moveKey;
+        var oldCopyHotkey = _explorerCopyToHotkey;
+        var oldMoveHotkey = _explorerMoveToHotkey;
+        _explorerCopyToHotkey = new HotkeyBinding(copyModifiers, copyKey);
+        _explorerMoveToHotkey = new HotkeyBinding(moveModifiers, moveKey);
         var attempted = RegisterExplorerTransferHotkeys();
         if (attempted.AllRegistered) return attempted;
 
-        _explorerCopyToHotkeyModifiers = oldCopyModifiers;
-        _explorerCopyToHotkeyKey = oldCopyKey;
-        _explorerMoveToHotkeyModifiers = oldMoveModifiers;
-        _explorerMoveToHotkeyKey = oldMoveKey;
+        _explorerCopyToHotkey = oldCopyHotkey;
+        _explorerMoveToHotkey = oldMoveHotkey;
         RegisterExplorerTransferHotkeys();
         return attempted;
     }

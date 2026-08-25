@@ -1,37 +1,17 @@
-using System.Collections.ObjectModel;
-using System.Collections.Specialized;
-using System.Diagnostics;
-using System.IO;
-using System.Runtime.InteropServices;
-using System.Text;
-using System.Text.Json;
-using System.Threading;
-using System.Threading.Tasks;
 using System.Windows;
-using System.Windows.Controls;
-using System.Windows.Controls.Primitives;
-using System.Windows.Input;
-using System.Windows.Interop;
-using System.Windows.Media;
-using System.Windows.Media.Imaging;
-using System.Windows.Threading;
-using Brush = System.Windows.Media.Brush;
-using Button = System.Windows.Controls.Button;
-using Orientation = System.Windows.Controls.Orientation;
-using TextBox = System.Windows.Controls.TextBox;
-using HorizontalAlignment = System.Windows.HorizontalAlignment;
-using ClipboardManager.Models;
 
 namespace ClipboardManager;
 
 public partial class PopupWindow : Window
 {
+    private SearchFilterCriteria CaptureSearchFilterCriteria() => new(
+        _searchText,
+        _typeFilter,
+        _quickPhraseOnly,
+        _searchColdArchives);
+
     private bool FilterResultsMatchCurrentState() =>
-        _hasAppliedFilterResults
-        && string.Equals(_lastAppliedFilterQuery, _searchText, StringComparison.Ordinal)
-        && _lastAppliedFilterType == _typeFilter
-        && _lastAppliedQuickPhraseOnly == _quickPhraseOnly
-        && _lastAppliedSearchColdArchives == _searchColdArchives;
+        _searchRefresh.MatchesApplied(CaptureSearchFilterCriteria());
 
     /// <param name="preferSelectListIndex">
     /// 刷新后希望选中的行（0-based，对应当前列表）。删除条目时传「被删项在原列表中的索引」，则选中同一位置（由下一项顶替），删最后一项则选中新末项。
@@ -39,8 +19,7 @@ public partial class PopupWindow : Window
     /// </param>
     private void RefreshFilter(int? preferSelectListIndex = null)
     {
-        CancelPendingSearchRefresh();
-        _searchRefreshGeneration++;
+        _searchRefresh.Invalidate();
         var query = _searchText;
         var spec = SearchQuerySpec.Parse(query);
         var dbItems = _historyStore.Search(
@@ -54,14 +33,9 @@ public partial class PopupWindow : Window
 
     private async void RefreshFilterForSearchInput()
     {
-        CancelPendingSearchRefresh();
-        var cancellation = new CancellationTokenSource();
-        _searchRefreshCancellation = cancellation;
-        var generation = ++_searchRefreshGeneration;
-        var query = _searchText;
-        var typeFilter = _typeFilter;
-        var quickPhraseOnly = _quickPhraseOnly;
-        var searchColdArchives = _searchColdArchives;
+        var criteria = CaptureSearchFilterCriteria();
+        var request = _searchRefresh.Begin(criteria);
+        var query = criteria.Query;
         var spec = SearchQuerySpec.Parse(query);
 
         // 搜索文字立即反馈；数据库结果完成后再替换列表，键盘钩不被同步 I/O 阻塞。
@@ -72,12 +46,12 @@ public partial class PopupWindow : Window
             dbItems = await Task.Run(
                 () => _historyStore.Search(
                     query,
-                    typeFilter,
+                    criteria.TypeFilter,
                     100,
-                    quickPhraseOnly,
-                    searchColdArchives,
-                    cancellation.Token),
-                cancellation.Token);
+                    criteria.QuickPhraseOnly,
+                    criteria.SearchColdArchives,
+                    request.Token),
+                request.Token);
         }
         catch (OperationCanceledException)
         {
@@ -85,16 +59,10 @@ public partial class PopupWindow : Window
         }
         finally
         {
-            if (ReferenceEquals(_searchRefreshCancellation, cancellation))
-                _searchRefreshCancellation = null;
-            cancellation.Dispose();
+            _searchRefresh.Complete(request);
         }
 
-        if (generation != _searchRefreshGeneration
-            || !string.Equals(query, _searchText, StringComparison.Ordinal)
-            || typeFilter != _typeFilter
-            || quickPhraseOnly != _quickPhraseOnly
-            || searchColdArchives != _searchColdArchives)
+        if (!_searchRefresh.IsCurrent(request, CaptureSearchFilterCriteria()))
         {
             return;
         }
@@ -104,10 +72,7 @@ public partial class PopupWindow : Window
 
     private void CancelPendingSearchRefresh()
     {
-        var pending = _searchRefreshCancellation;
-        _searchRefreshCancellation = null;
-        if (pending == null) return;
-        pending.Cancel();
+        _searchRefresh.CancelPending();
     }
 
     private void ApplyFilterResults(
@@ -182,11 +147,7 @@ public partial class PopupWindow : Window
             ClearKeyboardPointSelectionCursor();
         }
 
-        _lastAppliedFilterQuery = query;
-        _lastAppliedFilterType = _typeFilter;
-        _lastAppliedQuickPhraseOnly = _quickPhraseOnly;
-        _lastAppliedSearchColdArchives = _searchColdArchives;
-        _hasAppliedFilterResults = true;
+        _searchRefresh.MarkApplied(CaptureSearchFilterCriteria());
     }
 
     private void ReplaceDisplayItems(IReadOnlyList<ClipboardEntry> next)

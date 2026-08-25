@@ -177,13 +177,17 @@ public partial class PopupWindow : Window
         catch { }
 
         // UIA 冷启动/Word 自绘 caret 兜底：30s 内同窗口曾成功定位过则复用，避免每次呼出都贴到鼠标处
-        if (TryUseCachedCaret(_targetWindow, out int cachedX, out int cachedY))
+        if (_caretPositionCache.TryGet(
+            _targetWindow,
+            Environment.TickCount64,
+            maxAgeMilliseconds: 30_000,
+            out var cachedPosition))
         {
-            _pendingPhysX = cachedX;
-            _pendingPhysY = cachedY;
+            _pendingPhysX = cachedPosition.X;
+            _pendingPhysY = cachedPosition.Y;
             #region agent log
             AgentDbgLog("H23", "PositionPopup", "branch=CachedCaret",
-                new { cachedX, cachedY, ageMs = Environment.TickCount64 - _lastCaretCacheTickMs });
+                new { cachedX = cachedPosition.X, cachedY = cachedPosition.Y, ageMs = cachedPosition.AgeMilliseconds });
             #endregion
             return;
         }
@@ -198,20 +202,7 @@ public partial class PopupWindow : Window
 
     private void CacheCaretSuccess(IntPtr hwnd, int physX, int physY)
     {
-        _lastCaretCacheHwnd = hwnd;
-        _lastCaretCachePhysX = physX;
-        _lastCaretCachePhysY = physY;
-        _lastCaretCacheTickMs = Environment.TickCount64;
-    }
-
-    private bool TryUseCachedCaret(IntPtr hwnd, out int physX, out int physY)
-    {
-        physX = physY = 0;
-        if (_lastCaretCacheHwnd == IntPtr.Zero || hwnd != _lastCaretCacheHwnd) return false;
-        if (Environment.TickCount64 - _lastCaretCacheTickMs > 30_000) return false;
-        physX = _lastCaretCachePhysX;
-        physY = _lastCaretCachePhysY;
-        return true;
+        _caretPositionCache.Store(hwnd, physX, physY, Environment.TickCount64);
     }
 
     /// <summary>当前前台是否为 Windows 桌面（Progman/WorkerW），即点击壁纸或桌面图标时的焦点窗体。</summary>

@@ -100,10 +100,9 @@ public partial class PopupWindow : Window
         if (!Win32.GetWindowRect(_hwnd, out var rc)) return;
 
         // 松手后第一次同步：壳可能在 WH_MOUSE_LL 与 Dispatcher 之间移动 HWND（H2 曾见 Left=-985）；拉回钩子最后一帧权威位置。
-        if (_postDragHookAuthLeft != int.MinValue)
+        if (_dragPosition.TryTakePostDragAuthoritative(out var postDragAuthoritative))
         {
-            int authL = _postDragHookAuthLeft, authT = _postDragHookAuthTop;
-            _postDragHookAuthLeft = int.MinValue;
+            int authL = postDragAuthoritative.X, authT = postDragAuthoritative.Y;
             int dL = Math.Abs(rc.Left - authL);
             int dT = Math.Abs(rc.Top - authT);
             if (dL > 8 || dT > 8)
@@ -112,7 +111,7 @@ public partial class PopupWindow : Window
                 AgentDbgLog("H15", "SyncWindowPhysicalPositionToWpf", "post-drag rect drift vs hook auth; restoring",
                     new { rc.Left, rc.Top, authL, authT, dL, dT });
                 #endregion
-                _isOurSetWindowPos = true;
+                _positionMutation.SetInternalMove(true);
                 try
                 {
                     Win32.SetWindowPos(_hwnd, IntPtr.Zero, authL, authT, 0, 0,
@@ -120,7 +119,7 @@ public partial class PopupWindow : Window
                 }
                 finally
                 {
-                    _isOurSetWindowPos = false;
+                    _positionMutation.SetInternalMove(false);
                 }
                 if (!Win32.GetWindowRect(_hwnd, out rc)) return;
             }
@@ -138,7 +137,7 @@ public partial class PopupWindow : Window
             int ol = rc.Left, ot = rc.Top;
             int nl = Math.Clamp(rc.Left, vx, Math.Max(vx, vx + vw - w));
             int nt = Math.Clamp(rc.Top, vy, Math.Max(vy, vy + vh - h));
-            _isOurSetWindowPos = true;
+            _positionMutation.SetInternalMove(true);
             try
             {
                 Win32.SetWindowPos(_hwnd, IntPtr.Zero, nl, nt, 0, 0,
@@ -146,7 +145,7 @@ public partial class PopupWindow : Window
             }
             finally
             {
-                _isOurSetWindowPos = false;
+                _positionMutation.SetInternalMove(false);
             }
             if (!Win32.GetWindowRect(_hwnd, out rc)) return;
             #region agent log

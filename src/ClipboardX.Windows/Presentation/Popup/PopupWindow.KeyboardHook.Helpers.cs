@@ -14,7 +14,7 @@ public partial class PopupWindow : Window
         if (_appSettings == null) return false;
         if (IsForegroundAppExcluded(_appSettings)) return false;
 #if CLIPX_CLIPBOARD
-        if (HotkeyChordMatches(_hotkeyModifiers) && vkCode == _hotkeyKey)
+        if (HotkeyChordMatches(_clipboardPopupHotkey.Modifiers) && _clipboardPopupHotkey.MatchesKey(vkCode))
         {
             Dispatcher.BeginInvoke(TogglePopup);
             return true;
@@ -26,17 +26,17 @@ public partial class PopupWindow : Window
             Dispatcher.BeginInvoke(CycleBatchPasteMode);
             return true;
         }
-        if (HotkeyChordMatches(_fileJumpHotkeyModifiers) && vkCode == _fileJumpHotkeyKey)
+        if (HotkeyChordMatches(_fileJumpHotkey.Modifiers) && _fileJumpHotkey.MatchesKey(vkCode))
         {
             Dispatcher.BeginInvoke(TryJumpFileDialogToLastFolder);
             return true;
         }
-        if (HotkeyChordMatches(_panelPageScrollUpModifiers) && vkCode == _panelPageScrollUpKey)
+        if (HotkeyChordMatches(_panelPageScrollUpHotkey.Modifiers) && _panelPageScrollUpHotkey.MatchesKey(vkCode))
         {
             Dispatcher.BeginInvoke(() => ScrollPage(-1));
             return true;
         }
-        if (HotkeyChordMatches(_panelPageScrollDownModifiers) && vkCode == _panelPageScrollDownKey)
+        if (HotkeyChordMatches(_panelPageScrollDownHotkey.Modifiers) && _panelPageScrollDownHotkey.MatchesKey(vkCode))
         {
             Dispatcher.BeginInvoke(() => ScrollPage(1));
             return true;
@@ -147,10 +147,10 @@ public partial class PopupWindow : Window
         || ((Win32.GetAsyncKeyState(0xA5) & 0x8000) != 0);
 
     /// <summary>物理 Alt 或主面板吞 Alt Down 后的锁存（吞键后 GetAsyncKeyState(Alt) 常为假，导致 Alt+/ 误进搜索）。</summary>
-    private bool AltEffectiveForRegisteredChord() => AltPhysicallyDown() || _swallowedMenuAltLatch;
+    private bool AltEffectiveForRegisteredChord() => AltPhysicallyDown() || _menuAltGesture.IsSwallowedAltLatched;
 
     /// <summary>
-    /// 与 RegisterHotKey 的 fsModifiers 一致；含 <see cref="_swallowedMenuAltLatch"/> 与 AltGr（LCtrl+RAlt）兜底。
+    /// 与 RegisterHotKey 的 fsModifiers 一致；含已吞掉的 Alt 锁存与 AltGr（LCtrl+RAlt）兜底。
     /// </summary>
     private bool HotkeyChordMatches(uint requiredMods)
     {

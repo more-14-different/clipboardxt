@@ -1,6 +1,5 @@
 using System;
 using System.Diagnostics;
-using System.Threading;
 using System.Windows;
 using System.Windows.Interop;
 using System.Windows.Threading;
@@ -111,25 +110,19 @@ public partial class PopupWindow : Window
     {
         if (ForegroundOverlayPolicy.ShouldIgnoreForegroundWindow(hwnd)) return;
 
-        Interlocked.Increment(ref _foregroundNativeBurst);
-        var prev = _lastForegroundForDialogTrack;
-        _lastForegroundForDialogTrack = hwnd;
+        var dispatch = _foregroundEvents.Begin(hwnd);
         _sourceTracker.UpdateForeground(hwnd);
 
-        int seq = Interlocked.Increment(ref _foregroundChangeCoalesceGen);
-        var prevCap = prev;
-        var hwndCap = hwnd;
         Dispatcher.BeginInvoke(DispatcherPriority.Background, () =>
         {
-            if (seq != Volatile.Read(ref _foregroundChangeCoalesceGen))
-            {
-                Interlocked.Increment(ref _foregroundUiDispatchSuperseded);
+            if (!_foregroundEvents.TryComplete(dispatch, out var stats))
                 return;
-            }
 
-            int nat = Interlocked.Exchange(ref _foregroundNativeBurst, 0);
-            int super = Interlocked.Exchange(ref _foregroundUiDispatchSuperseded, 0);
-            ProcessForegroundChangedUi(prevCap, hwndCap, nat, super);
+            ProcessForegroundChangedUi(
+                dispatch.PreviousHwnd,
+                dispatch.CurrentHwnd,
+                stats.NativeBurst,
+                stats.SupersededDispatches);
         });
     }
 
@@ -164,7 +157,7 @@ public partial class PopupWindow : Window
             var dialogForForeground = FileDialogJumpHelper.ResolveFileDialogHwndFromWindowOrAncestor(hwnd);
             if (dialogForForeground != IntPtr.Zero)
             {
-                _lastFileDialogSeenTick = Environment.TickCount64;
+                _recentFileDialog.MarkSeen(Environment.TickCount64);
                 var prevForAutoSync = prev;
                 ScheduleSnapshotFolderFromDialog(dialogForForeground);
                 var navigationSuppressed = IsFileJumpNavigationSuppressed(dialogForForeground);

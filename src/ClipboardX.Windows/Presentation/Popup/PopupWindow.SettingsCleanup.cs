@@ -38,7 +38,7 @@ public partial class PopupWindow : Window
             _pendingExternalFolderResolvePrevious = IntPtr.Zero;
             _pendingExternalFolderResolveCurrent = IntPtr.Zero;
         }
-        _fileJumpAutoFirstJumpDoneRoot = IntPtr.Zero;
+        _fileJumpAutoInteraction.ClearFirstJumpDone();
         _fileJumpAutoOpenDebounceTimer?.Stop();
         _fileJumpAutoOpenDebounceTimer = null;
 #endif

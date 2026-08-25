@@ -55,7 +55,7 @@ public partial class PopupWindow : Window
         if (isKeyUp)
         {
             var injEarly = (kb.flags & (Win32.LLKHF_INJECTED | Win32.LLKHF_LOWER_IL_INJECTED)) != 0;
-            if (!injEarly && !_isSettingClipboard && !_pasteInProgress
+            if (!injEarly && !_clipboardWrite.IsWriteActive && !_pasteExecution.IsPasteInProgress
                 && !_isPopupVisible && _activeFileJumpPicker == null)
             {
                 bool ctrlNow = (Win32.GetAsyncKeyState(0x11) & 0x8000) != 0
@@ -78,22 +78,20 @@ public partial class PopupWindow : Window
                     var fg = Win32.GetForegroundWindow();
                     if (fg != IntPtr.Zero && fg != _hwnd)
                     {
-                        long tick = Environment.TickCount64;
-                        if (tick - _lastGlobalPasteQueueAdvanceTick > 120)
+                        var action = _batchPasteCompletion.ResolveGlobalPasteAction(
+                            GetBatchMode(),
+                            _batchQueue.Count,
+                            _appSettings?.BatchQueueAutoSwitchToNormalAfterQueueDone ?? true,
+                            Environment.TickCount64,
+                            debounceMilliseconds: 120);
+                        switch (action)
                         {
-                            if ((GetBatchMode() == BatchPasteQueueMode.Fifo || GetBatchMode() == BatchPasteQueueMode.Lifo)
-                                && _batchQueue.Count == 0
-                                && (_appSettings?.BatchQueueAutoSwitchToNormalAfterQueueDone ?? true)
-                                && _batchQueueAwaitingNextPasteToSwitchOff)
-                            {
-                                _lastGlobalPasteQueueAdvanceTick = tick;
+                            case BatchPasteGlobalPasteAction.SwitchModeOff:
                                 Dispatcher.BeginInvoke(() => SetBatchPasteMode(BatchPasteQueueMode.Off));
-                            }
-                            else if (GetBatchMode() != BatchPasteQueueMode.Off && _batchQueue.Count > 0)
-                            {
-                                _lastGlobalPasteQueueAdvanceTick = tick;
+                                break;
+                            case BatchPasteGlobalPasteAction.AdvanceQueue:
                                 Dispatcher.BeginInvoke(new Action(TryAdvancePasteQueueAfterGlobalPaste));
-                            }
+                                break;
                         }
                     }
                 }
@@ -110,7 +108,7 @@ public partial class PopupWindow : Window
 
         TryExpireHotkeyAltChordCleanupDeadline();
 
-        if (!_isPopupVisible && _awaitHotkeyAltChordCleanup)
+        if (!_isPopupVisible && _hotkeyChordCleanup.IsPending)
         {
             if (_activeFileJumpPicker != null)
             {
@@ -128,11 +126,10 @@ public partial class PopupWindow : Window
             }
 #endif
 
-            if (isKeyUp && IsMenuAltVk(kb.vkCode) && !_ctxAltAwaitRelease)
+            if (isKeyUp && IsMenuAltVk(kb.vkCode) && !_menuAltGesture.IsAwaitingOpenRelease)
             {
-                _awaitHotkeyAltChordCleanup = false;
-                _hotkeyAltChordCleanupDeadlineTick = 0;
-                _ctxAltComboDuringRelease = false;
+                _hotkeyChordCleanup.Clear();
+                _menuAltGesture.CancelOpenGesture();
                 InjectSyntheticHotkeyAltChordCleanup(kb);
 #if CLIPX_CLIPBOARD
                 SyncBatchPasteKeyboardHook();

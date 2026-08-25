@@ -41,8 +41,7 @@ public partial class PopupWindow : Window
             && _appSettings != null
             && wParam.ToInt32() == Win32.WM_LBUTTONDOWN)
         {
-            var sinceLastDialog = Environment.TickCount64 - _lastFileDialogSeenTick;
-            if (sinceLastDialog < FileDialogAliveWindowMs && sinceLastDialog >= 0)
+            if (_recentFileDialog.WasSeenWithin(Environment.TickCount64, FileDialogAliveWindowMs))
             {
                 var info = Marshal.PtrToStructure<Win32.MSLLHOOKSTRUCT>(lParam);
                 if (FileDialogConfirmClick.TryResolveDialogOnPrimaryConfirmClick(info.pt, out var dialogHwnd))

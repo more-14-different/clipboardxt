@@ -22,7 +22,7 @@ clipboardx/
 - `src/ClipboardX.Windows/` is the main WPF project. Its project directory is also its default MSBuild source boundary; repository-level projects and artifacts must not be pulled into it with broad compile globs.
 - `Presentation/` groups WPF files by window or shared UI component. Partial files for one window stay together.
 - `Features/` contains cohesive Windows product capabilities that already have a clear ownership boundary. Moving a file here must not imply a namespace or assembly change.
-- `Services/` contains application services. Large partial families may use a dedicated child directory, but new generic catch-all directories should be avoided.
+- `Services/` contains application services. Cohesive state machines and policies use a capability directory such as `BatchPaste/`, `Clipboard/`, `FileJump/`, `Foreground/`, `Keyboard/`, `Navigation/`, `Paste/`, `Popup/`, or `Search/`; new generic catch-all directories should be avoided.
 - `Platform/Windows/` contains Windows-only interop and platform mechanisms.
 - `Infrastructure/` contains deployment and other non-UI application infrastructure.
 - `src/ClipboardX.Core/` is currently consumed by `ClipboardX.Mac`; the Windows history/search implementation remains separate.
@@ -36,6 +36,7 @@ clipboardx/
 3. Preserve the runtime output contract for native DLLs and the `Sounds/` directory.
 4. Do not create a new class library solely to make the directory tree look cleaner. Add a project boundary only when ownership and dependency direction are enforceable.
 5. Keep all partial files for a class in one component directory until behavior has been extracted into independent types.
+6. Do not retain empty partial classes as category markers. Directory names and structure documents carry that information without adding compile units.
 
 ## Validation Checklist
 

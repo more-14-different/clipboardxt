@@ -20,9 +20,9 @@ public partial class PopupWindow : Window
         if (!_appSettings.FileJumpAutoOnFirstClick) return;
         if (foregroundHwnd == IntPtr.Zero) return;
 
-        if (_fileJumpAutoFirstJumpDoneRoot != IntPtr.Zero
-            && !Win32.IsWindow(_fileJumpAutoFirstJumpDoneRoot))
-            _fileJumpAutoFirstJumpDoneRoot = IntPtr.Zero;
+        if (_fileJumpAutoInteraction.FirstJumpDoneRoot != IntPtr.Zero
+            && !Win32.IsWindow(_fileJumpAutoInteraction.FirstJumpDoneRoot))
+            _fileJumpAutoInteraction.ClearFirstJumpDone();
 
         var fgNow = Win32.GetForegroundWindow();
         var dialogHwnd = ResolveFileJumpTargetHwndInternal(fgNow);
@@ -31,7 +31,7 @@ public partial class PopupWindow : Window
 
         var dialogRoot = Win32.GetAncestor(dialogHwnd, Win32.GA_ROOT);
         if (dialogRoot == IntPtr.Zero) return;
-        if (dialogRoot == _fileJumpAutoFirstJumpDoneRoot) return;
+        if (_fileJumpAutoInteraction.HasCompletedFirstJump(dialogRoot)) return;
         if (!IsForegroundFocusOnFileDialogRoot(dialogRoot)) return;
 
         var mem = _appSettings.LastFileDialogFolder?.Trim();
@@ -64,7 +64,7 @@ public partial class PopupWindow : Window
                 if (!Win32.IsWindow(dialogHwndCapture)) return;
                 var rootNow = Win32.GetAncestor(dialogHwndCapture, Win32.GA_ROOT);
                 if (rootNow == IntPtr.Zero || rootNow != dialogRootCapture) return;
-                if (rootNow == _fileJumpAutoFirstJumpDoneRoot) return;
+                if (_fileJumpAutoInteraction.HasCompletedFirstJump(rootNow)) return;
                 if (!IsForegroundFocusOnFileDialogRoot(rootNow)) return;
 
                 var prefer = PreferCandidateIndex(dialogHwndCapture, candidates);
@@ -74,7 +74,7 @@ public partial class PopupWindow : Window
                     {
                         if (ok)
                         {
-                            _fileJumpAutoFirstJumpDoneRoot = capturedRoot;
+                            _fileJumpAutoInteraction.MarkFirstJumpDone(capturedRoot);
                             DisarmFileJumpClickToNavigate();
                         }
                     });

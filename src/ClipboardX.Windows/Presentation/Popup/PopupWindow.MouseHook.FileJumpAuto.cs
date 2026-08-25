@@ -21,7 +21,7 @@ public partial class PopupWindow : Window
     private IntPtr FileJumpAutoMouseHookCallback(int nCode, IntPtr wParam, IntPtr lParam)
     {
         if (nCode >= 0
-            && _fileJumpAutoArmedRoot != IntPtr.Zero
+            && _fileJumpAutoInteraction.ArmedRoot != IntPtr.Zero
             && _appSettings != null
             && _appSettings.FileJumpAutoOnFirstClick
             && wParam.ToInt32() == Win32.WM_LBUTTONDOWN)
@@ -29,7 +29,8 @@ public partial class PopupWindow : Window
             var info = Marshal.PtrToStructure<Win32.MSLLHOOKSTRUCT>(lParam);
             var clickHwnd = Win32.WindowFromPoint(info.pt);
             if (clickHwnd != IntPtr.Zero
-                && Win32.GetAncestor(clickHwnd, Win32.GA_ROOT) == _fileJumpAutoArmedRoot)
+                && _fileJumpAutoInteraction.IsWithinArmedRoot(
+                    Win32.GetAncestor(clickHwnd, Win32.GA_ROOT)))
             {
                 Dispatcher.BeginInvoke(new Action(TryFileJumpAutoNavigateAfterClick),
                     System.Windows.Threading.DispatcherPriority.Normal);

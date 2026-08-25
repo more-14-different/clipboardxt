@@ -32,7 +32,7 @@ public partial class PopupWindow : Window
         var mode = GetBatchMode();
         if (mode != BatchPasteQueueMode.Fifo && mode != BatchPasteQueueMode.Lifo) return;
         if (!(_appSettings?.BatchQueueAutoSwitchToNormalAfterQueueDone ?? true)) return;
-        _batchQueueAwaitingNextPasteToSwitchOff = true;
+        _batchPasteCompletion.MarkAwaitingSwitchOff();
     }
 
     private void TryAdvancePasteQueueAfterGlobalPaste()

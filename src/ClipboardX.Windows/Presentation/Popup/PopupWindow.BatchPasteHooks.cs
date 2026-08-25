@@ -30,12 +30,14 @@ public partial class PopupWindow : Window
     /// <summary>面板显示、FIFO/LIFO 且队列非空、或「队已贴完等下一次粘键切回普通」、或启用了替换系统 Win+V 时需 WH_KEYBOARD_LL。</summary>
     private void SyncBatchPasteKeyboardHook()
     {
-        var need = _isPopupVisible
-            || (GetBatchMode() != BatchPasteQueueMode.Off && _batchQueue.Count > 0)
-            || _awaitHotkeyAltChordCleanup
-            || _batchQueueAwaitingNextPasteToSwitchOff
-            || HasGlobalClipboardShortcutSounds()
-            || (_appSettings?.ReplaceSystemWinV ?? false);
+        var need = KeyboardHookRequirementPolicy.IsRequired(new KeyboardHookRequirements(
+            PopupVisible: _isPopupVisible,
+            BatchMode: GetBatchMode(),
+            BatchQueueCount: _batchQueue.Count,
+            AwaitingAltChordCleanup: _hotkeyChordCleanup.IsPending,
+            AwaitingQueueCompletion: _batchPasteCompletion.IsAwaitingNextPasteToSwitchOff,
+            HasGlobalClipboardShortcutSounds: HasGlobalClipboardShortcutSounds(),
+            ReplacesSystemWinV: _appSettings?.ReplaceSystemWinV ?? false));
         if (need)
             InstallKeyboardHook();
         else
@@ -48,12 +50,8 @@ public partial class PopupWindow : Window
     /// <summary>热键 Alt 收尾窗口超时后卸下钩子（若不再需要）。</summary>
     private void TryExpireHotkeyAltChordCleanupDeadline()
     {
-        if (!_awaitHotkeyAltChordCleanup || _hotkeyAltChordCleanupDeadlineTick == 0)
+        if (!_hotkeyChordCleanup.TryExpire(Environment.TickCount64))
             return;
-        if (Environment.TickCount64 <= _hotkeyAltChordCleanupDeadlineTick)
-            return;
-        _awaitHotkeyAltChordCleanup = false;
-        _hotkeyAltChordCleanupDeadlineTick = 0;
 #if CLIPX_CLIPBOARD
         SyncBatchPasteKeyboardHook();
 #else

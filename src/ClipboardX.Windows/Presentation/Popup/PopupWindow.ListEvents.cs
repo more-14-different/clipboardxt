@@ -156,10 +156,9 @@ public partial class PopupWindow : Window
             SyncContextMenuForEntry(entry);
             ContextPopup.Placement = PlacementMode.Mouse;
             ContextPopup.PlacementTarget = null;
-            _ctxAltCloseMenuArmed = false;
+            _menuAltGesture.CancelCloseGesture();
             ContextPopup.IsOpen = true;
             RebuildContextMenuNav();
-            _contextNavIndex = 0;
             ApplyContextMenuHighlight();
             e.Handled = true;
         }

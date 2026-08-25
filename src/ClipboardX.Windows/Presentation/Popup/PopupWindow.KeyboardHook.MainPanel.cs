@@ -12,19 +12,17 @@ public partial class PopupWindow : Window
     {
         if (IsMenuAltVk(kb.vkCode) && !_isPhraseEditPopupOpen && !_isTextEntryEditPopupOpen && !_isContextPopupOpen && !_isBatchMenuPopupOpen)
         {
-            _swallowedMenuAltLatch = true;
-            if (!_awaitHotkeyAltChordCleanup)
-            {
-                _ctxAltAwaitRelease = true;
-                _ctxAltComboDuringRelease = false;
-            }
+            if (_hotkeyChordCleanup.IsPending)
+                _menuAltGesture.LatchSwallowedAlt();
+            else
+                _menuAltGesture.BeginOpenGesture();
             // 吞掉 Alt 按下，不透传到宿主，避免 Word/浏览器等抢菜单焦点、Access Key 导致剪贴板面板失焦。
-            // 单按 Alt 松开后仍由上方 KeyUp 分支打开本面板右键/批量菜单（_ctxAltAwaitRelease）。
+            // 单按 Alt 松开后仍由上方 KeyUp 分支打开本面板右键/批量菜单。
             return (IntPtr)1;
         }
 
-        if (_ctxAltAwaitRelease && !IsMenuAltVk(kb.vkCode))
-            _ctxAltComboDuringRelease = true;
+        if (!IsMenuAltVk(kb.vkCode))
+            _menuAltGesture.MarkOpenGestureCombination();
 
         if (kb.vkCode is 0x10 or 0x11 or 0x14
             or 0xA0 or 0xA1 or 0xA2 or 0xA3
@@ -50,13 +48,13 @@ public partial class PopupWindow : Window
             return (IntPtr)1;
         }
 
-        if (HotkeyChordMatches(_panelPageScrollUpModifiers) && kb.vkCode == _panelPageScrollUpKey)
+        if (HotkeyChordMatches(_panelPageScrollUpHotkey.Modifiers) && _panelPageScrollUpHotkey.MatchesKey(kb.vkCode))
         {
             Dispatcher.BeginInvoke(() => ScrollPage(-1));
             return (IntPtr)1;
         }
 
-        if (HotkeyChordMatches(_panelPageScrollDownModifiers) && kb.vkCode == _panelPageScrollDownKey)
+        if (HotkeyChordMatches(_panelPageScrollDownHotkey.Modifiers) && _panelPageScrollDownHotkey.MatchesKey(kb.vkCode))
         {
             Dispatcher.BeginInvoke(() => ScrollPage(1));
             return (IntPtr)1;
@@ -65,7 +63,7 @@ public partial class PopupWindow : Window
         if (TryDispatchClipboardItemActionHotkey(kb.vkCode))
             return (IntPtr)1;
 
-        if (HotkeyChordMatches(_starToggleHotkeyModifiers) && kb.vkCode == _starToggleHotkeyKey)
+        if (HotkeyChordMatches(_starToggleHotkey.Modifiers) && _starToggleHotkey.MatchesKey(kb.vkCode))
         {
             Dispatcher.BeginInvoke(ToggleStarForCurrentSelection);
             return (IntPtr)1;

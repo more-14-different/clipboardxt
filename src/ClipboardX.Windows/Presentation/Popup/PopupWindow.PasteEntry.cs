@@ -35,7 +35,7 @@ public partial class PopupWindow : Window
         bool sendNewlineAfterTextWhenAltEnterBatch = false)
     {
         hidePopupAfter = hidePopupAfter && !_popupPinned;
-        _pasteInProgress = true;
+        _pasteExecution.BeginPaste();
         PlayPasteStartedSound();
         // 单次粘贴成功后会改为 true，让 finally 跳过同步清标志，由后台定时器在回波窗口结束后清。
         bool deferPasteFlagToTimer = false;
@@ -49,7 +49,7 @@ public partial class PopupWindow : Window
         ClearPendingDelete();
 
         // 连续粘贴时若每段都置顶+写库+通知 UI，列表会逐条「蹦」且加重卡顿；整轮结束后再统一排序（见 ApplyDeferredSequentialPasteHistoryOrder）。
-        if (!item.IsQuickPaste && !_sequentialPasteHold)
+        if (!item.IsQuickPaste && !_pasteExecution.IsSequentialHold)
         {
             if (item.IsArchived)
                 _historyStore.TryRestoreArchived(item);
@@ -126,7 +126,7 @@ public partial class PopupWindow : Window
             ClipboardDiagnosticsLog.Write($"paste clipNudge EmptyClipboard ok={nudged}");
         }
 
-        _isSettingClipboard = true;
+        _clipboardWrite.BeginWrite();
         var clipRetries = noSegmentDelays ? 8 : 2;
         var clipRetryDelayMs = noSegmentDelays ? 60 : 40;
         try
@@ -162,17 +162,17 @@ public partial class PopupWindow : Window
             $"paste END clipboardOk={clipboardOk} directText={usedNonClipboardTextInsert} willSendPaste={clipboardOk && !usedNonClipboardTextInsert}");
 
         if (!clipboardOk)
-            _isSettingClipboard = false;
+            _clipboardWrite.EndWrite();
         else if (usedNonClipboardTextInsert)
-            _isSettingClipboard = false;
+            _clipboardWrite.EndWrite();
         else if (noSegmentDelays)
         {
             // 连续段：短让步后同步清标志，避免误标「外部复制」。
             await Task.Delay(8);
-            _isSettingClipboard = false;
+            _clipboardWrite.EndWrite();
         }
         else
-            _ = Dispatcher.BeginInvoke(DispatcherPriority.SystemIdle, () => _isSettingClipboard = false);
+            _ = Dispatcher.BeginInvoke(DispatcherPriority.SystemIdle, _clipboardWrite.EndWrite);
 
         if (clipboardOk && !usedNonClipboardTextInsert)
         {
@@ -191,14 +191,14 @@ public partial class PopupWindow : Window
 
             // 连续粘贴：整轮结束后再 TailSettle；段间另有 SequentialInterSegmentDelayMs。
             // 单次粘贴：以前同步 await 600ms 回波窗口，导致「按完按钮要等一下」的卡顿；
-            // 改为后台定时器在 _pasteInProgress 上挡回波，方法立即返回不阻塞调用方。
+            // 改为后台定时器保持粘贴执行状态以挡回波，方法立即返回不阻塞调用方。
             if (!noSegmentDelays)
             {
                 const int postEchoMs = 600;
                 deferPasteFlagToTimer = true;
                 _ = Task.Delay(postEchoMs).ContinueWith(_ =>
                 {
-                    if (!_sequentialPasteHold) _pasteInProgress = false;
+                    _pasteExecution.EndPasteUnlessSequentialHold();
                     ClipboardDiagnosticsLog.Write($"paste post-echo suppression window elapsed (ms={postEchoMs})");
                 }, TaskScheduler.Default);
             }
@@ -218,8 +218,8 @@ public partial class PopupWindow : Window
                     await textPasteSession.AwaitProviderSettleAsync(noSegmentDelays);
                 await providerSession.DisposeAsync();
             }
-            if (!_sequentialPasteHold && !deferPasteFlagToTimer)
-                _pasteInProgress = false;
+            if (!deferPasteFlagToTimer)
+                _pasteExecution.EndPasteUnlessSequentialHold();
         }
     }
 }

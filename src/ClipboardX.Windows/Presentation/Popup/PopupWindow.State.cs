@@ -38,19 +38,16 @@ public partial class PopupWindow : Window
 
     /// <summary>FIFO/LIFO 下：多选 Enter 入队、新复制可自动入队；出队后条目不占批量角标，回到底部列表排序。</summary>
     private readonly BatchPasteQueueController _batchQueue = new();
+    private readonly BatchPasteModeController _batchPasteMode = new();
 #if CLIPX_CLIPBOARD
     private AltVClipboardProvider.Session? _batchQueueProviderSession;
-    /// <summary>全局 Ctrl+V / Shift+Insert 松键出队防抖（毫秒，TickCount64）。</summary>
-    private long _lastGlobalPasteQueueAdvanceTick;
-    /// <summary>FIFO/LIFO 下列队已贴完，等待下一次他处粘键后切回普通模式（<see cref="AppSettings.BatchQueueAutoSwitchToNormalAfterQueueDone"/>）。</summary>
-    private bool _batchQueueAwaitingNextPasteToSwitchOff;
+    private readonly BatchPasteCompletionController _batchPasteCompletion = new();
     /// <summary>序列化「队列队首 → 剪贴板」写入，避免与监控钩交错或多路 TryPush 争用 OpenClipboard。</summary>
     private readonly SemaphoreSlim _queueClipboardPushLock = new(1, 1);
 #endif
     private readonly SelectionCursorController _selectionCursor = new();
     private ClipboardEntry? _keyboardPointFocusEntry;
-    private readonly List<(Border Row, Action Activate)> _batchMenuNav = new();
-    private int _batchNavIndex;
+    private readonly CyclicMenuNavigator<(Border Row, Action Activate)> _batchMenuNav = new();
 
     private IntPtr _hwnd;
     private IntPtr _targetWindow;
@@ -87,31 +84,18 @@ public partial class PopupWindow : Window
     private static readonly Win32.WinEventDelegate s_popupWinEventThunk = StaticWinEventProc;
     private static PopupWindow? s_popupWinEventOwner;
 
-    private bool _isSettingClipboard;
-    /// <summary>最近一次自写完成时的剪贴板序列号；OnClipboardUpdate 看到序列号 ≤ 此值则视为自写回波。
-    /// 解决 _isSettingClipboard 推迟清旗仍偶发漏标的根因（WPF SystemIdle 与 Win32 消息泵相对顺序并不严格保证）。</summary>
-    private uint _lastSelfWriteClipboardSeq;
-    /// <summary>最近一次自写的时间戳（TickCount64 ms），与 <see cref="_lastSelfWriteClipboardSeq"/> 配合做兜底窗口。</summary>
-    private long _lastSelfWriteTickMs;
+    private readonly ClipboardWriteEchoTracker _clipboardWrite = new();
     /// <summary>自写回波时间窗（ms）：序列号未变 + 时间窗内即视为自写。</summary>
     private const int SelfWriteEchoWindowMs = 500;
-    /// <summary>从历史粘贴整段流程中：禁止监控线程读剪贴板，避免 Contains/Get 与即将执行的 Set 在同 UI 线程上交错 OpenClipboard。</summary>
-    private bool _pasteInProgress;
-    /// <summary>连续粘贴多段（批量/队列）时保持 true，整轮结束后才清除 <see cref="_pasteInProgress"/>，避免段间剪贴板回波或 FIFO 自动入队插队。</summary>
-    private bool _sequentialPasteHold;
+    /// <summary>粘贴流程及连续段保持状态，用于阻止监控回波和 FIFO 插队。</summary>
+    private readonly PasteExecutionTracker _pasteExecution = new();
     private bool _isPopupVisible;
     private readonly SearchEditorState _searchEditor = new();
     private string _searchText => _searchEditor.Text;
     private int _searchCaretIndex => _searchEditor.CaretIndex;
     private int _searchSelectionAnchor => _searchEditor.SelectionAnchor;
-    private int _searchRefreshGeneration;
-    private CancellationTokenSource? _searchRefreshCancellation;
+    private readonly SearchRefreshController _searchRefresh = new();
     private bool _searchColdArchives = true;
-    private bool _hasAppliedFilterResults;
-    private string _lastAppliedFilterQuery = "";
-    private EntryType? _lastAppliedFilterType;
-    private bool _lastAppliedQuickPhraseOnly;
-    private bool _lastAppliedSearchColdArchives;
 
     /// <summary>列表内 <see cref="SearchHighlightTextBlock"/> 绑定用：当前搜索词（Trim），随 <see cref="UpdateSearchUI"/> 更新。</summary>
     public static readonly DependencyProperty HighlightSearchQueryProperty = DependencyProperty.Register(
@@ -129,43 +113,27 @@ public partial class PopupWindow : Window
     private EntryType? _typeFilter;
     private bool _quickPhraseOnly;
     private ClipboardEntry? _contextEntry;
-    /// <summary>已按下 Alt，等待 KeyUp：无组合键则打开右键菜单。</summary>
-    private bool _ctxAltAwaitRelease;
-    private bool _ctxAltComboDuringRelease;
-    /// <summary>右键菜单已打开时再次按下 Alt，松开时若无组合键则关闭菜单。</summary>
-    private bool _ctxAltCloseMenuArmed;
+    private readonly MenuAltGestureTracker _menuAltGesture = new();
     /// <summary>
     /// 含 Alt 的全局热键（如 Alt+`）打开面板后焦点仍在宿主（VS Code）；若用户先松 Alt，KeyUp 会进入宿主并抢走菜单焦点。
-    /// 在短时内在本钩子中吞掉「热键收尾」的 Alt 松开；此期间不 arms <see cref="_ctxAltAwaitRelease"/>，避免与自动重复 Down 冲突。
+    /// 在短时内在本钩子中吞掉「热键收尾」的 Alt 松开；此期间不启动菜单 Alt 手势，避免与自动重复 Down 冲突。
     /// </summary>
-    private bool _awaitHotkeyAltChordCleanup;
-    private long _hotkeyAltChordCleanupDeadlineTick;
-    /// <summary>与 RegisterHotKey 的 WM_HOTKEY 并行时防抖，避免 CycleBatchPasteMode 连跳两档。</summary>
-    private long _cycleBatchPasteDebounceTick;
+    private readonly HotkeyChordCleanupTracker _hotkeyChordCleanup = new();
     /// <summary>与 WM_HOTKEY 并行时防抖，避免 TogglePopup 连切两次。</summary>
-    private long _togglePopupDebounceTick;
-    /// <summary>
-    /// 主面板吞掉 Alt KeyDown 后，系统往往仍报告 Alt 未按下；锁存到 Alt KeyUp，供 Alt+/、Alt+` 等与 VkToChar 防录入对齐。
-    /// </summary>
-    private bool _swallowedMenuAltLatch;
+    private readonly PopupToggleDebounceGate _popupToggleDebounce = new();
     /// <summary>Win+V 被本程序拦截后，吞掉后续 Win KeyUp 以防止开始菜单弹出。</summary>
     private bool _winVIntercepted;
-    private readonly List<(Border Row, Action Activate)> _contextMenuNav = new();
-    private int _contextNavIndex;
+    private readonly CyclicMenuNavigator<(Border Row, Action Activate)> _contextMenuNav = new();
     /// <summary>当前标为「待二次 Del 删除」的条目，与 <see cref="ClipboardEntry.IsPendingDelete"/> 同步。</summary>
     private ClipboardEntry? _pendingDeleteEntry;
 
     private int _pageSize = 8;
-    private uint _panelPageScrollUpModifiers = Win32.MOD_CONTROL;
-    private uint _panelPageScrollUpKey = 0xBD;
-    private uint _panelPageScrollDownModifiers = Win32.MOD_CONTROL;
-    private uint _panelPageScrollDownKey = 0xBB;
-    private uint _starToggleHotkeyModifiers = Win32.MOD_CONTROL;
-    private uint _starToggleHotkeyKey = 0x44;
+    private HotkeyBinding _panelPageScrollUpHotkey = new(Win32.MOD_CONTROL, 0xBD);
+    private HotkeyBinding _panelPageScrollDownHotkey = new(Win32.MOD_CONTROL, 0xBB);
+    private HotkeyBinding _starToggleHotkey = new(Win32.MOD_CONTROL, 0x44);
     private int _firstVisibleIndex;
 
-    private uint _hotkeyModifiers;
-    private uint _hotkeyKey;
+    private HotkeyBinding _clipboardPopupHotkey;
     private int _maxItems;
     private string _popupPosition = "Caret";
     private double _popupOpacity = 1.0;
@@ -177,37 +145,20 @@ public partial class PopupWindow : Window
     private bool _userHasResized;
     private bool _isResizing;
     private Win32.POINT _dragLastPt;
-    private long _lastDragMoveTick;
-    private int _pendingDragX, _pendingDragY;
-    private bool _hasPendingDragMove;
-    /// <summary>标题栏拖动时由鼠标钩 SetWindowPos 维护的 HWND 物理左上角；用于识别 Shell/贴靠对窗口的偷跑。</summary>
-    private int _hookAuthPhysLeft, _hookAuthPhysTop;
-    /// <summary>标题栏拖动松手后第一次 Sync：若 HWND 已被壳/DWM 甩离钩子最后一帧位置则拉回（与 H15 日志配对）。</summary>
-    private int _postDragHookAuthLeft = int.MinValue, _postDragHookAuthTop;
-    /// <summary>WM_DPICHANGED 后若干次 WINDOWPOSCHANGING 不再强制 SWP_NOMOVE，否则系统无法应用 DPI 建议矩形。</summary>
-    private int _windowPosNomoveSkipCount;
+    /// <summary>鼠标钩拖动节流及 Shell/DWM 位置漂移校正状态。</summary>
+    private readonly PopupDragPositionTracker _dragPosition = new();
     private bool _clickReceivedByPopup;
     private int _pendingPhysX, _pendingPhysY;
-    private bool _isOurSetWindowPos;
-    /// <summary>上次成功通过 caret/UIA 解析到的目标窗口对应的 caret 物理像素位置（含 caretGap）；用于自绘 caret 应用（Word/Office/Chromium）冷启动失败时的兜底。</summary>
-    private IntPtr _lastCaretCacheHwnd = IntPtr.Zero;
-    private int _lastCaretCachePhysX, _lastCaretCachePhysY;
-    private long _lastCaretCacheTickMs;
-    /// <summary>Show/UpdateLayout 过程中阻止 WPF 改写位置，避免先出现在 (0,0) 或顶边再跳到目标点。</summary>
-    private bool _lockPopupWindowNomove;
+    private readonly PopupPositionMutationGuard _positionMutation = new();
+    /// <summary>自绘 caret 应用（Word/Office/Chromium）冷启动定位失败时的物理坐标兜底。</summary>
+    private readonly PopupCaretPositionCache _caretPositionCache = new();
     private List<QuickPasteEntry> _quickPastes = new();
     private readonly ClipboardHistoryStore _historyStore = new();
     private ImageOcrQueue? _imageOcrQueue = null;
     private AppSettings? _appSettings;
-    private IntPtr _lastForegroundForDialogTrack = IntPtr.Zero;
-    private long _lastFileDialogSeenTick;
+    private readonly ForegroundEventCoalescer _foregroundEvents = new();
+    private readonly RecentFileDialogTracker _recentFileDialog = new();
     private const int FileDialogAliveWindowMs = 2000;
-    /// <summary>前台切换风暴时合并到单次 UI 回调，避免关闭跳转列表时 Dispatcher 队列爆炸。</summary>
-    private int _foregroundChangeCoalesceGen;
-    /// <summary>自上次 UI 处理以来，原生 WinEvent 前台回调次数（合并前）。</summary>
-    private int _foregroundNativeBurst;
-    /// <summary>因序号过期而跳过的 UI 调度次数（合并丢弃的 BeginInvoke）。</summary>
-    private int _foregroundUiDispatchSuperseded;
 
     #region agent log
     private int _agentDbgDragMoveLogCount;
@@ -238,54 +189,40 @@ public partial class PopupWindow : Window
     /// <summary>文件对话框跳转：2 秒内第二次 Ctrl+G 直接跳默认项（与列表预选一致）。</summary>
     private const int FileJumpDoubleTapMs = 2000;
 
-    private long _fileJumpLastHotkeyTick;
-    private IntPtr _fileJumpLastDialogHwnd = IntPtr.Zero;
+    private readonly FileJumpDoubleTapTracker _fileJumpDoubleTap = new();
     private FileDialogJumpPickerWindow? _activeFileJumpPicker;
     /// <summary>
     /// <see cref="FileDialogJumpPickerWindow"/> 的 ShowDialog 会嵌套消息循环，同优先级的 BeginInvoke 仍可运行；
     /// 若没有此项，狂按跳转热键时会再次进入 ShowDialog，嵌套模态窗导致状态错乱甚至进程退出。
     /// </summary>
     private bool _fileJumpPickerOpenInProgress;
-    private int _fileJumpPickerSession;
+    private readonly LatestOperationTracker _fileJumpPickerSession = new();
     private DispatcherTimer? _fileJumpOpenDelayTimer;
     private DispatcherTimer? _fileJumpAutoOpenDebounceTimer;
-    private IntPtr _fileJumpAutoOpenRetryRoot;
-    private int _fileJumpAutoOpenRetryCount;
-    private int _fileJumpDelaySession;
+    private readonly FileJumpAutoOpenRetryTracker _fileJumpAutoOpenRetry = new();
+    private readonly LatestOperationTracker _fileJumpDelaySession = new();
     /// <summary>「对话框到前台自动执行」路径采集异步化，避免与 UI 线程争抢；递增后过时结果丢弃。</summary>
-    private int _fileJumpAutoForegroundCollectGen;
+    private readonly LatestOperationTracker _fileJumpAutoForegroundCollect = new();
     /// <summary>手动跳转热键路径采集异步化；连按热键时仅最后一次结果生效（极端情况下或影响「双按直跳」窗口期）。</summary>
-    private int _fileJumpHotkeyCollectGen;
-    private uint _fileJumpHotkeyModifiers;
-    private uint _fileJumpHotkeyKey;
-    private uint _explorerCopyToHotkeyModifiers;
-    private uint _explorerCopyToHotkeyKey;
-    private uint _explorerMoveToHotkeyModifiers;
-    private uint _explorerMoveToHotkeyKey;
+    private readonly LatestOperationTracker _fileJumpHotkeyCollect = new();
+    private HotkeyBinding _fileJumpHotkey;
+    private HotkeyBinding _explorerCopyToHotkey;
+    private HotkeyBinding _explorerMoveToHotkey;
 
     private IntPtr _fileJumpAutoMouseHook;
 #if CLIPX_FILEJUMP
     private IntPtr _fileJumpPersistMouseHook;
 #endif
-    /// <summary>待监听左键的文件对话框 HWND（与前台识别一致）。</summary>
-    private IntPtr _fileJumpAutoArmedDialog;
-    /// <summary>同上对话框的顶层 HWND，用于判断点击是否落在该对话框 UI 内。</summary>
-    private IntPtr _fileJumpAutoArmedRoot;
-
-    /// <summary>已对其实施过「点击后自动跳转」的对话框顶层 HWND；同一窗口存续期间仅跳转一次，避免失焦再切回后重复跳转。</summary>
-    private IntPtr _fileJumpAutoFirstJumpDoneRoot;
-
-    /// <summary>已因「对话框成为前台」自动弹出过跳转列表的顶层 HWND；关掉对话框再开才会再次自动弹。</summary>
-    private IntPtr _fileJumpAutoOpenPickerDoneRoot;
+    /// <summary>自动跳转/自动弹窗的已武装目标与单次完成标记。</summary>
+    private readonly FileJumpAutoInteractionTracker _fileJumpAutoInteraction = new();
 
     /// <summary>「切回对话框自动同步路径」采集代数，递增后过时结果丢弃。</summary>
-    private int _fileJumpAutoSyncCollectGen;
+    private readonly LatestOperationTracker _fileJumpAutoSyncCollect = new();
     /// <summary>分层等待调度代数：新一次前台切换后旧定时器结果丢弃。</summary>
-    private int _fileJumpAutoSyncScheduleGen;
+    private readonly LatestOperationTracker _fileJumpAutoSyncSchedule = new();
     /// <summary>对话框路径快照分层等待调度代数。</summary>
-    private int _dialogSnapshotScheduleGen;
-    private IntPtr _snapshotFolderDebounceHwnd;
-    private long _snapshotFolderDebounceTick;
+    private readonly LatestOperationTracker _dialogSnapshotSchedule = new();
+    private readonly FileJumpSnapshotDebounceTracker _fileJumpSnapshotDebounce = new();
     /// <summary>最近一次离开外部文件管理器时记录到的路径；用于切回文件对话框时优先同步。</summary>
     private string _lastExternalFolder = "";
     private IntPtr _lastExternalManagerRoot = IntPtr.Zero;
@@ -303,9 +240,7 @@ public partial class PopupWindow : Window
     private System.Windows.Threading.DispatcherTimer? _explorerPathPollTimer;
     private string _explorerPathPollLastPath = "";
     private IntPtr _explorerPathPollHwnd;
-    private IntPtr _fileJumpNavigationSuppressRoot;
-    private string _fileJumpNavigationSuppressPath = "";
-    private long _fileJumpNavigationSuppressUntilTick;
+    private readonly FileJumpNavigationSuppressionTracker _fileJumpNavigationSuppression = new();
 
     public event Action? SettingsRequested;
 

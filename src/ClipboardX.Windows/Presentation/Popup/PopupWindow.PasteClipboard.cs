@@ -57,10 +57,10 @@ public partial class PopupWindow : Window
 
     internal async Task FileJumpStandalonePasteAsync(string text, IntPtr targetWindow)
     {
-        var previousPasteInProgress = _pasteInProgress;
-        var previousIsSettingClipboard = _isSettingClipboard;
-        _pasteInProgress = true;
-        _isSettingClipboard = true;
+        var previousPasteState = _pasteExecution.Capture();
+        var previousWriteState = _clipboardWrite.IsWriteActive;
+        _pasteExecution.BeginPaste();
+        _clipboardWrite.BeginWrite();
 
         var session = new AltVTextPasteSession(
             targetWindow,
@@ -91,8 +91,8 @@ public partial class PopupWindow : Window
         }
         finally
         {
-            _isSettingClipboard = previousIsSettingClipboard;
-            _pasteInProgress = previousPasteInProgress;
+            _clipboardWrite.RestoreWriteState(previousWriteState);
+            _pasteExecution.Restore(previousPasteState);
         }
     }
 

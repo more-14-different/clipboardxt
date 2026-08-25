@@ -28,7 +28,7 @@ public partial class PopupWindow : Window
 {
     private void ApplyPendingPositionSetWindowPos()
     {
-        _isOurSetWindowPos = true;
+        _positionMutation.SetInternalMove(true);
         try
         {
             Win32.SetWindowPos(_hwnd, IntPtr.Zero,
@@ -37,7 +37,7 @@ public partial class PopupWindow : Window
         }
         finally
         {
-            _isOurSetWindowPos = false;
+            _positionMutation.SetInternalMove(false);
         }
     }
 
@@ -47,7 +47,7 @@ public partial class PopupWindow : Window
     private void ReassertPopupTopmostZOrder()
     {
         if (_hwnd == IntPtr.Zero) return;
-        _isOurSetWindowPos = true;
+        _positionMutation.SetInternalMove(true);
         try
         {
             Win32.SetWindowPos(_hwnd, Win32.HWND_TOPMOST,
@@ -56,7 +56,7 @@ public partial class PopupWindow : Window
         }
         finally
         {
-            _isOurSetWindowPos = false;
+            _positionMutation.SetInternalMove(false);
         }
     }
 
@@ -77,7 +77,7 @@ public partial class PopupWindow : Window
         // 先进 TOPMOST 带，再插在 Shell 根窗口之上，避免只做相对 Z 序时被后续 TOPMOST 冲掉顺序。
         ReassertPopupTopmostZOrder();
 
-        _isOurSetWindowPos = true;
+        _positionMutation.SetInternalMove(true);
         try
         {
             Win32.SetWindowPos(_hwnd, insertAfter, 0, 0, 0, 0,
@@ -85,7 +85,7 @@ public partial class PopupWindow : Window
         }
         finally
         {
-            _isOurSetWindowPos = false;
+            _positionMutation.SetInternalMove(false);
         }
     }
 }

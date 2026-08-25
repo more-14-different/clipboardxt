@@ -82,7 +82,7 @@ public partial class PopupWindow : Window
 
             case Win32.WM_DPICHANGED:
                 // 允许紧随其后的 WINDOWPOSCHANGING 带上位置/尺寸，否则会与 WM_DPICHANGED 建议矩形冲突，跨屏缩放时表现为突然缩放、位置漂移。
-                _windowPosNomoveSkipCount = 8;
+                _positionMutation.AllowDpiMoves(8);
                 if (_isDragging)
                 {
                     Win32.GetCursorPos(out _dragLastPt);
@@ -119,15 +119,14 @@ public partial class PopupWindow : Window
             case Win32.WM_WINDOWPOSCHANGING:
                 // WM_DPICHANGED 之后系统会连发若干 WINDOWPOSCHANGING；此间若强行 SWP_NOMOVE，跨屏拖动时壳/DWM 无法按新 DPI 微调位置，
                 // 会与鼠标钩 SetWindowPos 拉锯，表现为跨越边界时乱跳；松手后反而正常。故在计数窗口内一律不拦（与是否拖动无关）。
-                if (_windowPosNomoveSkipCount > 0 && !_isOurSetWindowPos)
+                if (_positionMutation.TryConsumeDpiMoveAllowance())
                 {
-                    _windowPosNomoveSkipCount--;
                     #region agent log
                     if (_isDragging && _agentDbgH17WpcSkipLogCount < 32)
                     {
                         _agentDbgH17WpcSkipLogCount++;
                         AgentDbgLog("H17", "WndProc WM_WINDOWPOSCHANGING", "skip NOMOVE (DPI chain)",
-                            new { remainingAfter = _windowPosNomoveSkipCount, our = _isOurSetWindowPos });
+                            new { remainingAfter = _positionMutation.RemainingDpiMoveAllowance, our = _positionMutation.IsInternalMove });
                     }
                     #endregion
                     break;
@@ -135,7 +134,7 @@ public partial class PopupWindow : Window
 
                 // 外部发起的移动：弹窗常态锁位置；拖动时仅由钩子 SetWindowPos，禁止系统再改 x/y（尺寸仍可随 DPI 变）。
                 // resize 时不能锁位置，否则拖左边缘时右边缘不动的约束会失效。
-                if (!_isOurSetWindowPos && !_isResizing && (_isDragging || _isPopupVisible || _lockPopupWindowNomove))
+                if (_positionMutation.ShouldBlockExternalMove(_isResizing, _isDragging, _isPopupVisible))
                 {
                     var pos = Marshal.PtrToStructure<Win32.WINDOWPOS>(lParam);
                     pos.flags |= Win32.SWP_NOMOVE;

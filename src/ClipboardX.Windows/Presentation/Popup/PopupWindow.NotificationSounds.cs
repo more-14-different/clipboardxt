@@ -43,7 +43,7 @@ public partial class PopupWindow : Window
     {
         if (!HasGlobalClipboardShortcutSounds()) return;
         if ((kb.flags & (Win32.LLKHF_INJECTED | Win32.LLKHF_LOWER_IL_INJECTED)) != 0) return;
-        if (_isSettingClipboard || _pasteInProgress || _isPopupVisible || _activeFileJumpPicker != null) return;
+        if (_clipboardWrite.IsWriteActive || _pasteExecution.IsPasteInProgress || _isPopupVisible || _activeFileJumpPicker != null) return;
 
         bool ctrlDown = (Win32.GetAsyncKeyState(0x11) & 0x8000) != 0
             || (Win32.GetAsyncKeyState(0xA2) & 0x8000) != 0

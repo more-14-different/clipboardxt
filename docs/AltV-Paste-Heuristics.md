@@ -32,7 +32,7 @@ Relevant code:
 
 - [AltVTextPasteSession.cs](../src/ClipboardX.Windows/Services/AltV/AltVTextPasteSession.cs)
 - [AltVClipboardProvider.cs](../src/ClipboardX.Windows/Services/AltV/AltVClipboardProvider.cs)
-- [PasteTargetHeuristics.cs](../src/ClipboardX.Windows/Services/PasteTargetHeuristics.cs)
+- [PasteTargetHeuristics.cs](../src/ClipboardX.Windows/Services/Paste/PasteTargetHeuristics.cs)
 
 ## Target Classification
 

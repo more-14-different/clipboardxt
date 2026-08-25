@@ -38,7 +38,7 @@ public partial class PopupWindow : Window
         var text = item.TextContent;
         if (string.IsNullOrWhiteSpace(text) || !IsWellFormedJson(text)) return;
 
-        _pasteInProgress = true;
+        _pasteExecution.BeginPaste();
         try
         {
         ClearPendingDelete();
@@ -70,7 +70,7 @@ public partial class PopupWindow : Window
         }
         finally
         {
-            _pasteInProgress = false;
+            _pasteExecution.EndPaste();
         }
     }
 }

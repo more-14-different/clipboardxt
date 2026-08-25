@@ -1,26 +1,6 @@
-using System.Collections.ObjectModel;
-using System.Collections.Specialized;
-using System.Diagnostics;
 using System.IO;
-using System.Runtime.InteropServices;
-using System.Text;
-using System.Text.Json;
-using System.Threading;
-using System.Threading.Tasks;
 using System.Windows;
-using System.Windows.Controls;
-using System.Windows.Controls.Primitives;
-using System.Windows.Input;
-using System.Windows.Interop;
-using System.Windows.Media;
-using System.Windows.Media.Imaging;
 using System.Windows.Threading;
-using Brush = System.Windows.Media.Brush;
-using Button = System.Windows.Controls.Button;
-using Orientation = System.Windows.Controls.Orientation;
-using TextBox = System.Windows.Controls.TextBox;
-using HorizontalAlignment = System.Windows.HorizontalAlignment;
-using ClipboardManager.Models;
 
 namespace ClipboardManager;
 
@@ -59,8 +39,7 @@ public partial class PopupWindow : Window
         var mem = _appSettings.LastFileDialogFolder?.Trim();
         var allowShellInject = _appSettings.EnableShellNavigateInject;
 
-        unchecked { _fileJumpHotkeyCollectGen++; }
-        var gen = _fileJumpHotkeyCollectGen;
+        var gen = _fileJumpHotkeyCollect.Advance();
         var dialogHwndCapture = dialogHwnd;
         var memCapture = mem;
         var recentCapture = CopyRecentForJump(_appSettings);
@@ -68,13 +47,13 @@ public partial class PopupWindow : Window
 
         void StaCollect()
         {
-            if (gen != _fileJumpHotkeyCollectGen) return;
+            if (!_fileJumpHotkeyCollect.IsCurrent(gen)) return;
             List<FileJumpCandidate> quick;
             try
             {
                 quick = FileManagerPathCollector.CollectCandidates(dialogHwndCapture, memCapture,
                     skipAlternateUiAutomation: true, stopAfterCandidateCount: 2,
-                    shouldAbort: () => gen != _fileJumpHotkeyCollectGen,
+                    shouldAbort: () => !_fileJumpHotkeyCollect.IsCurrent(gen),
                     recentFolders: recentCapture);
             }
             catch (Exception ex)
@@ -83,13 +62,13 @@ public partial class PopupWindow : Window
                 quick = new List<FileJumpCandidate>();
             }
 
-            if (gen != _fileJumpHotkeyCollectGen) return;
+            if (!_fileJumpHotkeyCollect.IsCurrent(gen)) return;
 
             if (quick.Count >= 2)
             {
                 Dispatcher.BeginInvoke(() =>
                 {
-                    if (gen != _fileJumpHotkeyCollectGen) return;
+                    if (!_fileJumpHotkeyCollect.IsCurrent(gen)) return;
                     TryJumpFileDialogToLastFolderContinueAfterCollect(
                         dialogHwndCapture,
                         quick,
@@ -99,13 +78,13 @@ public partial class PopupWindow : Window
                 return;
             }
 
-            if (gen != _fileJumpHotkeyCollectGen) return;
+            if (!_fileJumpHotkeyCollect.IsCurrent(gen)) return;
 
             List<FileJumpCandidate> candidates;
             try
             {
                 candidates = FileManagerPathCollector.CollectCandidates(dialogHwndCapture, memCapture,
-                    shouldAbort: () => gen != _fileJumpHotkeyCollectGen,
+                    shouldAbort: () => !_fileJumpHotkeyCollect.IsCurrent(gen),
                     recentFolders: recentCapture);
             }
             catch (Exception ex)
@@ -116,7 +95,7 @@ public partial class PopupWindow : Window
 
             Dispatcher.BeginInvoke(() =>
             {
-                if (gen != _fileJumpHotkeyCollectGen) return;
+                if (!_fileJumpHotkeyCollect.IsCurrent(gen)) return;
                 TryJumpFileDialogToLastFolderContinueAfterCollect(dialogHwndCapture, candidates, allowCapture);
             }, DispatcherPriority.Normal);
         }
@@ -200,7 +179,7 @@ public partial class PopupWindow : Window
 
         if (_activeFileJumpPicker != null)
         {
-            _fileJumpPickerSession++;
+            _fileJumpPickerSession.Advance();
             ClearFileJumpDoubleTapState();
             NavigateToFolderInBackground(dialogHwnd, candidates[prefer].Path, allowShellInject);
             Dispatcher.BeginInvoke(() => _activeFileJumpPicker?.Close(),
@@ -209,14 +188,11 @@ public partial class PopupWindow : Window
         }
 
         var tick = Environment.TickCount64;
-        var sameDialog = dialogHwnd == _fileJumpLastDialogHwnd;
-        var withinDoubleTap = sameDialog && _fileJumpLastHotkeyTick != 0
-                                        && tick - _fileJumpLastHotkeyTick >= 0
-                                        && tick - _fileJumpLastHotkeyTick <= FileJumpDoubleTapMs;
+        var withinDoubleTap = _fileJumpDoubleTap.IsSecondTap(dialogHwnd, tick, FileJumpDoubleTapMs);
 
         if (withinDoubleTap)
         {
-            _fileJumpPickerSession++;
+            _fileJumpPickerSession.Advance();
             ClearFileJumpDoubleTapState();
             var path = candidates[prefer].Path;
             NavigateToFolderInBackground(dialogHwnd, path, allowShellInject);

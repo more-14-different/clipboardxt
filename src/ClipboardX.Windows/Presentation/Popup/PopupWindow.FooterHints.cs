@@ -29,8 +29,8 @@ public partial class PopupWindow : Window
     private void UpdateFooterHints()
     {
         string m = PanelModifierDisplayName;
-        string pageUpFull = AppSettings.FormatHotkey(_panelPageScrollUpModifiers, _panelPageScrollUpKey);
-        string pageDnFull = AppSettings.FormatHotkey(_panelPageScrollDownModifiers, _panelPageScrollDownKey);
+        string pageUpFull = AppSettings.FormatHotkey(_panelPageScrollUpHotkey.Modifiers, _panelPageScrollUpHotkey.Key);
+        string pageDnFull = AppSettings.FormatHotkey(_panelPageScrollDownHotkey.Modifiers, _panelPageScrollDownHotkey.Key);
 
         var pasteHint = new PanelHintItem(
             _appSettings?.ClipboardPasteHotkeyDisplayName ?? "Enter",

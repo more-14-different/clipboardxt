@@ -29,8 +29,9 @@ public partial class PopupWindow : Window
     /// <summary>记录一次自写后的剪贴板序列号与时间戳，供 OnClipboardUpdate 回波识别兜底。</summary>
     private void MarkSelfWroteClipboard()
     {
-        _lastSelfWriteClipboardSeq = Win32.GetClipboardSequenceNumber();
-        _lastSelfWriteTickMs = Environment.TickCount64;
+        _clipboardWrite.MarkWriteCompleted(
+            Win32.GetClipboardSequenceNumber(),
+            Environment.TickCount64);
     }
 
     /// <summary>批量粘贴的合并产物（合并字符串 / 合并 FileDropList）作为新条目入库，与系统剪贴板保持一致。

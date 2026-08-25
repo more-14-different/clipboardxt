@@ -29,11 +29,11 @@ public partial class PopupWindow : Window
     public void Initialize(AppSettings settings)
     {
         _appSettings = settings;
-        _lastForegroundForDialogTrack = Win32.GetForegroundWindow();
+        _batchPasteMode.Load(settings.BatchPasteMode);
+        _foregroundEvents.Initialize(Win32.GetForegroundWindow());
         _maxItems = settings.MaxItems;
         _searchColdArchives = settings.SearchColdArchives;
-        _hotkeyModifiers = settings.HotkeyModifiers;
-        _hotkeyKey = settings.HotkeyKey;
+        _clipboardPopupHotkey = new HotkeyBinding(settings.HotkeyModifiers, settings.HotkeyKey);
         _popupPosition = settings.PopupPosition;
         _popupOpacity = settings.PopupOpacity;
         _hideOnSameAppClick = settings.HideOnSameAppClick;
@@ -43,12 +43,13 @@ public partial class PopupWindow : Window
         ClipboardEntry.PreviewMaxLines = settings.PreviewMaxLines;
         EnsurePinyinSearchIndexVersion(settings);
         _quickPastes = settings.QuickPastes;
-        _fileJumpHotkeyModifiers = settings.FileJumpHotkeyModifiers;
-        _fileJumpHotkeyKey = settings.FileJumpHotkeyKey;
-        _explorerCopyToHotkeyModifiers = settings.ExplorerCopyToHotkeyModifiers;
-        _explorerCopyToHotkeyKey = settings.ExplorerCopyToHotkeyKey;
-        _explorerMoveToHotkeyModifiers = settings.ExplorerMoveToHotkeyModifiers;
-        _explorerMoveToHotkeyKey = settings.ExplorerMoveToHotkeyKey;
+        _fileJumpHotkey = new HotkeyBinding(settings.FileJumpHotkeyModifiers, settings.FileJumpHotkeyKey);
+        _explorerCopyToHotkey = new HotkeyBinding(
+            settings.ExplorerCopyToHotkeyModifiers,
+            settings.ExplorerCopyToHotkeyKey);
+        _explorerMoveToHotkey = new HotkeyBinding(
+            settings.ExplorerMoveToHotkeyModifiers,
+            settings.ExplorerMoveToHotkeyKey);
         ApplyPopupPanelLayout(settings);
 
 #if CLIPX_CLIPBOARD
@@ -77,7 +78,11 @@ public partial class PopupWindow : Window
         WarmUpUiaCaretProxy();
 
 #if CLIPX_CLIPBOARD
-        if (!Win32.RegisterHotKey(_hwnd, HotkeyId, _hotkeyModifiers | Win32.MOD_NOREPEAT, _hotkeyKey))
+        if (!Win32.RegisterHotKey(
+                _hwnd,
+                HotkeyId,
+                _clipboardPopupHotkey.Modifiers | Win32.MOD_NOREPEAT,
+                _clipboardPopupHotkey.Key))
         {
             LocalizedMessageBox.Show(
                 $"热键 {settings.HotkeyDisplayName} 注册失败，可能被其他程序占用",
@@ -87,7 +92,8 @@ public partial class PopupWindow : Window
 
 #if CLIPX_FILEJUMP
         if (!Win32.RegisterHotKey(_hwnd, HotkeyJumpLastFolderId,
-                _fileJumpHotkeyModifiers | Win32.MOD_NOREPEAT, _fileJumpHotkeyKey))
+                _fileJumpHotkey.Modifiers | Win32.MOD_NOREPEAT,
+                _fileJumpHotkey.Key))
         {
             LocalizedMessageBox.Show(
                 $"快捷键 {settings.FileJumpHotkeyDisplayName}（文件对话框跳转）注册失败，可能与其他软件冲突",

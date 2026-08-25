@@ -29,12 +29,7 @@ public partial class PopupWindow : Window
     private void UpdateBatchHeaderUi()
     {
         ApplyBatchModeChromeResources();
-        var selectedIndex = GetBatchMode() switch
-        {
-            BatchPasteQueueMode.Fifo => 1,
-            BatchPasteQueueMode.Lifo => 2,
-            _ => 0
-        };
+        var selectedIndex = BatchPasteModeController.ToTabIndex(GetBatchMode());
         if (BatchModeTabs.SelectedIndex != selectedIndex)
             BatchModeTabs.SelectedIndex = selectedIndex;
     }

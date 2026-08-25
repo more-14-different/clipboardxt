@@ -16,14 +16,14 @@ public partial class PopupWindow : Window
     {
         Task.Run(() =>
         {
-            if (!WaitForFileJumpFullCollectQuietWindow(dialogHwnd, () => gen != _fileJumpHotkeyCollectGen))
+            if (!WaitForFileJumpFullCollectQuietWindow(dialogHwnd, () => !_fileJumpHotkeyCollect.IsCurrent(gen)))
                 return;
 
             List<FileJumpCandidate> full;
             try
             {
                 full = FileManagerPathCollector.CollectCandidates(dialogHwnd, mem,
-                    shouldAbort: () => gen != _fileJumpHotkeyCollectGen,
+                    shouldAbort: () => !_fileJumpHotkeyCollect.IsCurrent(gen),
                     recentFolders: recentFolders);
             }
             catch (Exception ex)
@@ -34,7 +34,7 @@ public partial class PopupWindow : Window
 
             Dispatcher.BeginInvoke(() =>
             {
-                if (gen != _fileJumpHotkeyCollectGen) return;
+                if (!_fileJumpHotkeyCollect.IsCurrent(gen)) return;
                 TryJumpFileDialogRefreshPickerIfOpen(dialogHwnd, full);
             }, DispatcherPriority.Normal);
         });
@@ -46,14 +46,14 @@ public partial class PopupWindow : Window
     {
         Task.Run(() =>
         {
-            if (!WaitForFileJumpFullCollectQuietWindow(dialogHwnd, () => gen != _fileJumpAutoForegroundCollectGen))
+            if (!WaitForFileJumpFullCollectQuietWindow(dialogHwnd, () => !_fileJumpAutoForegroundCollect.IsCurrent(gen)))
                 return;
 
             List<FileJumpCandidate> full;
             try
             {
                 full = FileManagerPathCollector.CollectCandidates(dialogHwnd, mem,
-                    shouldAbort: () => gen != _fileJumpAutoForegroundCollectGen,
+                    shouldAbort: () => !_fileJumpAutoForegroundCollect.IsCurrent(gen),
                     recentFolders: recentFolders);
             }
             catch (Exception ex)
@@ -64,7 +64,7 @@ public partial class PopupWindow : Window
 
             Dispatcher.BeginInvoke(() =>
             {
-                if (gen != _fileJumpAutoForegroundCollectGen) return;
+                if (!_fileJumpAutoForegroundCollect.IsCurrent(gen)) return;
                 TryJumpFileDialogRefreshPickerIfOpen(dialogHwnd, full);
             }, DispatcherPriority.Normal);
         });

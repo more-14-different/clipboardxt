@@ -48,7 +48,7 @@ public partial class PopupWindow : Window
         SyncBatchPasteKeyboardHook();
         SchedulePushBatchQueueHeadIfChanged(headBefore, mode);
         if (_batchQueue.Count > 0)
-            _batchQueueAwaitingNextPasteToSwitchOff = false;
+            _batchPasteCompletion.ClearAwaitingSwitchOff();
     }
 #endif
 
@@ -72,7 +72,7 @@ public partial class PopupWindow : Window
         else if (mode == BatchPasteQueueMode.Fifo)
             _ = TryPushClipboardQueueHeadAsync();
         if (_batchQueue.Count > 0)
-            _batchQueueAwaitingNextPasteToSwitchOff = false;
+            _batchPasteCompletion.ClearAwaitingSwitchOff();
 #endif
     }
 }

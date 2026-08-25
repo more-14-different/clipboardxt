@@ -37,8 +37,7 @@ public partial class PopupWindow : Window
         var mem = _appSettings.LastFileDialogFolder?.Trim();
         var recentCapture = CopyRecentForJump(_appSettings);
 
-        unchecked { _fileJumpAutoSyncCollectGen++; }
-        var gen = _fileJumpAutoSyncCollectGen;
+        var gen = _fileJumpAutoSyncCollect.Advance();
         var dialogCapture = dialogHwnd;
 
         var th = new Thread(() =>
@@ -53,7 +52,7 @@ public partial class PopupWindow : Window
 
             Dispatcher.BeginInvoke(() =>
             {
-                if (gen != _fileJumpAutoSyncCollectGen) return;
+                if (!_fileJumpAutoSyncCollect.IsCurrent(gen)) return;
                 TryJumpFileDialogRefreshPickerIfOpen(dialogCapture, candidates);
             }, DispatcherPriority.Normal);
         })

@@ -83,7 +83,7 @@ public partial class PopupWindow : Window
         bool newlineAfterEachTextWhenAltEnter = false,
         bool softLineBreakAfterEachTextWhenShiftEnter = false)
     {
-        _sequentialPasteHold = true;
+        _pasteExecution.BeginSequentialHold();
         if (_isPopupVisible && !_popupPinned) HidePopup();
         try
         {
@@ -121,8 +121,7 @@ public partial class PopupWindow : Window
         }
         finally
         {
-            _sequentialPasteHold = false;
-            _pasteInProgress = false;
+            _pasteExecution.EndSequentialHoldAndPaste();
         }
     }
 

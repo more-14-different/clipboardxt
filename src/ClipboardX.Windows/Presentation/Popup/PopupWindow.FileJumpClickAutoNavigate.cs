@@ -8,8 +8,7 @@ public partial class PopupWindow : Window
 {
     private void DisarmFileJumpClickToNavigate()
     {
-        _fileJumpAutoArmedDialog = IntPtr.Zero;
-        _fileJumpAutoArmedRoot = IntPtr.Zero;
+        _fileJumpAutoInteraction.Disarm();
         if (_fileJumpAutoMouseHook != IntPtr.Zero)
         {
             var hk = _fileJumpAutoMouseHook;
@@ -43,9 +42,9 @@ public partial class PopupWindow : Window
             return;
         }
 
-        if (_fileJumpAutoFirstJumpDoneRoot != IntPtr.Zero
-            && !Win32.IsWindow(_fileJumpAutoFirstJumpDoneRoot))
-            _fileJumpAutoFirstJumpDoneRoot = IntPtr.Zero;
+        if (_fileJumpAutoInteraction.FirstJumpDoneRoot != IntPtr.Zero
+            && !Win32.IsWindow(_fileJumpAutoInteraction.FirstJumpDoneRoot))
+            _fileJumpAutoInteraction.ClearFirstJumpDone();
 
         if (_activeFileJumpPicker != null || _fileJumpPickerOpenInProgress)
         {
@@ -62,10 +61,10 @@ public partial class PopupWindow : Window
         var dialogHwnd = FileDialogJumpHelper.ResolveFileDialogHwndFromWindowOrAncestor(foregroundHwnd);
         if (dialogHwnd == IntPtr.Zero)
         {
-            if (_fileJumpAutoArmedRoot != IntPtr.Zero && Win32.IsWindow(foregroundHwnd))
+            if (_fileJumpAutoInteraction.ArmedRoot != IntPtr.Zero && Win32.IsWindow(foregroundHwnd))
             {
                 var fgRoot = Win32.GetAncestor(foregroundHwnd, Win32.GA_ROOT);
-                if (fgRoot == _fileJumpAutoArmedRoot)
+                if (_fileJumpAutoInteraction.IsWithinArmedRoot(fgRoot))
                     return;
             }
             DisarmFileJumpClickToNavigate();
@@ -77,19 +76,17 @@ public partial class PopupWindow : Window
             DisarmFileJumpClickToNavigate();
             return;
         }
-        if (dialogRoot != IntPtr.Zero
-            && dialogRoot == _fileJumpAutoFirstJumpDoneRoot
+        if (_fileJumpAutoInteraction.HasCompletedFirstJump(dialogRoot)
             && Win32.IsWindow(dialogRoot))
         {
             DisarmFileJumpClickToNavigate();
             return;
         }
 
-        if (_fileJumpAutoArmedDialog == dialogHwnd && _fileJumpAutoMouseHook != IntPtr.Zero)
+        if (_fileJumpAutoInteraction.IsArmedFor(dialogHwnd) && _fileJumpAutoMouseHook != IntPtr.Zero)
             return;
 
-        _fileJumpAutoArmedDialog = dialogHwnd;
-        _fileJumpAutoArmedRoot = dialogRoot;
+        _fileJumpAutoInteraction.Arm(dialogHwnd, dialogRoot);
         InstallFileJumpAutoMouseHook();
     }
 
@@ -98,14 +95,16 @@ public partial class PopupWindow : Window
         try
         {
             if (_appSettings == null) return;
-            var dlg = _fileJumpAutoArmedDialog;
+            var dlg = _fileJumpAutoInteraction.ArmedDialog;
             if (dlg == IntPtr.Zero || !Win32.IsWindow(dlg)) return;
             if (FileDialogJumpHelper.ClassifyFileDialog(dlg) == FileDialogKind.None
                 && CustomFileDialogStore.FindMatchingRule(dlg) == null) return;
 
             var fg = Win32.GetForegroundWindow();
             var fgDlg = FileDialogJumpHelper.ResolveFileDialogHwndFromWindowOrAncestor(fg);
-            if (fgDlg == IntPtr.Zero || Win32.GetAncestor(fgDlg, Win32.GA_ROOT) != _fileJumpAutoArmedRoot)
+            if (fgDlg == IntPtr.Zero
+                || !_fileJumpAutoInteraction.IsWithinArmedRoot(
+                    Win32.GetAncestor(fgDlg, Win32.GA_ROOT)))
                 return;
 
             var mem = _appSettings.LastFileDialogFolder?.Trim();
@@ -120,7 +119,7 @@ public partial class PopupWindow : Window
                 ok =>
                 {
                     if (ok && doneRoot != IntPtr.Zero)
-                        _fileJumpAutoFirstJumpDoneRoot = doneRoot;
+                        _fileJumpAutoInteraction.MarkFirstJumpDone(doneRoot);
                 });
         }
         catch (Exception ex)

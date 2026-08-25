@@ -29,8 +29,7 @@ public partial class PopupWindow : Window
     public void TogglePopup()
     {
         var now = Environment.TickCount64;
-        if (now - _togglePopupDebounceTick < 45) return;
-        _togglePopupDebounceTick = now;
+        if (!_popupToggleDebounce.TryAccept(now, 45)) return;
         if (_isPopupVisible) HidePopup(closingViaClipboardHotkey: true);
         else ShowPopup();
     }
@@ -70,7 +69,7 @@ public partial class PopupWindow : Window
         Opacity = 0;
         var caretAutomationProbe = StartCaretAutomationProbeIfUseful();
 
-        _lockPopupWindowNomove = true;
+        _positionMutation.SetPresentationLock(true);
         try
         {
             #region agent log
@@ -101,7 +100,7 @@ public partial class PopupWindow : Window
         }
         finally
         {
-            _lockPopupWindowNomove = false;
+            _positionMutation.SetPresentationLock(false);
         }
 
         // Show()+UpdateLayout 后再做一次定位 + SetWindowPos，确保最终帧停在第二次（caret/UIA 命中）的坐标后才点亮 Opacity，避免「先错位再闪到正确位置」
@@ -110,9 +109,10 @@ public partial class PopupWindow : Window
         if (_displayItems.Count > 0 && ItemsList.SelectedIndex < 0)
             ItemsList.SelectedIndex = 0;
 
-        _awaitHotkeyAltChordCleanup = (_hotkeyModifiers & Win32.MOD_ALT) != 0;
-        _hotkeyAltChordCleanupDeadlineTick =
-            _awaitHotkeyAltChordCleanup ? Environment.TickCount64 + 750 : 0;
+        _hotkeyChordCleanup.SetPending(
+            pending: _clipboardPopupHotkey.HasModifier(Win32.MOD_ALT),
+            now: Environment.TickCount64,
+            timeoutMilliseconds: 750);
 
 #if CLIPX_CLIPBOARD
         SyncBatchPasteKeyboardHook();
@@ -141,12 +141,12 @@ public partial class PopupWindow : Window
         if (_isResizing) return;
         CancelPendingSearchRefresh();
         EndFileJumpSearchPasteRouting();
-        _swallowedMenuAltLatch = false;
+        _menuAltGesture.ReleaseSwallowedAlt();
         _passthroughModifierLatch = 0;
         _popupPinned = false;
         UpdatePinHeaderUi();
         _isPopupVisible = false;
-        _lockPopupWindowNomove = false;
+        _positionMutation.SetPresentationLock(false);
         UninstallMouseHook();
         CloseEntryPreviewBubble();
         CloseContextMenuPopup();
@@ -178,23 +178,19 @@ public partial class PopupWindow : Window
         _textEditRestoreForegroundHwnd = IntPtr.Zero;
         RestoreNoActivateAfterEntryTextEditIfLifted();
         ClearPendingDelete();
-        if (closingViaClipboardHotkey && (_hotkeyModifiers & Win32.MOD_ALT) != 0)
+        if (closingViaClipboardHotkey && _clipboardPopupHotkey.HasModifier(Win32.MOD_ALT))
         {
-            _awaitHotkeyAltChordCleanup = true;
-            _hotkeyAltChordCleanupDeadlineTick = Environment.TickCount64 + 750;
-            _ctxAltAwaitRelease = false;
-            _ctxAltComboDuringRelease = false;
-            _ctxAltCloseMenuArmed = false;
+            _hotkeyChordCleanup.Arm(Environment.TickCount64, timeoutMilliseconds: 750);
+            _menuAltGesture.Reset();
         }
         else
         {
-            _awaitHotkeyAltChordCleanup = false;
-            _hotkeyAltChordCleanupDeadlineTick = 0;
+            _hotkeyChordCleanup.Clear();
         }
 #if CLIPX_CLIPBOARD
         SyncBatchPasteKeyboardHook();
 #else
-        if (_awaitHotkeyAltChordCleanup)
+        if (_hotkeyChordCleanup.IsPending)
             InstallKeyboardHook();
         else
             UninstallKeyboardHook();

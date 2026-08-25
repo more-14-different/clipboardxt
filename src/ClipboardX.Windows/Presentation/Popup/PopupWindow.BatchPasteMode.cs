@@ -1,26 +1,5 @@
-using System.Collections.ObjectModel;
-using System.Collections.Specialized;
-using System.Diagnostics;
-using System.IO;
-using System.Runtime.InteropServices;
-using System.Text;
-using System.Text.Json;
-using System.Threading;
-using System.Threading.Tasks;
 using System.Windows;
 using System.Windows.Controls;
-using System.Windows.Controls.Primitives;
-using System.Windows.Input;
-using System.Windows.Interop;
-using System.Windows.Media;
-using System.Windows.Media.Imaging;
-using System.Windows.Threading;
-using Brush = System.Windows.Media.Brush;
-using Button = System.Windows.Controls.Button;
-using Orientation = System.Windows.Controls.Orientation;
-using TextBox = System.Windows.Controls.TextBox;
-using HorizontalAlignment = System.Windows.HorizontalAlignment;
-using ClipboardManager.Models;
 
 namespace ClipboardManager;
 
@@ -29,31 +8,20 @@ public partial class PopupWindow : Window
     private void BatchModeTabs_SelectionChanged(object sender, SelectionChangedEventArgs e)
     {
         if (e.Source != BatchModeTabs) return;
-        var mode = BatchModeTabs.SelectedIndex switch
-        {
-            1 => BatchPasteQueueMode.Fifo,
-            2 => BatchPasteQueueMode.Lifo,
-            _ => BatchPasteQueueMode.Off
-        };
+        var mode = BatchPasteModeController.FromTabIndex(BatchModeTabs.SelectedIndex);
         if (mode != GetBatchMode())
             SetBatchPasteMode(mode);
     }
 
-    private BatchPasteQueueMode GetBatchMode()
-    {
-        if (_appSettings == null) return BatchPasteQueueMode.Off;
-        return Enum.TryParse<BatchPasteQueueMode>(_appSettings.BatchPasteMode, true, out var m)
-            ? m
-            : BatchPasteQueueMode.Off;
-    }
+    private BatchPasteQueueMode GetBatchMode() => _batchPasteMode.Mode;
 
     private void SetBatchPasteMode(BatchPasteQueueMode mode)
     {
         if (_appSettings == null) return;
 #if CLIPX_CLIPBOARD
-        _batchQueueAwaitingNextPasteToSwitchOff = false;
+        _batchPasteCompletion.ClearAwaitingSwitchOff();
 #endif
-        var prev = GetBatchMode();
+        var transition = _batchPasteMode.Set(mode);
         _appSettings.BatchPasteMode = mode.ToString();
         if (mode == BatchPasteQueueMode.Off)
         {
@@ -73,7 +41,7 @@ public partial class PopupWindow : Window
 #if CLIPX_CLIPBOARD
         SyncBatchPasteKeyboardHook();
 #endif
-        if (prev != mode)
+        if (transition.Changed)
         {
             var soundPath = mode switch
             {
@@ -89,15 +57,8 @@ public partial class PopupWindow : Window
     /// <summary>顺序：普通（关队列）→ LIFO → FIFO → 普通。全局快捷键由 App 侧消息窗口注册；顶栏标签可直接选择。</summary>
     public void CycleBatchPasteMode()
     {
-        var now = Environment.TickCount64;
-        if (now - _cycleBatchPasteDebounceTick < 45) return;
-        _cycleBatchPasteDebounceTick = now;
-        var next = GetBatchMode() switch
-        {
-            BatchPasteQueueMode.Off => BatchPasteQueueMode.Lifo,
-            BatchPasteQueueMode.Lifo => BatchPasteQueueMode.Fifo,
-            _ => BatchPasteQueueMode.Off
-        };
+        if (!_batchPasteMode.TryGetNextCycleMode(Environment.TickCount64, out var next))
+            return;
         SetBatchPasteMode(next);
     }
 }

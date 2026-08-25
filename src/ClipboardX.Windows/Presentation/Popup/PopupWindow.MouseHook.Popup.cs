@@ -18,56 +18,53 @@ public partial class PopupWindow : Window
                 if (msg == Win32.WM_LBUTTONUP)
                 {
                     // 松手时刷新节流期间累积的最后一帧位置
-                    if (_hasPendingDragMove)
+                    if (_dragPosition.TryTakePending(out var pendingDragPosition))
                     {
-                        _hasPendingDragMove = false;
-                        _isOurSetWindowPos = true;
+                        _positionMutation.SetInternalMove(true);
                         try
                         {
                             Win32.SetWindowPos(_hwnd, IntPtr.Zero,
-                                _pendingDragX, _pendingDragY, 0, 0,
+                                pendingDragPosition.X, pendingDragPosition.Y, 0, 0,
                                 Win32.SWP_NOSIZE | Win32.SWP_NOZORDER | Win32.SWP_NOACTIVATE
                                 | Win32.SWP_NOSENDCHANGING);
                         }
-                        finally { _isOurSetWindowPos = false; }
+                        finally { _positionMutation.SetInternalMove(false); }
                         Win32.GetWindowRect(_hwnd, out var rcPending);
-                        _hookAuthPhysLeft = rcPending.Left;
-                        _hookAuthPhysTop = rcPending.Top;
+                        _dragPosition.SetAuthoritative(new PopupPhysicalPosition(rcPending.Left, rcPending.Top));
                     }
 
                     // 壳/DWM 可能在钩子最后一帧 WM_MOUSEMOVE 与松手之间改写 HWND；此处立即对齐权威位置，减少与 BeginInvoke(Sync) 的竞态。
+                    var authoritativePosition = _dragPosition.AuthoritativePosition;
                     if (Win32.GetWindowRect(_hwnd, out var rcUp))
                     {
-                        int dl = Math.Abs(rcUp.Left - _hookAuthPhysLeft);
-                        int dt = Math.Abs(rcUp.Top - _hookAuthPhysTop);
-                        if (dl > 8 || dt > 8)
+                        int dl = Math.Abs(rcUp.Left - authoritativePosition.X);
+                        int dt = Math.Abs(rcUp.Top - authoritativePosition.Y);
+                        if (_dragPosition.HasDrifted(new PopupPhysicalPosition(rcUp.Left, rcUp.Top), tolerancePixels: 8))
                         {
                             #region agent log
                             AgentDbgLog("H15", "MouseHook WM_LBUTTONUP", "immediate drift vs hook auth; restoring",
-                                new { rcUp.Left, rcUp.Top, _hookAuthPhysLeft, _hookAuthPhysTop, dl, dt });
+                                new { rcUp.Left, rcUp.Top, authLeft = authoritativePosition.X, authTop = authoritativePosition.Y, dl, dt });
                             #endregion
-                            _isOurSetWindowPos = true;
+                            _positionMutation.SetInternalMove(true);
                             try
                             {
-                                Win32.SetWindowPos(_hwnd, IntPtr.Zero, _hookAuthPhysLeft, _hookAuthPhysTop, 0, 0,
+                                Win32.SetWindowPos(_hwnd, IntPtr.Zero, authoritativePosition.X, authoritativePosition.Y, 0, 0,
                                     Win32.SWP_NOSIZE | Win32.SWP_NOZORDER | Win32.SWP_NOACTIVATE | Win32.SWP_NOSENDCHANGING);
                             }
                             finally
                             {
-                                _isOurSetWindowPos = false;
+                                _positionMutation.SetInternalMove(false);
                             }
-                            _postDragHookAuthLeft = int.MinValue;
+                            _dragPosition.ClearPostDragAuthoritative();
                         }
                         else
                         {
-                            _postDragHookAuthLeft = _hookAuthPhysLeft;
-                            _postDragHookAuthTop = _hookAuthPhysTop;
+                            _dragPosition.RememberPostDragAuthoritative();
                         }
                     }
                     else
                     {
-                        _postDragHookAuthLeft = _hookAuthPhysLeft;
-                        _postDragHookAuthTop = _hookAuthPhysTop;
+                        _dragPosition.RememberPostDragAuthoritative();
                     }
 
                     _isDragging = false;
@@ -95,33 +92,31 @@ public partial class PopupWindow : Window
 
                             // 节流：限制 SetWindowPos 频率到 ~120fps（8ms 间隔），减少 DWM/Shell 争用
                             var nowTick = Environment.TickCount64;
-                            if (nowTick - _lastDragMoveTick < 8)
+                            if (!_dragPosition.TryScheduleMove(
+                                new PopupPhysicalPosition(nx, ny),
+                                nowTick,
+                                minimumIntervalMilliseconds: 8,
+                                out var dragPositionToApply))
                             {
-                                _pendingDragX = nx;
-                                _pendingDragY = ny;
-                                _hasPendingDragMove = true;
                                 _dragLastPt = curPt;
                                 return Win32.CallNextHookEx(_mouseHook, nCode, wParam, lParam);
                             }
-                            _lastDragMoveTick = nowTick;
-                            _hasPendingDragMove = false;
 
-                            _isOurSetWindowPos = true;
+                            _positionMutation.SetInternalMove(true);
                             try
                             {
                                 Win32.SetWindowPos(_hwnd, IntPtr.Zero,
-                                    nx, ny, 0, 0,
+                                    dragPositionToApply.X, dragPositionToApply.Y, 0, 0,
                                     Win32.SWP_NOSIZE | Win32.SWP_NOZORDER | Win32.SWP_NOACTIVATE
                                     | Win32.SWP_NOSENDCHANGING);
                             }
                             finally
                             {
-                                _isOurSetWindowPos = false;
+                                _positionMutation.SetInternalMove(false);
                             }
 
                             Win32.GetWindowRect(_hwnd, out var rcAfter);
-                            _hookAuthPhysLeft = rcAfter.Left;
-                            _hookAuthPhysTop = rcAfter.Top;
+                            _dragPosition.SetAuthoritative(new PopupPhysicalPosition(rcAfter.Left, rcAfter.Top));
 
                             // 拖动中不同步 WPF Left/Top：日志显示每帧 Sync 与 SetWindowPos 竞争，且 desk→TryApply 曾把物理像素当 DIP，导致 HWND 跳到 2× 位置（如 486→972）。
                             #region agent log

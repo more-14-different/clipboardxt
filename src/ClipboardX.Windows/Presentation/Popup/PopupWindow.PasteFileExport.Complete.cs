@@ -54,7 +54,7 @@ public partial class PopupWindow : Window
         if (_hwnd != IntPtr.Zero)
             Win32.TryEmptyClipboardAfterOpen(_hwnd);
 
-        _isSettingClipboard = true;
+        _clipboardWrite.BeginWrite();
         var nativeOk = await NativeClipboardWriteRetry.TrySetAsync(
             () => Win32.TrySetClipboardFileDropListNative(paths.ToArray(), _hwnd),
             setClipboardLogOp,
@@ -73,7 +73,7 @@ public partial class PopupWindow : Window
 
         if (!clipboardOk)
         {
-            _isSettingClipboard = false;
+            _clipboardWrite.EndWrite();
             foreach (var path in createdTempPaths)
             {
                 try { File.Delete(path); } catch { /* ignore */ }
@@ -81,7 +81,7 @@ public partial class PopupWindow : Window
         }
         else
         {
-            _ = Dispatcher.BeginInvoke(DispatcherPriority.SystemIdle, () => _isSettingClipboard = false);
+            _ = Dispatcher.BeginInvoke(DispatcherPriority.SystemIdle, _clipboardWrite.EndWrite);
         }
 
         if (clipboardOk)

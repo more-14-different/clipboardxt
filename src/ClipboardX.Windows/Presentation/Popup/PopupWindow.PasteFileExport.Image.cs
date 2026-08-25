@@ -35,7 +35,7 @@ public partial class PopupWindow : Window
         if (ItemsList.SelectedItem is not ClipboardEntry item || item.Type != EntryType.Image) return;
         var imageData = item.TryGetImageData();
         if (imageData is not { Length: > 0 }) return;
-        _pasteInProgress = true;
+        _pasteExecution.BeginPaste();
         try
         {
         ClearPendingDelete();
@@ -70,7 +70,7 @@ public partial class PopupWindow : Window
         }
         finally
         {
-            _pasteInProgress = false;
+            _pasteExecution.EndPaste();
         }
     }
 }

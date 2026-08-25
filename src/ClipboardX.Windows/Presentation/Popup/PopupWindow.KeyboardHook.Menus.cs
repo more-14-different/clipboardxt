@@ -18,18 +18,17 @@ public partial class PopupWindow : Window
             return false;
         }
 
-        _swallowedMenuAltLatch = false;
+        _menuAltGesture.ReleaseSwallowedAlt();
         if (_isPhraseEditPopupOpen)
         {
             result = Win32.CallNextHookEx(_keyboardHook, nCode, wParam, lParam);
             return true;
         }
 
-        if (_awaitHotkeyAltChordCleanup && !_ctxAltAwaitRelease)
+        if (_hotkeyChordCleanup.IsPending && !_menuAltGesture.IsAwaitingOpenRelease)
         {
-            _awaitHotkeyAltChordCleanup = false;
-            _hotkeyAltChordCleanupDeadlineTick = 0;
-            _ctxAltComboDuringRelease = false;
+            _hotkeyChordCleanup.Clear();
+            _menuAltGesture.CancelOpenGesture();
             InjectSyntheticHotkeyAltChordCleanup(kb);
             result = (IntPtr)1;
             return true;
@@ -37,30 +36,22 @@ public partial class PopupWindow : Window
 
         if (_isBatchMenuPopupOpen)
         {
-            if (_ctxAltCloseMenuArmed && !_ctxAltComboDuringRelease)
+            if (_menuAltGesture.CompleteCloseGesture())
                 Dispatcher.BeginInvoke(() => { BatchMenuPopup.IsOpen = false; CloseBatchMenuNavUi(); });
-            _ctxAltCloseMenuArmed = false;
-            _ctxAltAwaitRelease = false;
-            _ctxAltComboDuringRelease = false;
             result = (IntPtr)1;
             return true;
         }
 
         if (_isContextPopupOpen)
         {
-            if (_ctxAltCloseMenuArmed && !_ctxAltComboDuringRelease)
+            if (_menuAltGesture.CompleteCloseGesture())
                 Dispatcher.BeginInvoke(CloseContextMenuPopup);
-            _ctxAltCloseMenuArmed = false;
-            _ctxAltAwaitRelease = false;
-            _ctxAltComboDuringRelease = false;
             result = (IntPtr)1;
             return true;
         }
 
-        if (_ctxAltAwaitRelease && !_ctxAltComboDuringRelease)
+        if (_menuAltGesture.CompleteOpenGesture())
             Dispatcher.BeginInvoke(TryOpenBatchOrContextMenuFromKeyboard);
-        _ctxAltAwaitRelease = false;
-        _ctxAltComboDuringRelease = false;
         // 吞掉 Alt 松开，避免宿主在未收到 Down 时仍收到 Up，或双次触发菜单栏
         result = (IntPtr)1;
         return true;
@@ -76,8 +67,7 @@ public partial class PopupWindow : Window
 
         if (IsMenuAltVk(kb.vkCode))
         {
-            _ctxAltCloseMenuArmed = true;
-            _ctxAltComboDuringRelease = false;
+            _menuAltGesture.ArmCloseGesture();
             result = (IntPtr)1;
             return true;
         }
@@ -91,8 +81,8 @@ public partial class PopupWindow : Window
         bool altPhyB = ((Win32.GetAsyncKeyState(0x12) & 0x8000) != 0)
             || ((Win32.GetAsyncKeyState(0xA4) & 0x8000) != 0)
             || ((Win32.GetAsyncKeyState(0xA5) & 0x8000) != 0);
-        if (_ctxAltCloseMenuArmed && altPhyB)
-            _ctxAltComboDuringRelease = true;
+        if (altPhyB)
+            _menuAltGesture.MarkCloseGestureCombination();
 
         switch (kb.vkCode)
         {
@@ -128,8 +118,7 @@ public partial class PopupWindow : Window
 
         if (IsMenuAltVk(kb.vkCode))
         {
-            _ctxAltCloseMenuArmed = true;
-            _ctxAltComboDuringRelease = false;
+            _menuAltGesture.ArmCloseGesture();
             result = (IntPtr)1;
             return true;
         }
@@ -151,8 +140,8 @@ public partial class PopupWindow : Window
         bool altPhy = ((Win32.GetAsyncKeyState(0x12) & 0x8000) != 0)
             || ((Win32.GetAsyncKeyState(0xA4) & 0x8000) != 0)
             || ((Win32.GetAsyncKeyState(0xA5) & 0x8000) != 0);
-        if (_ctxAltCloseMenuArmed && altPhy)
-            _ctxAltComboDuringRelease = true;
+        if (altPhy)
+            _menuAltGesture.MarkCloseGestureCombination();
 
         switch (kb.vkCode)
         {

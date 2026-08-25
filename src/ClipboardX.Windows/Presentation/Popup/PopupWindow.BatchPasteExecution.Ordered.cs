@@ -32,7 +32,7 @@ public partial class PopupWindow : Window
         bool newlineAfterEachTextWhenAltEnter)
     {
         var segments = BuildAdjacentRuns(items);
-        _sequentialPasteHold = true;
+        _pasteExecution.BeginSequentialHold();
         // 批量入口立刻 Hide：每段自己 hidePopupAfter=isLast 会让前 N-1 段时面板仍前台，
         // SetForegroundWindowAggressive 抢回目标不可靠；先 Hide 让 Win32.SetForegroundWindow 直接成功。
         if (_isPopupVisible && !_popupPinned) HidePopup();
@@ -121,8 +121,7 @@ public partial class PopupWindow : Window
         }
         finally
         {
-            _sequentialPasteHold = false;
-            _pasteInProgress = false;
+            _pasteExecution.EndSequentialHoldAndPaste();
         }
     }
 }

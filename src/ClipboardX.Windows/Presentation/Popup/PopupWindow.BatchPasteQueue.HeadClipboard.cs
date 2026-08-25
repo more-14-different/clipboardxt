@@ -42,7 +42,7 @@ public partial class PopupWindow : Window
             var item = _batchQueue.Head;
             if (item == null) return;
 
-            _isSettingClipboard = true;
+            _clipboardWrite.BeginWrite();
             try
             {
                 if (!BatchQueueHeadStillThisEntry(item)) return;
@@ -139,7 +139,7 @@ public partial class PopupWindow : Window
             }
             finally
             {
-                _isSettingClipboard = false;
+                _clipboardWrite.EndWrite();
             }
         }
         finally

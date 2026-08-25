@@ -71,8 +71,8 @@ public partial class PopupWindow : Window
         }
 
         if (ownsGlobalPasteState)
-            _sequentialPasteHold = true;
-        _pasteInProgress = true;
+            _pasteExecution.BeginSequentialHold();
+        _pasteExecution.BeginPaste();
         try
         {
             ClearPendingDelete();
@@ -92,7 +92,7 @@ public partial class PopupWindow : Window
             if (_hwnd != IntPtr.Zero)
                 Win32.TryEmptyClipboardAfterOpen(_hwnd);
 
-            _isSettingClipboard = true;
+            _clipboardWrite.BeginWrite();
             var ok = await ClipboardWriteRetry.TrySetAsync(
                 () => System.Windows.Clipboard.SetFileDropList(paths),
                 $"SetFileDropList batchAllAsFiles count={paths.Count}",
@@ -113,7 +113,7 @@ public partial class PopupWindow : Window
                 }
             }
             // 同 RunAllTextBatchSingleClipboardAsync：延迟到 SystemIdle 清旗 + 序列号兜底，避免 WM_CLIPBOARDUPDATE 漏标自写而入历史。
-            _ = Dispatcher.BeginInvoke(DispatcherPriority.SystemIdle, () => _isSettingClipboard = false);
+            _ = Dispatcher.BeginInvoke(DispatcherPriority.SystemIdle, _clipboardWrite.EndWrite);
 
             if (ok)
             {
@@ -138,8 +138,7 @@ public partial class PopupWindow : Window
         {
             if (ownsGlobalPasteState)
             {
-                _sequentialPasteHold = false;
-                _pasteInProgress = false;
+                _pasteExecution.EndSequentialHoldAndPaste();
             }
         }
     }

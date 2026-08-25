@@ -1,26 +1,5 @@
-using System.Collections.ObjectModel;
-using System.Collections.Specialized;
-using System.Diagnostics;
-using System.IO;
-using System.Runtime.InteropServices;
-using System.Text;
-using System.Text.Json;
-using System.Threading;
-using System.Threading.Tasks;
 using System.Windows;
-using System.Windows.Controls;
-using System.Windows.Controls.Primitives;
-using System.Windows.Input;
-using System.Windows.Interop;
-using System.Windows.Media;
-using System.Windows.Media.Imaging;
 using System.Windows.Threading;
-using Brush = System.Windows.Media.Brush;
-using Button = System.Windows.Controls.Button;
-using Orientation = System.Windows.Controls.Orientation;
-using TextBox = System.Windows.Controls.TextBox;
-using HorizontalAlignment = System.Windows.HorizontalAlignment;
-using ClipboardManager.Models;
 
 namespace ClipboardManager;
 
@@ -42,22 +21,17 @@ public partial class PopupWindow : Window
 
         var tick = Environment.TickCount64;
         if (armHotkeyDoubleTap)
-        {
-            _fileJumpLastHotkeyTick = tick;
-            _fileJumpLastDialogHwnd = dialogForPicker;
-        }
+            _fileJumpDoubleTap.Arm(dialogForPicker, tick);
         else
-        {
-            _fileJumpLastDialogHwnd = dialogForPicker;
-        }
+            _fileJumpDoubleTap.RememberDialog(dialogForPicker);
 
-        var session = unchecked(++_fileJumpPickerSession);
+        var session = _fileJumpPickerSession.Advance();
         Win32.GetCursorPos(out var jumpMouseScreen);
         var jumpX = jumpMouseScreen.X;
         var jumpY = jumpMouseScreen.Y;
 
         CancelFileJumpPickerDelay();
-        var delaySession = _fileJumpDelaySession;
+        var delaySession = _fileJumpDelaySession.Current;
 
         var delayMs = Math.Clamp(_appSettings.FileJumpPickerShowDelayMs, 0, 10000);
 
@@ -65,21 +39,21 @@ public partial class PopupWindow : Window
         {
             Dispatcher.BeginInvoke(() =>
             {
-                // 若未真正打开列表窗，必须撤销双按窗口期，否则 _fileJumpLastHotkeyTick 仍有效，
+                // 若未真正打开列表窗，必须撤销双按窗口期，否则后续按键会被误判为二次直跳，
                 // 短时间内再按会误走「二次快捷键直跳」，表现为列表从不弹出。
-                if (session != _fileJumpPickerSession)
+                if (!_fileJumpPickerSession.IsCurrent(session))
                 {
-                    _fileJumpLastHotkeyTick = 0;
+                    _fileJumpDoubleTap.CancelWindow();
                     return;
                 }
 
                 if (_activeFileJumpPicker != null || _fileJumpPickerOpenInProgress)
                 {
-                    _fileJumpLastHotkeyTick = 0;
+                    _fileJumpDoubleTap.CancelWindow();
                     return;
                 }
 
-                _fileJumpLastHotkeyTick = 0;
+                _fileJumpDoubleTap.CancelWindow();
                 _fileJumpPickerOpenInProgress = true;
                 FileDialogJumpPickerWindow? picker = null;
                 var shown = false;
@@ -113,7 +87,7 @@ public partial class PopupWindow : Window
                         {
                             fullCollectDelay?.Stop();
                             fullCollectDelay = null;
-                            if (session != _fileJumpPickerSession) return;
+                            if (!_fileJumpPickerSession.IsCurrent(session)) return;
                             if (!ReferenceEquals(_activeFileJumpPicker, pickerCapture)) return;
                             if (!pickerCapture.IsLoaded) return;
 
@@ -162,7 +136,7 @@ public partial class PopupWindow : Window
         {
             _fileJumpOpenDelayTimer?.Stop();
             _fileJumpOpenDelayTimer = null;
-            if (delaySession != _fileJumpDelaySession) return;
+            if (!_fileJumpDelaySession.IsCurrent(delaySession)) return;
             QueueOpenFileJumpPicker();
         };
         _fileJumpOpenDelayTimer.Start();
@@ -175,7 +149,7 @@ public partial class PopupWindow : Window
             _fileJumpOpenDelayTimer.Stop();
             _fileJumpOpenDelayTimer = null;
         }
-        unchecked { _fileJumpDelaySession++; }
+        _fileJumpDelaySession.Advance();
     }
 
     /// <summary>前台可能是跳转列表窗；此时仍应对背后文件对话框取路径、导航。</summary>
@@ -186,17 +160,18 @@ public partial class PopupWindow : Window
             return resolved;
 
         // 仅当前台就是上次对话框时才复用，避免后台残留对话框导致 Ctrl+G 误导航。
-        if (_fileJumpLastDialogHwnd != IntPtr.Zero
-            && _fileJumpLastDialogHwnd == fgNow
-            && Win32.IsWindow(_fileJumpLastDialogHwnd)
-            && FileDialogJumpHelper.ClassifyFileDialog(_fileJumpLastDialogHwnd) != FileDialogKind.None)
-            return _fileJumpLastDialogHwnd;
+        var lastDialogHwnd = _fileJumpDoubleTap.DialogHwnd;
+        if (lastDialogHwnd != IntPtr.Zero
+            && lastDialogHwnd == fgNow
+            && Win32.IsWindow(lastDialogHwnd)
+            && FileDialogJumpHelper.ClassifyFileDialog(lastDialogHwnd) != FileDialogKind.None)
+            return lastDialogHwnd;
 
-        if (_fileJumpLastDialogHwnd != IntPtr.Zero
-            && _fileJumpLastDialogHwnd == fgNow
-            && Win32.IsWindow(_fileJumpLastDialogHwnd)
-            && CustomFileDialogStore.FindMatchingRule(_fileJumpLastDialogHwnd) != null)
-            return _fileJumpLastDialogHwnd;
+        if (lastDialogHwnd != IntPtr.Zero
+            && lastDialogHwnd == fgNow
+            && Win32.IsWindow(lastDialogHwnd)
+            && CustomFileDialogStore.FindMatchingRule(lastDialogHwnd) != null)
+            return lastDialogHwnd;
 
         return IntPtr.Zero;
     }
@@ -220,8 +195,7 @@ public partial class PopupWindow : Window
     private void ClearFileJumpDoubleTapState()
     {
         CancelFileJumpPickerDelay();
-        _fileJumpLastHotkeyTick = 0;
-        _fileJumpLastDialogHwnd = IntPtr.Zero;
+        _fileJumpDoubleTap.Clear();
     }
 
 }

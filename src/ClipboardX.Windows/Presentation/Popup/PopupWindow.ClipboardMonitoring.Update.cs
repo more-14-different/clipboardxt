@@ -29,25 +29,28 @@ public partial class PopupWindow : Window
 {
     private void OnClipboardUpdate()
     {
-        // 仅跳过：不得在 async Set 尚未收尾时清 _isSettingClipboard，否则下一条 WM_CLIPBOARDUPDATE 会当作用户复制 → AutoBatchEnqueue → TryPush 风暴与 CLIPBRD_E 重试卡顿。
-        if (_isSettingClipboard)
+        // 仅跳过：不得在 async Set 尚未收尾时结束自写状态，否则下一条 WM_CLIPBOARDUPDATE 会当作用户复制 → AutoBatchEnqueue → TryPush 风暴与 CLIPBRD_E 重试卡顿。
+        if (_clipboardWrite.IsWriteActive)
         {
             ClipboardDiagnosticsLog.Write("monitor skip self_set");
             return;
         }
-        // 兜底：_isSettingClipboard 推迟清旗仍可能与本拍 WM 相对错位；序列号 ≤ 自写记录 + 时间窗内 → 仍判定自写回波。
-        if (_lastSelfWriteClipboardSeq != 0)
+        // 兜底：推迟结束自写状态仍可能与本拍 WM 相对错位；序列号 + 时间窗内仍判定为自写回波。
+        if (_clipboardWrite.HasRecordedWrite)
         {
             var nowSeq = Win32.GetClipboardSequenceNumber();
-            var dtMs = Environment.TickCount64 - _lastSelfWriteTickMs;
-            if (nowSeq == _lastSelfWriteClipboardSeq && dtMs >= 0 && dtMs <= SelfWriteEchoWindowMs)
+            if (_clipboardWrite.IsRecentEcho(
+                nowSeq,
+                Environment.TickCount64,
+                SelfWriteEchoWindowMs,
+                out var dtMs))
             {
                 ClipboardDiagnosticsLog.Write($"monitor skip self_set_echo seq={nowSeq} dtMs={dtMs}");
                 return;
             }
         }
         if (ClipboardGate.IsActive) return;
-        if (_pasteInProgress)
+        if (_pasteExecution.IsPasteInProgress)
         {
             ClipboardDiagnosticsLog.Write("monitor skip pasteInProgress (post-paste echo suppressed)");
             return;

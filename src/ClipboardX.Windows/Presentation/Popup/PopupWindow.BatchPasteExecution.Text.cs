@@ -52,8 +52,8 @@ public partial class PopupWindow : Window
         var combined = sb.ToString();
 
         if (ownsGlobalPasteState)
-            _sequentialPasteHold = true;
-        _pasteInProgress = true;
+            _pasteExecution.BeginSequentialHold();
+        _pasteExecution.BeginPaste();
         PlayPasteStartedSound();
         try
         {
@@ -73,7 +73,7 @@ public partial class PopupWindow : Window
             if (_hwnd != IntPtr.Zero)
                 Win32.TryEmptyClipboardAfterOpen(_hwnd);
 
-            _isSettingClipboard = true;
+            _clipboardWrite.BeginWrite();
             var textPasteSession = CreateAltVTextPasteSession();
             var textClipboard = await textPasteSession.PrepareClipboardAsync(
                 combined,
@@ -99,10 +99,10 @@ public partial class PopupWindow : Window
             {
                 ok = textPasteSession.TryInsertWithoutClipboard(combined, "paste batchText", out usedNonClipboardBatchInsert);
             }
-            // 不立刻清 _isSettingClipboard：必须等本次 SetText 触发的 WM_CLIPBOARDUPDATE 派发完，
+            // 不立刻结束自写状态：必须等本次 SetText 触发的 WM_CLIPBOARDUPDATE 派发完，
             // 否则该消息到达时旗已落，OnClipboardUpdate 会把合并文本当成「用户复制」入库。
             // 用 SystemIdle 排队保证本拍消息泵已处理完后再清；序列号 + 时间窗作为兜底。
-            _ = Dispatcher.BeginInvoke(DispatcherPriority.SystemIdle, () => _isSettingClipboard = false);
+            _ = Dispatcher.BeginInvoke(DispatcherPriority.SystemIdle, _clipboardWrite.EndWrite);
 
             if (ok)
             {
@@ -129,8 +129,7 @@ public partial class PopupWindow : Window
         {
             if (ownsGlobalPasteState)
             {
-                _sequentialPasteHold = false;
-                _pasteInProgress = false;
+                _pasteExecution.EndSequentialHoldAndPaste();
             }
         }
     }

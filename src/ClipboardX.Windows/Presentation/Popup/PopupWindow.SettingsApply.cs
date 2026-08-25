@@ -30,12 +30,15 @@ public partial class PopupWindow : Window
     {
         AppSettings.NormalizePopupPanelSettings(settings);
         _pageSize = settings.PopupPageItems;
-        _panelPageScrollUpModifiers = settings.PanelPageScrollUpModifiers;
-        _panelPageScrollUpKey = settings.PanelPageScrollUpKey;
-        _panelPageScrollDownModifiers = settings.PanelPageScrollDownModifiers;
-        _panelPageScrollDownKey = settings.PanelPageScrollDownKey;
-        _starToggleHotkeyModifiers = settings.StarToggleHotkeyModifiers;
-        _starToggleHotkeyKey = settings.StarToggleHotkeyKey;
+        _panelPageScrollUpHotkey = new HotkeyBinding(
+            settings.PanelPageScrollUpModifiers,
+            settings.PanelPageScrollUpKey);
+        _panelPageScrollDownHotkey = new HotkeyBinding(
+            settings.PanelPageScrollDownModifiers,
+            settings.PanelPageScrollDownKey);
+        _starToggleHotkey = new HotkeyBinding(
+            settings.StarToggleHotkeyModifiers,
+            settings.StarToggleHotkeyKey);
         Width = settings.PopupPanelWidth;
         MaxHeight = settings.PopupPanelMaxHeight;
         if (settings.PopupPanelHeight > 0)
@@ -77,34 +80,37 @@ public partial class PopupWindow : Window
 
         if (!settings.FileJumpAutoOnFirstClick)
         {
-            _fileJumpAutoFirstJumpDoneRoot = IntPtr.Zero;
+            _fileJumpAutoInteraction.ClearFirstJumpDone();
             DisarmFileJumpClickToNavigate();
         }
 
 #if CLIPX_CLIPBOARD
-        if (settings.HotkeyModifiers != _hotkeyModifiers || settings.HotkeyKey != _hotkeyKey)
+        var requestedClipboardPopupHotkey = new HotkeyBinding(settings.HotkeyModifiers, settings.HotkeyKey);
+        if (requestedClipboardPopupHotkey != _clipboardPopupHotkey)
         {
             if (!UpdateHotkey(settings.HotkeyModifiers, settings.HotkeyKey))
             {
                 LocalizedMessageBox.Show(
                     $"热键 {settings.HotkeyDisplayName} 注册失败，已恢复原快捷键",
                     "提示", MessageBoxButton.OK, MessageBoxImage.Warning);
-                settings.HotkeyModifiers = _hotkeyModifiers;
-                settings.HotkeyKey = _hotkeyKey;
+                settings.HotkeyModifiers = _clipboardPopupHotkey.Modifiers;
+                settings.HotkeyKey = _clipboardPopupHotkey.Key;
             }
         }
 #endif
 
-        if (settings.FileJumpHotkeyModifiers != _fileJumpHotkeyModifiers
-            || settings.FileJumpHotkeyKey != _fileJumpHotkeyKey)
+        var requestedFileJumpHotkey = new HotkeyBinding(
+            settings.FileJumpHotkeyModifiers,
+            settings.FileJumpHotkeyKey);
+        if (requestedFileJumpHotkey != _fileJumpHotkey)
         {
             if (!UpdateFileJumpHotkey(settings.FileJumpHotkeyModifiers, settings.FileJumpHotkeyKey))
             {
                 LocalizedMessageBox.Show(
                     $"文件对话框跳转快捷键 {settings.FileJumpHotkeyDisplayName} 注册失败，已恢复原快捷键",
                     "提示", MessageBoxButton.OK, MessageBoxImage.Warning);
-                settings.FileJumpHotkeyModifiers = _fileJumpHotkeyModifiers;
-                settings.FileJumpHotkeyKey = _fileJumpHotkeyKey;
+                settings.FileJumpHotkeyModifiers = _fileJumpHotkey.Modifiers;
+                settings.FileJumpHotkeyKey = _fileJumpHotkey.Key;
             }
         }
 
@@ -122,10 +128,14 @@ public partial class PopupWindow : Window
                 UpdateSearchUI();
         }
 
-        if (settings.ExplorerCopyToHotkeyModifiers != _explorerCopyToHotkeyModifiers
-            || settings.ExplorerCopyToHotkeyKey != _explorerCopyToHotkeyKey
-            || settings.ExplorerMoveToHotkeyModifiers != _explorerMoveToHotkeyModifiers
-            || settings.ExplorerMoveToHotkeyKey != _explorerMoveToHotkeyKey)
+        var requestedExplorerCopyToHotkey = new HotkeyBinding(
+            settings.ExplorerCopyToHotkeyModifiers,
+            settings.ExplorerCopyToHotkeyKey);
+        var requestedExplorerMoveToHotkey = new HotkeyBinding(
+            settings.ExplorerMoveToHotkeyModifiers,
+            settings.ExplorerMoveToHotkeyKey);
+        if (requestedExplorerCopyToHotkey != _explorerCopyToHotkey
+            || requestedExplorerMoveToHotkey != _explorerMoveToHotkey)
         {
             var explorerHotkeys = UpdateExplorerTransferHotkeys(
                     settings.ExplorerCopyToHotkeyModifiers,
@@ -142,10 +152,10 @@ public partial class PopupWindow : Window
                 LocalizedMessageBox.Show(
                     $"Explorer 文件操作快捷键注册失败，已恢复原快捷键：{string.Join(" / ", failedHotkeys)}",
                     "提示", MessageBoxButton.OK, MessageBoxImage.Warning);
-                settings.ExplorerCopyToHotkeyModifiers = _explorerCopyToHotkeyModifiers;
-                settings.ExplorerCopyToHotkeyKey = _explorerCopyToHotkeyKey;
-                settings.ExplorerMoveToHotkeyModifiers = _explorerMoveToHotkeyModifiers;
-                settings.ExplorerMoveToHotkeyKey = _explorerMoveToHotkeyKey;
+                settings.ExplorerCopyToHotkeyModifiers = _explorerCopyToHotkey.Modifiers;
+                settings.ExplorerCopyToHotkeyKey = _explorerCopyToHotkey.Key;
+                settings.ExplorerMoveToHotkeyModifiers = _explorerMoveToHotkey.Modifiers;
+                settings.ExplorerMoveToHotkeyKey = _explorerMoveToHotkey.Key;
             }
         }
 
