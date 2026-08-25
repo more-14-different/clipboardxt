@@ -95,10 +95,16 @@ public partial class PopupWindow : Window
         }
 #endif
 
-        if (!RegisterExplorerTransferHotkeys())
+        var explorerHotkeys = RegisterExplorerTransferHotkeys();
+        if (!explorerHotkeys.AllRegistered)
         {
+            var failedHotkeys = new List<string>();
+            if (!explorerHotkeys.CopyRegistered)
+                failedHotkeys.Add(settings.ExplorerCopyToHotkeyDisplayName);
+            if (!explorerHotkeys.MoveRegistered)
+                failedHotkeys.Add(settings.ExplorerMoveToHotkeyDisplayName);
             LocalizedMessageBox.Show(
-                $"Explorer 文件操作快捷键注册失败：{settings.ExplorerCopyToHotkeyDisplayName} / {settings.ExplorerMoveToHotkeyDisplayName}",
+                $"Explorer 文件操作快捷键注册失败：{string.Join(" / ", failedHotkeys)}",
                 "提示", MessageBoxButton.OK, MessageBoxImage.Warning);
         }
 

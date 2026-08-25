@@ -188,9 +188,10 @@ public partial class AppSettings
 
     /// <summary>Explorer 当前多选项目的全局“复制到/移动到”快捷键。</summary>
     public uint ExplorerCopyToHotkeyModifiers { get; set; } = Win32.MOD_CONTROL | Win32.MOD_ALT;
-    public uint ExplorerCopyToHotkeyKey { get; set; } = 0x43; // C
+    public uint ExplorerCopyToHotkeyKey { get; set; } = 0x44; // D (duplicate)
     public uint ExplorerMoveToHotkeyModifiers { get; set; } = Win32.MOD_CONTROL | Win32.MOD_ALT;
     public uint ExplorerMoveToHotkeyKey { get; set; } = 0x4D; // M
+    public int ExplorerTransferHotkeyDefaultsVersion { get; set; } = 2;
 
     public string PanelModifierKey { get; set; } = "Ctrl";
 

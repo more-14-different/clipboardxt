@@ -23,6 +23,7 @@ public partial class AppSettings
                 using (var doc = JsonDocument.Parse(json))
                 {
                     var settings = JsonSerializer.Deserialize<AppSettings>(json) ?? new();
+                    MigrateExplorerTransferHotkeyDefaults(settings, doc.RootElement);
                     settings.UiLanguage = ClipboardManager.UiLanguage.Normalize(settings.UiLanguage);
                     if (!doc.RootElement.TryGetProperty(nameof(RememberPanelOperationState), out _))
                         settings.RememberPanelOperationState = true;
@@ -92,6 +93,7 @@ public partial class AppSettings
                 using (var doc = JsonDocument.Parse(json))
                 {
                     var settings = JsonSerializer.Deserialize<AppSettings>(json) ?? new();
+                    MigrateExplorerTransferHotkeyDefaults(settings, doc.RootElement);
                     if (!doc.RootElement.TryGetProperty(nameof(RememberPanelOperationState), out _))
                         settings.RememberPanelOperationState = true;
                     if (!doc.RootElement.TryGetProperty(nameof(RunAtStartup), out _))
@@ -188,6 +190,28 @@ public partial class AppSettings
         if (settings.RecentFileDialogFolders.Count > 0)
             settings.LastFileDialogFolder = settings.RecentFileDialogFolders[0].Trim();
         settings.ApplyRecentFolderLimit();
+    }
+
+    internal static void MigrateExplorerTransferHotkeyDefaults(
+        AppSettings settings,
+        JsonElement root)
+    {
+        var hasCurrentVersion = root.TryGetProperty(
+                                    nameof(ExplorerTransferHotkeyDefaultsVersion),
+                                    out var versionElement)
+                                && versionElement.TryGetInt32(out var version)
+                                && version >= 2;
+        if (hasCurrentVersion) return;
+
+        var controlAlt = Win32.MOD_CONTROL | Win32.MOD_ALT;
+        if (settings.ExplorerCopyToHotkeyModifiers == controlAlt
+            && settings.ExplorerCopyToHotkeyKey == 0x43
+            && settings.ExplorerMoveToHotkeyModifiers == controlAlt
+            && settings.ExplorerMoveToHotkeyKey == 0x4D)
+        {
+            settings.ExplorerCopyToHotkeyKey = 0x44;
+        }
+        settings.ExplorerTransferHotkeyDefaultsVersion = 2;
     }
 }
 

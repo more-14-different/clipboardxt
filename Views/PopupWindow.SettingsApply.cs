@@ -127,14 +127,20 @@ public partial class PopupWindow : Window
             || settings.ExplorerMoveToHotkeyModifiers != _explorerMoveToHotkeyModifiers
             || settings.ExplorerMoveToHotkeyKey != _explorerMoveToHotkeyKey)
         {
-            if (!UpdateExplorerTransferHotkeys(
+            var explorerHotkeys = UpdateExplorerTransferHotkeys(
                     settings.ExplorerCopyToHotkeyModifiers,
                     settings.ExplorerCopyToHotkeyKey,
                     settings.ExplorerMoveToHotkeyModifiers,
-                    settings.ExplorerMoveToHotkeyKey))
+                    settings.ExplorerMoveToHotkeyKey);
+            if (!explorerHotkeys.AllRegistered)
             {
+                var failedHotkeys = new List<string>();
+                if (!explorerHotkeys.CopyRegistered)
+                    failedHotkeys.Add(settings.ExplorerCopyToHotkeyDisplayName);
+                if (!explorerHotkeys.MoveRegistered)
+                    failedHotkeys.Add(settings.ExplorerMoveToHotkeyDisplayName);
                 LocalizedMessageBox.Show(
-                    "Explorer 文件操作快捷键注册失败，已恢复原快捷键。",
+                    $"Explorer 文件操作快捷键注册失败，已恢复原快捷键：{string.Join(" / ", failedHotkeys)}",
                     "提示", MessageBoxButton.OK, MessageBoxImage.Warning);
                 settings.ExplorerCopyToHotkeyModifiers = _explorerCopyToHotkeyModifiers;
                 settings.ExplorerCopyToHotkeyKey = _explorerCopyToHotkeyKey;

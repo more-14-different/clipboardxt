@@ -77,6 +77,7 @@ public partial class AppSettings
         ExplorerCopyToHotkeyKey = ExplorerCopyToHotkeyKey,
         ExplorerMoveToHotkeyModifiers = ExplorerMoveToHotkeyModifiers,
         ExplorerMoveToHotkeyKey = ExplorerMoveToHotkeyKey,
+        ExplorerTransferHotkeyDefaultsVersion = ExplorerTransferHotkeyDefaultsVersion,
         PanelModifierKey = PanelModifierKey,
         BatchPasteMode = BatchPasteMode,
         BatchModeCycleHotkeyModifiers = BatchModeCycleHotkeyModifiers,

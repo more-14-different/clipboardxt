@@ -57,7 +57,14 @@ public partial class PopupWindow : Window
         return true;
     }
 
-    private bool RegisterExplorerTransferHotkeys()
+    private readonly record struct ExplorerTransferHotkeyRegistrationResult(
+        bool CopyRegistered,
+        bool MoveRegistered)
+    {
+        internal bool AllRegistered => CopyRegistered && MoveRegistered;
+    }
+
+    private ExplorerTransferHotkeyRegistrationResult RegisterExplorerTransferHotkeys()
     {
         Win32.UnregisterHotKey(_hwnd, HotkeyExplorerCopyToId);
         Win32.UnregisterHotKey(_hwnd, HotkeyExplorerMoveToId);
@@ -71,13 +78,10 @@ public partial class PopupWindow : Window
             HotkeyExplorerMoveToId,
             _explorerMoveToHotkeyModifiers | Win32.MOD_NOREPEAT,
             _explorerMoveToHotkeyKey);
-        if (copyOk && moveOk) return true;
-        Win32.UnregisterHotKey(_hwnd, HotkeyExplorerCopyToId);
-        Win32.UnregisterHotKey(_hwnd, HotkeyExplorerMoveToId);
-        return false;
+        return new ExplorerTransferHotkeyRegistrationResult(copyOk, moveOk);
     }
 
-    private bool UpdateExplorerTransferHotkeys(
+    private ExplorerTransferHotkeyRegistrationResult UpdateExplorerTransferHotkeys(
         uint copyModifiers,
         uint copyKey,
         uint moveModifiers,
@@ -91,13 +95,14 @@ public partial class PopupWindow : Window
         _explorerCopyToHotkeyKey = copyKey;
         _explorerMoveToHotkeyModifiers = moveModifiers;
         _explorerMoveToHotkeyKey = moveKey;
-        if (RegisterExplorerTransferHotkeys()) return true;
+        var attempted = RegisterExplorerTransferHotkeys();
+        if (attempted.AllRegistered) return attempted;
 
         _explorerCopyToHotkeyModifiers = oldCopyModifiers;
         _explorerCopyToHotkeyKey = oldCopyKey;
         _explorerMoveToHotkeyModifiers = oldMoveModifiers;
         _explorerMoveToHotkeyKey = oldMoveKey;
         RegisterExplorerTransferHotkeys();
-        return false;
+        return attempted;
     }
 }
