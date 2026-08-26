@@ -27,43 +27,4 @@ public sealed class ExplorerSelectionCollectorTests
             fallback));
     }
 
-    [Theory]
-    [InlineData("Progman")]
-    [InlineData("progman")]
-    [InlineData("WorkerW")]
-    [InlineData("WORKERW")]
-    public void IsDesktopHostClass_AcceptsDesktopHosts(string windowClass)
-    {
-        Assert.True(ExplorerSelectionCollector.IsDesktopHostClass(windowClass));
-    }
-
-    [Theory]
-    [InlineData(null)]
-    [InlineData("")]
-    [InlineData("CabinetWClass")]
-    [InlineData("Shell_TrayWnd")]
-    public void IsDesktopHostClass_RejectsOtherWindows(string? windowClass)
-    {
-        Assert.False(ExplorerSelectionCollector.IsDesktopHostClass(windowClass));
-    }
-
-    [Theory]
-    [InlineData("CabinetWClass")]
-    [InlineData("explorewclass")]
-    [InlineData("Progman")]
-    [InlineData("WORKERW")]
-    public void IsExplorerHostClass_AcceptsExplorerAndDesktopHosts(string windowClass)
-    {
-        Assert.True(ExplorerSelectionCollector.IsExplorerHostClass(windowClass));
-    }
-
-    [Theory]
-    [InlineData(null)]
-    [InlineData("")]
-    [InlineData("Shell_TrayWnd")]
-    [InlineData("Notepad")]
-    public void IsExplorerHostClass_RejectsOtherWindows(string? windowClass)
-    {
-        Assert.False(ExplorerSelectionCollector.IsExplorerHostClass(windowClass));
-    }
 }

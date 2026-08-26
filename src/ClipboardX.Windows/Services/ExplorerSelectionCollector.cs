@@ -73,13 +73,10 @@ internal static class ExplorerSelectionCollector
     }
 
     internal static bool IsDesktopHostClass(string? windowClass) =>
-        string.Equals(windowClass, "Progman", StringComparison.OrdinalIgnoreCase)
-        || string.Equals(windowClass, "WorkerW", StringComparison.OrdinalIgnoreCase);
+        ExplorerWindowClassifier.IsDesktopHost(windowClass);
 
     internal static bool IsExplorerHostClass(string? windowClass) =>
-        string.Equals(windowClass, "CabinetWClass", StringComparison.OrdinalIgnoreCase)
-        || string.Equals(windowClass, "ExploreWClass", StringComparison.OrdinalIgnoreCase)
-        || IsDesktopHostClass(windowClass);
+        ExplorerWindowClassifier.IsExplorerHost(windowClass);
 
     /// <summary>
     /// Shell.Application 在 Win11 多标签、Explorer 权限不同或 COM 视图切换期间会偶发返回空选区。
