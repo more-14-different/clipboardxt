@@ -36,23 +36,23 @@
 - Produces: `ExplorerSelectionReadResult.Available(IReadOnlyList<string>)`, `.Unavailable()`, `.CanFallback`, `.Paths`.
 - `ExplorerSelectionCollector` remains the compatibility facade for existing callers.
 
-- [ ] **Step 1: Write failing classifier and result-policy tests**
+- [x] **Step 1: Write failing classifier and result-policy tests**
 
   Tests call the new types directly and assert case-insensitive host recognition plus the distinction between available-empty and unavailable.
 
-- [ ] **Step 2: Run the focused tests and verify RED**
+- [x] **Step 2: Run the focused tests and verify RED**
 
   Run: `dotnet test tests/ClipboardX.Tests/ClipboardX.Tests.csproj -c Release --no-restore --filter "FullyQualifiedName~ExplorerSelection" --nologo`
 
   Expected: compilation fails because the new production types do not exist.
 
-- [ ] **Step 3: Implement the two focused types and delegate the old facade methods**
+- [x] **Step 3: Implement the two focused types and delegate the old facade methods**
 
   Move only classification decisions and result semantics; do not move Shell or clipboard code yet.
 
-- [ ] **Step 4: Run focused tests and verify GREEN**
+- [x] **Step 4: Run focused tests and verify GREEN**
 
-- [ ] **Step 5: Commit the independently reviewable extraction**
+- [x] **Step 5: Commit the independently reviewable extraction**
 
   Commit message: `refactor: extract explorer selection policies`
 
@@ -73,25 +73,25 @@
 - Produces: `DesktopShellSelectionReader.Read()` returning `ExplorerSelectionReadResult`.
 - Consumes: Task 1 result semantics.
 
-- [ ] **Step 1: Write failing path conversion and desktop policy tests**
+- [x] **Step 1: Write failing path conversion and desktop policy tests**
 
   Use a small in-memory shell-item-array adapter so tests assert real path filtering, order and deduplication without depending on current desktop selection. The policy test proves available-empty does not request fallback and unavailable does.
 
-- [ ] **Step 2: Run focused tests and verify RED**
+- [x] **Step 2: Run focused tests and verify RED**
 
-- [ ] **Step 3: Implement minimal Shell COM provider and item-array reader**
+- [x] **Step 3: Implement minimal Shell COM provider and item-array reader**
 
   Query the active desktop view for `IFolderView2`; call `GetSelection(FALSE)` and handle `S_FALSE` as available-empty. Convert each item with `SIGDN_FILESYSPATH`; release every COM object and returned `CoTaskMem` string.
 
-- [ ] **Step 4: Route desktop capture through the new reader**
+- [x] **Step 4: Route desktop capture through the new reader**
 
   Keep the current automation path only as a compatibility fallback when native access is unavailable; do not use it after an authoritative available-empty result.
 
-- [ ] **Step 5: Run focused tests and verify GREEN**
+- [x] **Step 5: Run focused tests and verify GREEN**
 
-- [ ] **Step 6: Run the full suite and three product builds**
+- [x] **Step 6: Run the full suite and three product builds**
 
-- [ ] **Step 7: Commit the desktop reader**
+- [x] **Step 7: Commit the desktop reader**
 
   Commit message: `fix: read desktop selection without clipboard`
 

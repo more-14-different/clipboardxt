@@ -8,12 +8,8 @@ namespace ClipboardManager.Services;
 /// </summary>
 internal static class ExplorerShellLauncher
 {
-    private const int CsidlDesktop = 0;
-    private const int SwcDesktop = 8;
-    private const int SwfoNeedDispatch = 1;
     private const uint SvgioBackground = 0;
     private const int SwHide = 0;
-    private static readonly Guid SidTopLevelBrowser = new("4C96BE40-915C-11CF-99D3-00AA004AE837");
 
     internal static bool TryExecute(
         string executable,
@@ -21,10 +17,14 @@ internal static class ExplorerShellLauncher
         string workingDirectory,
         bool hidden = true)
     {
+        object? folderView = null;
+        object? shellApplication = null;
         try
         {
-            var folderView = GetDesktopFolderView();
-            var shellDispatch = (IShellDispatch2)folderView.Application;
+            if (!TryGetDesktopFolderView(out folderView) || folderView == null)
+                return false;
+            shellApplication = ((IShellFolderViewDual)folderView).Application;
+            var shellDispatch = (IShellDispatch2)shellApplication;
             shellDispatch.ShellExecute(
                 executable,
                 arguments,
@@ -39,14 +39,25 @@ internal static class ExplorerShellLauncher
                 $"Explorer shell launch failed: {ex.GetType().Name}: {ex.Message}");
             return false;
         }
+        finally
+        {
+            Release(shellApplication);
+            Release(folderView);
+        }
     }
 
     /// <summary>取得由桌面 Explorer 进程承载的桌面文件夹视图自动化对象。</summary>
     internal static bool TryGetDesktopFolderView(out object? folderView)
     {
+        folderView = null;
+        DesktopShellViewLease? desktopView = null;
         try
         {
-            folderView = GetDesktopFolderView();
+            if (!DesktopShellViewProvider.TryOpen(out desktopView) || desktopView == null)
+                return false;
+
+            var dispatchInterface = typeof(IDispatch).GUID;
+            folderView = desktopView.GetItemObject(SvgioBackground, dispatchInterface);
             return true;
         }
         catch (Exception ex)
@@ -56,98 +67,10 @@ internal static class ExplorerShellLauncher
                 $"Explorer desktop view lookup failed: {ex.GetType().Name}: {ex.Message}");
             return false;
         }
-    }
-
-    private static IShellFolderViewDual GetDesktopFolderView()
-    {
-        var shellWindows = (IShellWindows)(object)new ShellWindows();
-        object location = CsidlDesktop;
-        object unused = new object();
-        var provider = (IServiceProvider)shellWindows.FindWindowSW(
-            ref location,
-            ref unused,
-            SwcDesktop,
-            out _,
-            SwfoNeedDispatch);
-
-        var service = SidTopLevelBrowser;
-        var browserInterface = typeof(IShellBrowser).GUID;
-        var browser = (IShellBrowser)provider.QueryService(ref service, ref browserInterface);
-        var view = browser.QueryActiveShellView();
-        var dispatchInterface = typeof(IDispatch).GUID;
-        return (IShellFolderViewDual)view.GetItemObject(
-            SvgioBackground,
-            ref dispatchInterface);
-    }
-
-    [ComImport]
-    [Guid("9BA05972-F6A8-11CF-A442-00A0C90A8F39")]
-    [ClassInterface(ClassInterfaceType.None)]
-    private sealed class ShellWindows;
-
-    [ComImport]
-    [Guid("85CB6900-4D95-11CF-960C-0080C7F4EE85")]
-    [InterfaceType(ComInterfaceType.InterfaceIsIDispatch)]
-    private interface IShellWindows
-    {
-        [return: MarshalAs(UnmanagedType.IDispatch)]
-        object FindWindowSW(
-            [MarshalAs(UnmanagedType.Struct)] ref object location,
-            [MarshalAs(UnmanagedType.Struct)] ref object locationRoot,
-            int shellWindowClass,
-            out int hwnd,
-            int options);
-    }
-
-    [ComImport]
-    [Guid("6D5140C1-7436-11CE-8034-00AA006009FA")]
-    [InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
-    private interface IServiceProvider
-    {
-        [return: MarshalAs(UnmanagedType.Interface)]
-        object QueryService(ref Guid service, ref Guid interfaceId);
-    }
-
-    [ComImport]
-    [Guid("000214E2-0000-0000-C000-000000000046")]
-    [InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
-    private interface IShellBrowser
-    {
-        void VTableGap01();
-        void VTableGap02();
-        void VTableGap03();
-        void VTableGap04();
-        void VTableGap05();
-        void VTableGap06();
-        void VTableGap07();
-        void VTableGap08();
-        void VTableGap09();
-        void VTableGap10();
-        void VTableGap11();
-        void VTableGap12();
-        IShellView QueryActiveShellView();
-    }
-
-    [ComImport]
-    [Guid("000214E3-0000-0000-C000-000000000046")]
-    [InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
-    private interface IShellView
-    {
-        void VTableGap01();
-        void VTableGap02();
-        void VTableGap03();
-        void VTableGap04();
-        void VTableGap05();
-        void VTableGap06();
-        void VTableGap07();
-        void VTableGap08();
-        void VTableGap09();
-        void VTableGap10();
-        void VTableGap11();
-        void VTableGap12();
-
-        [return: MarshalAs(UnmanagedType.Interface)]
-        object GetItemObject(uint aspectOfView, ref Guid interfaceId);
+        finally
+        {
+            desktopView?.Dispose();
+        }
     }
 
     [ComImport]
@@ -174,5 +97,11 @@ internal static class ExplorerShellLauncher
             [MarshalAs(UnmanagedType.Struct)] object directory,
             [MarshalAs(UnmanagedType.Struct)] object operation,
             [MarshalAs(UnmanagedType.Struct)] object show);
+    }
+
+    private static void Release(object? value)
+    {
+        if (value != null && Marshal.IsComObject(value))
+            try { Marshal.FinalReleaseComObject(value); } catch { }
     }
 }

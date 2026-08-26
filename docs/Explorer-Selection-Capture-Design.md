@@ -30,6 +30,11 @@
 5. fallback 的临时剪贴板更新不得进入主进程历史、AutoBatch 或通知音流程。
 6. helper 崩溃或连接中断时，主进程抑制必须有上限并自动释放。
 
+桌面 Shell view 在当前 Windows 版本的空选区实测会返回
+`HRESULT_FROM_WIN32(ERROR_NOT_FOUND)`，而不一定是文档列出的 `S_FALSE`。
+实现只有在同一 view 的 `ItemCount(SVGIO_SELECTION)` 同时成功确认数量为 0 时，
+才把该返回值解释为权威空选区；其它失败仍进入兼容路径。
+
 ## Invariants
 
 - 选区采集不得改变文件传输的源路径归一化规则。

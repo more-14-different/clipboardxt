@@ -21,12 +21,33 @@ internal static class ExplorerSelectionCollector
         if (IsDesktopHostClass(Win32.GetWindowClassName(foregroundHwnd))
             || IsDesktopHostClass(Win32.GetWindowClassName(root)))
         {
-            ReadDesktopSelectedItems(result, seen);
+            IReadOnlyList<string> ReadLegacySelection()
+            {
+                var legacyResult = new List<string>();
+                ReadDesktopSelectedItems(
+                    legacyResult,
+                    new HashSet<string>(StringComparer.OrdinalIgnoreCase));
+                return legacyResult;
+            }
+
+            IReadOnlyList<string> ReadClipboardSelection()
+            {
+                var clipboardResult = new List<string>();
+                ReadSelectionThroughClipboardFallback(
+                    root,
+                    clipboardResult,
+                    new HashSet<string>(StringComparer.OrdinalIgnoreCase));
+                return clipboardResult;
+            }
+
+            var strategy = new DesktopSelectionCaptureStrategy(
+                new DesktopShellSelectionReader(new DesktopShellSelectionSourceProvider()).Read,
+                ReadLegacySelection,
+                ReadClipboardSelection);
+            var desktopSelection = strategy.Capture();
             ClipboardDiagnosticsLog.Write(
-                $"explorer selection collect source=desktop count={result.Count}");
-            if (result.Count == 0)
-                ReadSelectionThroughClipboardFallback(root, result, seen);
-            return result;
+                $"explorer selection collect source=desktop count={desktopSelection.Count}");
+            return desktopSelection;
         }
 
         Type? shellType = Type.GetTypeFromProgID("Shell.Application");
