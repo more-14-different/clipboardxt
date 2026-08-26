@@ -108,21 +108,21 @@
 - Produces: `ExplorerClipboardSelectionFallback.Read(IntPtr)`.
 - `ExplorerSelectionCollector.Collect(IntPtr)` becomes coordination only.
 
-- [ ] **Step 1: Write failing coordinator tests**
+- [x] **Step 1: Write failing coordinator tests**
 
   Cover desktop/native available, desktop/native unavailable, ordinary Explorer automation success, fallback success, foreground change and empty results. Assert returned paths and selected strategy, not fake call counts.
 
-- [ ] **Step 2: Run focused tests and verify RED**
+- [x] **Step 2: Run focused tests and verify RED**
 
-- [ ] **Step 3: Move automation code without semantic change**
+- [x] **Step 3: Move automation code without semantic change**
 
-- [ ] **Step 4: Move backup/SendInput/read/restore code without semantic change**
+- [x] **Step 4: Move backup/SendInput/read/restore code without semantic change**
 
-- [ ] **Step 5: Reduce `ExplorerSelectionCollector` to root resolution and orchestration**
+- [x] **Step 5: Reduce `ExplorerSelectionCollector` to root resolution and orchestration**
 
-- [ ] **Step 6: Run focused and full tests, then verify file responsibility with diff review**
+- [x] **Step 6: Run focused and full tests, then verify file responsibility with diff review**
 
-- [ ] **Step 7: Commit the class-level split**
+- [x] **Step 7: Commit the class-level split**
 
   Commit message: `refactor: separate explorer selection capture responsibilities`
 
