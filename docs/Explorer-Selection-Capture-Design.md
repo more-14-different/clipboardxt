@@ -17,7 +17,7 @@
 - `ExplorerClipboardSelectionFallback`：只承载最后兜底的备份、合成复制、读取和恢复事务。
 - `DesktopShellViewProvider`：只负责取得桌面活动 `IShellView` 并管理 COM 生命周期。
 - `ShellItemArrayPathReader`：只把 `IShellItemArray` 转成有效、去重的文件系统路径。
-- 文件传输 helper 协议：在必须进入剪贴板 fallback 时，先让主进程进入外部内部事务抑制；无论成功、失败或超时都退出抑制。
+- `FileTransferCaptureGate`：helper 在必须进入剪贴板 fallback 时，通过独立的 per-user named pipe 持有 capture lease；主进程按连接生命周期进入外部内部事务抑制，无论成功、断连或超时都退出。
 
 目录按已有 capability 规则放入 `Services/ExplorerSelection/`；原生 Shell COM 获取机制放入 `Platform/Windows/Shell/`。命名空间维持现状，避免把文件拆分同时扩大成命名空间迁移。
 
@@ -29,6 +29,8 @@
 4. 普通 Explorer 先保持现有 Shell automation 兼容路径；本阶段不改变 Win11 多标签匹配策略。
 5. fallback 的临时剪贴板更新不得进入主进程历史、AutoBatch 或通知音流程。
 6. helper 崩溃或连接中断时，主进程抑制必须有上限并自动释放。
+
+Capture gate 不复用传递源路径的命名管道。路径请求是一次性消息，capture gate 是有生命周期的租约；拆开后，断连本身即可成为清理信号，也不会要求文件传输消息格式承担剪贴板事务状态。
 
 桌面 Shell view 在当前 Windows 版本的空选区实测会返回
 `HRESULT_FROM_WIN32(ERROR_NOT_FOUND)`，而不一定是文档列出的 `S_FALSE`。

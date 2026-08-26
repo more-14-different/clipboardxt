@@ -129,32 +129,36 @@
 ### Task 4: Protect helper clipboard fallback across processes
 
 **Files:**
-- Modify: `src/ClipboardX.Windows/Services/FileTransferCommand.cs`
 - Modify: `src/ClipboardX.Windows/App/App.FileTransferCommands.cs`
+- Modify: `src/ClipboardX.Windows/App.xaml.cs`
 - Modify: `src/ClipboardX.Windows/Services/Clipboard/ClipboardGate.cs`
+- Create: `src/ClipboardX.Windows/Services/Clipboard/ExternalClipboardCaptureGateState.cs`
+- Create: `src/ClipboardX.Windows/Services/ExplorerSelection/FileTransferCaptureGateProtocol.cs`
+- Create: `src/ClipboardX.Windows/Services/ExplorerSelection/FileTransferCaptureGateClient.cs`
+- Create: `src/ClipboardX.Windows/Services/ExplorerSelection/FileTransferCaptureGateServer.cs`
 - Modify: `src/ClipboardX.Windows/Services/ExplorerSelection/ExplorerClipboardSelectionFallback.cs`
-- Create: `tests/ClipboardX.Tests/ExplorerSelection/FileTransferCaptureProtocolTests.cs`
+- Create: `tests/ClipboardX.Tests/ExplorerSelection/FileTransferCaptureGateTests.cs`
 
 **Interfaces:**
-- Produces: a versioned capture-start/capture-complete message envelope on the existing per-user named pipe.
+- Produces: a dedicated per-user named-pipe lease whose connection lifetime represents capture-start through capture-end.
 - Produces: an external `ClipboardGate` lease with bounded expiry and disconnect cleanup.
-- Consumes: the final normalized `FileTransferCommandRequest` already used by the popup.
+- Keeps the existing normalized `FileTransferCommandRequest` pipe unchanged.
 
-- [ ] **Step 1: Write failing protocol state tests**
+- [x] **Step 1: Write failing protocol state tests**
 
   Cover start → active, complete → inactive, connection loss → inactive, duplicate completion, and expiry. Drive a deterministic clock through the state object and assert `ClipboardGate`-visible state.
 
-- [ ] **Step 2: Run focused tests and verify RED**
+- [x] **Step 2: Run focused tests and verify RED**
 
-- [ ] **Step 3: Implement the minimal protocol and bounded external gate state**
+- [x] **Step 3: Implement the minimal protocol and bounded external gate state**
 
-- [ ] **Step 4: Open the capture session before helper selection collection and close it in `finally`**
+- [x] **Step 4: Open the capture lease immediately before fallback reads or writes the clipboard and close it through deterministic disposal**
 
-- [ ] **Step 5: Keep the existing completed request payload compatible inside the envelope**
+- [x] **Step 5: Keep the existing completed request pipe and payload unchanged**
 
-- [ ] **Step 6: Run focused/full tests and exercise abrupt client disconnect**
+- [x] **Step 6: Run focused/full tests and exercise abrupt client disconnect**
 
-- [ ] **Step 7: Commit the cross-process protection**
+- [x] **Step 7: Commit the cross-process protection**
 
   Commit message: `fix: suppress brokered clipboard capture echoes`
 

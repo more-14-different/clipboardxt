@@ -5,6 +5,7 @@ namespace ClipboardManager;
 public partial class App
 {
     private FileTransferCommandServer? _fileTransferCommandServer;
+    private FileTransferCaptureGateServer? _fileTransferCaptureGateServer;
     private FileTransferCommandRequest? _startupFileTransferRequest;
 
     private bool TryPrepareFileTransferCommand(IReadOnlyList<string> args)
@@ -33,6 +34,7 @@ public partial class App
 
     private void StartFileTransferCommandServer()
     {
+        _fileTransferCaptureGateServer = new FileTransferCaptureGateServer();
         _fileTransferCommandServer = new FileTransferCommandServer(request =>
             Dispatcher.BeginInvoke(() =>
                 _popup?.BeginExplorerTransfer(request.Operation, request.SourcePaths)));

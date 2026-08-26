@@ -20,6 +20,11 @@ internal static class ExplorerClipboardSelectionFallback
             return result;
         }
 
+        using var externalCaptureGate = FileTransferCaptureGateClient.TryOpen();
+        if (externalCaptureGate == null)
+            ClipboardDiagnosticsLog.Write(
+                "explorer selection external clipboard gate unavailable");
+
         System.Windows.IDataObject? backup = null;
         var backupCaptured = false;
         for (var attempt = 0; attempt < 4 && !backupCaptured; attempt++)

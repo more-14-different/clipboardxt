@@ -3,8 +3,13 @@ namespace ClipboardManager;
 /// <summary>在通过剪贴板读取 TC/XY 等路径时，避免写入剪贴板被当作新的历史条目。</summary>
 internal static class ClipboardGate
 {
+    private const int ExternalCaptureMaximumLeaseMs = 15_000;
+    private const int ExternalCaptureEchoWindowMs = 750;
     private static int _depth;
     private static long _suppressUntilTick;
+    private static readonly ExternalClipboardCaptureGateState ExternalCapture = new(
+        ExternalCaptureMaximumLeaseMs,
+        ExternalCaptureEchoWindowMs);
 
     public static void Enter() => System.Threading.Interlocked.Increment(ref _depth);
 
@@ -18,7 +23,14 @@ internal static class ClipboardGate
         }
     }
 
+    internal static void EnterExternalCapture(string token) =>
+        ExternalCapture.Begin(token, Environment.TickCount64);
+
+    internal static void ExitExternalCapture(string token) =>
+        ExternalCapture.End(token, Environment.TickCount64);
+
     public static bool IsActive =>
         System.Threading.Volatile.Read(ref _depth) > 0
-        || Environment.TickCount64 <= System.Threading.Volatile.Read(ref _suppressUntilTick);
+        || Environment.TickCount64 <= System.Threading.Volatile.Read(ref _suppressUntilTick)
+        || ExternalCapture.IsActive(Environment.TickCount64);
 }

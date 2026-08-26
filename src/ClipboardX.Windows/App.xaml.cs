@@ -268,6 +268,8 @@ public partial class App : Application
 
         _folderFavoriteCommandServer?.Dispose();
         _folderFavoriteCommandServer = null;
+        _fileTransferCaptureGateServer?.Dispose();
+        _fileTransferCaptureGateServer = null;
         _fileTransferCommandServer?.Dispose();
         _fileTransferCommandServer = null;
         AppSettings.FlushPendingSave();
