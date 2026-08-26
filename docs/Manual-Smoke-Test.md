@@ -26,6 +26,10 @@ Use this checklist after refactors that touch `PopupWindow`, paste behavior, cli
 | Paste all | Put multiple text items in the batch queue, open the batch menu, and run paste all. | Items paste according to the configured merge/sequential strategy. Queue clears and the app does not hang. |
 | Delete and dedup | Copy duplicate text, delete a history item, and observe queue badges. | Duplicate history is deduplicated. Deleting an item refreshes the list and does not leave stale queue badges. |
 | File dialog jump | Open a standard Open/Save dialog, press the configured file-jump hotkey, default `Ctrl+G`, and choose a folder. | Jump picker opens and the dialog navigates to the selected folder. |
+| Desktop copy/move target | Put recognizable text or an image on the clipboard. On the desktop, select one file, multiple files, one folder, and a mixed file/folder set; invoke ClipboardX Copy To and Move To for each case. Cancel the target picker instead of modifying the files when only testing capture. | Target picker appears without replacing the existing clipboard, adding a clipboard-history entry, or playing internal copy-start/copy-success sounds. No multi-second pause occurs before the picker. |
+| Explorer copy/move target | Repeat the Copy To/Move To capture from a normal Explorer window, including a Win11 tabbed window if available. | Selected sources reach the target picker once; no duplicate sound/history entry appears. |
+| Elevated broker | Enable run-as-administrator for ClipboardX while Explorer remains unelevated, then repeat desktop and Explorer capture. | The unelevated helper returns the selection, its temporary fallback (if needed) is suppressed by the main process, and the picker opens normally. |
+| Empty Explorer selection | Invoke Copy To/Move To with no selected item on desktop and in Explorer. | ClipboardX reports that no source is selected; the clipboard and history remain unchanged. |
 
 ## Pass Criteria
 
@@ -34,6 +38,7 @@ Use this checklist after refactors that touch `PopupWindow`, paste behavior, cli
 - FIFO order is oldest queued first.
 - LIFO order is newest queued first.
 - Queue badges and list ordering stay consistent after paste, delete, and dedup.
+- Explorer/desktop source capture does not create synthetic clipboard history or notification sounds.
 - No persistent files are created outside normal ClipboardX data/log/temp behavior.
 
 ## Out Of Scope

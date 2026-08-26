@@ -2,7 +2,7 @@
 
 > Status: living backlog
 >
-> Last updated: 2026-08-26
+> Last updated: 2026-08-27
 
 本文档记录开发过程中已经观察到、但尚未进入实施阶段的跨模块性能与资源占用问题。它不是承诺排期，也不授权顺手修改运行行为；每一项在实施前都应重新测量、单独确定边界，并建立对应的回归清单。
 
@@ -16,6 +16,34 @@
 - 候选方案及其 trade-off；
 - 实施前基线、验收指标和功能回归范围；
 - 相关代码位置与状态。
+
+## PERF-ES-001: Desktop Selection Clipboard Capture
+
+- **Status:** implemented; interactive regression pending
+- **Scope:** Copy To / Move To invoked for a desktop selection, especially with an elevated main process
+
+### Evidence and Root Cause
+
+原实现先尝试 desktop Shell automation；返回空选区时由普通权限 helper 合成 `Ctrl+C`，从系统剪贴板读取 `CF_HDROP`，随后恢复原剪贴板。进程内 `ClipboardGate` 无法抑制提权主进程收到的临时 `WM_CLIPBOARDUPDATE`，因此主进程会读取临时文件列表、写历史并播放复制音效，同时与 helper 争用剪贴板。
+
+诊断日志中已解析的成功 desktop 样本分成两个区间：常规约 328–539ms；三次剪贴板恢复失败分别约 5507ms、5531ms 和 5615ms。长尾样本均出现 `CLIPBRD_E_CANT_OPEN`，并且 picker 直到恢复重试结束后才显示。
+
+### Implemented Changes
+
+1. 常规 desktop 选区改为 `IFolderView2::GetSelection(FALSE)` + `IShellItemArray`，不访问系统剪贴板；
+2. 空选区与接口不可用使用不同结果，权威空选区不会进入 fallback；
+3. fallback 拆成独立类，仅作为 Shell 路径不可用时的兼容手段；
+4. fallback 通过独立 per-user named-pipe capture lease 通知主进程抑制内部剪贴板事务；正常完成、断连和超时均释放；
+5. lease 最大 15 秒，结束后保留 750ms 回波窗口；pipe ACL 只允许当前 SID，但不要求相同 integrity level。
+
+### Remaining Measurement
+
+- 在 desktop 单选、多选、文件夹和混合选区上记录 picker 显示 P50/P90/P99；
+- 验证提权主进程 + 普通权限 Explorer 下没有合成历史条目或通知音；
+- 记录 native desktop reader unavailable、legacy automation 和 clipboard fallback 的实际命中率；
+- 对不同 Windows 11 Explorer 版本重复验证 `GetSelection` 与 `ERROR_NOT_FOUND + ItemCount(Selection)=0` 兼容分支。
+
+相关结构与回归矩阵见 `Explorer-Selection-Structure.md` 和 `Manual-Smoke-Test.md`。
 
 ## PERF-FJ-001: Explorer Path Polling
 

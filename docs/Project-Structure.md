@@ -22,8 +22,8 @@ clipboardx/
 - `src/ClipboardX.Windows/` is the main WPF project. Its project directory is also its default MSBuild source boundary; repository-level projects and artifacts must not be pulled into it with broad compile globs.
 - `Presentation/` groups WPF files by window or shared UI component. Partial files for one window stay together.
 - `Features/` contains cohesive Windows product capabilities that already have a clear ownership boundary. Moving a file here must not imply a namespace or assembly change.
-- `Services/` contains application services. Cohesive state machines and policies use a capability directory such as `BatchPaste/`, `Clipboard/`, `FileJump/`, `Foreground/`, `Keyboard/`, `Navigation/`, `Paste/`, `Popup/`, `Preview/`, or `Search/`; new generic catch-all directories should be avoided.
-- `Platform/Windows/` contains Windows-only interop and platform mechanisms.
+- `Services/` contains application services. Cohesive state machines and policies use a capability directory such as `BatchPaste/`, `Clipboard/`, `ExplorerSelection/`, `FileJump/`, `Foreground/`, `Keyboard/`, `Navigation/`, `Paste/`, `Popup/`, `Preview/`, or `Search/`; new generic catch-all directories should be avoided.
+- `Platform/Windows/` contains Windows-only interop and platform mechanisms. Shell COM ABI and desktop-view access live under `Platform/Windows/Shell/`, separate from selection policy and clipboard fallback behavior.
 - `Infrastructure/` contains deployment and other non-UI application infrastructure.
 - `src/ClipboardX.Core/` is currently consumed by `ClipboardX.Mac`; the Windows history/search implementation remains separate.
 - `tests/ClipboardX.Tests/` tests the Windows project and should gradually mirror its feature/component groupings.
@@ -42,6 +42,7 @@ clipboardx/
 
 - `Performance-Tuning-Backlog.md` records measured or code-backed optimization opportunities that are intentionally deferred to separately scoped work.
 - `Paste-Latency-Baseline.md` is the focused architecture and measurement baseline for clipboard and file-jump paste latency.
+- `Explorer-Selection-Structure.md` records the Shell/automation/clipboard fallback boundaries used by Explorer copy-to and move-to commands.
 
 ## Validation Checklist
 

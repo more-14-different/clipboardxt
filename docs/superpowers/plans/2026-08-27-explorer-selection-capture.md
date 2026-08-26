@@ -173,18 +173,18 @@
 **Interfaces:**
 - Documents ownership, fallback semantics, measurements and the manual matrix.
 
-- [ ] **Step 1: Update architecture documents with final file ownership and measured behavior**
+- [x] **Step 1: Update architecture documents with final file ownership and measured behavior**
 
-- [ ] **Step 2: Run `dotnet test tests/ClipboardX.Tests/ClipboardX.Tests.csproj -c Release --no-restore --nologo`**
+- [x] **Step 2: Run `dotnet test tests/ClipboardX.Tests/ClipboardX.Tests.csproj -c Release --no-restore --nologo`**
 
-- [ ] **Step 3: Build Full, ClipboardOnly and FileJumpOnly in Release**
+- [x] **Step 3: Build Full, ClipboardOnly and FileJumpOnly in Release**
 
-- [ ] **Step 4: Run `dotnet build clipboardx.sln -c Release --no-restore --nologo`**
+- [x] **Step 4: Run `dotnet build clipboardx.sln -c Release --no-restore --nologo`**
 
-- [ ] **Step 5: Review `git diff --check`, `git status --short`, and the complete diff**
+- [x] **Step 5: Review `git diff --check`, `git status --short`, and the complete diff**
 
 - [ ] **Step 6: Execute the manual Windows matrix and record observed latency/sound/history results**
 
-- [ ] **Step 7: Commit documentation and verified final state**
+- [x] **Step 7: Commit documentation and verified final state**
 
   Commit message: `docs: document explorer selection capture boundaries`
