@@ -404,13 +404,15 @@ dotnet build clipboardx.sln -c Release --no-restore --nologo
 
 Record that UI-thread fresh reads and duplicate restarts are removed; retain event-driven navigation and interactive latency measurements as separately gated follow-up work.
 
-- [ ] **Step 6: Review `git diff --check`, `git status --short`, the complete diff, and current file sizes/responsibilities**
+- [x] **Step 6: Review `git diff --check`, `git status --short`, the complete diff, and current file sizes/responsibilities**
 
 - [ ] **Step 7: Execute or explicitly leave pending the manual Windows matrix**
 
 Test one/many Explorer windows, Windows 11 tabs, a blocked resolver, picker closure during a read, and foreground loss. Never mark this checkbox complete without observed runtime evidence.
 
-- [ ] **Step 8: Commit and push verified documentation**
+  Status on 2026-08-27: explicitly pending interactive Windows validation; automated worker/session/structure coverage is recorded separately and is not substituted for this checkbox.
+
+- [x] **Step 8: Commit and push verified documentation**
 
 ```powershell
 git add -- docs

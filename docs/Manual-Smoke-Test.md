@@ -26,6 +26,7 @@ Use this checklist after refactors that touch `PopupWindow`, paste behavior, cli
 | Paste all | Put multiple text items in the batch queue, open the batch menu, and run paste all. | Items paste according to the configured merge/sequential strategy. Queue clears and the app does not hang. |
 | Delete and dedup | Copy duplicate text, delete a history item, and observe queue badges. | Duplicate history is deduplicated. Deleting an item refreshes the list and does not leave stale queue badges. |
 | File dialog jump | Open a standard Open/Save dialog, press the configured file-jump hotkey, default `Ctrl+G`, and choose a folder. | Jump picker opens and the dialog navigates to the selected folder. |
+| Explorer path monitoring | Keep the FileJump picker open, switch to Explorer, and navigate through several folders using double-click, Back/Forward, the address bar, and—on Windows 11—different tabs. Repeat with several Explorer windows. Close the picker or move foreground away while navigation is still settling. | Each newly active folder appears in the picker once, without UI freezing or a burst of duplicate refreshes. Closing/replacing the picker or Explorer target prevents late results from updating it. |
 | Desktop copy/move target | Put recognizable text or an image on the clipboard. On the desktop, select one file, multiple files, one folder, and a mixed file/folder set; invoke ClipboardX Copy To and Move To for each case. Cancel the target picker instead of modifying the files when only testing capture. | Target picker appears without replacing the existing clipboard, adding a clipboard-history entry, or playing internal copy-start/copy-success sounds. No multi-second pause occurs before the picker. |
 | Explorer copy/move target | Repeat the Copy To/Move To capture from a normal Explorer window, including a Win11 tabbed window if available. | Selected sources reach the target picker once; no duplicate sound/history entry appears. |
 | Elevated broker | Enable run-as-administrator for ClipboardX while Explorer remains unelevated, then repeat desktop and Explorer capture. | The unelevated helper returns the selection, its temporary fallback (if needed) is suppressed by the main process, and the picker opens normally. |
@@ -39,6 +40,7 @@ Use this checklist after refactors that touch `PopupWindow`, paste behavior, cli
 - LIFO order is newest queued first.
 - Queue badges and list ordering stay consistent after paste, delete, and dedup.
 - Explorer/desktop source capture does not create synthetic clipboard history or notification sounds.
+- Explorer navigation monitoring remains responsive when a path read takes longer than one 600ms interval, with no concurrent refresh burst.
 - No persistent files are created outside normal ClipboardX data/log/temp behavior.
 
 ## Out Of Scope
