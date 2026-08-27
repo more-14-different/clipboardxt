@@ -73,7 +73,7 @@ public partial class PopupWindow : Window
                     ? result.Candidates.ToList()
                     : [];
                 TryJumpFileDialogToLastFolderContinueAfterCollect(
-                    request.DialogHwnd,
+                    request,
                     candidates,
                     allowCapture,
                     result.Ticket,
@@ -83,19 +83,20 @@ public partial class PopupWindow : Window
     }
 
     private void TryJumpFileDialogToLastFolderContinueAfterCollect(
-        IntPtr dialogHwnd,
+        FileJumpCandidateCollectionRequest request,
         List<FileJumpCandidate> candidates,
         bool allowShellInject,
         FileJumpCandidateCollectionTicket collectionTicket,
         Action? afterPickerAssigned = null)
     {
         if (_appSettings == null) return;
-        if (dialogHwnd == IntPtr.Zero || !Win32.IsWindow(dialogHwnd))
+        if (!IsHotkeyCollectionResultUiCurrent(request))
         {
-            ClearFileJumpDoubleTapState();
+            InvalidateFileJumpCandidateCollection(collectionTicket);
             return;
         }
 
+        var dialogHwnd = request.DialogHwnd;
         if (candidates.Count == 0)
         {
             ClearFileJumpDoubleTapState();
@@ -147,6 +148,35 @@ public partial class PopupWindow : Window
             autoForegroundStickyMode: false,
             collectionTicket,
             afterPickerAssigned);
+    }
+
+    private bool IsHotkeyCollectionResultUiCurrent(
+        FileJumpCandidateCollectionRequest request)
+    {
+        var dialogStillClassified =
+            FileDialogJumpHelper.IsLikelyFileDialog(request.DialogHwnd);
+        var currentDialogRoot = dialogStillClassified
+            ? Win32.GetAncestor(request.DialogHwnd, Win32.GA_ROOT)
+            : IntPtr.Zero;
+
+        var picker = _activeFileJumpPicker;
+        var pickerDialog = picker?.OwnerDialogHwnd ?? IntPtr.Zero;
+        var pickerDialogStillClassified = picker != null
+            && FileDialogJumpHelper.IsLikelyFileDialog(pickerDialog);
+        var pickerRoot = pickerDialogStillClassified
+            ? Win32.GetAncestor(pickerDialog, Win32.GA_ROOT)
+            : IntPtr.Zero;
+
+        return FileJumpHotkeyResultAdmissionPolicy.CanApply(new(
+            CapturedDialogHwnd: request.DialogHwnd,
+            CapturedRootHwnd: request.DialogRootHwnd,
+            CapturedDialogStillClassified: dialogStillClassified,
+            CurrentDialogRootHwnd: currentDialogRoot,
+            HasActivePicker: picker != null,
+            ActivePickerDialogStillClassified: pickerDialogStillClassified,
+            ActivePickerRootHwnd: pickerRoot,
+            ForegroundFocusOnCapturedRoot: picker == null
+                && IsForegroundFocusOnFileDialogRoot(request.DialogRootHwnd)));
     }
 
     private void ClearFileJumpDoubleTapState()

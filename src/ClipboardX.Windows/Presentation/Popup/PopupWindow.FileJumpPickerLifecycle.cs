@@ -140,15 +140,12 @@ public partial class PopupWindow : Window
         try
         {
             picker = createPicker();
+            if (!_fileJumpPickerLifetime.TryBegin(picker, ticket, collectionTicket))
+                throw new InvalidOperationException("A FileJump picker lifetime is already active.");
             _activeFileJumpPicker = picker;
             picker.Closed += (_, _) =>
             {
-                if (!ReferenceEquals(_activeFileJumpPicker, picker)) return;
-                _activeFileJumpPicker = null;
-                _fileJumpPickerOpen.Close(ticket);
-                InvalidateFileJumpCandidateCollection(collectionTicket);
-                StopExplorerPathMonitoring();
-                ClearFileJumpDoubleTapState();
+                CompleteFileJumpPickerLifetime(picker);
             };
             picker.Show();
             if (!ReferenceEquals(_activeFileJumpPicker, picker)) return false;
@@ -156,6 +153,8 @@ public partial class PopupWindow : Window
         catch (Exception ex)
         {
             ShellNavigateLog.Write("filejump", "show jump picker: " + ex);
+            if (picker != null)
+                _fileJumpPickerLifetime.TryEnd(picker, out _);
             if (picker != null && ReferenceEquals(_activeFileJumpPicker, picker))
                 _activeFileJumpPicker = null;
             StopExplorerPathMonitoring();
@@ -191,11 +190,31 @@ public partial class PopupWindow : Window
             ShellNavigateLog.Write("filejump", "close abandoned jump picker: " + ex);
         }
 
+        if (CompleteFileJumpPickerLifetime(picker)) return;
+
+        // Target-folder pickers predate the coordinated FileJump open path and
+        // intentionally have no collection lifetime. Preserve their cleanup.
         if (!ReferenceEquals(_activeFileJumpPicker, picker)) return;
         _activeFileJumpPicker = null;
         _fileJumpPickerOpen.Invalidate();
         StopExplorerPathMonitoring();
         ClearFileJumpDoubleTapState();
+    }
+
+    private bool CompleteFileJumpPickerLifetime(FileDialogJumpPickerWindow picker)
+    {
+        if (!ReferenceEquals(_activeFileJumpPicker, picker)
+            || !_fileJumpPickerLifetime.TryEnd(picker, out var lifetime))
+        {
+            return false;
+        }
+
+        _activeFileJumpPicker = null;
+        _fileJumpPickerOpen.Close(lifetime.OpenTicket);
+        InvalidateFileJumpCandidateCollection(lifetime.CollectionTicket);
+        StopExplorerPathMonitoring();
+        ClearFileJumpDoubleTapState();
+        return true;
     }
 
     private static bool IsFileJumpDialogReadyForPicker(IntPtr dialogHwnd, IntPtr expectedRoot)

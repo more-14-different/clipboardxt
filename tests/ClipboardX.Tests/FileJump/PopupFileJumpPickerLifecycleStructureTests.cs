@@ -5,7 +5,7 @@ namespace ClipboardX.Tests;
 public sealed class PopupFileJumpPickerLifecycleStructureTests
 {
     [Fact]
-    public void PopupState_OwnsOnlyPickerOpenCoordinatorState()
+    public void PopupState_OwnsCoordinatedPickerLifetimeState()
     {
         var state = ReadPopupSource("PopupWindow.State.cs");
 
@@ -14,6 +14,7 @@ public sealed class PopupFileJumpPickerLifecycleStructureTests
         Assert.DoesNotContain("_fileJumpPickerOpenDelay", state);
         Assert.DoesNotContain("_fileJumpDelaySession", state);
         Assert.Contains("FileJumpPickerOpenCoordinator _fileJumpPickerOpen", state);
+        Assert.Contains("FileJumpPickerLifetimeSession _fileJumpPickerLifetime", state);
     }
 
     [Fact]
@@ -61,6 +62,17 @@ public sealed class PopupFileJumpPickerLifecycleStructureTests
         Assert.Contains(
             "if (!ReferenceEquals(_activeFileJumpPicker, picker)) return;",
             lifecycle);
+        Assert.Contains(
+            "_fileJumpPickerLifetime.TryBegin(picker, ticket, collectionTicket)",
+            lifecycle);
+        Assert.Contains("CompleteFileJumpPickerLifetime(picker)", lifecycle);
+        Assert.Contains(
+            "_fileJumpPickerLifetime.TryEnd(picker, out var lifetime)",
+            lifecycle);
+        Assert.Contains("_fileJumpPickerOpen.Close(lifetime.OpenTicket)", lifecycle);
+        Assert.Contains(
+            "InvalidateFileJumpCandidateCollection(lifetime.CollectionTicket)",
+            lifecycle);
         Assert.Contains("CloseOrAbandonFileJumpPicker", lifecycle);
         Assert.Contains("_fileJumpPickerOpen.Invalidate();", lifecycle);
         Assert.Contains("var picker = _activeFileJumpPicker;", foreground);
@@ -77,6 +89,11 @@ public sealed class PopupFileJumpPickerLifecycleStructureTests
 
         Assert.Contains("var pickerToClose = _activeFileJumpPicker;", hotkey);
         Assert.Contains("ReferenceEquals(_activeFileJumpPicker, pickerToClose)", hotkey);
+        Assert.Contains("IsHotkeyCollectionResultUiCurrent(request)", hotkey);
+        Assert.Contains("FileJumpHotkeyResultAdmissionPolicy.CanApply", hotkey);
+        Assert.Contains(
+            "InvalidateFileJumpCandidateCollection(collectionTicket)",
+            hotkey);
         Assert.DoesNotContain("() => _activeFileJumpPicker?.Close()", hotkey);
     }
 

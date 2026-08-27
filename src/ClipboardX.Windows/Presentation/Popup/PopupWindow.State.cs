@@ -191,6 +191,7 @@ public partial class PopupWindow : Window
 
     private readonly FileJumpDoubleTapTracker _fileJumpDoubleTap = new();
     private FileDialogJumpPickerWindow? _activeFileJumpPicker;
+    private readonly FileJumpPickerLifetimeSession _fileJumpPickerLifetime = new();
     private readonly FileJumpPickerOpenCoordinator _fileJumpPickerOpen;
     private readonly FileJumpOneShotTimer _fileJumpAutoOpenDelay = new();
     private readonly FileJumpCandidateCollectionCoordinator _fileJumpCandidateCollection;
