@@ -87,8 +87,8 @@
 | `src/ClipboardX.Windows/Presentation/Popup/PopupWindow.BatchPasteExecution.FileDrop.cs` | One-shot image/file batch paste through a combined FileDropList. |
 | `src/ClipboardX.Windows/Presentation/Popup/PopupWindow.BatchPasteSequential.cs` | Sequential paste timing, target clipboard-consume wait, and deferred history reorder. |
 | `src/ClipboardX.Windows/Presentation/Popup/PopupWindow.BatchPasteKeyboardMenu.cs` | Keyboard entry into batch/context menu selection. |
-| `src/ClipboardX.Windows/Presentation/Popup/FileJumpOneShotTimer.cs` | Replaceable one-shot DispatcherTimer lifetime for file-jump delays. |
-| `src/ClipboardX.Windows/Presentation/Popup/FileJumpRepeatingTimer.cs` | Replaceable repeating DispatcherTimer lifetime for Explorer path polling. |
+| `src/ClipboardX.Windows/Services/FileJump/FileJumpOneShotTimer.cs` | Shared replaceable one-shot DispatcherTimer mechanism for file-jump delays. |
+| `src/ClipboardX.Windows/Services/FileJump/FileJumpRepeatingTimer.cs` | Shared replaceable repeating DispatcherTimer mechanism for Explorer path polling. |
 | `src/ClipboardX.Windows/Presentation/Popup/PopupWindow.FileJumpFolderTracking.cs` | Dialog snapshot scheduling plus serialized dialog/external-manager folder resolution. |
 | `src/ClipboardX.Windows/Presentation/Popup/PopupWindow.FileJumpHotkey.cs` | Manual file-dialog jump hotkey flow and candidate collection. |
 | `src/ClipboardX.Windows/Presentation/Popup/PopupWindow.FileJumpExternalRefresh.cs` | Refreshing an open file-jump picker from external file-manager foreground changes. |

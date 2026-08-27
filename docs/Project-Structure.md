@@ -54,6 +54,10 @@ clipboardx/
 - Build `FileJumpOnly`.
 - Run `ClipboardX.Tests`.
 - Build the solution so `ClipboardX.Core`, `ClipboardX.Mac`, and tools are covered.
+- When rebuilding the solution after switching `ClipboardXProduct` variants,
+  shut down reused build servers and use solution-level `-m:1`; the Windows
+  project is instantiated both directly and through the test reference with
+  different properties, and parallel WPF rebuilds can race on its shared `obj`.
 - Verify WPF resource dictionaries and the output `Sounds/` layout.
 - Verify native DLL discovery for non-clipboard builds.
 - Validate publish output and Inno Setup paths before a release.

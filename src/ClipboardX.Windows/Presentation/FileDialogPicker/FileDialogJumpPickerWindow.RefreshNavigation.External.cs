@@ -3,8 +3,6 @@ using System.Collections.Generic;
 using System.Diagnostics;
 using System.Linq;
 using System.Windows;
-using System.Windows.Threading;
-using ClipboardManager.Models;
 
 namespace ClipboardManager;
 
@@ -23,12 +21,10 @@ public partial class FileDialogJumpPickerWindow : Window
             return;
         }
 
-        _deferredExternalRefresh = freshList;
-        _deferredExternalPreferredPath = preferredPath;
         var delayMs = _dockOwnerMoveActive ? 220 : 90;
         ClipboardDiagnosticsLog.Write(
             $"filejump.perf defer_external_refresh moveActive={_dockOwnerMoveActive} delayMs={delayMs} fresh={freshList.Count} preferred={(string.IsNullOrEmpty(preferredPath) ? 0 : 1)}");
-        ScheduleDeferredExternalRefresh(delayMs);
+        _externalRefreshCoordinator.Submit(freshList, preferredPath);
     }
 
     private void ApplyExternalRefreshNow(List<FileJumpCandidate> fresh, string? preferredPath)
@@ -51,47 +47,7 @@ public partial class FileDialogJumpPickerWindow : Window
 
     private void FlushDeferredExternalRefresh()
     {
-        if (_deferredExternalRefresh == null) return;
-        ScheduleDeferredExternalRefresh(220);
-    }
-
-    private void ScheduleDeferredExternalRefresh(int delayMs)
-    {
-        _deferredExternalRefreshTimer?.Stop();
-        _deferredExternalRefreshTimer = new DispatcherTimer
-        {
-            Interval = TimeSpan.FromMilliseconds(delayMs)
-        };
-        _deferredExternalRefreshTimer.Tick += (_, _) =>
-        {
-            _deferredExternalRefreshTimer?.Stop();
-            _deferredExternalRefreshTimer = null;
-            if (!IsLoaded) return;
-            if (_dockOwnerMoveActive)
-            {
-                ScheduleDeferredExternalRefresh(220);
-                return;
-            }
-            if (_deferredExternalRefresh == null) return;
-
-            var fresh = _deferredExternalRefresh;
-            var preferredPath = _deferredExternalPreferredPath;
-            _deferredExternalRefresh = null;
-            _deferredExternalPreferredPath = null;
-            Dispatcher.BeginInvoke(() =>
-            {
-                if (!IsLoaded || _dockOwnerMoveActive)
-                {
-                    _deferredExternalRefresh = fresh;
-                    _deferredExternalPreferredPath = preferredPath;
-                    ScheduleDeferredExternalRefresh(220);
-                    return;
-                }
-
-                ApplyExternalRefreshNow(fresh, preferredPath);
-            }, DispatcherPriority.ContextIdle);
-        };
-        _deferredExternalRefreshTimer.Start();
+        _externalRefreshCoordinator.Flush();
     }
 
     private static bool CandidateListsEquivalent(IReadOnlyList<FileJumpCandidate> current, IReadOnlyList<FileJumpCandidate> fresh)

@@ -17,6 +17,7 @@ public partial class FileDialogJumpPickerWindow
     private static readonly Win32.WinEventDelegate s_jumpPickerWinEventThunk = StaticJumpPickerWinEventProc;
     private static readonly Win32.WinEventDelegate s_jumpPickerDockWinEventThunk = StaticJumpPickerDockWinEventProc;
     private static readonly Win32.WinEventDelegate s_jumpPickerOwnerDestroyThunk = StaticJumpPickerOwnerDestroyProc;
+    private static readonly FileJumpCommitIntentResolver s_commitIntentResolver = new();
     private static IntPtr s_jumpPickerKbHookForNext;
     private static FileDialogJumpPickerWindow? s_jumpPickerKbOwner;
     private static IntPtr s_jumpPickerMouseHookForNext;
@@ -39,6 +40,8 @@ public partial class FileDialogJumpPickerWindow
     private readonly TargetFolderPickerPurpose _purpose;
     private readonly Func<string, Task>? _targetFolderCallback;
     private readonly IntPtr _ownerFocusHwndBeforePickerActivation;
+    private readonly FileJumpDialogNavigationCoordinator _dialogNavigationCoordinator;
+    private readonly FileJumpExternalRefreshCoordinator _externalRefreshCoordinator;
 
     private IntPtr _jumpKeyboardHook;
     private bool _restoreOwnerFocusOnClose;
@@ -59,9 +62,6 @@ public partial class FileDialogJumpPickerWindow
     private IntPtr _dockOwnerMoveSizeHook;
     private IntPtr _dockOwnerLocationHook;
     private bool _dockOwnerMoveActive;
-    private List<FileJumpCandidate>? _deferredExternalRefresh;
-    private string? _deferredExternalPreferredPath;
-    private DispatcherTimer? _deferredExternalRefreshTimer;
     private int _dockPopupPhysWidth;
     private int _dockPopupPhysHeight;
     private int _lastDockOwnerLeft = int.MinValue;
@@ -104,9 +104,6 @@ public partial class FileDialogJumpPickerWindow
 
     private FileJumpPickerFilterMode _filterMode = FileJumpPickerFilterMode.All;
     private int _firstVisibleIndex;
-    private int _commitNavigateKeepOpenGen;
-    private string _commitNavigateKeepOpenPath = "";
-    private long _commitNavigateKeepOpenUntilTick;
     private readonly List<FileJumpPickerRow> _masterRows = [];
     private readonly BulkObservableCollection<FileJumpPickerRow> _displayRows = [];
     private readonly List<string> _everythingFolderPaths = [];

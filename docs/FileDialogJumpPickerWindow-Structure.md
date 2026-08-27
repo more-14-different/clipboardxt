@@ -20,7 +20,7 @@ fields live in `State.cs`, not in whichever partial happens to use them first.
 | `Filter.cs` | Filter-tab cycling/selection and restoration of the selected path. |
 | `Placement.cs`, `Placement.DockFollow.cs` | Initial placement, DPI-aware positioning, focus scheduling, dock following, and owner movement hooks. |
 | `ListInteraction.cs`, `ListInteraction.Favorites.cs` | List mouse/selection movement and favorite/recent/phrase management. |
-| `RefreshNavigation.cs`, `RefreshNavigation.External.cs`, `RefreshNavigation.ListRefresh.cs` | Commit/navigation, external candidate updates, deferred refresh, and list equivalence/selection restoration. |
+| `RefreshNavigation.cs`, `RefreshNavigation.External.cs`, `RefreshNavigation.ListRefresh.cs` | Apply resolved commit intents, bind coordinated navigation/external-refresh results to WPF, and restore list selection. |
 
 There is intentionally no empty `Search.cs` category marker. The directory and
 the responsibility-named partials provide that grouping without adding a compile
@@ -35,12 +35,24 @@ unit.
   footer, and expanded-help models. It does not reference WPF controls.
 - `Services/FileJump/FileJumpPickerKeyCommandResolver.cs` remains the pure mapping
   from key context to semantic command. The window applies the returned command.
+- `Services/FileJump/FileJumpCommitIntentResolver.cs` selects target operation,
+  text transfer, Explorer open, or dialog navigation without performing UI or
+  filesystem effects.
+- `Services/FileJump/FileJumpDialogNavigationWorker.cs` performs blocking native
+  navigation/read/collection on the coordinator-owned STA thread and returns
+  data only. `FileJumpDialogNavigationCoordinator.cs` owns sticky deduplication,
+  latest-operation admission, and UI posting.
+- `Services/FileJump/FileJumpExternalRefreshCoordinator.cs` owns the latest
+  pending external refresh, owner-move deferral, idle supersession, and close
+  cancellation. The window retains candidate equivalence and list application.
 
 The dependency direction is therefore:
 
 ```text
 WPF event/hook -> modifier snapshot -> command resolver -> WPF command application
 WPF initialization -> hint catalog -> WPF ItemsSource/Text binding
+WPF commit -> intent resolver -> WPF effect or navigation coordinator -> current UI result
+external candidate signal -> refresh coordinator -> current idle UI result
 ```
 
 ## Preserved Behavior
@@ -64,6 +76,9 @@ WPF initialization -> hint catalog -> WPF ItemsSource/Text binding
 - localization coverage scans the extracted hint catalog;
 - FileJump-focused tests, complete tests, Full/ClipboardOnly/FileJumpOnly builds,
   and the complete solution build pass.
+- navigation tests cover native-step fallback, sticky deduplication, latest-wins
+  completion, and close invalidation; external refresh tests cover idle
+  supersession, owner movement, replacement, and cancellation.
 
 ### Manual
 

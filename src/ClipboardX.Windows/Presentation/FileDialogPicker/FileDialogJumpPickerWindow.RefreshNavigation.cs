@@ -1,22 +1,10 @@
 using System;
-using System.Collections.Generic;
-using System.Collections.ObjectModel;
 using System.Diagnostics;
 using System.IO;
 using System.Linq;
-using System.Runtime.InteropServices;
-using System.Text;
-using System.Threading;
 using System.Threading.Tasks;
 using System.Windows;
-using System.Windows.Controls;
-using System.Windows.Input;
-using System.Windows.Interop;
-using System.Windows.Media;
-using System.Windows.Threading;
-using ClipboardManager.Models;
-using Media = System.Windows.Media;
-using Orientation = System.Windows.Controls.Orientation;
+using ClipboardManager.Services;
 
 namespace ClipboardManager;
 
@@ -112,37 +100,31 @@ public partial class FileDialogJumpPickerWindow : Window
     {
         var dlgHwnd = _fileDialogOwnerHwnd;
         var normalizedPath = NormalizeCommitNavigatePath(path);
-        if (IsTargetFolderMode)
+        var intent = s_commitIntentResolver.Resolve(
+            _purpose,
+            pasteText,
+            dlgHwnd,
+            path,
+            normalizedPath);
+
+        if (intent.Kind != FileJumpCommitKind.NavigateDialog)
+            _dialogNavigationCoordinator.Invalidate();
+
+        if (intent.Kind == FileJumpCommitKind.TargetFolderOperation)
         {
-            if (string.IsNullOrEmpty(normalizedPath) || !Directory.Exists(normalizedPath)) return;
-            SelectedPath = normalizedPath;
-            _settings.RecordRecentFolderUse(normalizedPath);
+            if (string.IsNullOrEmpty(intent.ActionPath) || !Directory.Exists(intent.ActionPath)) return;
+            SelectedPath = intent.ActionPath;
+            _settings.RecordRecentFolderUse(intent.ActionPath);
             _suppressJumpHook = true;
             Hide();
-            _ = RunTargetFolderCallbackAndCloseAsync(normalizedPath);
+            _ = RunTargetFolderCallbackAndCloseAsync(intent.ActionPath);
             return;
         }
-        if (!pasteText
-            && dlgHwnd != IntPtr.Zero
-            && _autoForegroundStickyMode
-            && !string.IsNullOrEmpty(normalizedPath)
-            && _commitNavigateKeepOpenUntilTick != 0
-            && Environment.TickCount64 <= _commitNavigateKeepOpenUntilTick
-            && string.Equals(_commitNavigateKeepOpenPath, normalizedPath, StringComparison.OrdinalIgnoreCase))
-            return;
 
-        if (!pasteText && dlgHwnd != IntPtr.Zero && _autoForegroundStickyMode)
-        {
-            _commitNavigateKeepOpenPath = normalizedPath;
-            _commitNavigateKeepOpenUntilTick = Environment.TickCount64 + 1500;
-        }
-        unchecked { _commitNavigateKeepOpenGen++; }
-        var gen = _commitNavigateKeepOpenGen;
-
-        if (pasteText)
+        if (intent.Kind == FileJumpCommitKind.TransferText)
         {
             // 纯文本粘贴不要求路径存在；MRU 记录同样不得访问文件系统。
-            _settings.RecordRecentFolderUse(path);
+            _settings.RecordRecentFolderUse(intent.ActionPath);
             _suppressJumpHook = true;
 
             // 1. 隐藏面板，让 UI 立即恢复响应，消除鼠标沙漏卡顿
@@ -150,14 +132,14 @@ public partial class FileDialogJumpPickerWindow : Window
 
             if (_standalonePasteCallback != null && _standaloneTargetHwnd != IntPtr.Zero)
             {
-                _ = _standalonePasteCallback(path, _standaloneTargetHwnd);
+                _ = _standalonePasteCallback(intent.ActionPath, _standaloneTargetHwnd);
                 Dispatcher.BeginInvoke(new Action(Close), System.Windows.Threading.DispatcherPriority.Background);
                 return;
             }
 
             if (_dialogCopyCallback != null && dlgHwnd != IntPtr.Zero)
             {
-                _ = _dialogCopyCallback(path);
+                _ = _dialogCopyCallback(intent.ActionPath);
                 Dispatcher.BeginInvoke(new Action(Close), System.Windows.Threading.DispatcherPriority.Background);
                 return;
             }
@@ -169,7 +151,7 @@ public partial class FileDialogJumpPickerWindow : Window
                 {
                     try
                     {
-                        System.Windows.Clipboard.SetText(path);
+                        System.Windows.Clipboard.SetText(intent.ActionPath);
                         break;
                     }
                     catch { System.Threading.Thread.Sleep(40); }
@@ -188,106 +170,57 @@ public partial class FileDialogJumpPickerWindow : Window
         }
 
         // 全局模式（无文件对话框）：直接在资源管理器中打开文件夹
-        if (dlgHwnd == IntPtr.Zero)
+        if (intent.Kind == FileJumpCommitKind.OpenFolder)
         {
             try
             {
-                var existingPath = Path.GetFullPath(path.Trim());
-                if (!Directory.Exists(existingPath)) return;
+                if (!Directory.Exists(intent.ActionPath)) return;
                 Process.Start(new ProcessStartInfo
                 {
-                    FileName = existingPath,
+                    FileName = intent.ActionPath,
                     UseShellExecute = true,
                     Verb = "open"
                 });
-                _settings.RecordRecentFolderUse(existingPath);
+                _settings.RecordRecentFolderUse(intent.ActionPath);
             }
             catch { /* ignore */ }
             Close();
             return;
         }
+
         var allowInject = _settings.EnableShellNavigateInject;
         var memBefore = _settings.LastFileDialogFolder?.Trim();
+        var request = new FileJumpDialogNavigationRequest(
+            dlgHwnd,
+            intent.ActionPath,
+            allowInject,
+            memBefore,
+            _settings.RecentFileDialogFolders.ToList());
 
         // 导航过程会通过 SendInput 向目标对话框发送键盘事件（Alt+N / Ctrl+A / 路径 / Enter）；
         // 低级键盘钩子仍在运行，会拦截 Enter 并再次 CommitSelection → 死循环。
         // 在导航+采集完成前抑制钩子，让按键直接传递到目标对话框。
-        _suppressJumpHook = true;
-
-        void StaWork()
-        {
-            try
+        var started = _dialogNavigationCoordinator.TryStart(
+            request,
+            normalizedPath,
+            suppressDuplicate: _autoForegroundStickyMode && !string.IsNullOrEmpty(normalizedPath),
+            nowTick: Environment.TickCount64,
+            apply: result =>
             {
-                if (!FileDialogJumpHelper.TryNavigateToFolder(dlgHwnd, path, allowInject))
-                    return;
-
-                string? folderAfter = null;
                 try
                 {
-                    if (FileDialogJumpHelper.TryReadCurrentFolder(dlgHwnd, out var folder)
-                        && !string.IsNullOrEmpty(folder))
-                        folderAfter = folder;
+                    if (!string.IsNullOrEmpty(result.FolderForSettings))
+                        _settings.RecordRecentFolderUse(result.FolderForSettings);
                 }
                 catch { /* ignore */ }
 
-                var memForCollect = !string.IsNullOrEmpty(folderAfter?.Trim())
-                    ? folderAfter.Trim()
-                    : memBefore;
+                if (result.Candidates != null)
+                    ApplyNavigateKeepOpenListRefresh(intent.ActionPath, result.Candidates);
+            },
+            complete: () => _suppressJumpHook = false);
 
-                List<FileJumpCandidate> fresh;
-                try
-                {
-                    fresh = FileManagerPathCollector.CollectCandidates(dlgHwnd, memForCollect,
-                        recentFolders: _settings.RecentFileDialogFolders);
-                }
-                catch
-                {
-                    // 与原先一致：采集失败则不刷新列表，但仍尽量写入当前目录记忆。
-                    var folderOnly = !string.IsNullOrEmpty(folderAfter) ? folderAfter : path;
-                    Dispatcher.BeginInvoke(() =>
-                    {
-                        if (gen != _commitNavigateKeepOpenGen) return;
-                        try
-                        {
-                            if (!string.IsNullOrEmpty(folderOnly))
-                                _settings.RecordRecentFolderUse(folderOnly);
-                        }
-                        catch { /* ignore */ }
-                    }, DispatcherPriority.Normal);
-                    return;
-                }
-
-                var folderForSettings = !string.IsNullOrEmpty(folderAfter) ? folderAfter : path;
-                Dispatcher.BeginInvoke(() =>
-                {
-                    if (gen != _commitNavigateKeepOpenGen) return;
-                    try
-                    {
-                        if (!string.IsNullOrEmpty(folderForSettings))
-                            _settings.RecordRecentFolderUse(folderForSettings);
-                    }
-                    catch { /* ignore */ }
-
-                    ApplyNavigateKeepOpenListRefresh(path, fresh);
-                }, DispatcherPriority.Normal);
-            }
-            finally
-            {
-                Dispatcher.BeginInvoke(() =>
-                {
-                    if (gen == _commitNavigateKeepOpenGen)
-                        _suppressJumpHook = false;
-                }, DispatcherPriority.Normal);
-            }
-        }
-
-        var th = new Thread(StaWork)
-        {
-            IsBackground = true,
-            Name = "ClipboardX-JumpPicker-NavigateRefresh",
-        };
-        th.SetApartmentState(ApartmentState.STA);
-        th.Start();
+        if (started)
+            _suppressJumpHook = true;
     }
 
     private async Task RunTargetFolderCallbackAndCloseAsync(string path)

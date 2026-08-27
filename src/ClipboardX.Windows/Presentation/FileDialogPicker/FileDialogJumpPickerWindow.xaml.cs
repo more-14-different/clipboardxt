@@ -42,6 +42,21 @@ public partial class FileDialogJumpPickerWindow : Window
                                 || settings.FileJumpPickerOpenWhenDialogForeground
                                 || FileJumpPickerFollowModes.IsDialog(settings.FileJumpPickerFollowMode));
         _collectorSnapshot = collectorItems.ToList();
+        _dialogNavigationCoordinator = new FileJumpDialogNavigationCoordinator(
+            new FileJumpDialogNavigationWorker(),
+            action =>
+            {
+                _ = Dispatcher.BeginInvoke(action, System.Windows.Threading.DispatcherPriority.Normal);
+            });
+        _externalRefreshCoordinator = new FileJumpExternalRefreshCoordinator(
+            new FileJumpOneShotTimer(),
+            () => IsLoaded,
+            () => _dockOwnerMoveActive,
+            action =>
+            {
+                _ = Dispatcher.BeginInvoke(action, System.Windows.Threading.DispatcherPriority.ContextIdle);
+            },
+            request => ApplyExternalRefreshNow(request.Candidates, request.PreferredPath));
 
         InitializeComponent();
         if (IsTargetFolderMode)

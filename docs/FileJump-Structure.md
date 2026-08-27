@@ -7,10 +7,8 @@ File-jump behavior is split across platform mechanisms, UI coordination, and ind
 | Directory | Responsibility |
 |---|---|
 | `src/ClipboardX.Windows/Features/FileJump/` | File-dialog detection, path collection, and platform-specific navigation mechanisms. |
-| `src/ClipboardX.Windows/Services/FileJump/` | UI-independent picker commands, path comparison, retry limits, operation tokens, and short-lived interaction state. |
+| `src/ClipboardX.Windows/Services/FileJump/` | UI-independent picker commands, path comparison, retry limits, operation tokens, worker/coordinator lifetimes, and replaceable timer mechanisms. |
 | `src/ClipboardX.Windows/Presentation/FileDialogPicker/` | Picker window presentation and direct user interaction. |
-| `src/ClipboardX.Windows/Presentation/Popup/FileJumpOneShotTimer.cs` | Replaceable WPF one-shot timer adapter for picker-open and auto-open delays. |
-| `src/ClipboardX.Windows/Presentation/Popup/FileJumpRepeatingTimer.cs` | Replaceable WPF repeating timer adapter for Explorer path polling. |
 | `src/ClipboardX.Windows/Presentation/Popup/PopupWindow.FileJump*.cs` | WPF dispatcher/timer coordination and application of collection or navigation results. |
 | `tests/ClipboardX.Tests/FileJump/` | Focused tests mirroring the capability boundary. |
 
@@ -27,7 +25,11 @@ File-jump behavior is split across platform mechanisms, UI coordination, and ind
 | `FileJumpSnapshotDebounceTracker.cs` | Owns per-dialog debounce state for foreground path snapshots. |
 | `FileJumpFolderResolveQueue.cs` | Coalesces the latest dialog/external-manager requests and grants a single background-worker start. |
 | `RecentExternalFolderTracker.cs` | Owns the normalized, deduplicated external-manager folder snapshot used by auto-sync. |
-| `ExplorerPathPollTracker.cs` | Owns the active Explorer HWND, last observed path, and path-change detection. |
+| `ExplorerPathPollSession.cs`, `ExplorerPathPollCoordinator.cs`, `ExplorerPathReadWorker.cs` | Own Explorer polling state, lifecycle/coalescing, and serialized STA reads. |
+| `FileJumpCommitIntentResolver.cs` | Maps picker mode and input gesture to one semantic commit intent. |
+| `FileJumpDialogNavigationWorker.cs`, `FileJumpDialogNavigationCoordinator.cs` | Separate blocking native navigation/collection from latest-wins async/UI coordination. |
+| `FileJumpExternalRefreshCoordinator.cs` | Coalesces the latest picker refresh across timer and dispatcher-idle boundaries. |
+| `FileJumpOneShotTimer.cs`, `FileJumpRepeatingTimer.cs` | Replaceable WPF timer mechanisms shared by presentation consumers and service coordinators. |
 | `FileJumpPickerKeyCommandResolver.cs` | Converts picker keyboard state into UI-independent commands. |
 
 ## Boundary Rules
@@ -36,4 +38,6 @@ File-jump behavior is split across platform mechanisms, UI coordination, and ind
 2. Generation counters must not be reintroduced as raw `PopupWindow` integer fields; use `LatestOperationTracker`.
 3. Auto-interaction lifecycle, background-request coalescing, retry counts, double-tap timing, snapshot debounce, suppression deadlines, recent external-folder snapshots, Explorer polling state, and path normalization stay in focused service types with deterministic tests.
 4. Shell COM, UI Automation, window classification, and navigation injection remain platform mechanisms under `Features/FileJump/`.
-5. STA worker creation and native path resolution stay in presentation; `FileJumpFolderResolveQueue` owns only pending-request and worker-claim state.
+5. A focused coordinator may own STA worker creation when it also owns the
+   operation lifetime. Workers return data only; WPF control/settings effects
+   remain in presentation.

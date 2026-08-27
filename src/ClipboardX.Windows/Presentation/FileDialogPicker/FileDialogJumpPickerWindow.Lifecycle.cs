@@ -37,8 +37,8 @@ public partial class FileDialogJumpPickerWindow
         _focusRetryTimer = null;
         _searchRefreshTimer?.Stop();
         _searchRefreshTimer = null;
-        _deferredExternalRefreshTimer?.Stop();
-        _deferredExternalRefreshTimer = null;
+        _dialogNavigationCoordinator.Invalidate();
+        _externalRefreshCoordinator.Cancel();
         UninstallDockOwnerFollowHooks();
         UninstallJumpPickerOutsideHooks();
         UninstallOwnerDestroyHook();
