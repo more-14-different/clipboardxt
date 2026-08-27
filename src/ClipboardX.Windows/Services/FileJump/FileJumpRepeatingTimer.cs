@@ -2,13 +2,19 @@ using System.Windows.Threading;
 
 namespace ClipboardManager;
 
+internal interface IFileJumpRepeatingTimer
+{
+    void Start(TimeSpan interval, Action callback);
+    void Stop();
+}
+
 internal interface IFileJumpRepeatingTimerHandle
 {
     void Start();
     void Stop();
 }
 
-internal sealed class FileJumpRepeatingTimer
+internal sealed class FileJumpRepeatingTimer : IFileJumpRepeatingTimer
 {
     private readonly Func<TimeSpan, Action, IFileJumpRepeatingTimerHandle> _timerFactory;
     private IFileJumpRepeatingTimerHandle? _active;

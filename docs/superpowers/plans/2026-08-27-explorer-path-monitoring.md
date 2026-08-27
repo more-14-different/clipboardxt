@@ -126,7 +126,7 @@ git push
 - Produces: `ExplorerPathReadTrigger { Baseline, Timer, NavigationHint }`
 - Produces: `ExplorerPathPollCoordinator.Start`, `Stop`, `RequestRead`, and `Dispose`
 
-- [ ] **Step 1: Write failing coordinator tests with fake timer and worker**
+- [x] **Step 1: Write failing coordinator tests with fake timer and worker**
 
 ```csharp
 [Fact]
@@ -155,9 +155,9 @@ public void TimerWhileReadInFlight_DoesNotScheduleAnotherWorker()
 
 Also cover baseline suppression, one changed callback, stale completion, foreground mismatch, invalid window, stopped picker, and no timer restart after change.
 
-- [ ] **Step 2: Run focused tests and verify RED because coordinator/worker types do not exist**
+- [x] **Step 2: Run focused tests and verify RED because coordinator/worker types do not exist**
 
-- [ ] **Step 3: Implement the coordinator using injected boundaries**
+- [x] **Step 3: Implement the coordinator using injected boundaries**
 
 ```csharp
 internal sealed class ExplorerPathPollCoordinator : IDisposable
@@ -173,13 +173,13 @@ internal sealed class ExplorerPathPollCoordinator : IDisposable
 
 Inject `Func<IntPtr, bool> canMonitor`, `Func<IntPtr, string?> readFreshPath`, `Action<Action> dispatch`, `Action<IntPtr, string> pathChanged`, a repeating timer, and a worker. Production construction uses Win32/Dispatcher adapters supplied by `PopupWindow`.
 
-- [ ] **Step 4: Implement `ExplorerPathReadWorker` with one persistent background STA thread**
+- [x] **Step 4: Implement `ExplorerPathReadWorker` with one persistent background STA thread**
 
 The worker owns a bounded single-slot queue, creates its thread once, calls `SetApartmentState(ApartmentState.STA)` before `Start`, rejects scheduling after disposal, and drains no additional work after disposal. The coordinator remains the authority that prevents more than one scheduled read.
 
-- [ ] **Step 5: Run coordinator, worker, timer, and session tests and verify GREEN**
+- [x] **Step 5: Run coordinator, worker, timer, and session tests and verify GREEN**
 
-- [ ] **Step 6: Commit and push the monitoring mechanism**
+- [x] **Step 6: Commit and push the monitoring mechanism**
 
 ```powershell
 git add -- src/ClipboardX.Windows/Services/FileJump tests/ClipboardX.Tests/FileJump src/ClipboardX.Windows/Presentation/Popup/FileJumpRepeatingTimer.cs
