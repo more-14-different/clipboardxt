@@ -230,9 +230,8 @@ public partial class PopupWindow : Window
     /// 不能在 WPF Dispatcher 上直接解析：Shell 缓存过期或 Explorer 忙时一次调用可阻塞数秒。
     /// </summary>
     private readonly FileJumpFolderResolveQueue _fileJumpFolderResolveQueue = new();
-    /// <summary>Picker 打开时轮询 Explorer 窗口路径变化的定时器。</summary>
-    private readonly FileJumpRepeatingTimer _explorerPathPollTimer = new();
-    private readonly ExplorerPathPollTracker _explorerPathPoll = new();
+    /// <summary>Picker 打开时在后台 STA 串行解析 Explorer 路径并协调轮询生命周期。</summary>
+    private readonly ExplorerPathPollCoordinator _explorerPathPollCoordinator;
     private readonly FileJumpNavigationSuppressionTracker _fileJumpNavigationSuppression = new();
 
     public event Action? SettingsRequested;

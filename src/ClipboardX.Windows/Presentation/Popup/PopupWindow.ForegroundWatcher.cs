@@ -142,7 +142,7 @@ public partial class PopupWindow : Window
             {
                 try { _activeFileJumpPicker.Close(); } catch { }
                 _activeFileJumpPicker = null;
-                StopExplorerPathPoll();
+                StopExplorerPathMonitoring();
             }
         }
 
@@ -189,7 +189,10 @@ public partial class PopupWindow : Window
             }
             // picker 打开时切到外部管理器 → 触发采集刷新列表（新 Explorer 路径会被加入候选）
             else if (dialogForForeground == IntPtr.Zero && _activeFileJumpPicker != null)
-                TryRefreshPickerForNewExternalFolder(hwnd);
+            {
+                RefreshPickerCandidatesFromExternalManagers();
+                StartExplorerPathMonitoring(hwnd);
+            }
 
             UpdateFileJumpClickToNavigateArm(dlgPick != IntPtr.Zero ? dlgPick : hwnd);
         }

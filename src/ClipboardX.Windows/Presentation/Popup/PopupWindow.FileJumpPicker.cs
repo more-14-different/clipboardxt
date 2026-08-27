@@ -68,7 +68,7 @@ public partial class PopupWindow : Window
                     {
                         if (ReferenceEquals(_activeFileJumpPicker, picker))
                             _activeFileJumpPicker = null;
-                        StopExplorerPathPoll();
+                        StopExplorerPathMonitoring();
                         ClearFileJumpDoubleTapState();
                     };
                     // ShowDialog 会开启嵌套消息循环；跳转窗本身已经通过全局钩子/Closed 维护生命周期，
@@ -108,14 +108,14 @@ public partial class PopupWindow : Window
                     ShellNavigateLog.Write("filejump", "show jump picker: " + ex);
                     if (picker != null && ReferenceEquals(_activeFileJumpPicker, picker))
                         _activeFileJumpPicker = null;
-                    StopExplorerPathPoll();
+                    StopExplorerPathMonitoring();
                 }
                 finally
                 {
                     if (!shown && picker != null && ReferenceEquals(_activeFileJumpPicker, picker))
                     {
                         _activeFileJumpPicker = null;
-                        StopExplorerPathPoll();
+                        StopExplorerPathMonitoring();
                     }
                     _fileJumpPickerOpenInProgress = false;
                 }

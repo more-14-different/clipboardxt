@@ -28,6 +28,7 @@ public partial class PopupWindow : Window
 {
     public void Cleanup()
     {
+        _explorerPathPollCoordinator.Dispose();
 #if CLIPX_FILEJUMP
         UninstallFileJumpPersistFolderHook();
         DisarmFileJumpClickToNavigate();

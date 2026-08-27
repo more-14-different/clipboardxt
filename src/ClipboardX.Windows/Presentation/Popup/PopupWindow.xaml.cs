@@ -29,6 +29,13 @@ public partial class PopupWindow : Window
     public PopupWindow()
     {
         InitializeComponent();
+        _explorerPathPollCoordinator = new ExplorerPathPollCoordinator(
+            new FileJumpRepeatingTimer(),
+            new ExplorerPathReadWorker(),
+            CanMonitorExplorerPath,
+            static hwnd => FileManagerPathCollector.TryGetFolderForWindow(hwnd, fresh: true),
+            action => Dispatcher.BeginInvoke(action, DispatcherPriority.Normal),
+            OnExplorerPathChanged);
         ItemsList.ItemsSource = _displayItems;
         ItemsList.SelectionChanged += ItemsList_SelectionChanged;
 

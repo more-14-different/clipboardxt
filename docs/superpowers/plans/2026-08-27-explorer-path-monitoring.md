@@ -282,7 +282,7 @@ git push
 - Consumes: `ExplorerPathPollCoordinator`
 - Produces: Popup-only `RefreshPickerCandidatesForExternalFolder(IntPtr)` callback
 
-- [ ] **Step 1: Add a failing structural regression test or source assertion proving Popup no longer directly performs a fresh poll read**
+- [x] **Step 1: Add a failing structural regression test or source assertion proving Popup no longer directly performs a fresh poll read**
 
 ```csharp
 [Fact]
@@ -305,19 +305,19 @@ public void ExternalRefresh_DelegatesPollingAndDoesNotCallFreshResolverDirectly(
 
 Prefer a behavioral seam over a source assertion if the existing test project can instantiate the adapter without WPF startup.
 
-- [ ] **Step 2: Run the focused test and verify RED against the current Popup implementation**
+- [x] **Step 2: Run the focused test and verify RED against the current Popup implementation**
 
-- [ ] **Step 3: Replace timer/tracker fields with one coordinator and explicit initialization/disposal**
+- [x] **Step 3: Replace timer/tracker fields with one coordinator and explicit initialization/disposal**
 
 The `canMonitor` adapter verifies picker presence, target HWND validity, and foreground equality. The resolver delegate calls the new resolver fresh API only from the coordinator worker.
 
-- [ ] **Step 4: Split refresh from monitoring start**
+- [x] **Step 4: Split refresh from monitoring start**
 
 Foreground entry performs both candidate refresh and monitor start. A changed-path callback performs candidate refresh only. Third-party managers retain one-time refresh but do not start the Explorer-specific monitor.
 
-- [ ] **Step 5: Run FileJump/foreground/picker tests and verify GREEN**
+- [x] **Step 5: Run FileJump/foreground/picker tests and verify GREEN**
 
-- [ ] **Step 6: Review the final file responsibilities and commit/push**
+- [x] **Step 6: Review the final file responsibilities and commit/push**
 
 ```powershell
 git add -- src/ClipboardX.Windows/Presentation/Popup tests/ClipboardX.Tests/FileJump
