@@ -27,9 +27,8 @@
 
 **Files:**
 - Create: `src/ClipboardX.Windows/Services/FileJump/ExplorerPathPollSession.cs`
-- Delete: `src/ClipboardX.Windows/Services/FileJump/ExplorerPathPollTracker.cs`
 - Create: `tests/ClipboardX.Tests/FileJump/ExplorerPathPollSessionTests.cs`
-- Delete: `tests/ClipboardX.Tests/FileJump/ExplorerPathPollTrackerTests.cs`
+- Keep temporarily: `src/ClipboardX.Windows/Services/FileJump/ExplorerPathPollTracker.cs` and its test until Task 4 replaces the Popup consumer
 
 **Interfaces:**
 - Produces: `ExplorerPathReadLease(long Generation, IntPtr TargetHwnd)`
@@ -37,7 +36,7 @@
 - Produces: `ExplorerPathObservation(ExplorerPathObservationKind Kind, string? Path)`
 - Produces: `ExplorerPathPollSession.Start`, `Stop`, `TryBeginRead`, and `Complete`
 
-- [ ] **Step 1: Write failing session tests**
+- [x] **Step 1: Write failing session tests**
 
 ```csharp
 [Fact]
@@ -70,7 +69,7 @@ public void Complete_FirstPathIsBaselineAndSecondDifferentPathIsChanged()
 
 Also cover unavailable results, case-only equality, stop invalidation, and target replacement.
 
-- [ ] **Step 2: Run focused tests and verify RED because the new session types do not exist**
+- [x] **Step 2: Run focused tests and verify RED because the new session types do not exist**
 
 Run:
 
@@ -78,7 +77,7 @@ Run:
 dotnet test tests/ClipboardX.Tests/ClipboardX.Tests.csproj -c Release --no-restore --nologo --filter FullyQualifiedName~ExplorerPathPollSessionTests
 ```
 
-- [ ] **Step 3: Implement the minimal pure state machine**
+- [x] **Step 3: Implement the minimal pure state machine**
 
 ```csharp
 internal readonly record struct ExplorerPathReadLease(long Generation, IntPtr TargetHwnd);
@@ -99,9 +98,9 @@ internal readonly record struct ExplorerPathObservation(
 
 `Complete` must validate generation and target before clearing `_readInFlight`; unavailable results release the current lease but retain the last valid path.
 
-- [ ] **Step 4: Run focused tests and verify GREEN**
+- [x] **Step 4: Run focused tests and verify GREEN**
 
-- [ ] **Step 5: Commit the independently reviewable state extraction**
+- [x] **Step 5: Commit the independently reviewable state extraction**
 
 ```powershell
 git add -- src/ClipboardX.Windows/Services/FileJump tests/ClipboardX.Tests/FileJump
@@ -274,6 +273,8 @@ git push
 - Modify: `src/ClipboardX.Windows/Presentation/Popup/PopupWindow.ForegroundWatcher.cs`
 - Modify: `src/ClipboardX.Windows/Presentation/Popup/PopupWindow.FileJumpPicker.cs`
 - Modify: `src/ClipboardX.Windows/Presentation/Popup/PopupWindow.SettingsCleanup.cs`
+- Delete: `src/ClipboardX.Windows/Services/FileJump/ExplorerPathPollTracker.cs`
+- Delete: `tests/ClipboardX.Tests/FileJump/ExplorerPathPollTrackerTests.cs`
 - Modify: `tests/ClipboardX.Tests/FileJump/ExplorerPathPollCoordinatorTests.cs`
 - Create: `tests/ClipboardX.Tests/FileJump/PopupExplorerPathMonitoringStructureTests.cs`
 
