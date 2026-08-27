@@ -68,14 +68,26 @@ internal sealed class RemotePeExportReader
             return Invalid();
         }
 
+        var sizeOfImage = BinaryPrimitives.ReadUInt32LittleEndian(optionalHeader.AsSpan(56));
+        var headersEnd = (ulong)(uint)peOffset
+            + PeAndCoffHeaderSize
+            + optionalHeaderSize;
+        if (sizeOfImage < DosHeaderSize || headersEnd > sizeOfImage)
+            return Invalid();
+
         var exportRva = BinaryPrimitives.ReadUInt32LittleEndian(
             optionalHeader.AsSpan(exportDataDirectoryOffset));
         var exportSize = BinaryPrimitives.ReadUInt32LittleEndian(
             optionalHeader.AsSpan(exportDataDirectoryOffset + 4));
         if (exportRva == 0
             || exportSize < ExportDirectorySize
-            || exportRva > uint.MaxValue - exportSize
-            || !TryGetRvaRange(moduleBase, exportRva, ExportDirectorySize, out var exportAddress))
+            || !IsRvaRange(exportRva, exportSize, sizeOfImage)
+            || !TryGetRvaRange(
+                moduleBase,
+                exportRva,
+                ExportDirectorySize,
+                sizeOfImage,
+                out var exportAddress))
         {
             return Invalid();
         }
@@ -98,10 +110,27 @@ internal sealed class RemotePeExportReader
         if (functionsRva == 0 || namesRva == 0 || ordinalsRva == 0)
             return Invalid();
 
+        var functionsLength = (ulong)numberOfFunctions * sizeof(uint);
+        if (functionsLength > uint.MaxValue
+            || !IsRvaRange(functionsRva, (uint)functionsLength, sizeOfImage))
+        {
+            return Invalid();
+        }
+
         var namesLength = checked((int)numberOfNames * sizeof(uint));
         var ordinalsLength = checked((int)numberOfNames * sizeof(ushort));
-        if (!TryGetRvaRange(moduleBase, namesRva, namesLength, out var namesAddress)
-            || !TryGetRvaRange(moduleBase, ordinalsRva, ordinalsLength, out var ordinalsAddress))
+        if (!TryGetRvaRange(
+                moduleBase,
+                namesRva,
+                namesLength,
+                sizeOfImage,
+                out var namesAddress)
+            || !TryGetRvaRange(
+                moduleBase,
+                ordinalsRva,
+                ordinalsLength,
+                sizeOfImage,
+                out var ordinalsAddress))
         {
             return Invalid();
         }
@@ -111,17 +140,36 @@ internal sealed class RemotePeExportReader
             return ReadFailed();
         }
 
+        if (exportName.Any(character => character > 0x7F))
+            return NotFound();
+
+        var expectedName = Encoding.ASCII.GetBytes(exportName);
+        var asciiBytes = new byte[MaxAsciiStringBytes];
+        var asciiReadChunk = new byte[AsciiReadChunkSize];
+        var singleByteRead = new byte[1];
+
         for (var index = 0; index < numberOfNames; index++)
         {
             var nameRva = BinaryPrimitives.ReadUInt32LittleEndian(
                 names.AsSpan(index * sizeof(uint)));
-            var nameStatus = ReadAsciiString(moduleBase, nameRva, out var candidateName);
+            var nameStatus = ReadAsciiBytes(
+                moduleBase,
+                nameRva,
+                sizeOfImage,
+                MaxAsciiStringBytes,
+                asciiBytes,
+                asciiReadChunk,
+                singleByteRead,
+                out var candidateLength);
             if (nameStatus == AsciiReadStatus.ReadFailed)
                 return ReadFailed();
             if (nameStatus == AsciiReadStatus.Invalid)
                 return Invalid();
-            if (!string.Equals(candidateName, exportName, StringComparison.Ordinal))
+            if (candidateLength != expectedName.Length
+                || !asciiBytes.AsSpan(0, candidateLength).SequenceEqual(expectedName))
+            {
                 continue;
+            }
 
             var ordinal = BinaryPrimitives.ReadUInt16LittleEndian(
                 ordinals.AsSpan(index * sizeof(ushort)));
@@ -134,6 +182,7 @@ internal sealed class RemotePeExportReader
                     moduleBase,
                     functionEntryRva,
                     sizeof(uint),
+                    sizeOfImage,
                     out var functionEntryAddress))
             {
                 return Invalid();
@@ -148,16 +197,29 @@ internal sealed class RemotePeExportReader
             var exportEnd = exportRva + exportSize;
             if (functionRva >= exportRva && functionRva < exportEnd)
             {
-                var forwarderStatus = ReadAsciiString(moduleBase, functionRva, out var forwarder);
+                var forwarderMaxBytes = (int)Math.Min(
+                    (uint)MaxAsciiStringBytes,
+                    exportEnd - functionRva);
+                var forwarderStatus = ReadAsciiBytes(
+                    moduleBase,
+                    functionRva,
+                    sizeOfImage,
+                    forwarderMaxBytes,
+                    asciiBytes,
+                    asciiReadChunk,
+                    singleByteRead,
+                    out var forwarderLength);
                 return forwarderStatus switch
                 {
-                    AsciiReadStatus.Success => RemotePeExportLookupResult.Forwarded(forwarder),
+                    AsciiReadStatus.Success => RemotePeExportLookupResult.Forwarded(
+                        Encoding.ASCII.GetString(asciiBytes, 0, forwarderLength)),
                     AsciiReadStatus.ReadFailed => ReadFailed(),
                     _ => Invalid(),
                 };
             }
 
-            return TryAdd(moduleBase, functionRva, out var functionAddress)
+            return IsRvaRange(functionRva, 1, sizeOfImage)
+                && TryAdd(moduleBase, functionRva, out var functionAddress)
                 ? RemotePeExportLookupResult.Found(functionAddress)
                 : Invalid();
         }
@@ -165,47 +227,113 @@ internal sealed class RemotePeExportReader
         return NotFound();
     }
 
-    private AsciiReadStatus ReadAsciiString(
+    private AsciiReadStatus ReadAsciiBytes(
         IntPtr moduleBase,
         uint rva,
-        out string value)
+        uint sizeOfImage,
+        int maxBytes,
+        byte[] collected,
+        byte[] readChunk,
+        byte[] singleByteRead,
+        out int length)
     {
-        value = string.Empty;
-        if (rva == 0 || !TryAdd(moduleBase, rva, out var stringAddress))
+        length = 0;
+        if (rva == 0
+            || maxBytes <= 0
+            || !IsRvaRange(rva, 1, sizeOfImage)
+            || !TryAdd(moduleBase, rva, out var stringAddress))
             return AsciiReadStatus.Invalid;
 
-        var collected = new byte[MaxAsciiStringBytes];
-        var chunk = new byte[AsciiReadChunkSize];
-        for (var offset = 0; offset < MaxAsciiStringBytes; offset += AsciiReadChunkSize)
+        var readableBytes = (int)Math.Min((uint)maxBytes, sizeOfImage - rva);
+        for (var offset = 0; offset < readableBytes;)
         {
-            if (!TryAdd(stringAddress, (uint)offset, out var chunkAddress)
-                || !HasAddressRange(chunkAddress, chunk.Length))
-            {
+            var remaining = readableBytes - offset;
+            if (!TryAdd(stringAddress, (uint)offset, out var chunkAddress))
                 return AsciiReadStatus.Invalid;
-            }
-            if (!_memoryReader.TryRead(chunkAddress, chunk))
-                return AsciiReadStatus.ReadFailed;
 
-            for (var index = 0; index < chunk.Length; index++)
+            if (remaining >= readChunk.Length
+                && HasAddressRange(chunkAddress, readChunk.Length)
+                && _memoryReader.TryRead(chunkAddress, readChunk))
             {
-                var current = chunk[index];
-                if (current == 0)
-                {
-                    var length = offset + index;
-                    if (length == 0)
-                        return AsciiReadStatus.Invalid;
+                var status = ConsumeAsciiBytes(
+                    readChunk,
+                    collected,
+                    offset,
+                    out var consumed,
+                    out length);
+                if (status != AsciiReadStatus.Continue)
+                    return status;
 
-                    value = Encoding.ASCII.GetString(collected, 0, length);
-                    return AsciiReadStatus.Success;
-                }
-                if (current > 0x7F)
-                    return AsciiReadStatus.Invalid;
-
-                collected[offset + index] = current;
+                offset += consumed;
+                continue;
             }
+
+            var fallbackLength = Math.Min(readChunk.Length, remaining);
+            for (var index = 0; index < fallbackLength; index++)
+            {
+                if (!TryAdd(chunkAddress, (uint)index, out var byteAddress))
+                    return AsciiReadStatus.Invalid;
+                if (!_memoryReader.TryRead(byteAddress, singleByteRead))
+                    return AsciiReadStatus.ReadFailed;
+
+                var status = ConsumeAsciiByte(
+                    singleByteRead[0],
+                    collected,
+                    offset + index,
+                    out length);
+                if (status != AsciiReadStatus.Continue)
+                    return status;
+            }
+
+            offset += fallbackLength;
         }
 
         return AsciiReadStatus.Invalid;
+    }
+
+    private static AsciiReadStatus ConsumeAsciiBytes(
+        byte[] source,
+        byte[] destination,
+        int destinationOffset,
+        out int consumed,
+        out int length)
+    {
+        consumed = 0;
+        length = 0;
+        for (var index = 0; index < source.Length; index++)
+        {
+            var status = ConsumeAsciiByte(
+                source[index],
+                destination,
+                destinationOffset + index,
+                out length);
+            consumed++;
+            if (status != AsciiReadStatus.Continue)
+                return status;
+        }
+
+        return AsciiReadStatus.Continue;
+    }
+
+    private static AsciiReadStatus ConsumeAsciiByte(
+        byte current,
+        byte[] destination,
+        int offset,
+        out int length)
+    {
+        length = 0;
+        if (current == 0)
+        {
+            length = offset;
+            return length == 0
+                ? AsciiReadStatus.Invalid
+                : AsciiReadStatus.Success;
+        }
+        if (current > 0x7F)
+            return AsciiReadStatus.Invalid;
+
+        destination[offset] = current;
+        return AsciiReadStatus.Continue;
     }
 
     private bool TryRead(IntPtr address, int length, out byte[] bytes)
@@ -218,10 +346,13 @@ internal sealed class RemotePeExportReader
         IntPtr moduleBase,
         uint rva,
         int length,
+        uint sizeOfImage,
         out IntPtr address)
     {
         address = IntPtr.Zero;
-        if (length <= 0 || !TryAdd(moduleBase, rva, out address))
+        if (length <= 0
+            || !IsRvaRange(rva, (uint)length, sizeOfImage)
+            || !TryAdd(moduleBase, rva, out address))
             return false;
 
         return HasAddressRange(address, length);
@@ -229,6 +360,11 @@ internal sealed class RemotePeExportReader
 
     private static bool HasAddressRange(IntPtr address, int length) =>
         length > 0 && TryAdd(address, (uint)(length - 1), out _);
+
+    private static bool IsRvaRange(uint rva, uint length, uint sizeOfImage) =>
+        length > 0
+        && rva < sizeOfImage
+        && (ulong)rva + length <= sizeOfImage;
 
     private static bool TryAddRva(uint rva, uint offset, out uint result)
     {
@@ -245,7 +381,10 @@ internal sealed class RemotePeExportReader
     private static bool TryAdd(IntPtr baseAddress, uint offset, out IntPtr address)
     {
         var baseValue = baseAddress.ToInt64();
-        if (baseValue <= 0 || baseValue > long.MaxValue - offset)
+        var maxNativeAddress = IntPtr.Size == sizeof(int)
+            ? int.MaxValue
+            : long.MaxValue;
+        if (baseValue <= 0 || baseValue > maxNativeAddress - offset)
         {
             address = IntPtr.Zero;
             return false;
@@ -266,6 +405,7 @@ internal sealed class RemotePeExportReader
 
     private enum AsciiReadStatus
     {
+        Continue,
         Success,
         Invalid,
         ReadFailed,

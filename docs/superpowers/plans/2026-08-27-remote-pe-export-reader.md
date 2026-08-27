@@ -388,13 +388,21 @@ git commit -m 'refactor: delegate remote process export reads'
 - Produces: current architecture map, automated evidence, and explicit manual
   Windows regression status.
 
-- [ ] **Step 1: Update the structure document**
+- [x] **Step 1: Update the structure document**
 
 Add `RemotePeExportReader`, `RemotePeExportLookupResult`, and the non-owning
 `RemoteProcessMemoryReader` to responsibilities and dependency direction. Replace
 the deferred PE-parser paragraph with the completed boundary and leave recursive
 forwarder resolution, safe handles, timeout/cancellation, and native ABI changes
 explicitly deferred.
+
+- [x] **Step 1a: Resolve independent code-review findings**
+
+Add regression tests and harden the reader so default result values preserve
+their invariant, `SizeOfImage` bounds every RVA range, forwarders cannot read
+past the export directory, an exact block-read failure can fall back to bounded
+byte reads, lookup buffers are reused, and native address addition checks the
+active pointer width before constructing `IntPtr`.
 
 - [ ] **Step 2: Run fresh focused and complete tests**
 

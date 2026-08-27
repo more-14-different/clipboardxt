@@ -2,10 +2,10 @@ namespace ClipboardManager;
 
 internal enum RemotePeExportLookupStatus
 {
+    InvalidImage,
     Found,
     Forwarded,
     NotFound,
-    InvalidImage,
     ReadFailed,
 }
 

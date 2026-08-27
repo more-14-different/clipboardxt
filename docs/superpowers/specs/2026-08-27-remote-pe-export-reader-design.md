@@ -213,13 +213,19 @@ lifecycle.
 The implementation must define small, explicit upper bounds before allocating or
 reading variable-size data. At minimum:
 
-- reject non-positive name counts;
-- reject a name count whose pointer or ordinal table byte length overflows an
-  `int` or exceeds 65,536 entries;
+- treat zero named exports as `NotFound`, and reject a name count whose pointer
+  or ordinal table byte length overflows an `int` or exceeds 65,536 entries;
 - reject an ordinal outside the export address-table entry count;
 - reject address addition that overflows the signed native-address range;
+- read `SizeOfImage` and require headers, the complete export-directory range,
+  tables, strings, function entries, and direct function RVAs to remain inside
+  both the 32-bit RVA space and the mapped image;
 - cap each export-name and forwarder-string read at 1,024 bytes and require a
   null terminator;
+- if an exact block read crosses an unreadable boundary, fall back to bounded
+  byte reads so a terminator before that boundary remains valid;
+- stop forwarder text at the export-directory end even when the image contains
+  readable bytes beyond it;
 - require a non-zero export RVA and sufficient optional-header data for the
   selected PE format;
 - classify a forwarder only with a non-overflowing export-directory end address.
@@ -244,7 +250,9 @@ address-space reader. Tests must cover:
 9. unterminated/over-limit export name;
 10. forwarder RVA recognition and forwarder string extraction;
 11. forwarder text read failure or missing terminator;
-12. address-addition overflow.
+12. address-addition overflow;
+13. `SizeOfImage`/RVA range rejection, a terminator immediately before an
+    unreadable boundary, and a forwarder terminator outside the export range.
 
 Existing `ShellDialogNavigatePayloadCodecTests` continue to cover the managed/
 native payload ABI. No test should inject into a live process as part of the
