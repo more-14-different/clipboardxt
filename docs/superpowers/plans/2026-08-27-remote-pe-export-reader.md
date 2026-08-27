@@ -293,7 +293,7 @@ git commit -m 'test: harden remote pe export parsing'
 - Preserves: `ShellDialogInjectionSession.ResolveExport` and
   `FindCrossArchitectureExport` signatures used by `ShellDialogDeepNavigate`.
 
-- [ ] **Step 1: Add a failing exact-read adapter test**
+- [x] **Step 1: Add a failing exact-read adapter test**
 
 Use current-process unmanaged memory so the ordinary test suite does not inject
 or open another process:
@@ -321,7 +321,7 @@ public void TryRead_CopiesExactBytes_FromNonOwnedProcessHandle()
 }
 ```
 
-- [ ] **Step 2: Run adapter test and verify red**
+- [x] **Step 2: Run adapter test and verify red**
 
 ```powershell
 dotnet test 'tests/ClipboardX.Tests/ClipboardX.Tests.csproj' -c Release --no-restore --filter FullyQualifiedName~RemoteProcessMemoryReaderTests --nologo
@@ -329,14 +329,14 @@ dotnet test 'tests/ClipboardX.Tests/ClipboardX.Tests.csproj' -c Release --no-res
 
 Expected: compilation fails because `RemoteProcessMemoryReader` does not exist.
 
-- [ ] **Step 3: Implement the non-owning adapter**
+- [x] **Step 3: Implement the non-owning adapter**
 
 `TryRead` returns false for a zero process handle, zero address, or zero-length
 destination. Otherwise call `ReadProcessMemory`, requiring both a true return and
 `bytesRead == destination.Length`. Keep the P/Invoke declaration in this class;
 do not add `IDisposable` and do not close the handle.
 
-- [ ] **Step 4: Delegate session reads and cross-architecture lookup**
+- [x] **Step 4: Delegate session reads and cross-architecture lookup**
 
 In `ShellDialogInjectionSession`:
 
@@ -352,7 +352,7 @@ when status is `Forwarded`. Reuse `_memoryReader.TryRead` for payload readback i
 `TryInvoke`. Delete DOS/PE parsing and the session-local `ReadProcessMemory`
 P/Invoke, while retaining module enumeration and all other lifecycle methods.
 
-- [ ] **Step 5: Run adapter, parser, payload, and FileJump-focused tests**
+- [x] **Step 5: Run adapter, parser, payload, and FileJump-focused tests**
 
 ```powershell
 dotnet test 'tests/ClipboardX.Tests/ClipboardX.Tests.csproj' -c Release --no-restore --filter 'FullyQualifiedName~RemoteProcessMemoryReaderTests|FullyQualifiedName~RemotePeExportReaderTests|FullyQualifiedName~ShellDialogNavigatePayloadCodecTests|FullyQualifiedName~FileJump' --nologo
@@ -360,7 +360,7 @@ dotnet test 'tests/ClipboardX.Tests/ClipboardX.Tests.csproj' -c Release --no-res
 
 Expected: zero failed tests.
 
-- [ ] **Step 6: Confirm the session no longer contains PE-format parsing**
+- [x] **Step 6: Confirm the session no longer contains PE-format parsing**
 
 ```powershell
 rg -n 'dosHeader|peHeader|exportDirectory|addressOfFunctions|nameRvas|ordinals' 'src/ClipboardX.Windows/Features/FileJump/ShellDialogInjection/ShellDialogInjectionSession.cs'
@@ -368,7 +368,7 @@ rg -n 'dosHeader|peHeader|exportDirectory|addressOfFunctions|nameRvas|ordinals' 
 
 Expected: no matches and `rg` exit code 1.
 
-- [ ] **Step 7: Commit the production integration**
+- [x] **Step 7: Commit the production integration**
 
 ```powershell
 git add -- 'src/ClipboardX.Windows/Features/FileJump/ShellDialogInjection/RemoteProcessMemoryReader.cs' 'src/ClipboardX.Windows/Features/FileJump/ShellDialogInjection/ShellDialogInjectionSession.cs' 'tests/ClipboardX.Tests/FileJump/RemoteProcessMemoryReaderTests.cs' 'docs/superpowers/plans/2026-08-27-remote-pe-export-reader.md'

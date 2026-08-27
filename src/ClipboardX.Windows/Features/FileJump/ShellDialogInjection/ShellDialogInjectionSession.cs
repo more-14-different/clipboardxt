@@ -23,11 +23,15 @@ internal sealed class ShellDialogInjectionSession : IDisposable
     private const uint ProcessVmWrite = 0x0020;
 
     private readonly IntPtr _processHandle;
+    private readonly RemoteProcessMemoryReader _memoryReader;
+    private readonly RemotePeExportReader _peExportReader;
     private bool _disposed;
 
     private ShellDialogInjectionSession(IntPtr processHandle, bool targetIs64Bit)
     {
         _processHandle = processHandle;
+        _memoryReader = new RemoteProcessMemoryReader(processHandle);
+        _peExportReader = new RemotePeExportReader(_memoryReader);
         TargetIs64Bit = targetIs64Bit;
     }
 
@@ -239,12 +243,7 @@ internal sealed class ShellDialogInjectionSession : IDisposable
                     return true;
 
                 returnedPayload = new byte[payload.Length];
-                if (!ReadProcessMemory(
-                        _processHandle,
-                        remotePayload,
-                        returnedPayload,
-                        (nuint)returnedPayload.Length,
-                        out _))
+                if (!_memoryReader.TryRead(remotePayload, returnedPayload))
                 {
                     returnedPayload = null;
                     return false;
@@ -279,118 +278,18 @@ internal sealed class ShellDialogInjectionSession : IDisposable
         return !targetWow;
     }
 
-    /// <summary>
-    /// Reads a remote PE export table. This supports a 64-bit caller inspecting a
-    /// 32-bit target module, where local-RVA mapping cannot be used.
-    /// </summary>
     private IntPtr FindExportInRemoteModule(IntPtr moduleBase, string exportName)
     {
-        if (moduleBase == IntPtr.Zero) return IntPtr.Zero;
-
-        var dosHeader = new byte[64];
-        if (!ReadProcessMemory(
-                _processHandle,
-                moduleBase,
-                dosHeader,
-                (nuint)dosHeader.Length,
-                out _))
-            return IntPtr.Zero;
-        if (dosHeader[0] != 0x4D || dosHeader[1] != 0x5A)
-            return IntPtr.Zero;
-
-        var peOffset = BitConverter.ToInt32(dosHeader, 60);
-        var peAddress = (IntPtr)(moduleBase.ToInt64() + peOffset);
-
-        var peHeader = new byte[264];
-        if (!ReadProcessMemory(
-                _processHandle,
-                peAddress,
-                peHeader,
-                (nuint)peHeader.Length,
-                out _))
-            return IntPtr.Zero;
-        if (peHeader[0] != 0x50 || peHeader[1] != 0x45)
-            return IntPtr.Zero;
-
-        var magic = BitConverter.ToUInt16(peHeader, 24);
-        var exportDirectoryOffset = magic switch
+        var result = _peExportReader.FindByName(moduleBase, exportName);
+        if (result.Status == RemotePeExportLookupStatus.Forwarded)
         {
-            0x10B => 24 + 96,
-            0x20B => 24 + 112,
-            _ => -1,
-        };
-        if (exportDirectoryOffset < 0) return IntPtr.Zero;
-
-        var exportRva = BitConverter.ToUInt32(peHeader, exportDirectoryOffset);
-        if (exportRva == 0) return IntPtr.Zero;
-
-        var exportDirectory = new byte[40];
-        if (!ReadProcessMemory(
-                _processHandle,
-                (IntPtr)(moduleBase.ToInt64() + exportRva),
-                exportDirectory,
-                (nuint)exportDirectory.Length,
-                out _))
-            return IntPtr.Zero;
-
-        var numberOfNames = BitConverter.ToInt32(exportDirectory, 24);
-        var addressOfFunctions = BitConverter.ToUInt32(exportDirectory, 28);
-        var addressOfNames = BitConverter.ToUInt32(exportDirectory, 32);
-        var addressOfOrdinals = BitConverter.ToUInt32(exportDirectory, 36);
-        if (numberOfNames == 0) return IntPtr.Zero;
-
-        var nameRvas = new byte[numberOfNames * 4];
-        if (!ReadProcessMemory(
-                _processHandle,
-                (IntPtr)(moduleBase.ToInt64() + addressOfNames),
-                nameRvas,
-                (nuint)nameRvas.Length,
-                out _))
-            return IntPtr.Zero;
-
-        var ordinals = new byte[numberOfNames * 2];
-        if (!ReadProcessMemory(
-                _processHandle,
-                (IntPtr)(moduleBase.ToInt64() + addressOfOrdinals),
-                ordinals,
-                (nuint)ordinals.Length,
-                out _))
-            return IntPtr.Zero;
-
-        var expectedName = Encoding.ASCII.GetBytes(exportName);
-        var nameBuffer = new byte[256];
-        for (var index = 0; index < numberOfNames; index++)
-        {
-            var nameRva = BitConverter.ToUInt32(nameRvas, index * 4);
-            if (!ReadProcessMemory(
-                    _processHandle,
-                    (IntPtr)(moduleBase.ToInt64() + nameRva),
-                    nameBuffer,
-                    (nuint)nameBuffer.Length,
-                    out _))
-                continue;
-
-            var nullIndex = Array.IndexOf(nameBuffer, (byte)0);
-            if (nullIndex < 0) nullIndex = nameBuffer.Length;
-            if (nullIndex != expectedName.Length
-                || !nameBuffer.AsSpan(0, nullIndex).SequenceEqual(expectedName))
-                continue;
-
-            var ordinal = BitConverter.ToUInt16(ordinals, index * 2);
-            var functionRvaBytes = new byte[4];
-            if (!ReadProcessMemory(
-                    _processHandle,
-                    (IntPtr)(moduleBase.ToInt64() + addressOfFunctions + ordinal * 4),
-                    functionRvaBytes,
-                    4,
-                    out _))
-                return IntPtr.Zero;
-
-            var functionRva = BitConverter.ToUInt32(functionRvaBytes, 0);
-            return (IntPtr)(moduleBase.ToInt64() + functionRva);
+            ShellNavigateLog.WriteInjector(
+                $"remote export {exportName} is forwarded to {result.Forwarder}");
         }
 
-        return IntPtr.Zero;
+        return result.Status == RemotePeExportLookupStatus.Found
+            ? result.Address
+            : IntPtr.Zero;
     }
 
     private static IntPtr GetRemoteExportAddress(
@@ -499,14 +398,6 @@ internal sealed class ShellDialogInjectionSession : IDisposable
         byte[] lpBuffer,
         nuint nSize,
         out UIntPtr lpNumberOfBytesWritten);
-
-    [DllImport("kernel32.dll", SetLastError = true)]
-    private static extern bool ReadProcessMemory(
-        IntPtr hProcess,
-        IntPtr lpBaseAddress,
-        byte[] lpBuffer,
-        nuint nSize,
-        out UIntPtr lpNumberOfBytesRead);
 
     [DllImport("kernel32.dll", SetLastError = true)]
     private static extern IntPtr CreateRemoteThread(
