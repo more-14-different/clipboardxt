@@ -69,6 +69,9 @@ internal static partial class EnglishTranslations
     private static string TranslateAdditional(string value, bool normalizePunctuation)
     {
         value = System.Text.RegularExpressions.Regex.Replace(value,
+            "^选择目标目录并(.+)；不会打开该目录。$",
+            "Choose a target folder and $1; the folder will not be opened.");
+        value = System.Text.RegularExpressions.Regex.Replace(value,
             "^按住面板主键 (.+)，直接粘贴列表第 1～9 条。$",
             "Hold the panel modifier $1 to paste list item 1–9 directly.");
         value = System.Text.RegularExpressions.Regex.Replace(value,
@@ -144,7 +147,10 @@ internal static partial class EnglishTranslations
         ["ClipboardX — 复制到文件夹"] = "ClipboardX — Copy to Folder",
         ["ClipboardX — 移动到文件夹"] = "ClipboardX — Move to Folder",
         ["选择目标文件夹并立即执行；不会打开该文件夹。"] = "Choose a target folder and run the operation immediately; the folder will not be opened.",
-        ["选择目标目录并{_purpose.ActionLabel()}；不会打开该目录。"] = "Choose a target folder and {_purpose.ActionLabel()}; the folder will not be opened.",
+        ["选择目标目录并{context.TargetActionLabel}；不会打开该目录。"] = "Choose a target folder and {context.TargetActionLabel}; the folder will not be opened.",
+        ["选择目标目录并导出到此处；不会打开该目录。"] = "Choose a target folder and export there; the folder will not be opened.",
+        ["选择目标目录并复制到此处；不会打开该目录。"] = "Choose a target folder and copy there; the folder will not be opened.",
+        ["选择目标目录并移动到此处；不会打开该目录。"] = "Choose a target folder and move there; the folder will not be opened.",
         ["来源目录"] = "Source Folder",
         ["上次目录"] = "Last Folder",
         ["取消本次操作，不改变源项目。"] = "Cancel without changing the source items.",

@@ -1,0 +1,65 @@
+using ClipboardManager;
+
+namespace ClipboardX.Tests;
+
+public sealed class FileJumpPickerHintCatalogTests
+{
+    [Fact]
+    public void Build_TargetFolderMode_UsesActionAndCancelWithoutNumberShortcut()
+    {
+        var hints = FileJumpPickerHintCatalog.Build(Context(
+            isTargetFolderMode: true,
+            isStandaloneMode: true,
+            autoForegroundStickyMode: false,
+            targetActionLabel: "复制到此处"));
+
+        Assert.Equal("复制到此处", hints.PrimaryHints[0].Label);
+        Assert.Equal("取消", hints.PrimaryHints[1].Label);
+        Assert.DoesNotContain(hints.PrimaryHints, item => item.Label == "数字直达");
+        Assert.Equal("选择目标目录并复制到此处；不会打开该目录。", hints.Subtitle);
+    }
+
+    [Fact]
+    public void Build_StandaloneMode_UsesOpenAndPastePathActions()
+    {
+        var hints = FileJumpPickerHintCatalog.Build(Context(
+            isTargetFolderMode: false,
+            isStandaloneMode: true,
+            autoForegroundStickyMode: false));
+
+        Assert.Equal("打开", hints.PrimaryHints[0].Label);
+        Assert.Equal("粘贴路径", hints.PrimaryHints[1].Label);
+        Assert.DoesNotContain(hints.PrimaryHints, item => item.Label == "数字直达");
+        Assert.Equal("打开文件夹，或把完整路径送回原窗口。", hints.Subtitle);
+    }
+
+    [Fact]
+    public void Build_StickyDialogMode_UsesKeepOpenNavigationAndCompleteSections()
+    {
+        var hints = FileJumpPickerHintCatalog.Build(Context(
+            isTargetFolderMode: false,
+            isStandaloneMode: false,
+            autoForegroundStickyMode: true));
+
+        Assert.Equal("切换目录", hints.PrimaryHints[0].Label);
+        Assert.Equal("复制路径", hints.PrimaryHints[1].Label);
+        Assert.Contains(hints.PrimaryHints, item => item.Label == "数字直达");
+        Assert.Equal(5, hints.Sections.Count);
+        Assert.Equal(new[] { "选择", "范围标签", "收藏", "详情", "返回 / 关闭" },
+            hints.FooterHints.Select(item => item.Label));
+    }
+
+    private static FileJumpPickerHintContext Context(
+        bool isTargetFolderMode,
+        bool isStandaloneMode,
+        bool autoForegroundStickyMode,
+        string targetActionLabel = "跳转到文件夹") => new(
+            isTargetFolderMode,
+            isStandaloneMode,
+            autoForegroundStickyMode,
+            targetActionLabel,
+            PanelModifierDisplayName: "Ctrl",
+            FavoriteHotkeyDisplayName: "Ctrl+F",
+            EditPhraseHotkeyDisplayName: "E",
+            RemoveRecentHotkeyDisplayName: "Delete");
+}

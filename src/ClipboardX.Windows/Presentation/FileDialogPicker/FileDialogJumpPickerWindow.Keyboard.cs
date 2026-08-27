@@ -12,26 +12,32 @@ public partial class FileDialogJumpPickerWindow : Window
 {
     private KeyCommand ResolveKeyCommand(uint vk, uint scan)
     {
-        bool ctrl = (Win32.GetAsyncKeyState(0x11) & 0x8000) != 0;
-        bool alt = (Win32.GetAsyncKeyState(0x12) & 0x8000) != 0;
-        bool shift = IsPhysicalShiftDown();
-        var removeRecentHotkeyMatch = IsConfiguredHotkeyMatch(
+        var modifiers = FileJumpPickerHotkeyMatcher.Capture();
+        var removeRecentHotkeyMatch = FileJumpPickerHotkeyMatcher.MatchesConfigured(
                 _settings.FileJumpRemoveRecentHotkeyModifiers,
                 _settings.FileJumpRemoveRecentHotkeyKey,
-                vk)
+                vk,
+                modifiers)
             && !(_hasSearchText && _settings.FileJumpRemoveRecentHotkeyModifiers == 0);
 
         var command = FileJumpPickerKeyCommandResolver.Resolve(new KeyCommandContext(
             vk,
-            ctrl,
-            alt,
-            shift,
-            IsPanelModifierMatch(),
-            IsStarToggleHotkeyMatch(vk),
-            IsConfiguredHotkeyMatch(
+            modifiers.Control,
+            modifiers.Alt,
+            modifiers.Shift,
+            FileJumpPickerHotkeyMatcher.MatchesPanelModifier(
+                _settings.PanelModifierKey,
+                modifiers),
+            FileJumpPickerHotkeyMatcher.MatchesConfigured(
+                _settings.FileJumpFavoriteHotkeyModifiers,
+                _settings.FileJumpFavoriteHotkeyKey,
+                vk,
+                modifiers),
+            FileJumpPickerHotkeyMatcher.MatchesConfigured(
                 _settings.FileJumpEditPhraseHotkeyModifiers,
                 _settings.FileJumpEditPhraseHotkeyKey,
-                vk),
+                vk,
+                modifiers),
             removeRecentHotkeyMatch,
             _hasSearchText));
 

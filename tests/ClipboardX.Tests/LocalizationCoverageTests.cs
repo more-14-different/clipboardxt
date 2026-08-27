@@ -18,6 +18,8 @@ public class LocalizationCoverageTests
     [InlineData("3 个文件")]
     [InlineData("1920×1080 图片")]
     [InlineData("共 8 个文件 · 3 张图片")]
+    [InlineData("选择目标目录并复制到此处；不会打开该目录。")]
+    [InlineData("选择目标目录并Copy Here；不会打开该目录。")]
     [InlineData("按住面板主键 Ctrl，直接粘贴列表第 1～9 条。")]
     [InlineData("热键 Ctrl+` 注册失败，可能被其他程序占用")]
     [InlineData("快捷键 Ctrl+G（文件对话框跳转）注册失败，可能与其他软件冲突")]
@@ -34,7 +36,8 @@ public class LocalizationCoverageTests
     public void EveryChineseXamlUiValue_HasEnglishTranslation()
     {
         var root = FindRepositoryRoot();
-        var presentation = Path.Combine(root, "src", "ClipboardX.Windows", "Presentation");
+        var windowsProject = Path.Combine(root, "src", "ClipboardX.Windows");
+        var presentation = Path.Combine(windowsProject, "Presentation");
         var values = Directory.EnumerateFiles(presentation, "*.xaml", SearchOption.AllDirectories)
             .Select(XDocument.Load)
             .SelectMany(document => document.DescendantNodes().OfType<XText>()
@@ -57,7 +60,8 @@ public class LocalizationCoverageTests
     public void RuntimeGeneratedUiLiterals_HaveEnglishTranslations()
     {
         var root = FindRepositoryRoot();
-        var presentation = Path.Combine(root, "src", "ClipboardX.Windows", "Presentation");
+        var windowsProject = Path.Combine(root, "src", "ClipboardX.Windows");
+        var presentation = Path.Combine(windowsProject, "Presentation");
         var filePatterns = new[]
         {
             "SettingsWindow*.cs",
@@ -69,7 +73,8 @@ public class LocalizationCoverageTests
             "PopupWindow.EntryTextEdit.cs",
             "PopupWindow.Pin.cs",
             "PopupWindow.QuickPastePhraseEditor.cs",
-            "FileDialogJumpPickerWindow.PreviewFooter.cs",
+            "FileDialogJumpPickerWindow.Preview.cs",
+            "FileDialogJumpPickerWindow.FooterHints.cs",
             "FileDialogJumpPickerWindow.Search.Filter.cs",
             "FileDialogJumpPickerWindow.ListInteraction.Favorites.cs",
             "ExplorerQuickFindWindow*.cs",
@@ -82,6 +87,11 @@ public class LocalizationCoverageTests
                 presentation,
                 pattern,
                 SearchOption.AllDirectories))
+            .Append(Path.Combine(
+                windowsProject,
+                "Services",
+                "FileJump",
+                "FileJumpPickerHintCatalog.cs"))
             .Distinct(StringComparer.OrdinalIgnoreCase);
         var literals = files.SelectMany(file => File.ReadLines(file)
                 .Where(line => !line.TrimStart().StartsWith("//", StringComparison.Ordinal))

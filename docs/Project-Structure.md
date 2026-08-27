@@ -45,6 +45,7 @@ clipboardx/
 - `Explorer-Selection-Structure.md` records the Shell/automation/clipboard fallback boundaries used by Explorer copy-to and move-to commands.
 - `Explorer-Path-Monitoring-Structure.md` records the background STA, single-flight and Shell path-resolution boundaries used while a FileJump picker follows Explorer navigation.
 - `Shell-Dialog-Injection-Structure.md` records the managed/native ABI, target-process ownership, fallback invariants, and runtime regression matrix for native Shell-dialog navigation.
+- `FileDialogJumpPickerWindow-Structure.md` maps picker partial files and the extracted hint/hotkey/command boundaries.
 
 ## Validation Checklist
 
