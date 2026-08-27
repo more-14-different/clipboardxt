@@ -21,7 +21,7 @@ clipboardx/
 
 - `src/ClipboardX.Windows/` is the main WPF project. Its project directory is also its default MSBuild source boundary; repository-level projects and artifacts must not be pulled into it with broad compile globs.
 - `Presentation/` groups WPF files by window or shared UI component. Partial files for one window stay together.
-- `Features/` contains cohesive Windows product capabilities that already have a clear ownership boundary. `Features/FileJump/ExplorerPathResolution/` separates Shell catalog, single-window resolution, and merge policy from the general multi-manager collector. Moving a file here must not imply a namespace or assembly change.
+- `Features/` contains cohesive Windows product capabilities that already have a clear ownership boundary. `Features/FileJump/ExplorerPathResolution/` separates Shell catalog, single-window resolution, and merge policy from the general multi-manager collector. `Features/FileJump/ShellDialogInjection/` separates command coordination, remote-process ownership, and the native payload ABI. Moving a file here must not imply a namespace or assembly change.
 - `Services/` contains application services. Cohesive state machines and policies use a capability directory such as `BatchPaste/`, `Clipboard/`, `ExplorerSelection/`, `FileJump/`, `Foreground/`, `Keyboard/`, `Navigation/`, `Paste/`, `Popup/`, `Preview/`, or `Search/`; new generic catch-all directories should be avoided.
 - `Platform/Windows/` contains Windows-only interop and platform mechanisms. Shell COM ABI and desktop-view access live under `Platform/Windows/Shell/`, separate from selection policy and clipboard fallback behavior.
 - `Infrastructure/` contains deployment and other non-UI application infrastructure.
@@ -44,6 +44,7 @@ clipboardx/
 - `Paste-Latency-Baseline.md` is the focused architecture and measurement baseline for clipboard and file-jump paste latency.
 - `Explorer-Selection-Structure.md` records the Shell/automation/clipboard fallback boundaries used by Explorer copy-to and move-to commands.
 - `Explorer-Path-Monitoring-Structure.md` records the background STA, single-flight and Shell path-resolution boundaries used while a FileJump picker follows Explorer navigation.
+- `Shell-Dialog-Injection-Structure.md` records the managed/native ABI, target-process ownership, fallback invariants, and runtime regression matrix for native Shell-dialog navigation.
 
 ## Validation Checklist
 
