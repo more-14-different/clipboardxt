@@ -59,12 +59,14 @@ internal sealed class FileDialogClassSummary
 /// <summary>识别文件对话框类型，对齐 QuickSwitch 的 SysListView / DirectUI 启发式。</summary>
 internal static partial class FileDialogJumpHelper
 {
+    private static readonly FileDialogClassificationPolicy ClassificationPolicy = new();
     private static readonly FileDialogWindowResolver WindowResolver = new(IsLikelyFileDialog);
 
     public static FileDialogKind ClassifyFileDialog(IntPtr hwnd)
     {
         if (hwnd == IntPtr.Zero || !Win32.IsWindow(hwnd)) return FileDialogKind.None;
-        if (IsKnownNonFileDialogTitle(Win32.GetWindowText(hwnd))) return FileDialogKind.None;
+        var title = Win32.GetWindowText(hwnd);
+        if (ClassificationPolicy.IsKnownNonFileDialogTitle(title)) return FileDialogKind.None;
 
         // WPS 不使用系统公共 #32770 对话框，须在类名判断之前识别。
         if (IsWpsSuiteFileDialog(hwnd))
@@ -75,21 +77,26 @@ internal static partial class FileDialogJumpHelper
 
         // Internet Download Manager 主界面为 #32770 + Explorer 风格子控件，易误判为公共对话框，
         // 且会触发下方整树 Class 收集导致明显卡顿。无 owner 的顶层且标题不像打开/保存时视为其主壳，不参与跳转。
-        if (TryGetExeBaseNameLower(hwnd, out var idmExe) && idmExe == "idman"
-            && Win32.GetWindow(hwnd, Win32.GW_OWNER) == IntPtr.Zero
-            && !IsFileDialogTitle(Win32.GetWindowText(hwnd)))
+        if (TryGetExeBaseNameLower(hwnd, out var idmExe)
+            && idmExe == "idman"
+            && ClassificationPolicy.ShouldExcludeIdmMainWindow(
+                idmExe,
+                Win32.GetWindow(hwnd, Win32.GW_OWNER) != IntPtr.Zero,
+                title))
+        {
             return FileDialogKind.None;
+        }
 
         var descendantKind = CollectDescendantClassSummary(hwnd).Classify();
         if (descendantKind != FileDialogKind.None) return descendantKind;
-        if (IsFileDialogTitle(Win32.GetWindowText(hwnd))) return FileDialogKind.ShellDefViewOrGeneral;
+        if (ClassificationPolicy.IsFileDialogTitle(title)) return FileDialogKind.ShellDefViewOrGeneral;
         return FileDialogKind.None;
     }
 
     public static bool IsLikelyFileDialog(IntPtr hwnd)
     {
         if (hwnd == IntPtr.Zero || !Win32.IsWindow(hwnd)) return false;
-        if (IsKnownNonFileDialogTitle(Win32.GetWindowText(hwnd))) return false;
+        if (ClassificationPolicy.IsKnownNonFileDialogTitle(Win32.GetWindowText(hwnd))) return false;
         if (ClassifyFileDialog(hwnd) != FileDialogKind.None) return true;
         return CustomFileDialogStore.FindMatchingRule(hwnd) != null;
     }
@@ -130,77 +137,21 @@ internal static partial class FileDialogJumpHelper
         }
     }
 
-    private static bool IsWpsSuiteExe(string exeBaseLower) =>
-        exeBaseLower is "wps" or "et" or "wpp" or "pdf" or "ksolaunch";
-
-    /// <summary>WPS 自定义打开/保存窗口标题（需与套件进程同时匹配，避免误伤其他「打开」对话框）。</summary>
-    private static bool IsWpsFileDialogTitle(string title)
-    {
-        if (string.IsNullOrEmpty(title)) return false;
-        if (title.Contains("打开文件", StringComparison.Ordinal)) return true;
-        if (title.Contains("打开文档", StringComparison.Ordinal)) return true;
-        if (title.Contains("打开工作簿", StringComparison.Ordinal)) return true;
-        if (title.Contains("打开演示", StringComparison.Ordinal)) return true;
-        if (title.Contains("另存文件", StringComparison.Ordinal)) return true;
-        if (title.Contains("保存文件", StringComparison.Ordinal)) return true;
-        if (title.Contains("选择文件", StringComparison.Ordinal)) return true;
-        if (title.Contains("选取文件", StringComparison.Ordinal)) return true;
-        if (title.Contains("浏览文件夹", StringComparison.Ordinal)) return true;
-        // 简短标题（部分语言包 / 新版本）
-        if (title.Equals("另存为", StringComparison.Ordinal)) return true;
-        if (title.Equals("保存", StringComparison.Ordinal)) return true;
-        if (title.Equals("打开", StringComparison.Ordinal)) return true;
-        if (title.StartsWith("打开(", StringComparison.Ordinal)) return true;
-        if (title.StartsWith("另存为(", StringComparison.Ordinal)) return true;
-        var t = title.ToLowerInvariant();
-        if (t.Contains("save as")) return true;
-        if (t.Contains("open file")) return true;
-        if (t.Contains("browse")) return true;
-        if (t.Contains("select file")) return true;
-        if (t is "open" or "save") return true;
-        return false;
-    }
-
-    /// <summary>Qt 壳 + 极短本地化标题时补充匹配（仍要求 WPS 进程）。</summary>
-    private static bool IsWpsQtLikeWindowClass(string className)
-    {
-        if (string.IsNullOrEmpty(className)) return false;
-        return className.Contains("Qt", StringComparison.Ordinal)
-               || className.Contains("QWindow", StringComparison.Ordinal);
-    }
-
     private static bool IsWpsSuiteFileDialog(IntPtr hwnd)
     {
-        if (!TryGetExeBaseNameLower(hwnd, out var exe) || !IsWpsSuiteExe(exe))
+        if (!TryGetExeBaseNameLower(hwnd, out var exe)
+            || !ClassificationPolicy.IsWpsSuiteExecutable(exe))
+        {
             return false;
+        }
 
         var className = Win32.GetWindowClassName(hwnd);
-
-        // #32770 也归入 WpsCustom（后备方法更丰富），注入由 TryNavigateToFolder 按类名单独处理
-        if (className.Equals("#32770", StringComparison.Ordinal))
-            return true;
-
         var title = Win32.GetWindowText(hwnd);
-        if (IsWpsFileDialogTitle(title))
-            return true;
-
-        if (!IsWpsQtLikeWindowClass(className))
-            return false;
-
-        if (!string.IsNullOrEmpty(title)
-            && (title.Contains("打开", StringComparison.Ordinal)
-                || title.Contains("另存", StringComparison.Ordinal)
-                || title.Contains("保存", StringComparison.Ordinal)))
-            return true;
-
-        // WPS Qt5 自绘对话框：GetWindowText 为空且 UIA 不可用。
-        // WPS 主窗口/首页/新建页同样是空标题 Qt 窗口，需排除：
-        // 文件对话框由主窗口弹出，有 owner；主窗口/首页无 owner。
-        if (string.IsNullOrEmpty(title)
-            && Win32.GetWindow(hwnd, Win32.GW_OWNER) != IntPtr.Zero)
-            return true;
-
-        return false;
+        return ClassificationPolicy.IsWpsSuiteFileDialog(
+            exe,
+            className,
+            title,
+            () => Win32.GetWindow(hwnd, Win32.GW_OWNER) != IntPtr.Zero);
     }
 
     private static FileDialogClassSummary CollectDescendantClassSummary(IntPtr root)
@@ -229,47 +180,6 @@ internal static partial class FileDialogJumpHelper
         return summary;
     }
 
-    private static bool IsFileDialogTitle(string title)
-    {
-        if (string.IsNullOrEmpty(title)) return false;
-        if (IsKnownNonFileDialogTitle(title)) return false;
-        var t = title.ToLowerInvariant();
-        return title.Contains("打开", StringComparison.Ordinal)
-               || title.Contains("另存", StringComparison.Ordinal)
-               || title.Contains("保存", StringComparison.Ordinal)
-               || t.Contains("open file", StringComparison.Ordinal)
-               || t.Contains("open folder", StringComparison.Ordinal)
-               || t.Equals("open", StringComparison.Ordinal)
-               || t.Contains("save as", StringComparison.Ordinal)
-               || t.Equals("save", StringComparison.Ordinal)
-               || t.Contains("browse", StringComparison.Ordinal);
-    }
-
-    internal static bool IsKnownNonFileDialogTitle(string title)
-    {
-        if (string.IsNullOrWhiteSpace(title)) return false;
-        var t = title.Trim().ToLowerInvariant();
-
-        // Windows Attachment Manager 的运行确认框同样使用 #32770，标题还会命中
-        // IsFileDialogTitle 的「打开文件 / open file」兜底，但它不是文件选择窗口。
-        // 同时要求「打开文件」和「安全警告」，避免排除其他类型的安全提示。
-        if (title.Contains("打开文件", StringComparison.Ordinal)
-            && title.Contains("安全警告", StringComparison.Ordinal))
-            return true;
-        if (t.Contains("open file", StringComparison.Ordinal)
-            && t.Contains("security warning", StringComparison.Ordinal))
-            return true;
-
-        // Sublime Text 等编辑器的保存确认框是 #32770，标题含 save，但不是文件对话框。
-        if (t.Contains("save changes", StringComparison.Ordinal)) return true;
-        if (t.Contains("unsaved changes", StringComparison.Ordinal)) return true;
-        if (t.Contains("do you want to save", StringComparison.Ordinal)) return true;
-        if (t.Contains("confirm save", StringComparison.Ordinal)) return true;
-
-        if (title.Contains("保存更改", StringComparison.Ordinal)) return true;
-        if (title.Contains("是否保存", StringComparison.Ordinal)) return true;
-        if (title.Contains("保存修改", StringComparison.Ordinal)) return true;
-        if (title.Contains("未保存", StringComparison.Ordinal)) return true;
-        return false;
-    }
+    internal static bool IsKnownNonFileDialogTitle(string title) =>
+        ClassificationPolicy.IsKnownNonFileDialogTitle(title);
 }
