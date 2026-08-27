@@ -49,7 +49,7 @@
 - Produces: `RemotePeExportReader.FindByName(IntPtr moduleBase, string exportName)` returning `RemotePeExportLookupResult`.
 - Produces statuses: `Found`, `Forwarded`, `NotFound`, `InvalidImage`, `ReadFailed`.
 
-- [ ] **Step 1: Add direct-lookup tests and a synthetic address space**
+- [x] **Step 1: Add direct-lookup tests and a synthetic address space**
 
 Create a test-local reader backed by one byte array. It maps arbitrary reads from
 `0x10000000` into that array and can mark an exact RVA as unreadable:
@@ -121,7 +121,7 @@ public void FindByName_IsCaseSensitive_AndReturnsNotFound()
 Also test result factories reject a zero found address, empty forwarder, and
 `Failure(Found)`/`Failure(Forwarded)`.
 
-- [ ] **Step 2: Run the focused tests and capture the expected red state**
+- [x] **Step 2: Run the focused tests and capture the expected red state**
 
 Run:
 
@@ -132,7 +132,7 @@ dotnet test 'tests/ClipboardX.Tests/ClipboardX.Tests.csproj' -c Release --no-res
 Expected: compilation fails because `IRemoteMemoryReader`,
 `RemotePeExportReader`, and the lookup result types do not exist.
 
-- [ ] **Step 3: Implement the result and reader skeleton**
+- [x] **Step 3: Implement the result and reader skeleton**
 
 `IRemoteMemoryReader.cs`:
 
@@ -171,11 +171,11 @@ and `NotFound`. Read the 24-byte PE/COFF header first, obtain
 `SizeOfOptionalHeader` at offset 20, then read exactly that many optional-header
 bytes. Do not yet implement all malformed/bounds/forwarder cases in Task 2.
 
-- [ ] **Step 4: Run the focused tests and verify green**
+- [x] **Step 4: Run the focused tests and verify green**
 
 Run the same focused command. Expected: all Task 1 tests pass with zero failures.
 
-- [ ] **Step 5: Commit the independently working parser core**
+- [x] **Step 5: Commit the independently working parser core**
 
 ```powershell
 git add -- 'src/ClipboardX.Windows/Features/FileJump/ShellDialogInjection/IRemoteMemoryReader.cs' 'src/ClipboardX.Windows/Features/FileJump/ShellDialogInjection/RemotePeExportLookupResult.cs' 'src/ClipboardX.Windows/Features/FileJump/ShellDialogInjection/RemotePeExportReader.cs' 'tests/ClipboardX.Tests/FileJump/RemotePeExportReaderTests.cs' 'docs/superpowers/plans/2026-08-27-remote-pe-export-reader.md'
