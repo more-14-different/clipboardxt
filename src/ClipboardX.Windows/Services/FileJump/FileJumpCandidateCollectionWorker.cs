@@ -93,13 +93,17 @@ internal sealed class FileJumpCandidateCollectionWorker
             if (shouldAbort())
                 return FileJumpCandidateCollectionResult.Cancelled(ticket, FileJumpCandidateCollectionPhase.Final);
 
+            var delayMs = Math.Min(StepMs, MaxWaitMs - waitedMs);
             if (_isPrimaryMouseButtonDown() || _isWindowThreadInMoveSize(request.DialogHwnd))
                 quietForMs = 0;
             else
-                quietForMs += StepMs;
+                quietForMs += delayMs;
 
-            _delayMilliseconds(StepMs);
-            waitedMs += StepMs;
+            _delayMilliseconds(delayMs);
+            waitedMs += delayMs;
+
+            if (shouldAbort())
+                return FileJumpCandidateCollectionResult.Cancelled(ticket, FileJumpCandidateCollectionPhase.Final);
 
             if (quietForMs >= QuietMs)
                 return CollectFull(request, ticket, shouldAbort);

@@ -170,6 +170,45 @@ public sealed class FileJumpCandidateCollectionWorkerTests
     }
 
     [Fact]
+    public void CollectDeferredFull_TimeoutNeverRequestsMoreThanFiveThousandMillisecondsOfDelay()
+    {
+        var delays = new List<int>();
+        var worker = CreateWorker(
+            (_, _, _) => Candidates("C:\\full"),
+            isPrimaryMouseButtonDown: () => true,
+            delayMilliseconds: delays.Add);
+
+        var result = worker.CollectDeferredFull(Request(), Ticket(), () => false);
+
+        Assert.Equal(FileJumpCandidateCollectionOutcome.Failed, result.Outcome);
+        Assert.Equal(5000, delays.Sum());
+    }
+
+    [Fact]
+    public void CollectDeferredFull_AbortAfterTerminalAllowedDelayWinsOverTimeout()
+    {
+        var delayedMilliseconds = 0;
+        var calls = 0;
+        var worker = CreateWorker(
+            (_, _, _) =>
+            {
+                calls++;
+                return Candidates("C:\\full");
+            },
+            isPrimaryMouseButtonDown: () => true,
+            delayMilliseconds: milliseconds => delayedMilliseconds += milliseconds);
+
+        var result = worker.CollectDeferredFull(
+            Request(),
+            Ticket(),
+            () => delayedMilliseconds >= 5000);
+
+        Assert.Equal(FileJumpCandidateCollectionOutcome.Cancelled, result.Outcome);
+        Assert.Equal(5000, delayedMilliseconds);
+        Assert.Equal(0, calls);
+    }
+
+    [Fact]
     public void CollectDeferredFull_AbortDuringWaitReturnsCancelled()
     {
         var delays = 0;
