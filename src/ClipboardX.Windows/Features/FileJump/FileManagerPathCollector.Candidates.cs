@@ -92,7 +92,7 @@ internal static partial class FileManagerPathCollector
             scanCap = Math.Min(scanCap, 72);
         topCap = scanCap;
 
-        List<ShellExplorerWindowEntry>? shellExplorerEntries = null;
+        IReadOnlyList<ExplorerShellWindowEntry>? shellExplorerEntries = null;
         string? directoryOpusXml = null;
         for (var windowIndex = 0; windowIndex < scanCap; windowIndex++)
         {
@@ -136,10 +136,10 @@ internal static partial class FileManagerPathCollector
                     if (shellExplorerEntries == null)
                     {
                         stageStopwatch.Restart();
-                        shellExplorerEntries = TryEnumerateShellExplorerWindows(
-                            out var cacheHit,
+                        shellExplorerEntries = s_explorerShellWindowCatalog.GetEntries(
                             allowBlockingRefresh: !isQuickCollect,
-                            allowStaleCache: isQuickCollect);
+                            allowStaleCache: isQuickCollect,
+                            out var cacheHit);
                         shellEnumMs += stageStopwatch.ElapsedMilliseconds;
                         shellEnumCacheHit = cacheHit;
                         explorerWindowCount = shellExplorerEntries.Count;
@@ -152,10 +152,14 @@ internal static partial class FileManagerPathCollector
 
                     stageStopwatch.Restart();
                     explorerResolveCount++;
-                    if (TryGetExplorerPathForHwnd(
+                    var resolveOptions = ExplorerPathResolveOptions.CachedRead with
+                    {
+                        AllowUiAutomation = !isQuickCollect,
+                    };
+                    if (s_explorerWindowPathResolver.Resolve(
                             window,
-                            shellExplorerEntries,
-                            allowUiAutomation: !isQuickCollect) is { } explorerPath)
+                            resolveOptions,
+                            shellExplorerEntries) is { } explorerPath)
                         candidates.Add("资源管理器", explorerPath);
                     explorerResolveMs += stageStopwatch.ElapsedMilliseconds;
                     RecordSlowStage("explorer_resolve", stageStopwatch.ElapsedMilliseconds, 50,

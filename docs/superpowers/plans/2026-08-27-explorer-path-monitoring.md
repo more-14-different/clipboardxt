@@ -209,7 +209,7 @@ git push
 - Produces: `ExplorerWindowPathResolver.Resolve(IntPtr, ExplorerPathResolveOptions, IReadOnlyList<ExplorerShellWindowEntry>? prebuiltEntries = null)`
 - Keeps: `FileManagerPathCollector.MergeExplorerComPathWithUiPath` as a temporary test/API compatibility delegate
 
-- [ ] **Step 1: Write failing merge-policy and resolver-selection tests**
+- [x] **Step 1: Write failing merge-policy and resolver-selection tests**
 
 ```csharp
 [Fact]
@@ -229,13 +229,13 @@ public void Resolve_ExactComMatchSkipsUiAutomation()
 
 Use injected HWND relationship functions in resolver tests so match scoring is deterministic without real windows. Port existing merge cases to `ExplorerPathMergePolicyTests` before moving production logic.
 
-- [ ] **Step 2: Run focused tests and verify RED because the extracted classes do not exist**
+- [x] **Step 2: Run focused tests and verify RED because the extracted classes do not exist**
 
-- [ ] **Step 3: Move COM enumeration/cache into `ExplorerShellWindowCatalog` without semantic change**
+- [x] **Step 3: Move COM enumeration/cache into `ExplorerShellWindowCatalog` without semantic change**
 
 Move ProgID activation, `Windows` reflection, entry reading, cache timestamps/locks, and COM release together. Do not leave forwarding cache fields in `FileManagerPathCollector`.
 
-- [ ] **Step 4: Move match scoring, UIA fallback, and merge orchestration into `ExplorerWindowPathResolver`**
+- [x] **Step 4: Move match scoring, UIA fallback, and merge orchestration into `ExplorerWindowPathResolver`**
 
 ```csharp
 internal readonly record struct ExplorerPathResolveOptions(
@@ -248,13 +248,13 @@ internal readonly record struct ExplorerPathResolveOptions(
 }
 ```
 
-- [ ] **Step 5: Delegate existing collector call sites to one shared resolver instance**
+- [x] **Step 5: Delegate existing collector call sites to one shared resolver instance**
 
 Candidate collection reuses a single immutable catalog snapshot; `TryGetFolderForWindow(fresh: true)` calls `Resolve(...FreshRead)`; non-Explorer manager behavior remains in the collector.
 
-- [ ] **Step 6: Run resolver, collector, and candidate tests and verify GREEN**
+- [x] **Step 6: Run resolver, collector, and candidate tests and verify GREEN**
 
-- [ ] **Step 7: Confirm the broad partial file is deleted and commit/push**
+- [x] **Step 7: Confirm the broad partial file is deleted and commit/push**
 
 ```powershell
 fd -a "FileManagerPathCollector.ExplorerShell.cs" src/ClipboardX.Windows

@@ -52,7 +52,9 @@ internal static partial class FileManagerPathCollector
         {
             var windowClass = Win32.GetWindowClassName(root);
             if (windowClass is "CabinetWClass" or "ExploreWClass")
-                return TryGetExplorerPathForHwndFresh(root);
+                return s_explorerWindowPathResolver.Resolve(
+                    root,
+                    ExplorerPathResolveOptions.FreshRead);
         }
         return TryGetFolderForManagerHwnd(root);
     }
@@ -84,11 +86,13 @@ internal static partial class FileManagerPathCollector
             return null;
         }
         if (windowClass is "CabinetWClass" or "ExploreWClass")
-            return TryGetExplorerPathForHwnd(
+            return s_explorerWindowPathResolver.Resolve(
                 window,
-                allowBlockingRefresh: allowBlockingExplorerRefresh,
-                allowStaleCache: allowStaleExplorerCache,
-                allowUiAutomation: allowExplorerUiAutomation);
+                new ExplorerPathResolveOptions(
+                    AllowBlockingRefresh: allowBlockingExplorerRefresh,
+                    AllowStaleCache: allowStaleExplorerCache,
+                    AllowUiAutomation: allowExplorerUiAutomation,
+                    Fresh: false));
         if (windowClass == "dopus.lister")
         {
             if (!allowBlockingSpecializedManagers) return null;
@@ -217,6 +221,8 @@ internal static partial class FileManagerPathCollector
         if (foregroundHwnd == IntPtr.Zero || !Win32.IsWindow(foregroundHwnd)) return null;
         var frame = TryFindExplorerCabinetFrame(foregroundHwnd);
         if (frame == IntPtr.Zero) return null;
-        return TryGetExplorerPathForHwnd(frame);
+        return s_explorerWindowPathResolver.Resolve(
+            frame,
+            ExplorerPathResolveOptions.CachedRead);
     }
 }
