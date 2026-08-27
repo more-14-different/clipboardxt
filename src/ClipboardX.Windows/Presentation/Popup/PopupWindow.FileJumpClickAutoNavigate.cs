@@ -46,7 +46,7 @@ public partial class PopupWindow : Window
             && !Win32.IsWindow(_fileJumpAutoInteraction.FirstJumpDoneRoot))
             _fileJumpAutoInteraction.ClearFirstJumpDone();
 
-        if (_activeFileJumpPicker != null || _fileJumpPickerOpenInProgress)
+        if (_activeFileJumpPicker != null || _fileJumpPickerOpen.IsOpening)
         {
             DisarmFileJumpClickToNavigate();
             return;

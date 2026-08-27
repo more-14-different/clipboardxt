@@ -29,6 +29,34 @@ public partial class PopupWindow : Window
     public PopupWindow()
     {
         InitializeComponent();
+        FileJumpPickerOpenCoordinator? pickerOpen = null;
+        pickerOpen = new FileJumpPickerOpenCoordinator(new FileJumpOneShotTimer(), action =>
+        {
+            if (Dispatcher.HasShutdownStarted || Dispatcher.HasShutdownFinished)
+            {
+                pickerOpen?.Stop();
+                return;
+            }
+
+            try
+            {
+                Dispatcher.BeginInvoke(action, DispatcherPriority.Input);
+            }
+            catch (TaskCanceledException) when (Dispatcher.HasShutdownStarted || Dispatcher.HasShutdownFinished)
+            {
+                pickerOpen?.Stop();
+            }
+            catch (InvalidOperationException) when (Dispatcher.HasShutdownStarted || Dispatcher.HasShutdownFinished)
+            {
+                pickerOpen?.Stop();
+            }
+            catch (Exception ex)
+            {
+                ShellNavigateLog.Write("filejump", "Picker open UI post failed: " + ex);
+                throw;
+            }
+        });
+        _fileJumpPickerOpen = pickerOpen;
         _fileJumpCandidateCollection = new FileJumpCandidateCollectionCoordinator((phase, action) =>
         {
             try

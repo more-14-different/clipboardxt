@@ -45,7 +45,7 @@ public partial class PopupWindow : Window
     {
         if (_appSettings == null || !_appSettings.FileJumpPickerOpenWhenDialogForeground) return;
         if (foregroundHwnd == IntPtr.Zero) return;
-        if (_fileJumpPickerOpenInProgress && _activeFileJumpPicker == null) return;
+        if (_fileJumpPickerOpen.IsOpening && _activeFileJumpPicker == null) return;
         if (_activeFileJumpPicker != null) return;
 
         if (_fileJumpAutoInteraction.PickerOpenedRoot != IntPtr.Zero
@@ -110,6 +110,7 @@ public partial class PopupWindow : Window
                     request.DialogRootHwnd,
                     candidates,
                     allowCapture,
+                    result.Ticket,
                     afterPickerAssigned);
             },
             out _);
@@ -120,6 +121,7 @@ public partial class PopupWindow : Window
         IntPtr dialogRoot,
         List<FileJumpCandidate> candidates,
         bool allowShellInject,
+        FileJumpCandidateCollectionTicket collectionTicket,
         Action? afterPickerAssigned = null)
     {
         if (_appSettings == null || !_appSettings.FileJumpPickerOpenWhenDialogForeground) return;
@@ -130,7 +132,7 @@ public partial class PopupWindow : Window
 
         // 采集在线程里异步完成；列表窗可能已通过 BeginInvoke 打开：避免再次直跳/调度造成 WPS Qt 路径重复导航
         if (_activeFileJumpPicker != null) return;
-        if (_fileJumpPickerOpenInProgress) return;
+        if (_fileJumpPickerOpen.IsOpening) return;
 
         if (!IsForegroundFocusOnFileDialogRoot(dialogRootNow)) return;
         if (IsFileJumpNavigationSuppressed(dialogHwnd)) return;
@@ -157,8 +159,14 @@ public partial class PopupWindow : Window
             DisarmFileJumpClickToNavigate();
         }
 
-        ScheduleFileJumpPickerOpen(dialogHwnd, candidates.ToList(), prefer, armHotkeyDoubleTap: false, allowShellInject,
-            autoForegroundStickyMode: true, afterPickerAssigned);
+        ScheduleFileJumpPickerOpen(
+            dialogHwnd,
+            candidates.ToList(),
+            prefer,
+            armHotkeyDoubleTap: false,
+            autoForegroundStickyMode: true,
+            collectionTicket,
+            afterPickerAssigned);
     }
 
 }

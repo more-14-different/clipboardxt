@@ -36,7 +36,7 @@ public partial class PopupWindow : Window
         _fileJumpFolderResolveQueue.Stop();
         _fileJumpAutoInteraction.ClearFirstJumpDone();
         _fileJumpAutoOpenDelay.Cancel();
-        _fileJumpPickerOpenDelay.Cancel();
+        _fileJumpPickerOpen.Stop();
 #endif
         UninstallKeyboardHook();
         UninstallMouseHook();

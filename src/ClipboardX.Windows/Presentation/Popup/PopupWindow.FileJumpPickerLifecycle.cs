@@ -1,0 +1,204 @@
+using System.IO;
+using System.Windows;
+
+namespace ClipboardManager;
+
+public partial class PopupWindow : Window
+{
+    /// <summary>延时后打开跳转列表；与快捷键共用。</summary>
+    /// <param name="armHotkeyDoubleTap">true 时参与「短时间内第二次快捷键直跳」探测。</param>
+    /// <param name="autoForegroundStickyMode">true 时为自动前台模式：贴靠、不抢外部点击关窗、单击只导航。</param>
+    private void ScheduleFileJumpPickerOpen(
+        IntPtr dialogForPicker,
+        List<FileJumpCandidate> capturedCandidates,
+        int preferIdx,
+        bool armHotkeyDoubleTap,
+        bool autoForegroundStickyMode,
+        FileJumpCandidateCollectionTicket? collectionTicket,
+        Action? afterPickerAssigned = null)
+    {
+        var settings = _appSettings;
+        if (settings == null) return;
+
+        var tick = Environment.TickCount64;
+        if (armHotkeyDoubleTap)
+            _fileJumpDoubleTap.Arm(dialogForPicker, tick);
+        else
+            _fileJumpDoubleTap.RememberDialog(dialogForPicker);
+
+        Win32.GetCursorPos(out var jumpMouseScreen);
+        var jumpX = jumpMouseScreen.X;
+        var jumpY = jumpMouseScreen.Y;
+        var candidates = capturedCandidates.ToList();
+        var stickyMode = autoForegroundStickyMode;
+        var dialogRoot = Win32.GetAncestor(dialogForPicker, Win32.GA_ROOT);
+        var delay = TimeSpan.FromMilliseconds(
+            Math.Clamp(settings.FileJumpPickerShowDelayMs, 0, 10000));
+
+        var accepted = ScheduleFileJumpPickerOpenCore(
+            delay,
+            collectionTicket,
+            () => IsFileJumpDialogReadyForPicker(dialogForPicker, dialogRoot),
+            () => new FileDialogJumpPickerWindow(
+                candidates,
+                preferIdx,
+                jumpX,
+                jumpY,
+                settings,
+                dialogForPicker,
+                stickyMode,
+                dialogCopyCallback: FileJumpCopyPathAsync),
+            afterPickerAssigned);
+
+        if (!accepted)
+            _fileJumpDoubleTap.CancelWindow();
+    }
+
+    /// <summary>全局 Ctrl+G：非文件对话框界面打开收藏/常用文件夹快速选择窗口。</summary>
+    private void OpenGlobalFavoritesPicker(IntPtr standaloneTargetHwnd)
+    {
+        var settings = _appSettings;
+        if (settings == null || _activeFileJumpPicker != null) return;
+
+        var candidates = new List<FileJumpCandidate>();
+        foreach (var favorite in settings.FolderFavorites)
+        {
+            if (string.IsNullOrWhiteSpace(favorite.Path)) continue;
+            try
+            {
+                candidates.Add(new FileJumpCandidate("收藏", Path.GetFullPath(favorite.Path.Trim())));
+            }
+            catch { /* ignore */ }
+        }
+
+        foreach (var recent in settings.RecentFileDialogFolders)
+        {
+            if (string.IsNullOrWhiteSpace(recent)) continue;
+            try
+            {
+                var full = Path.GetFullPath(recent.Trim());
+                if (!candidates.Any(candidate =>
+                        string.Equals(candidate.Path, full, StringComparison.OrdinalIgnoreCase)))
+                {
+                    candidates.Add(new FileJumpCandidate("常用", full));
+                }
+            }
+            catch { /* ignore */ }
+        }
+
+        Win32.GetCursorPos(out var cursor);
+        var candidateSnapshot = candidates.ToList();
+        ScheduleFileJumpPickerOpenCore(
+            TimeSpan.Zero,
+            collectionTicket: null,
+            validate: static () => true,
+            createPicker: () => new FileDialogJumpPickerWindow(
+                candidateSnapshot,
+                0,
+                cursor.X,
+                cursor.Y,
+                settings,
+                IntPtr.Zero,
+                autoForegroundStickyMode: false,
+                standaloneTargetHwnd: standaloneTargetHwnd,
+                standalonePasteCallback: FileJumpStandalonePasteAsync),
+            afterPickerAssigned: null);
+    }
+
+    private bool ScheduleFileJumpPickerOpenCore(
+        TimeSpan delay,
+        FileJumpCandidateCollectionTicket? collectionTicket,
+        Func<bool> validate,
+        Func<FileDialogJumpPickerWindow> createPicker,
+        Action? afterPickerAssigned)
+    {
+        return _fileJumpPickerOpen.TrySchedule(
+            delay,
+            ticket => TryShowFileJumpPicker(
+                ticket,
+                collectionTicket,
+                validate,
+                createPicker,
+                afterPickerAssigned),
+            out _);
+    }
+
+    private bool TryShowFileJumpPicker(
+        FileJumpPickerOpenTicket ticket,
+        FileJumpCandidateCollectionTicket? collectionTicket,
+        Func<bool> validate,
+        Func<FileDialogJumpPickerWindow> createPicker,
+        Action? afterPickerAssigned)
+    {
+        if (_activeFileJumpPicker != null || !validate())
+        {
+            RejectFileJumpPickerOpen(collectionTicket);
+            return false;
+        }
+
+        FileDialogJumpPickerWindow? picker = null;
+        try
+        {
+            picker = createPicker();
+            _activeFileJumpPicker = picker;
+            picker.Closed += (_, _) =>
+            {
+                if (ReferenceEquals(_activeFileJumpPicker, picker))
+                    _activeFileJumpPicker = null;
+                _fileJumpPickerOpen.Close(ticket);
+                InvalidateFileJumpCandidateCollection(collectionTicket);
+                StopExplorerPathMonitoring();
+                ClearFileJumpDoubleTapState();
+            };
+            picker.Show();
+        }
+        catch (Exception ex)
+        {
+            ShellNavigateLog.Write("filejump", "show jump picker: " + ex);
+            if (picker != null && ReferenceEquals(_activeFileJumpPicker, picker))
+                _activeFileJumpPicker = null;
+            StopExplorerPathMonitoring();
+            InvalidateFileJumpCandidateCollection(collectionTicket);
+            _fileJumpPickerOpen.Invalidate();
+            _fileJumpDoubleTap.CancelWindow();
+            return false;
+        }
+
+        if (afterPickerAssigned != null)
+        {
+            try
+            {
+                afterPickerAssigned.Invoke();
+            }
+            catch (Exception ex)
+            {
+                ShellNavigateLog.Write("filejump", "afterPickerAssigned: " + ex);
+            }
+        }
+
+        return true;
+    }
+
+    private static bool IsFileJumpDialogReadyForPicker(IntPtr dialogHwnd, IntPtr expectedRoot)
+    {
+        if (dialogHwnd == IntPtr.Zero || !Win32.IsWindow(dialogHwnd)) return false;
+        var currentRoot = Win32.GetAncestor(dialogHwnd, Win32.GA_ROOT);
+        return expectedRoot != IntPtr.Zero
+               && currentRoot == expectedRoot
+               && IsForegroundFocusOnFileDialogRoot(currentRoot);
+    }
+
+    private void RejectFileJumpPickerOpen(FileJumpCandidateCollectionTicket? collectionTicket)
+    {
+        InvalidateFileJumpCandidateCollection(collectionTicket);
+        StopExplorerPathMonitoring();
+        _fileJumpDoubleTap.CancelWindow();
+    }
+
+    private void InvalidateFileJumpCandidateCollection(
+        FileJumpCandidateCollectionTicket? collectionTicket)
+    {
+        if (collectionTicket is { } ticket)
+            _fileJumpCandidateCollection.Invalidate(ticket);
+    }
+}

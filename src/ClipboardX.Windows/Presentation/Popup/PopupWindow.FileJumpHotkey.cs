@@ -1,4 +1,3 @@
-using System.IO;
 using System.Windows;
 using System.Windows.Threading;
 
@@ -33,7 +32,7 @@ public partial class PopupWindow : Window
         }
 
         // 列表窗正在 new 的过程中尚未赋给 _activeFileJumpPicker：忽略重复热键，避免再次排队打开。
-        if (_fileJumpPickerOpenInProgress && _activeFileJumpPicker == null)
+        if (_fileJumpPickerOpen.IsOpening && _activeFileJumpPicker == null)
             return;
 
         var mem = _appSettings.LastFileDialogFolder?.Trim();
@@ -77,62 +76,17 @@ public partial class PopupWindow : Window
                     request.DialogHwnd,
                     candidates,
                     allowCapture,
+                    result.Ticket,
                     afterPickerAssigned);
             },
             out _);
-    }
-
-    /// <summary>全局 Ctrl+G：非文件对话框界面打开收藏/常用文件夹快速选择窗口。</summary>
-    private void OpenGlobalFavoritesPicker(IntPtr standaloneTargetHwnd)
-    {
-        if (_appSettings == null) return;
-        if (_activeFileJumpPicker != null || _fileJumpPickerOpenInProgress) return;
-
-        var candidates = new List<FileJumpCandidate>();
-
-        foreach (var fav in _appSettings.FolderFavorites)
-        {
-            if (string.IsNullOrWhiteSpace(fav.Path)) continue;
-            try
-            {
-                var full = Path.GetFullPath(fav.Path.Trim());
-                candidates.Add(new FileJumpCandidate("收藏", full));
-            }
-            catch { /* ignore */ }
-        }
-
-        foreach (var r in _appSettings.RecentFileDialogFolders)
-        {
-            if (string.IsNullOrWhiteSpace(r)) continue;
-            try
-            {
-                var full = Path.GetFullPath(r.Trim());
-                if (!candidates.Any(c =>
-                    string.Equals(c.Path, full, StringComparison.OrdinalIgnoreCase)))
-                    candidates.Add(new FileJumpCandidate("常用", full));
-            }
-            catch { /* ignore */ }
-        }
-
-        Win32.GetCursorPos(out var pos);
-        var picker = new FileDialogJumpPickerWindow(
-            candidates, 0, pos.X, pos.Y, _appSettings, IntPtr.Zero,
-            autoForegroundStickyMode: false,
-            standaloneTargetHwnd: standaloneTargetHwnd,
-            standalonePasteCallback: FileJumpStandalonePasteAsync);
-        _activeFileJumpPicker = picker;
-        picker.Closed += (_, _) =>
-        {
-            if (ReferenceEquals(_activeFileJumpPicker, picker))
-                _activeFileJumpPicker = null;
-        };
-        picker.Show();
     }
 
     private void TryJumpFileDialogToLastFolderContinueAfterCollect(
         IntPtr dialogHwnd,
         List<FileJumpCandidate> candidates,
         bool allowShellInject,
+        FileJumpCandidateCollectionTicket collectionTicket,
         Action? afterPickerAssigned = null)
     {
         if (_appSettings == null) return;
@@ -152,7 +106,7 @@ public partial class PopupWindow : Window
 
         if (_activeFileJumpPicker != null)
         {
-            _fileJumpPickerSession.Advance();
+            _fileJumpPickerOpen.Invalidate();
             ClearFileJumpDoubleTapState();
             NavigateToFolderInBackground(dialogHwnd, candidates[prefer].Path, allowShellInject);
             Dispatcher.BeginInvoke(() => _activeFileJumpPicker?.Close(),
@@ -165,7 +119,7 @@ public partial class PopupWindow : Window
 
         if (withinDoubleTap)
         {
-            _fileJumpPickerSession.Advance();
+            _fileJumpPickerOpen.Invalidate();
             ClearFileJumpDoubleTapState();
             var path = candidates[prefer].Path;
             NavigateToFolderInBackground(dialogHwnd, path, allowShellInject);
@@ -176,13 +130,26 @@ public partial class PopupWindow : Window
 
         if (!_appSettings.FileJumpPickerAutoPopup)
         {
+            _fileJumpPickerOpen.Invalidate();
             ClearFileJumpDoubleTapState();
             NavigateToFolderInBackground(dialogHwnd, candidates[prefer].Path, allowShellInject);
             return;
         }
 
-        ScheduleFileJumpPickerOpen(dialogHwnd, candidates.ToList(), prefer, armHotkeyDoubleTap: true, allowShellInject,
-            autoForegroundStickyMode: false, afterPickerAssigned);
+        ScheduleFileJumpPickerOpen(
+            dialogHwnd,
+            candidates.ToList(),
+            prefer,
+            armHotkeyDoubleTap: true,
+            autoForegroundStickyMode: false,
+            collectionTicket,
+            afterPickerAssigned);
+    }
+
+    private void ClearFileJumpDoubleTapState()
+    {
+        _fileJumpPickerOpen.CancelPending();
+        _fileJumpDoubleTap.Clear();
     }
 
     /// <summary>在后台 STA 线程执行文件对话框导航，避免 Thread.Sleep 阻塞 UI 线程。</summary>

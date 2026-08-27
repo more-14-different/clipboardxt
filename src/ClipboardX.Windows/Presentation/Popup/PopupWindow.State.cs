@@ -191,17 +191,10 @@ public partial class PopupWindow : Window
 
     private readonly FileJumpDoubleTapTracker _fileJumpDoubleTap = new();
     private FileDialogJumpPickerWindow? _activeFileJumpPicker;
-    /// <summary>
-    /// <see cref="FileDialogJumpPickerWindow"/> 的 ShowDialog 会嵌套消息循环，同优先级的 BeginInvoke 仍可运行；
-    /// 若没有此项，狂按跳转热键时会再次进入 ShowDialog，嵌套模态窗导致状态错乱甚至进程退出。
-    /// </summary>
-    private bool _fileJumpPickerOpenInProgress;
-    private readonly LatestOperationTracker _fileJumpPickerSession = new();
-    private readonly FileJumpOneShotTimer _fileJumpPickerOpenDelay = new();
+    private readonly FileJumpPickerOpenCoordinator _fileJumpPickerOpen;
     private readonly FileJumpOneShotTimer _fileJumpAutoOpenDelay = new();
     private readonly FileJumpCandidateCollectionCoordinator _fileJumpCandidateCollection;
     private readonly FileJumpAutoOpenRetryTracker _fileJumpAutoOpenRetry = new();
-    private readonly LatestOperationTracker _fileJumpDelaySession = new();
     private HotkeyBinding _fileJumpHotkey;
     private HotkeyBinding _explorerCopyToHotkey;
     private HotkeyBinding _explorerMoveToHotkey;

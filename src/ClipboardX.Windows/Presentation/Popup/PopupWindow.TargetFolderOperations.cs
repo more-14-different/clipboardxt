@@ -144,10 +144,10 @@ public partial class PopupWindow
         IntPtr interactionTargetWindow = default)
     {
         if (_appSettings == null) return;
-        if (_activeFileJumpPicker != null || _fileJumpPickerOpenInProgress)
+        if (_activeFileJumpPicker != null || _fileJumpPickerOpen.IsOpening)
         {
             ClipboardDiagnosticsLog.Write(
-                $"target folder picker suppressed active={_activeFileJumpPicker != null} opening={_fileJumpPickerOpenInProgress}");
+                $"target folder picker suppressed active={_activeFileJumpPicker != null} opening={_fileJumpPickerOpen.IsOpening}");
             return;
         }
 

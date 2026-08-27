@@ -213,12 +213,12 @@ public partial class PopupWindow : Window
         int ms = (int)sw.ElapsedMilliseconds;
         bool pickerOpen = _activeFileJumpPicker != null;
         bool logFg = nativeBurst >= 2 || supersededDispatches > 0 || ms >= 15 || pickerOpen
-            || _fileJumpPickerOpenInProgress || ms >= 40;
+            || _fileJumpPickerOpen.IsOpening || ms >= 40;
         if (logFg)
         {
             var slow = ms >= 40 ? " SLOW" : "";
             ShellNavigateLog.Write("filejump",
-                $"fg_ui nat={nativeBurst} super={supersededDispatches} ms={ms} prev=0x{prev.ToInt64():X} hwnd=0x{hwnd.ToInt64():X} picker={pickerOpen} openInProg={_fileJumpPickerOpenInProgress}{slow}");
+                $"fg_ui nat={nativeBurst} super={supersededDispatches} ms={ms} prev=0x{prev.ToInt64():X} hwnd=0x{hwnd.ToInt64():X} picker={pickerOpen} openInProg={_fileJumpPickerOpen.IsOpening}{slow}");
         }
     }
 }
