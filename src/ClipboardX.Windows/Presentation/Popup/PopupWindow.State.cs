@@ -225,6 +225,7 @@ public partial class PopupWindow : Window
     private readonly FileJumpSnapshotDebounceTracker _fileJumpSnapshotDebounce = new();
     /// <summary>最近一次离开外部文件管理器时记录到的窗口与路径；用于切回文件对话框时优先同步。</summary>
     private readonly RecentExternalFolderTracker _recentExternalFolder = new();
+    private readonly FileJumpExternalFolderResolver _fileJumpExternalFolderResolver = new();
     /// <summary>
     /// 前台切换只投递最新一组窗口，实际 Shell COM / UIA 路径解析由单个后台 STA worker 串行完成。
     /// 不能在 WPF Dispatcher 上直接解析：Shell 缓存过期或 Explorer 忙时一次调用可阻塞数秒。

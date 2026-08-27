@@ -327,6 +327,41 @@ git push
 
 ---
 
+### Task 4b: Remove the remaining AutoSync UI-thread path read found by completion audit
+
+**Files:**
+- Create: `src/ClipboardX.Windows/Services/FileJump/FileJumpExternalFolderResolver.cs`
+- Modify: `src/ClipboardX.Windows/Presentation/Popup/PopupWindow.State.cs`
+- Modify: `src/ClipboardX.Windows/Presentation/Popup/PopupWindow.FileJumpAutoSync.cs`
+- Create: `tests/ClipboardX.Tests/FileJump/FileJumpExternalFolderResolverTests.cs`
+- Modify: `tests/ClipboardX.Tests/FileJump/PopupExplorerPathMonitoringStructureTests.cs`
+
+**Interfaces:**
+- Produces: `FileJumpExternalFolderResolver.Resolve(IntPtr previousHwnd, IntPtr popupHwnd, string? recentFolder)`
+- Preserves: cached manager recognition, fresh path preference, and recent-folder fallback
+
+- [x] **Step 1: Write failing policy and structural tests**
+
+The structural test rejects any direct `TryGetFolderForWindow` call in `PopupWindow.FileJumpAutoSync.cs`; policy tests cover invalid/self/file-dialog windows, cached recognition, fresh preference and recent fallback.
+
+- [x] **Step 2: Verify RED because the resolver type is absent**
+
+- [x] **Step 3: Move both cached and fresh resolution into the existing background STA collect phase**
+
+Capture only immutable UI-owned settings/snapshots before starting the thread. The new resolver owns platform-read policy; Popup owns thread launch and result application.
+
+- [x] **Step 4: Run resolver, structural and FileJump tests and verify GREEN**
+
+- [x] **Step 5: Commit and push the completion-audit correction**
+
+```powershell
+git add -- src/ClipboardX.Windows/Services/FileJump/FileJumpExternalFolderResolver.cs src/ClipboardX.Windows/Presentation/Popup tests/ClipboardX.Tests/FileJump docs/superpowers/plans/2026-08-27-explorer-path-monitoring.md
+git commit -m "refactor: resolve file jump external folders off ui thread"
+git push
+```
+
+---
+
 ### Task 5: Documentation and release-grade verification
 
 **Files:**
@@ -339,19 +374,19 @@ git push
 **Interfaces:**
 - Documents final ownership, thread/apartment contract, event-hint boundary, measured automated evidence, and the remaining manual Windows matrix.
 
-- [ ] **Step 1: Run all FileJump-focused tests**
+- [x] **Step 1: Run all FileJump-focused tests**
 
 ```powershell
 dotnet test tests/ClipboardX.Tests/ClipboardX.Tests.csproj -c Release --no-restore --nologo --filter FullyQualifiedName~FileJump
 ```
 
-- [ ] **Step 2: Run the complete Release test suite**
+- [x] **Step 2: Run the complete Release test suite**
 
 ```powershell
 dotnet test tests/ClipboardX.Tests/ClipboardX.Tests.csproj -c Release --no-restore --nologo
 ```
 
-- [ ] **Step 3: Build all three product variants**
+- [x] **Step 3: Build all three product variants**
 
 ```powershell
 dotnet build src/ClipboardX.Windows/ClipboardX.Windows.csproj -c Release --no-restore --nologo -p:ClipboardXProduct=Full
@@ -359,13 +394,13 @@ dotnet build src/ClipboardX.Windows/ClipboardX.Windows.csproj -c Release --no-re
 dotnet build src/ClipboardX.Windows/ClipboardX.Windows.csproj -c Release --no-restore --nologo -p:ClipboardXProduct=FileJumpOnly
 ```
 
-- [ ] **Step 4: Build the complete solution**
+- [x] **Step 4: Build the complete solution**
 
 ```powershell
 dotnet build clipboardx.sln -c Release --no-restore --nologo
 ```
 
-- [ ] **Step 5: Update architecture, backlog, and smoke-test documents**
+- [x] **Step 5: Update architecture, backlog, and smoke-test documents**
 
 Record that UI-thread fresh reads and duplicate restarts are removed; retain event-driven navigation and interactive latency measurements as separately gated follow-up work.
 

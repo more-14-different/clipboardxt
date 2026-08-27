@@ -45,6 +45,18 @@ public sealed class PopupExplorerPathMonitoringStructureTests
         Assert.Contains("ExplorerPathPollCoordinator", source);
     }
 
+    [Fact]
+    public void AutoSync_DelegatesExplorerFolderReadsToBackgroundResolver()
+    {
+        var source = File.ReadAllText(Path.Combine(
+            FindRepositoryRoot(),
+            "src", "ClipboardX.Windows", "Presentation", "Popup",
+            "PopupWindow.FileJumpAutoSync.cs"));
+
+        Assert.DoesNotContain("TryGetFolderForWindow", source);
+        Assert.Contains("_fileJumpExternalFolderResolver.Resolve", source);
+    }
+
     private static string FindRepositoryRoot()
     {
         var directory = new DirectoryInfo(AppContext.BaseDirectory);

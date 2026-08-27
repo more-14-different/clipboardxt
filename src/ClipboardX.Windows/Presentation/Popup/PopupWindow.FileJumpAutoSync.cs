@@ -84,16 +84,6 @@ public partial class PopupWindow : Window
         SchedulePrecheck(0);
     }
 
-    /// <summary>仅当前台刚从「能采到文件夹路径、且不是文件对话框」的窗口切来时，才信任 <see cref="_recentExternalFolder"/> 作为自动同步目标。</summary>
-    private bool ShouldPreferLastExternalFolderForAutoSync(IntPtr previousForegroundHwnd)
-    {
-        if (previousForegroundHwnd == IntPtr.Zero || previousForegroundHwnd == _hwnd || !Win32.IsWindow(previousForegroundHwnd))
-            return false;
-        if (FileDialogJumpHelper.IsLikelyFileDialog(previousForegroundHwnd)) return false;
-        var folder = FileManagerPathCollector.TryGetFolderForWindow(previousForegroundHwnd);
-        return !string.IsNullOrWhiteSpace(folder);
-    }
-
     /// <summary>切回同步前：前台根窗口已与目标对话框一致（分层短等后再判）。</summary>
     private bool TryAutoSyncForegroundStable(IntPtr dialogHwnd, IntPtr dialogRoot)
     {
@@ -110,35 +100,30 @@ public partial class PopupWindow : Window
         if (!IsForegroundFocusOnFileDialogRoot(dialogRoot)) return;
 
         var allowShellInject = _appSettings.EnableShellNavigateInject;
-        var preferLastExternal = ShouldPreferLastExternalFolderForAutoSync(previousForegroundHwnd);
-
-        // 直接读取前一个窗口的最新路径，而非使用可能过时的最近外部目录快照。
-        var preferredExternalFolder = "";
-        if (preferLastExternal && previousForegroundHwnd != IntPtr.Zero)
-        {
-            var directPath = FileManagerPathCollector.TryGetFolderForWindow(previousForegroundHwnd, fresh: true);
-            if (!string.IsNullOrEmpty(directPath) && Directory.Exists(directPath))
-                preferredExternalFolder = directPath.Trim();
-            else if (_recentExternalFolder.Current is { } recentExternal)
-                preferredExternalFolder = recentExternal.Path;
-        }
-
-        var mem = !string.IsNullOrEmpty(preferredExternalFolder)
-            ? preferredExternalFolder
-            : _appSettings.LastFileDialogFolder?.Trim();
-
+        var recentExternalFolderCapture = _recentExternalFolder.Current?.Path;
+        var lastDialogFolderCapture = _appSettings.LastFileDialogFolder?.Trim();
         var recentCapture = CopyRecentForJump(_appSettings);
 
         var gen = _fileJumpAutoSyncCollect.Advance();
         var dialogCapture = dialogHwnd;
         var dialogRootCapture = dialogRoot;
+        var previousCapture = previousForegroundHwnd;
+        var popupCapture = _hwnd;
 
         void StaCollect()
         {
+            var preferredExternalFolder = _fileJumpExternalFolderResolver.Resolve(
+                previousCapture,
+                popupCapture,
+                recentExternalFolderCapture);
+            var memoryFolder = !string.IsNullOrEmpty(preferredExternalFolder)
+                ? preferredExternalFolder
+                : lastDialogFolderCapture;
+
             List<FileJumpCandidate> candidates;
             try
             {
-                candidates = FileManagerPathCollector.CollectCandidates(dialogCapture, mem,
+                candidates = FileManagerPathCollector.CollectCandidates(dialogCapture, memoryFolder,
                     recentFolders: recentCapture);
             }
             catch (Exception ex)
