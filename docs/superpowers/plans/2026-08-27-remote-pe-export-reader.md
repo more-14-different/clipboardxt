@@ -195,7 +195,7 @@ git commit -m 'refactor: extract remote pe export reader'
 - Produces deterministic `InvalidImage`, `ReadFailed`, and `Forwarded` results
   without throwing for untrusted remote bytes.
 
-- [ ] **Step 1: Add failing defensive-format tests**
+- [x] **Step 1: Add failing defensive-format tests**
 
 Extend the synthetic fixture with `WriteUInt16`, `WriteUInt32`, `WriteInt32`,
 `WriteAscii`, and raw span access. Add tests covering:
@@ -241,12 +241,12 @@ or size, failed reads at DOS/PE/optional/export/table/name/function/forwarder
 locations, ordinal `>= NumberOfFunctions`, unterminated 1,024-byte name and
 forwarder, export range overflow, and module-address addition overflow.
 
-- [ ] **Step 2: Run focused tests and verify the new cases fail**
+- [x] **Step 2: Run focused tests and verify the new cases fail**
 
 Run the Task 1 focused command. Expected: new cases fail because the initial
 reader does not yet distinguish every malformed/read/forwarder condition.
 
-- [ ] **Step 3: Implement all defensive checks in one format boundary**
+- [x] **Step 3: Implement all defensive checks in one format boundary**
 
 Implement these exact status rules:
 
@@ -262,7 +262,7 @@ chunks without reading more than 1,024 bytes and require a null byte. Do not cat
 `OutOfMemoryException`; prevent oversized allocations through count and checked
 length validation.
 
-- [ ] **Step 4: Verify focused green and run all Shell-dialog tests**
+- [x] **Step 4: Verify focused green and run all Shell-dialog tests**
 
 ```powershell
 dotnet test 'tests/ClipboardX.Tests/ClipboardX.Tests.csproj' -c Release --no-restore --filter 'FullyQualifiedName~RemotePeExportReaderTests|FullyQualifiedName~ShellDialogNavigatePayloadCodecTests' --nologo
@@ -270,7 +270,7 @@ dotnet test 'tests/ClipboardX.Tests/ClipboardX.Tests.csproj' -c Release --no-res
 
 Expected: zero failed tests.
 
-- [ ] **Step 5: Commit the defensive parser behavior**
+- [x] **Step 5: Commit the defensive parser behavior**
 
 ```powershell
 git add -- 'src/ClipboardX.Windows/Features/FileJump/ShellDialogInjection/RemotePeExportReader.cs' 'tests/ClipboardX.Tests/FileJump/RemotePeExportReaderTests.cs' 'docs/superpowers/plans/2026-08-27-remote-pe-export-reader.md'

@@ -62,17 +62,260 @@ public sealed class RemotePeExportReaderTests
             () => RemotePeExportLookupResult.Failure(RemotePeExportLookupStatus.Forwarded));
     }
 
+    [Fact]
+    public void Failure_RejectsUnknownStatus()
+    {
+        Assert.Throws<ArgumentOutOfRangeException>(
+            () => RemotePeExportLookupResult.Failure((RemotePeExportLookupStatus)99));
+    }
+
+    [Fact]
+    public void FindByName_RejectsInvalidDosSignature()
+    {
+        var memory = BuildImage(pe32Plus: false, "TargetExport", 0x2000);
+        memory.WriteUInt16(0x00, 0);
+
+        var result = FindTarget(memory);
+
+        Assert.Equal(RemotePeExportLookupStatus.InvalidImage, result.Status);
+    }
+
+    [Fact]
+    public void FindByName_RejectsNegativePeOffset()
+    {
+        var memory = BuildImage(pe32Plus: false, "TargetExport", 0x2000);
+        memory.WriteInt32(0x3C, -1);
+
+        var result = FindTarget(memory);
+
+        Assert.Equal(RemotePeExportLookupStatus.InvalidImage, result.Status);
+    }
+
+    [Fact]
+    public void FindByName_RejectsInvalidPeSignature()
+    {
+        var memory = BuildImage(pe32Plus: false, "TargetExport", 0x2000);
+        memory.WriteUInt32(0x80, 0);
+
+        var result = FindTarget(memory);
+
+        Assert.Equal(RemotePeExportLookupStatus.InvalidImage, result.Status);
+    }
+
+    [Fact]
+    public void FindByName_RejectsUnsupportedOptionalHeaderMagic()
+    {
+        var memory = BuildImage(pe32Plus: false, "TargetExport", 0x2000);
+        memory.WriteUInt16(0x98, 0);
+
+        var result = FindTarget(memory);
+
+        Assert.Equal(RemotePeExportLookupStatus.InvalidImage, result.Status);
+    }
+
+    [Theory]
+    [InlineData(100)]
+    [InlineData(4097)]
+    public void FindByName_RejectsInvalidOptionalHeaderSize(ushort size)
+    {
+        var memory = BuildImage(pe32Plus: false, "TargetExport", 0x2000);
+        memory.WriteUInt16(0x80 + 20, size);
+
+        var result = FindTarget(memory);
+
+        Assert.Equal(RemotePeExportLookupStatus.InvalidImage, result.Status);
+    }
+
+    [Theory]
+    [InlineData(0x98 + 96)]
+    [InlineData(0x98 + 100)]
+    public void FindByName_RejectsMissingExportDirectoryRange(int fieldOffset)
+    {
+        var memory = BuildImage(pe32Plus: false, "TargetExport", 0x2000);
+        memory.WriteUInt32(fieldOffset, 0);
+
+        var result = FindTarget(memory);
+
+        Assert.Equal(RemotePeExportLookupStatus.InvalidImage, result.Status);
+    }
+
+    [Fact]
+    public void FindByName_ReturnsNotFoundForZeroNamedExports()
+    {
+        var memory = BuildImage(pe32Plus: false, "TargetExport", 0x2000);
+        memory.WriteUInt32(0x400 + 24, 0);
+
+        var result = FindTarget(memory);
+
+        Assert.Equal(RemotePeExportLookupStatus.NotFound, result.Status);
+    }
+
+    [Theory]
+    [InlineData(65_537u)]
+    [InlineData(uint.MaxValue)]
+    public void FindByName_RejectsExcessiveNameCount(uint count)
+    {
+        var memory = BuildImage(pe32Plus: false, "TargetExport", 0x2000);
+        memory.WriteUInt32(0x400 + 24, count);
+
+        var result = FindTarget(memory);
+
+        Assert.Equal(RemotePeExportLookupStatus.InvalidImage, result.Status);
+    }
+
+    [Fact]
+    public void FindByName_RejectsNamedExportsWithoutFunctions()
+    {
+        var memory = BuildImage(pe32Plus: false, "TargetExport", 0x2000);
+        memory.WriteUInt32(0x400 + 20, 0);
+
+        var result = FindTarget(memory);
+
+        Assert.Equal(RemotePeExportLookupStatus.InvalidImage, result.Status);
+    }
+
+    [Theory]
+    [InlineData(0x400 + 28)]
+    [InlineData(0x400 + 32)]
+    [InlineData(0x400 + 36)]
+    public void FindByName_RejectsZeroExportTableRva(int fieldOffset)
+    {
+        var memory = BuildImage(pe32Plus: false, "TargetExport", 0x2000);
+        memory.WriteUInt32(fieldOffset, 0);
+
+        var result = FindTarget(memory);
+
+        Assert.Equal(RemotePeExportLookupStatus.InvalidImage, result.Status);
+    }
+
+    [Theory]
+    [InlineData(0x000)]
+    [InlineData(0x080)]
+    [InlineData(0x098)]
+    [InlineData(0x400)]
+    [InlineData(0x500)]
+    [InlineData(0x600)]
+    [InlineData(0x700)]
+    [InlineData(0x800)]
+    public void FindByName_ReportsRequiredReadFailure(uint failedRva)
+    {
+        var memory = BuildImage(pe32Plus: false, "TargetExport", 0x2000);
+        memory.FailAtRva(failedRva);
+
+        var result = FindTarget(memory);
+
+        Assert.Equal(RemotePeExportLookupStatus.ReadFailed, result.Status);
+    }
+
+    [Fact]
+    public void FindByName_RejectsOrdinalOutsideFunctionTable()
+    {
+        var memory = BuildImage(pe32Plus: false, "TargetExport", 0x2000);
+        memory.WriteUInt16(0x600, 1);
+
+        var result = FindTarget(memory);
+
+        Assert.Equal(RemotePeExportLookupStatus.InvalidImage, result.Status);
+    }
+
+    [Fact]
+    public void FindByName_RejectsUnterminatedExportNameAtLimit()
+    {
+        var memory = BuildImage(pe32Plus: false, "TargetExport", 0x2000);
+        memory.Fill(0x800, 1024, (byte)'x');
+
+        var result = FindTarget(memory);
+
+        Assert.Equal(RemotePeExportLookupStatus.InvalidImage, result.Status);
+    }
+
+    [Fact]
+    public void FindByName_RecognizesForwarderInsideExportDirectory()
+    {
+        var memory = BuildImage(pe32Plus: false, "TargetExport", 0x450);
+        memory.WriteAscii(0x450, "KERNELBASE.TargetExport", nullTerminate: true);
+
+        var result = FindTarget(memory);
+
+        Assert.Equal(RemotePeExportLookupStatus.Forwarded, result.Status);
+        Assert.Equal("KERNELBASE.TargetExport", result.Forwarder);
+        Assert.Equal(IntPtr.Zero, result.Address);
+    }
+
+    [Fact]
+    public void FindByName_ReportsForwarderReadFailure()
+    {
+        var memory = BuildImage(pe32Plus: false, "TargetExport", 0x450);
+        memory.FailAtRva(0x450);
+
+        var result = FindTarget(memory);
+
+        Assert.Equal(RemotePeExportLookupStatus.ReadFailed, result.Status);
+    }
+
+    [Fact]
+    public void FindByName_RejectsUnterminatedForwarderAtLimit()
+    {
+        var memory = BuildImage(pe32Plus: false, "TargetExport", 0x900);
+        memory.WriteUInt32(0x98 + 100, 0x1000);
+        memory.Fill(0x900, 1024, (byte)'x');
+
+        var result = FindTarget(memory);
+
+        Assert.Equal(RemotePeExportLookupStatus.InvalidImage, result.Status);
+    }
+
+    [Fact]
+    public void FindByName_RejectsOverflowingExportRange()
+    {
+        var memory = BuildImage(pe32Plus: false, "TargetExport", 0x2000);
+        memory.WriteUInt32(0x98 + 96, 0xFFFFFFF0);
+        memory.WriteUInt32(0x98 + 100, 0x100);
+
+        var result = FindTarget(memory);
+
+        Assert.Equal(RemotePeExportLookupStatus.InvalidImage, result.Status);
+    }
+
+    [Fact]
+    public void FindByName_RejectsOverflowingModuleAddressAddition()
+    {
+        var memory = BuildImage(
+            pe32Plus: false,
+            "TargetExport",
+            0x2000,
+            baseValue: long.MaxValue - 0x100);
+
+        var result = FindTarget(memory);
+
+        Assert.Equal(RemotePeExportLookupStatus.InvalidImage, result.Status);
+    }
+
+    [Fact]
+    public void FindByName_RejectsZeroFunctionRva()
+    {
+        var memory = BuildImage(pe32Plus: false, "TargetExport", 0);
+
+        var result = FindTarget(memory);
+
+        Assert.Equal(RemotePeExportLookupStatus.InvalidImage, result.Status);
+    }
+
+    private static RemotePeExportLookupResult FindTarget(SyntheticRemoteMemory memory) =>
+        new RemotePeExportReader(memory).FindByName(memory.ModuleBase, "TargetExport");
+
     private static SyntheticRemoteMemory BuildImage(
         bool pe32Plus,
         string exportName,
-        uint functionRva)
+        uint functionRva,
+        long baseValue = 0x10000000)
     {
         const int peOffset = 0x80;
         const int optionalHeaderOffset = peOffset + 24;
         var optionalHeaderSize = pe32Plus ? 0xF0 : 0xE0;
         var exportDataDirectoryOffset = pe32Plus ? 112 : 96;
 
-        var memory = new SyntheticRemoteMemory();
+        var memory = new SyntheticRemoteMemory(baseValue);
         memory.WriteUInt16(0x00, 0x5A4D);
         memory.WriteInt32(0x3C, peOffset);
         memory.WriteUInt32(peOffset, 0x00004550);
@@ -95,11 +338,16 @@ public sealed class RemotePeExportReaderTests
 
     private sealed class SyntheticRemoteMemory : IRemoteMemoryReader
     {
-        private const long BaseValue = 0x10000000;
         private readonly byte[] _image = new byte[0x4000];
         private readonly HashSet<long> _failedAddresses = [];
+        private readonly long _baseValue;
 
-        public IntPtr ModuleBase => new(BaseValue);
+        public SyntheticRemoteMemory(long baseValue)
+        {
+            _baseValue = baseValue;
+        }
+
+        public IntPtr ModuleBase => new(_baseValue);
 
         public bool TryRead(IntPtr address, byte[] destination)
         {
@@ -107,7 +355,7 @@ public sealed class RemotePeExportReaderTests
             if (_failedAddresses.Contains(absolute))
                 return false;
 
-            var offset = absolute - BaseValue;
+            var offset = absolute - _baseValue;
             if (offset < 0 || offset > _image.Length - destination.Length)
                 return false;
 
@@ -115,7 +363,10 @@ public sealed class RemotePeExportReaderTests
             return true;
         }
 
-        public void FailAtRva(uint rva) => _failedAddresses.Add(BaseValue + rva);
+        public void FailAtRva(uint rva) => _failedAddresses.Add(_baseValue + rva);
+
+        public void Fill(int offset, int count, byte value) =>
+            _image.AsSpan(offset, count).Fill(value);
 
         public void WriteUInt16(int offset, ushort value) =>
             BinaryPrimitives.WriteUInt16LittleEndian(_image.AsSpan(offset, sizeof(ushort)), value);

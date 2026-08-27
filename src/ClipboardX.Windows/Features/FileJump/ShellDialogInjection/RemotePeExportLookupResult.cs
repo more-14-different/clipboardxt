@@ -37,8 +37,12 @@ internal readonly record struct RemotePeExportLookupResult
 
     public static RemotePeExportLookupResult Failure(RemotePeExportLookupStatus status)
     {
-        if (status is RemotePeExportLookupStatus.Found or RemotePeExportLookupStatus.Forwarded)
+        if (status is not (RemotePeExportLookupStatus.NotFound
+            or RemotePeExportLookupStatus.InvalidImage
+            or RemotePeExportLookupStatus.ReadFailed))
+        {
             throw new ArgumentOutOfRangeException(nameof(status));
+        }
 
         return new(status, IntPtr.Zero, null);
     }
