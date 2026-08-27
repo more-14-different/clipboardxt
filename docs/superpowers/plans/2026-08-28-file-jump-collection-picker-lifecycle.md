@@ -29,7 +29,9 @@
 | `Services/FileJump/FileJumpCandidateCollectionResult.cs` | Immutable phase/outcome/candidates/failure result. |
 | `Services/FileJump/FileJumpCandidateCollectionWorker.cs` | Synchronous quick/full/quiet collection. |
 | `Services/FileJump/FileJumpCandidateCollectionCoordinator.cs` | STA execution, two-channel admission, UI posting, deferred full collection, and stop. |
+| `Services/FileJump/FileJumpHotkeyResultAdmissionPolicy.cs` | Pure UI-current admission from revalidated dialog/root, foreground, and active-picker facts. |
 | `Services/FileJump/FileJumpPickerOpenCoordinator.cs` | Delay replacement and Idle/Delayed/Opening/Active/Stopped authorization. |
+| `Services/FileJump/FileJumpPickerLifetimeSession.cs` | Exact open/collection lifetime association scoped to one opaque picker identity. |
 | `PopupWindow.FileJumpHotkey.cs` | Manual trigger and double-tap/direct/open policy. |
 | `PopupWindow.FileJumpAutoOpen.cs` | Automatic trigger, retry, auto-navigation, and open policy. |
 | `PopupWindow.FileJumpPickerLifecycle.cs` | Picker construction, Show/Closed, and coordinator adapters. |
@@ -803,10 +805,10 @@ git commit -m "docs: record file jump coordination boundary"
 
 ## Verification Results (2026-08-28)
 
-- Tested implementation commit: `1f0ac0e848830fcd3371d37e953a08b5fcd257e0`.
+- Tested implementation commit: `7d0676a1ef3a3984e9f08532aeb901db53098621`.
 - ClipboardX process check: `procs ClipboardX` found no running ClipboardX process; `dotnet build-server shutdown` completed successfully before verification and again before the serial solution rebuild.
-- Focused tests (`FileJumpCandidateCollection|FileJumpPickerOpenCoordinator|PopupFileJump`): 39 passed, 0 failed, 0 skipped (39 total).
-- Complete `ClipboardX.Tests` assembly: 886 passed, 0 failed, 0 skipped (886 total).
+- Focused tests (`FileJumpCandidateCollection|FileJumpPickerOpenCoordinator|PopupFileJump|FileJumpHotkeyResultAdmissionPolicy|FileJumpPickerLifetimeSession`): 49 passed, 0 failed, 0 skipped (49 total).
+- Complete `ClipboardX.Tests` assembly: 896 passed, 0 failed, 0 skipped (896 total).
 - Full Release product build: 0 warnings, 0 errors.
 - ClipboardOnly Release product build: 0 warnings, 0 errors.
 - FileJumpOnly Release product build: 0 warnings, 0 errors.
@@ -814,6 +816,7 @@ git commit -m "docs: record file jump coordination boundary"
 - Broad popup ownership scan matched only the pre-existing neighboring STA collectors: `PopupWindow.FileJumpAutoNavigate.cs:43` (`void StaCollect()`), `PopupWindow.FileJumpAutoNavigate.cs:84` (`new Thread(StaCollect)`), `PopupWindow.FileJumpAutoSync.cs:113` (`void StaCollect()`), and `PopupWindow.FileJumpAutoSync.cs:178` (`new Thread(StaCollect)`).
 - A narrower scan found no removed Hotkey/AutoForeground/full-collect ownership symbols anywhere under `Presentation/Popup`, and no `StaCollect` in `PopupWindow.FileJumpHotkey.cs`, `PopupWindow.FileJumpAutoOpen.cs`, `PopupWindow.FileJumpPickerLifecycle.cs`, or `PopupWindow.FileJumpExternalRefresh.cs`.
 - `DispatcherTimer` scan across the four in-scope popup partials returned no matches; the legacy `PopupWindow.FileJumpFullCollect.cs` and `PopupWindow.FileJumpPicker.cs` filename scan returned no matches.
+- The two new service boundaries contain no `System.Windows`, Dispatcher, `PopupWindow`, `FileDialogJumpPickerWindow`, or `AppSettings` references.
 - `git diff --check`: clean.
 
 Manual FileJump collection lifecycle smoke test: not run; requires human verification.

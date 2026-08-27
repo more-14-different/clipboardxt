@@ -90,7 +90,9 @@
 | `src/ClipboardX.Windows/Services/FileJump/FileJumpOneShotTimer.cs` | Shared replaceable one-shot DispatcherTimer mechanism for file-jump delays. |
 | `src/ClipboardX.Windows/Services/FileJump/FileJumpRepeatingTimer.cs` | Shared replaceable repeating DispatcherTimer mechanism for Explorer path polling. |
 | `src/ClipboardX.Windows/Services/FileJump/FileJumpCandidateCollectionCoordinator.cs` | Independent Hotkey and AutoForeground background candidate-collection lifetimes, including deferred full collection. |
+| `src/ClipboardX.Windows/Services/FileJump/FileJumpHotkeyResultAdmissionPolicy.cs` | UI-independent root/focus/picker admission for completed hotkey candidate results. |
 | `src/ClipboardX.Windows/Services/FileJump/FileJumpPickerOpenCoordinator.cs` | Delayed, opening, and active picker-open authorization only; it never owns a WPF window. |
+| `src/ClipboardX.Windows/Services/FileJump/FileJumpPickerLifetimeSession.cs` | Exact open/collection ticket ownership scoped to one opaque picker identity. |
 | `src/ClipboardX.Windows/Presentation/Popup/PopupWindow.FileJumpFolderTracking.cs` | Dialog snapshot scheduling plus serialized dialog/external-manager folder resolution. |
 | `src/ClipboardX.Windows/Presentation/Popup/PopupWindow.FileJumpHotkey.cs` | Manual trigger, double-tap, and direct-navigation policy. |
 | `src/ClipboardX.Windows/Presentation/Popup/PopupWindow.FileJumpExternalRefresh.cs` | Refreshing an open file-jump picker from external file-manager foreground changes. |
