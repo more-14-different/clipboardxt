@@ -1,3 +1,5 @@
+using System.Threading;
+
 namespace ClipboardManager;
 
 /// <summary>
@@ -6,17 +8,11 @@ namespace ClipboardManager;
 /// </summary>
 internal sealed class LatestOperationTracker
 {
-    public int Current { get; private set; }
+    private int _current;
 
-    public int Advance()
-    {
-        unchecked
-        {
-            Current++;
-        }
+    public int Current => Volatile.Read(ref _current);
 
-        return Current;
-    }
+    public int Advance() => Interlocked.Increment(ref _current);
 
-    public bool IsCurrent(int token) => token == Current;
+    public bool IsCurrent(int token) => token == Volatile.Read(ref _current);
 }
