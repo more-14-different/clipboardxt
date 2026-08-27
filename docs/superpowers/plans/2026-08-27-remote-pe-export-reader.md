@@ -404,7 +404,7 @@ past the export directory, an exact block-read failure can fall back to bounded
 byte reads, lookup buffers are reused, and native address addition checks the
 active pointer width before constructing `IntPtr`.
 
-- [ ] **Step 2: Run fresh focused and complete tests**
+- [x] **Step 2: Run fresh focused and complete tests**
 
 ```powershell
 dotnet test 'tests/ClipboardX.Tests/ClipboardX.Tests.csproj' -c Release --no-restore --filter 'FullyQualifiedName~RemotePeExport|FullyQualifiedName~RemoteProcessMemoryReader|FullyQualifiedName~ShellDialog|FullyQualifiedName~FileJump' --nologo
@@ -415,7 +415,7 @@ Expected: both commands exit 0 with zero failed tests. Confirm ClipboardX is not
 running before the complete suite because it owns a fixed named pipe used by an
 existing test.
 
-- [ ] **Step 3: Run the complete build matrix serially**
+- [x] **Step 3: Run the complete build matrix serially**
 
 ```powershell
 dotnet build 'src/ClipboardX.Windows/ClipboardX.Windows.csproj' -c Release --no-restore --nologo
@@ -429,7 +429,7 @@ solution build encounters a transient compiler-server file lock, inspect the
 locking PID, run `dotnet build-server shutdown`, and rerun the exact solution
 command once.
 
-- [ ] **Step 4: Verify output/native/layout and diff hygiene**
+- [x] **Step 4: Verify output/native/layout and diff hygiene**
 
 ```powershell
 $output = 'src/ClipboardX.Windows/bin/Release/net8.0-windows10.0.19041.0'
@@ -442,20 +442,27 @@ git status --short --branch
 Expected: both native DLL checks return `True`, diff check exits 0, and status
 contains only this task's documentation/plan updates.
 
-- [ ] **Step 5: Record the manual status accurately**
+- [x] **Step 5: Record the manual status accurately**
 
 Leave the design document's x64/x86 Open/Save dialog matrix marked pending unless
 those interactions were actually executed. Do not infer runtime injection success
 from unit tests or builds.
 
-- [ ] **Step 6: Commit documentation and completed plan evidence**
+Final automated evidence: FileJump/Shell-dialog focused tests passed 164/164,
+the complete suite passed 790/790, and the Full/ClipboardOnly/FileJumpOnly plus
+solution Release builds completed with zero warnings and zero errors. The x86
+test assembly also compiles cleanly; its testhost could not run because this
+machine does not have the .NET 8 x86 runtime installed. The interactive dialog
+matrix therefore remains pending.
+
+- [x] **Step 6: Commit documentation and completed plan evidence**
 
 ```powershell
 git add -- 'docs/Shell-Dialog-Injection-Structure.md' 'docs/superpowers/plans/2026-08-27-remote-pe-export-reader.md'
 git commit -m 'docs: document remote pe export boundary'
 ```
 
-- [ ] **Step 7: Push commits serially and confirm a clean synchronized branch**
+- [x] **Step 7: Push commits serially and confirm a clean synchronized branch**
 
 ```powershell
 git push origin main

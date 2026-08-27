@@ -15,12 +15,21 @@ FileDialogJumpHelper / current-folder detection
              /               \
             v                 v
 payload encode/decode   target-process session
-                              |
-                              v
-                 Win32 memory/module/thread APIs
-                              |
-                              v
-             ClipboardXShellNavigate(32).dll
+                         /                 \
+                        v                   v
+            remote PE export reader   module/thread/lifetime
+                        |                   |
+                        v                   v
+             exact-read capability   Win32 process APIs
+                        |
+                        v
+             process-memory adapter
+                        |
+                        v
+               ReadProcessMemory
+
+The session ultimately invokes `ClipboardXShellNavigate(32).dll`; the PE reader
+does not depend on the session, Win32, WPF, logging, modules, or remote threads.
 ```
 
 ## Responsibilities
@@ -31,13 +40,24 @@ payload encode/decode   target-process session
   caller-facing `bool` fallback contract.
 - `ShellDialogInjectionSession` owns exactly one target-process handle. It detects
   target architecture, loads/finds the remote DLL, resolves same- and cross-
-  architecture exports, owns remote allocations and threads, reads result memory,
-  and releases every acquired handle/allocation on all return paths.
+  architecture exports through the reader, owns remote allocations and threads,
+  reads result memory through the adapter, and releases every acquired
+  handle/allocation on all return paths.
 - `ShellDialogNavigatePayloadCodec` owns the byte-level managed/native ABI:
   pointer-width-dependent offsets, fixed `WCHAR[520]` storage, truncation with a
   trailing null, and current-folder decoding. It has no WPF or Win32 dependency.
+- `RemotePeExportReader` owns DOS, PE32/PE32+, export-directory, name/ordinal and
+  function-table parsing. It validates remote sizes and arithmetic before
+  allocation, constrains every RVA to `SizeOfImage`, caps names at 65,536 and
+  strings at 1,024 bytes, and returns an explicit lookup result instead of
+  logging or throwing for untrusted bytes.
+- `RemotePeExportLookupResult` distinguishes direct, forwarded, missing, malformed
+  and unreadable exports while enforcing address/forwarder invariants.
+- `IRemoteMemoryReader` is the format reader's only external capability.
+  `RemoteProcessMemoryReader` implements it with exact-length
+  `ReadProcessMemory` calls and does not own or close the session's process handle.
 
-All three types remain internal and keep the existing `ClipboardManager`
+All types remain internal and keep the existing `ClipboardManager`
 namespace. Moving them into `Features/FileJump/ShellDialogInjection/` therefore
 does not change call sites or assembly boundaries.
 
@@ -61,10 +81,20 @@ does not change call sites or assembly boundaries.
 - UTF-16 path round-trip and 519-character truncation/null termination;
 - zero-initialized read payload and architecture-specific result decoding;
 - empty/truncated result rejection;
+- synthetic PE32/PE32+ direct export resolution and case-sensitive lookup;
+- malformed signatures, headers, counts, ordinals, tables, bounded strings and
+  address/image-boundary rejection without remote allocations;
+- adaptive exact reads for a terminator at a readable boundary and strict
+  forwarder termination inside the export-directory range;
+- forwarded-export classification that returns text but no executable address;
+- exact current-process memory reads through the non-owning Win32 adapter;
 - FileJump-focused tests, full test suite, Full/ClipboardOnly/FileJumpOnly builds,
   and full solution build.
 
 ### Manual Windows Matrix
+
+Status: pending; the automated suite and build matrix do not substitute for
+interactive x64/x86 dialog injection checks.
 
 - standard x64 Open and Save dialogs navigate to the selected directory;
 - current-folder detection/auto-sync still reads the active dialog directory;
@@ -77,8 +107,8 @@ does not change call sites or assembly boundaries.
 
 ## Deliberately Deferred
 
-`ShellDialogInjectionSession` is now a cohesive remote-process mechanism, but its
-cross-architecture PE export reader is still a separable sub-boundary. A later
-change may extract and test that parser against synthetic PE memory. Changing
-timeout/cancellation behavior, adopting safe-handle wrappers, or changing the
-native ABI is also separate behavioral work and requires dedicated runtime tests.
+Cross-architecture PE inspection is now separated and synthetic-memory tested.
+Recursive forwarded-export resolution remains deferred; forwarded exports fail
+closed rather than treating their text as executable code. Timeout/cancellation
+behavior, safe-handle adoption, and native ABI changes are also separate
+behavioral work and require dedicated runtime tests.
