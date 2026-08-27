@@ -52,6 +52,7 @@ internal sealed class FileJumpPickerOpenCoordinator
         Func<FileJumpPickerOpenTicket, bool> tryOpen,
         out FileJumpPickerOpenTicket ticket)
     {
+        var postAfterLock = delay == TimeSpan.Zero;
         lock (_gate)
         {
             if (_state is FileJumpPickerOpenState.Opening
@@ -71,12 +72,23 @@ internal sealed class FileJumpPickerOpenCoordinator
             if (delay != TimeSpan.Zero)
             {
                 var scheduledTicket = ticket;
-                _timer.Schedule(delay, () => PostOpen(scheduledTicket));
-                return true;
+                var scheduleState = 0;
+                _timer.Schedule(delay, () =>
+                {
+                    if (Interlocked.CompareExchange(ref scheduleState, 2, 0) == 0)
+                        return;
+
+                    PostOpen(scheduledTicket);
+                });
+                postAfterLock = Interlocked.CompareExchange(
+                    ref scheduleState,
+                    1,
+                    0) == 2;
             }
         }
 
-        PostOpen(ticket);
+        if (postAfterLock)
+            PostOpen(ticket);
         return true;
     }
 
@@ -138,8 +150,28 @@ internal sealed class FileJumpPickerOpenCoordinator
         }
     }
 
-    private void PostOpen(FileJumpPickerOpenTicket ticket) =>
-        _postUi(() => TryOpen(ticket));
+    private void PostOpen(FileJumpPickerOpenTicket ticket)
+    {
+        try
+        {
+            _postUi(() => TryOpen(ticket));
+        }
+        catch
+        {
+            lock (_gate)
+            {
+                if (_operations.IsCurrent(ticket.Token)
+                    && _state == FileJumpPickerOpenState.Delayed)
+                {
+                    _ticket = default;
+                    _tryOpen = null;
+                    _state = FileJumpPickerOpenState.Idle;
+                }
+            }
+
+            throw;
+        }
+    }
 
     private void TryOpen(FileJumpPickerOpenTicket ticket)
     {
