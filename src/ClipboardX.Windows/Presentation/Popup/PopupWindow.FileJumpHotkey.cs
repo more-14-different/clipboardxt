@@ -106,10 +106,15 @@ public partial class PopupWindow : Window
 
         if (_activeFileJumpPicker != null)
         {
+            var pickerToClose = _activeFileJumpPicker;
             _fileJumpPickerOpen.Invalidate();
             ClearFileJumpDoubleTapState();
             NavigateToFolderInBackground(dialogHwnd, candidates[prefer].Path, allowShellInject);
-            Dispatcher.BeginInvoke(() => _activeFileJumpPicker?.Close(),
+            Dispatcher.BeginInvoke(() =>
+            {
+                if (ReferenceEquals(_activeFileJumpPicker, pickerToClose))
+                    CloseOrAbandonFileJumpPicker(pickerToClose);
+            },
                 System.Windows.Threading.DispatcherPriority.Normal);
             return;
         }
@@ -123,8 +128,6 @@ public partial class PopupWindow : Window
             ClearFileJumpDoubleTapState();
             var path = candidates[prefer].Path;
             NavigateToFolderInBackground(dialogHwnd, path, allowShellInject);
-            Dispatcher.BeginInvoke(() => _activeFileJumpPicker?.Close(),
-                System.Windows.Threading.DispatcherPriority.Normal);
             return;
         }
 

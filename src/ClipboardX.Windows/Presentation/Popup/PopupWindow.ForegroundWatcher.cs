@@ -135,15 +135,12 @@ public partial class PopupWindow : Window
         var sw = Stopwatch.StartNew();
 
         // WinEvent 回调可能不在 WPF Dispatcher 线程；窗口句柄及 picker 状态统一在这里读取。
-        if (_activeFileJumpPicker != null && hwnd != new WindowInteropHelper(_activeFileJumpPicker).Handle)
+        var picker = _activeFileJumpPicker;
+        if (picker != null && hwnd != new WindowInteropHelper(picker).Handle)
         {
-            var ownerHwnd = _activeFileJumpPicker.OwnerDialogHwnd;
+            var ownerHwnd = picker.OwnerDialogHwnd;
             if (ownerHwnd == IntPtr.Zero || !Win32.IsWindow(ownerHwnd))
-            {
-                try { _activeFileJumpPicker.Close(); } catch { }
-                _activeFileJumpPicker = null;
-                StopExplorerPathMonitoring();
-            }
+                CloseOrAbandonFileJumpPicker(picker);
         }
 
         if (_activeFileJumpPicker == null)

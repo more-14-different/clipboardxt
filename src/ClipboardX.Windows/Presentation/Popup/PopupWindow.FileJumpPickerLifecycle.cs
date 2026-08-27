@@ -143,14 +143,15 @@ public partial class PopupWindow : Window
             _activeFileJumpPicker = picker;
             picker.Closed += (_, _) =>
             {
-                if (ReferenceEquals(_activeFileJumpPicker, picker))
-                    _activeFileJumpPicker = null;
+                if (!ReferenceEquals(_activeFileJumpPicker, picker)) return;
+                _activeFileJumpPicker = null;
                 _fileJumpPickerOpen.Close(ticket);
                 InvalidateFileJumpCandidateCollection(collectionTicket);
                 StopExplorerPathMonitoring();
                 ClearFileJumpDoubleTapState();
             };
             picker.Show();
+            if (!ReferenceEquals(_activeFileJumpPicker, picker)) return false;
         }
         catch (Exception ex)
         {
@@ -177,6 +178,24 @@ public partial class PopupWindow : Window
         }
 
         return true;
+    }
+
+    private void CloseOrAbandonFileJumpPicker(FileDialogJumpPickerWindow picker)
+    {
+        try
+        {
+            picker.Close();
+        }
+        catch (Exception ex)
+        {
+            ShellNavigateLog.Write("filejump", "close abandoned jump picker: " + ex);
+        }
+
+        if (!ReferenceEquals(_activeFileJumpPicker, picker)) return;
+        _activeFileJumpPicker = null;
+        _fileJumpPickerOpen.Invalidate();
+        StopExplorerPathMonitoring();
+        ClearFileJumpDoubleTapState();
     }
 
     private static bool IsFileJumpDialogReadyForPicker(IntPtr dialogHwnd, IntPtr expectedRoot)

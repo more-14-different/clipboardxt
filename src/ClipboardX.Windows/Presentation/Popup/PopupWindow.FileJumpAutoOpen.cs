@@ -147,7 +147,6 @@ public partial class PopupWindow : Window
 
         _fileJumpAutoOpenRetry.Clear();
         var prefer = PreferCandidateIndex(dialogHwnd, candidates);
-        _fileJumpAutoInteraction.MarkPickerOpened(dialogRootNow);
 
         // A 方案：「自动跳转到最佳路径」与「自动弹出列表」可叠加 ——
         // 弹出列表的同时立刻直跳首条，用户能在列表里再换。
@@ -166,7 +165,11 @@ public partial class PopupWindow : Window
             armHotkeyDoubleTap: false,
             autoForegroundStickyMode: true,
             collectionTicket,
-            afterPickerAssigned);
+            afterPickerAssigned: () =>
+            {
+                _fileJumpAutoInteraction.MarkPickerOpened(dialogRootNow);
+                afterPickerAssigned?.Invoke();
+            });
     }
 
 }

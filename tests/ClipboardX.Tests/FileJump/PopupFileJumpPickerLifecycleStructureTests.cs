@@ -38,6 +38,48 @@ public sealed class PopupFileJumpPickerLifecycleStructureTests
         Assert.DoesNotContain("DispatcherTimer", targetSelection);
     }
 
+    [Fact]
+    public void AutoOpen_MarksDialogOpenedOnlyFromPostShowCallback()
+    {
+        var lifecycle = ReadPopupSource("PopupWindow.FileJumpPickerLifecycle.cs");
+        var autoOpen = ReadPopupSource("PopupWindow.FileJumpAutoOpen.cs");
+
+        Assert.True(
+            lifecycle.IndexOf("picker.Show();", StringComparison.Ordinal)
+            < lifecycle.IndexOf("afterPickerAssigned.Invoke();", StringComparison.Ordinal));
+        Assert.Contains(
+            "afterPickerAssigned: () =>\n            {\n                _fileJumpAutoInteraction.MarkPickerOpened(dialogRootNow);",
+            autoOpen);
+    }
+
+    [Fact]
+    public void ClosedAndForcedAbandonment_CleanUpOnlyMatchingPicker()
+    {
+        var lifecycle = ReadPopupSource("PopupWindow.FileJumpPickerLifecycle.cs");
+        var foreground = ReadPopupSource("PopupWindow.ForegroundWatcher.cs");
+
+        Assert.Contains(
+            "if (!ReferenceEquals(_activeFileJumpPicker, picker)) return;",
+            lifecycle);
+        Assert.Contains("CloseOrAbandonFileJumpPicker", lifecycle);
+        Assert.Contains("_fileJumpPickerOpen.Invalidate();", lifecycle);
+        Assert.Contains("var picker = _activeFileJumpPicker;", foreground);
+        Assert.Contains("CloseOrAbandonFileJumpPicker(picker);", foreground);
+        Assert.DoesNotContain(
+            "try { _activeFileJumpPicker.Close(); } catch { }\n                _activeFileJumpPicker = null;",
+            foreground);
+    }
+
+    [Fact]
+    public void DeferredHotkeyClose_CapturesAndClosesOnlyOriginatingPicker()
+    {
+        var hotkey = ReadPopupSource("PopupWindow.FileJumpHotkey.cs");
+
+        Assert.Contains("var pickerToClose = _activeFileJumpPicker;", hotkey);
+        Assert.Contains("ReferenceEquals(_activeFileJumpPicker, pickerToClose)", hotkey);
+        Assert.DoesNotContain("() => _activeFileJumpPicker?.Close()", hotkey);
+    }
+
     private static string ReadPopupSource(string fileName) =>
         File.ReadAllText(PopupPath(fileName)).ReplaceLineEndings("\n");
 
