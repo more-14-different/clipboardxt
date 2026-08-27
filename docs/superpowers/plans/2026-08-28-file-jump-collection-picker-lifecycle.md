@@ -708,7 +708,7 @@ git commit -m "refactor: separate file jump picker lifecycle"
 - Modify: `docs/Manual-Smoke-Test.md`
 - Modify: `docs/superpowers/plans/2026-08-28-file-jump-collection-picker-lifecycle.md`
 
-- [ ] **Step 1: Update the architecture documents**
+- [x] **Step 1: Update the architecture documents**
 
 In `PopupWindow-Structure.md`, replace references to raw candidate collection threads/timers and the mixed picker partial with:
 
@@ -721,7 +721,7 @@ In `PopupWindow-Structure.md`, replace references to raw candidate collection th
 
 In `FileJump-Structure.md`, document the request/result phase contract, Hotkey versus AutoForeground isolation, quick-to-full threshold, 900ms post-open deferred full collection, quiet-window constants, stale-result admission checks, and the fact that services do not own WPF windows. Explicitly list Explorer polling, folder tracking, and picker-internal RefreshNavigation as neighboring but out-of-scope flows.
 
-- [ ] **Step 2: Add the manual smoke-test row**
+- [x] **Step 2: Add the manual smoke-test row**
 
 Add this row to the FileJump section of `docs/Manual-Smoke-Test.md`:
 
@@ -731,7 +731,7 @@ Add this row to the FileJump section of `docs/Manual-Smoke-Test.md`:
 
 Keep the row pending until a human runs it; do not report interactive success from automated checks.
 
-- [ ] **Step 3: Confirm no ClipboardX process or output-locking build server remains**
+- [x] **Step 3: Confirm no ClipboardX process or output-locking build server remains**
 
 ```powershell
 procs ClipboardX
@@ -740,7 +740,7 @@ dotnet build-server shutdown
 
 Expected: no running ClipboardX application owns output files; build servers shut down successfully. If `procs` is unavailable, fall back to `Get-Process -Name 'ClipboardX*' -ErrorAction SilentlyContinue`.
 
-- [ ] **Step 4: Run focused and complete tests**
+- [x] **Step 4: Run focused and complete tests**
 
 ```powershell
 dotnet test "tests/ClipboardX.Tests/ClipboardX.Tests.csproj" --no-restore --nologo --filter "FullyQualifiedName~FileJumpCandidateCollection|FullyQualifiedName~FileJumpPickerOpenCoordinator|FullyQualifiedName~PopupFileJump"
@@ -749,7 +749,7 @@ dotnet test "tests/ClipboardX.Tests/ClipboardX.Tests.csproj" --no-restore --nolo
 
 Expected: every selected test and the entire test assembly pass with zero failures. Record the actual passed/skipped/failed counts under `Verification Results` below.
 
-- [ ] **Step 5: Build the three products and solution serially**
+- [x] **Step 5: Build the three products and solution serially**
 
 ```powershell
 dotnet build "src/ClipboardX.Windows/ClipboardX.Windows.csproj" -c Release --no-restore --nologo -p:ClipboardXProduct=Full
@@ -761,7 +761,7 @@ dotnet build "clipboardx.sln" -c Release --no-restore --nologo -t:Rebuild -m:1 -
 
 Expected: all four commands report 0 errors. Run them one at a time; do not parallelize builds that share `obj`/`bin`.
 
-- [ ] **Step 6: Search for stale ownership and inspect the final diff**
+- [x] **Step 6: Search for stale ownership and inspect the final diff**
 
 ```powershell
 rg -n "StaCollect|StartFullCollectForHotkey|StartFullCollectForAutoForeground|WaitForFileJumpFullCollectQuietWindow|_fileJumpHotkeyCollect|_fileJumpAutoForegroundCollect|_fileJumpPickerOpenInProgress|_fileJumpPickerSession|_fileJumpPickerOpenDelay|_fileJumpDelaySession" "src/ClipboardX.Windows/Presentation/Popup"
@@ -775,11 +775,11 @@ git diff -- "src/ClipboardX.Windows/Services/FileJump" "src/ClipboardX.Windows/P
 
 Expected: all three stale searches return no matches; `git diff --check` is clean; the diff contains only this approved boundary plus its tests/docs. `DispatcherTimer` may remain in unrelated Popup partials, but it must not remain in the files named above.
 
-- [ ] **Step 7: Record verification evidence**
+- [x] **Step 7: Record verification evidence**
 
 Append a `Verification Results (YYYY-MM-DD)` section containing the exact passed/failed/skipped counts for both test commands, warning/error counts for each build, the stale-search and `git diff --check` results, and the tested commit ID. If no human ran the interactive matrix, write exactly `Manual FileJump collection lifecycle smoke test: not run; requires human verification.` Do not write provisional or pending success claims.
 
-- [ ] **Step 8: Commit the documentation and recorded evidence**
+- [x] **Step 8: Commit the documentation and recorded evidence**
 
 ```powershell
 git add -- "docs/PopupWindow-Structure.md" "docs/FileJump-Structure.md" "docs/Manual-Smoke-Test.md" "docs/superpowers/plans/2026-08-28-file-jump-collection-picker-lifecycle.md"
@@ -800,3 +800,20 @@ git commit -m "docs: record file jump coordination boundary"
 - Full, ClipboardOnly, FileJumpOnly, and serial solution Release builds pass.
 - Architecture docs and manual smoke coverage describe the final ownership truthfully.
 - Explorer polling, folder tracking, picker RefreshNavigation, shortcuts, settings, and user-visible timing remain unchanged.
+
+## Verification Results (2026-08-28)
+
+- Tested implementation commit: `1f0ac0e848830fcd3371d37e953a08b5fcd257e0`.
+- ClipboardX process check: `procs ClipboardX` found no running ClipboardX process; `dotnet build-server shutdown` completed successfully before verification and again before the serial solution rebuild.
+- Focused tests (`FileJumpCandidateCollection|FileJumpPickerOpenCoordinator|PopupFileJump`): 39 passed, 0 failed, 0 skipped (39 total).
+- Complete `ClipboardX.Tests` assembly: 886 passed, 0 failed, 0 skipped (886 total).
+- Full Release product build: 0 warnings, 0 errors.
+- ClipboardOnly Release product build: 0 warnings, 0 errors.
+- FileJumpOnly Release product build: 0 warnings, 0 errors.
+- Serial Release solution rebuild (`-t:Rebuild -m:1 -p:UseSharedCompilation=false -nodeReuse:false`): 0 warnings, 0 errors.
+- Broad popup ownership scan matched only the pre-existing neighboring STA collectors: `PopupWindow.FileJumpAutoNavigate.cs:43` (`void StaCollect()`), `PopupWindow.FileJumpAutoNavigate.cs:84` (`new Thread(StaCollect)`), `PopupWindow.FileJumpAutoSync.cs:113` (`void StaCollect()`), and `PopupWindow.FileJumpAutoSync.cs:178` (`new Thread(StaCollect)`).
+- A narrower scan found no removed Hotkey/AutoForeground/full-collect ownership symbols anywhere under `Presentation/Popup`, and no `StaCollect` in `PopupWindow.FileJumpHotkey.cs`, `PopupWindow.FileJumpAutoOpen.cs`, `PopupWindow.FileJumpPickerLifecycle.cs`, or `PopupWindow.FileJumpExternalRefresh.cs`.
+- `DispatcherTimer` scan across the four in-scope popup partials returned no matches; the legacy `PopupWindow.FileJumpFullCollect.cs` and `PopupWindow.FileJumpPicker.cs` filename scan returned no matches.
+- `git diff --check`: clean.
+
+Manual FileJump collection lifecycle smoke test: not run; requires human verification.

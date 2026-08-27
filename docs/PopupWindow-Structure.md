@@ -89,12 +89,15 @@
 | `src/ClipboardX.Windows/Presentation/Popup/PopupWindow.BatchPasteKeyboardMenu.cs` | Keyboard entry into batch/context menu selection. |
 | `src/ClipboardX.Windows/Services/FileJump/FileJumpOneShotTimer.cs` | Shared replaceable one-shot DispatcherTimer mechanism for file-jump delays. |
 | `src/ClipboardX.Windows/Services/FileJump/FileJumpRepeatingTimer.cs` | Shared replaceable repeating DispatcherTimer mechanism for Explorer path polling. |
+| `src/ClipboardX.Windows/Services/FileJump/FileJumpCandidateCollectionCoordinator.cs` | Independent Hotkey and AutoForeground background candidate-collection lifetimes, including deferred full collection. |
+| `src/ClipboardX.Windows/Services/FileJump/FileJumpPickerOpenCoordinator.cs` | Delayed, opening, and active picker-open authorization only; it never owns a WPF window. |
 | `src/ClipboardX.Windows/Presentation/Popup/PopupWindow.FileJumpFolderTracking.cs` | Dialog snapshot scheduling plus serialized dialog/external-manager folder resolution. |
-| `src/ClipboardX.Windows/Presentation/Popup/PopupWindow.FileJumpHotkey.cs` | Manual file-dialog jump hotkey flow and candidate collection. |
+| `src/ClipboardX.Windows/Presentation/Popup/PopupWindow.FileJumpHotkey.cs` | Manual trigger, double-tap, and direct-navigation policy. |
 | `src/ClipboardX.Windows/Presentation/Popup/PopupWindow.FileJumpExternalRefresh.cs` | Refreshing an open file-jump picker from external file-manager foreground changes. |
-| `src/ClipboardX.Windows/Presentation/Popup/PopupWindow.FileJumpAutoOpen.cs` | Auto-open/auto-navigate behavior when a file dialog becomes foreground. |
+| `src/ClipboardX.Windows/Presentation/Popup/PopupWindow.FileJumpAutoOpen.cs` | Foreground, retry, and auto-navigation policy. |
 | `src/ClipboardX.Windows/Presentation/Popup/PopupWindow.FileJumpAutoSync.cs` | Auto-syncing dialog paths when returning from an external file manager. |
-| `src/ClipboardX.Windows/Presentation/Popup/PopupWindow.FileJumpPicker.cs` | File-jump picker timer scheduling, window creation, and open/close coordination. |
+| `src/ClipboardX.Windows/Presentation/Popup/PopupWindow.FileJumpPickerLifecycle.cs` | WPF picker construction, show, close, and coordinator adapters. |
+| `src/ClipboardX.Windows/Presentation/Popup/PopupWindow.FileJumpTargetSelection.cs` | File-dialog HWND target and preferred-candidate resolution. |
 
 ## Placement Rules
 
@@ -104,7 +107,7 @@
 - Keep hook callbacks and message handlers thin. They should validate state and dispatch to focused helpers.
 - Keep foreground-event coalescing, recent-dialog timing, and overlay filtering in `src/ClipboardX.Windows/Services/Foreground/`.
 - Keep file-jump strategies in `src/ClipboardX.Windows/Features/FileJump/` or `src/ClipboardX.Windows/Services/` when they can be expressed without direct popup UI access.
-- Keep file-jump operation tokens, background-request coalescing, automatic interaction state, retry limits, double-tap timing, path comparison, and navigation suppression in `src/ClipboardX.Windows/Services/FileJump/`.
+- Keep file-jump operation tokens, two-channel candidate-collection lifetime, picker-open authorization, background-request coalescing, automatic interaction state, retry limits, double-tap timing, path comparison, and navigation suppression in `src/ClipboardX.Windows/Services/FileJump/`.
 - Keep clipboard storage/search behavior in `src/ClipboardX.Windows/Services/ClipboardHistory/ClipboardHistoryStore.cs`, `src/ClipboardX.Windows/Search/`, or model types rather than in popup UI files.
 - Keep search editor, query, matching, and refresh-lifecycle state in `src/ClipboardX.Windows/Services/Search/`; popup partials retain WPF rendering and collection coordination.
 - Keep clipboard write mechanisms and self-write echo state in `src/ClipboardX.Windows/Services/Clipboard/`.
@@ -120,5 +123,5 @@
 
 The partial split is a staging step, not the final architecture. Good candidates for later extraction are:
 
-- remaining file-jump snapshot/full-collect timer scheduling into a coordinator;
+- remaining file-jump snapshot and neighboring auto-sync collection coordination into focused services;
 - popup placement and remaining DPI correction into focused helpers where they can be kept UI-independent.
