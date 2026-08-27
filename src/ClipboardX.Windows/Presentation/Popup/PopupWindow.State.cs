@@ -199,12 +199,9 @@ public partial class PopupWindow : Window
     private readonly LatestOperationTracker _fileJumpPickerSession = new();
     private readonly FileJumpOneShotTimer _fileJumpPickerOpenDelay = new();
     private readonly FileJumpOneShotTimer _fileJumpAutoOpenDelay = new();
+    private readonly FileJumpCandidateCollectionCoordinator _fileJumpCandidateCollection;
     private readonly FileJumpAutoOpenRetryTracker _fileJumpAutoOpenRetry = new();
     private readonly LatestOperationTracker _fileJumpDelaySession = new();
-    /// <summary>「对话框到前台自动执行」路径采集异步化，避免与 UI 线程争抢；递增后过时结果丢弃。</summary>
-    private readonly LatestOperationTracker _fileJumpAutoForegroundCollect = new();
-    /// <summary>手动跳转热键路径采集异步化；连按热键时仅最后一次结果生效（极端情况下或影响「双按直跳」窗口期）。</summary>
-    private readonly LatestOperationTracker _fileJumpHotkeyCollect = new();
     private HotkeyBinding _fileJumpHotkey;
     private HotkeyBinding _explorerCopyToHotkey;
     private HotkeyBinding _explorerMoveToHotkey;

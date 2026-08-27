@@ -1,5 +1,4 @@
 using System.Windows;
-using System.Windows.Threading;
 
 namespace ClipboardManager;
 
@@ -71,78 +70,49 @@ public partial class PopupWindow : Window
 
         var mem = _appSettings.LastFileDialogFolder?.Trim();
         var allowShellInject = _appSettings.EnableShellNavigateInject;
-
-        var gen = _fileJumpAutoForegroundCollect.Advance();
-        var dialogHwndCapture = dialogHwnd;
-        var dialogRootCapture = dialogRoot;
-        var memCapture = mem;
-        var recentCapture = CopyRecentForJump(_appSettings);
+        var request = new FileJumpCandidateCollectionRequest(
+            FileJumpCandidateCollectionChannel.AutoForeground,
+            dialogHwnd,
+            dialogRoot,
+            mem,
+            CopyRecentForJump(_appSettings) ?? []);
         var allowCapture = allowShellInject;
 
-        void StaCollect()
-        {
-            if (!_fileJumpAutoForegroundCollect.IsCurrent(gen)) return;
-            List<FileJumpCandidate> quick;
-            try
+        _fileJumpCandidateCollection.TryStart(
+            request,
+            result =>
             {
-                quick = FileManagerPathCollector.CollectCandidates(dialogHwndCapture, memCapture,
-                    skipAlternateUiAutomation: true, stopAfterCandidateCount: 2,
-                    shouldAbort: () => !_fileJumpAutoForegroundCollect.IsCurrent(gen),
-                    recentFolders: recentCapture);
-            }
-            catch (Exception ex)
-            {
-                ShellNavigateLog.Write("filejump", "CollectCandidates quick (auto fg): " + ex);
-                quick = new List<FileJumpCandidate>();
-            }
+                if (result.Outcome is not (FileJumpCandidateCollectionOutcome.Succeeded
+                    or FileJumpCandidateCollectionOutcome.Failed))
+                    return;
 
-            if (!_fileJumpAutoForegroundCollect.IsCurrent(gen)) return;
-
-            if (quick.Count >= 2)
-            {
-                Dispatcher.BeginInvoke(() =>
+                if (result.Outcome == FileJumpCandidateCollectionOutcome.Failed)
                 {
-                    if (!_fileJumpAutoForegroundCollect.IsCurrent(gen)) return;
-                    TryAutoOpenFileJumpPickerAfterCollect(
-                        dialogHwndCapture,
-                        dialogRootCapture,
-                        quick,
-                        allowCapture,
-                        afterPickerAssigned: () =>
-                            StartFullCollectForAutoForeground(dialogHwndCapture, memCapture, recentCapture, gen));
-                }, DispatcherPriority.Input);
-                return;
-            }
+                    ShellNavigateLog.Write(
+                        "filejump",
+                        $"CollectCandidates (auto fg) failed at {result.FailureStage}: {result.FailureSummary}");
+                }
 
-            if (!_fileJumpAutoForegroundCollect.IsCurrent(gen)) return;
+                Action? afterPickerAssigned = null;
+                if (result.Phase == FileJumpCandidateCollectionPhase.Initial)
+                {
+                    afterPickerAssigned = () =>
+                        _fileJumpCandidateCollection.TryScheduleDeferredFull(
+                            result.Ticket,
+                            full => ApplyDeferredFileJumpCandidates(request.DialogHwnd, result.Ticket, full));
+                }
 
-            List<FileJumpCandidate> candidates;
-            try
-            {
-                candidates = FileManagerPathCollector.CollectCandidates(dialogHwndCapture, memCapture,
-                    shouldAbort: () => !_fileJumpAutoForegroundCollect.IsCurrent(gen),
-                    recentFolders: recentCapture);
-            }
-            catch (Exception ex)
-            {
-                ShellNavigateLog.Write("filejump", "CollectCandidates (auto fg): " + ex);
-                candidates = new List<FileJumpCandidate>();
-            }
-
-            Dispatcher.BeginInvoke(() =>
-            {
-                if (!_fileJumpAutoForegroundCollect.IsCurrent(gen)) return;
-                TryAutoOpenFileJumpPickerAfterCollect(dialogHwndCapture, dialogRootCapture, candidates, allowCapture);
-            }, DispatcherPriority.Normal);
-        }
-
-        var th = new Thread(StaCollect)
-        {
-            IsBackground = true,
-            Name = "ClipboardX-FileJump-AutoFg-Collect",
-        };
-        th.SetApartmentState(ApartmentState.STA);
-        th.Start();
+                var candidates = result.Outcome == FileJumpCandidateCollectionOutcome.Succeeded
+                    ? result.Candidates.ToList()
+                    : [];
+                TryAutoOpenFileJumpPickerAfterCollect(
+                    request.DialogHwnd,
+                    request.DialogRootHwnd,
+                    candidates,
+                    allowCapture,
+                    afterPickerAssigned);
+            },
+            out _);
     }
 
     private void TryAutoOpenFileJumpPickerAfterCollect(

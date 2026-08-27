@@ -38,75 +38,48 @@ public partial class PopupWindow : Window
 
         var mem = _appSettings.LastFileDialogFolder?.Trim();
         var allowShellInject = _appSettings.EnableShellNavigateInject;
-
-        var gen = _fileJumpHotkeyCollect.Advance();
-        var dialogHwndCapture = dialogHwnd;
-        var memCapture = mem;
-        var recentCapture = CopyRecentForJump(_appSettings);
+        var request = new FileJumpCandidateCollectionRequest(
+            FileJumpCandidateCollectionChannel.Hotkey,
+            dialogHwnd,
+            Win32.GetAncestor(dialogHwnd, Win32.GA_ROOT),
+            mem,
+            CopyRecentForJump(_appSettings) ?? []);
         var allowCapture = allowShellInject;
 
-        void StaCollect()
-        {
-            if (!_fileJumpHotkeyCollect.IsCurrent(gen)) return;
-            List<FileJumpCandidate> quick;
-            try
+        _fileJumpCandidateCollection.TryStart(
+            request,
+            result =>
             {
-                quick = FileManagerPathCollector.CollectCandidates(dialogHwndCapture, memCapture,
-                    skipAlternateUiAutomation: true, stopAfterCandidateCount: 2,
-                    shouldAbort: () => !_fileJumpHotkeyCollect.IsCurrent(gen),
-                    recentFolders: recentCapture);
-            }
-            catch (Exception ex)
-            {
-                ShellNavigateLog.Write("filejump", "CollectCandidates quick (hotkey): " + ex);
-                quick = new List<FileJumpCandidate>();
-            }
+                if (result.Outcome is not (FileJumpCandidateCollectionOutcome.Succeeded
+                    or FileJumpCandidateCollectionOutcome.Failed))
+                    return;
 
-            if (!_fileJumpHotkeyCollect.IsCurrent(gen)) return;
-
-            if (quick.Count >= 2)
-            {
-                Dispatcher.BeginInvoke(() =>
+                if (result.Outcome == FileJumpCandidateCollectionOutcome.Failed)
                 {
-                    if (!_fileJumpHotkeyCollect.IsCurrent(gen)) return;
-                    TryJumpFileDialogToLastFolderContinueAfterCollect(
-                        dialogHwndCapture,
-                        quick,
-                        allowCapture,
-                        afterPickerAssigned: () => StartFullCollectForHotkey(dialogHwndCapture, memCapture, recentCapture, gen));
-                }, DispatcherPriority.Input);
-                return;
-            }
+                    ShellNavigateLog.Write(
+                        "filejump",
+                        $"CollectCandidates (hotkey) failed at {result.FailureStage}: {result.FailureSummary}");
+                }
 
-            if (!_fileJumpHotkeyCollect.IsCurrent(gen)) return;
+                Action? afterPickerAssigned = null;
+                if (result.Phase == FileJumpCandidateCollectionPhase.Initial)
+                {
+                    afterPickerAssigned = () =>
+                        _fileJumpCandidateCollection.TryScheduleDeferredFull(
+                            result.Ticket,
+                            full => ApplyDeferredFileJumpCandidates(request.DialogHwnd, result.Ticket, full));
+                }
 
-            List<FileJumpCandidate> candidates;
-            try
-            {
-                candidates = FileManagerPathCollector.CollectCandidates(dialogHwndCapture, memCapture,
-                    shouldAbort: () => !_fileJumpHotkeyCollect.IsCurrent(gen),
-                    recentFolders: recentCapture);
-            }
-            catch (Exception ex)
-            {
-                ShellNavigateLog.Write("filejump", "CollectCandidates (hotkey): " + ex);
-                candidates = new List<FileJumpCandidate>();
-            }
-
-            Dispatcher.BeginInvoke(() =>
-            {
-                if (!_fileJumpHotkeyCollect.IsCurrent(gen)) return;
-                TryJumpFileDialogToLastFolderContinueAfterCollect(dialogHwndCapture, candidates, allowCapture);
-            }, DispatcherPriority.Normal);
-        }
-
-        var th = new Thread(StaCollect)
-        {
-            IsBackground = true,
-            Name = "ClipboardX-FileJump-Hotkey-Collect",
-        };
-        th.SetApartmentState(ApartmentState.STA);
-        th.Start();
+                var candidates = result.Outcome == FileJumpCandidateCollectionOutcome.Succeeded
+                    ? result.Candidates.ToList()
+                    : [];
+                TryJumpFileDialogToLastFolderContinueAfterCollect(
+                    request.DialogHwnd,
+                    candidates,
+                    allowCapture,
+                    afterPickerAssigned);
+            },
+            out _);
     }
 
     /// <summary>全局 Ctrl+G：非文件对话框界面打开收藏/常用文件夹快速选择窗口。</summary>

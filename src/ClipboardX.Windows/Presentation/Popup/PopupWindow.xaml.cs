@@ -29,6 +29,28 @@ public partial class PopupWindow : Window
     public PopupWindow()
     {
         InitializeComponent();
+        _fileJumpCandidateCollection = new FileJumpCandidateCollectionCoordinator((phase, action) =>
+        {
+            try
+            {
+                var priority = phase == FileJumpCandidateCollectionPhase.Initial
+                    ? DispatcherPriority.Input
+                    : DispatcherPriority.Normal;
+                Dispatcher.BeginInvoke(action, priority);
+            }
+            catch (TaskCanceledException) when (Dispatcher.HasShutdownStarted || Dispatcher.HasShutdownFinished)
+            {
+                // A dispatcher can reject a late post during normal shutdown.
+            }
+            catch (InvalidOperationException) when (Dispatcher.HasShutdownStarted || Dispatcher.HasShutdownFinished)
+            {
+                // A dispatcher can reject a late post during normal shutdown.
+            }
+            catch (Exception ex)
+            {
+                ShellNavigateLog.Write("filejump", "Candidate collection UI post recovered: " + ex);
+            }
+        });
         _explorerPathPollCoordinator = new ExplorerPathPollCoordinator(
             new FileJumpRepeatingTimer(),
             new ExplorerPathReadWorker(),
