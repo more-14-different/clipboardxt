@@ -63,9 +63,9 @@
                                     Style="{StaticResource PanelTabControlStyle}"
                                     ItemContainerStyle="{StaticResource PanelTabItemStyle}"
                                     SelectionChanged="FileJumpFilterTabs_SelectionChanged">
-                            <TabItem Header="1 全部" ToolTip="Alt+1；Tab / Shift+Tab 切换"/>
-                            <TabItem Header="2 收藏" ToolTip="Alt+2"/>
-                            <TabItem Header="3 常用" ToolTip="Alt+3"/>
+                            <TabItem Header="1 全部" ToolTip="快捷键：Alt+1；Tab / Shift+Tab&#10;功能：显示全部文件夹；循环切换标签"/>
+                            <TabItem Header="2 收藏" ToolTip="快捷键：Alt+2&#10;功能：只显示收藏文件夹"/>
+                            <TabItem Header="3 常用" ToolTip="快捷键：Alt+3&#10;功能：只显示常用文件夹"/>
                         </TabControl>
                     </Grid>
                 </Grid>

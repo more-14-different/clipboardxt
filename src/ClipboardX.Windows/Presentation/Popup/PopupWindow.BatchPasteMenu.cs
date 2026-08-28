@@ -8,12 +8,6 @@ namespace ClipboardManager;
 
 public partial class PopupWindow : Window
 {
-    private void BatchModeHeader_RightClick(object sender, MouseButtonEventArgs e)
-    {
-        e.Handled = true;
-        OpenBatchMenuPopup();
-    }
-
     private void OpenBatchMenuPopup()
     {
         BatchMenuPopup.PlacementTarget = BatchModeHeaderBorder;

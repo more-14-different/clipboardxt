@@ -10,7 +10,8 @@
         <Setter Property="Template">
             <Setter.Value>
                 <ControlTemplate TargetType="TabControl">
-                    <TabPanel IsItemsHost="True" Background="Transparent"/>
+                    <!-- 保留每个标签的完整期望宽度；面板收窄时换行，避免最右侧标签被裁切。 -->
+                    <WrapPanel IsItemsHost="True" Background="Transparent"/>
                 </ControlTemplate>
             </Setter.Value>
         </Setter>
@@ -18,7 +19,6 @@
 
     <Style x:Key="PanelTabItemStyle" TargetType="TabItem">
         <Setter Property="FocusVisualStyle" Value="{x:Null}"/>
-        <Setter Property="Focusable" Value="False"/>
         <Setter Property="Cursor" Value="Hand"/>
         <Setter Property="Foreground" Value="{DynamicResource SecondaryText}"/>
         <Setter Property="Background" Value="Transparent"/>
