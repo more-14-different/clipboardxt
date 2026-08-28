@@ -54,6 +54,16 @@ public sealed class PopupFileJumpPickerLifecycleStructureTests
     }
 
     [Fact]
+    public void UntitledDialogGate_IsScopedToPassiveAutoOpen()
+    {
+        var autoOpen = ReadPopupSource("PopupWindow.FileJumpAutoOpen.cs");
+        var hotkey = ReadPopupSource("PopupWindow.FileJumpHotkey.cs");
+
+        Assert.Contains("IsEligibleForPassivePicker(dialogHwnd)", autoOpen);
+        Assert.DoesNotContain("IsEligibleForPassivePicker", hotkey);
+    }
+
+    [Fact]
     public void ClosedAndForcedAbandonment_CleanUpOnlyMatchingPicker()
     {
         var lifecycle = ReadPopupSource("PopupWindow.FileJumpPickerLifecycle.cs");

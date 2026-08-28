@@ -102,6 +102,16 @@ internal static partial class FileDialogJumpHelper
     }
 
     /// <summary>
+    /// Applies the stricter title requirement used only by foreground-triggered
+    /// passive picker opening. Keep this separate from <see cref="IsLikelyFileDialog"/>
+    /// so an explicit Ctrl+G remains usable for untitled/custom dialogs.
+    /// </summary>
+    public static bool IsEligibleForPassivePicker(IntPtr hwnd) =>
+        hwnd != IntPtr.Zero
+        && Win32.IsWindow(hwnd)
+        && ClassificationPolicy.IsEligibleForPassivePicker(Win32.GetWindowText(hwnd));
+
+    /// <summary>
     /// 部分宿主（如微信）将键盘焦点落在对话框内子控件上时，<see cref="Win32.GetForegroundWindow"/> 可能返回子 HWND，
     /// 而 <see cref="ClassifyFileDialog"/> 只对 #32770 等顶层成立。沿 GetParent 链上溯直至找到可对 <see cref="IsLikelyFileDialog"/> 成立的窗口。
     /// </summary>

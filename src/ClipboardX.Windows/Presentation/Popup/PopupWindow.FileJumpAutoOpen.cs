@@ -55,6 +55,7 @@ public partial class PopupWindow : Window
         var fgNow = Win32.GetForegroundWindow();
         var dialogHwnd = ResolveFileJumpTargetHwndInternal(fgNow);
         if (dialogHwnd == IntPtr.Zero) return;
+        if (!FileDialogJumpHelper.IsEligibleForPassivePicker(dialogHwnd)) return;
         if (IsFileJumpNavigationSuppressed(dialogHwnd)) return;
 
         var dialogRoot = Win32.GetAncestor(dialogHwnd, Win32.GA_ROOT);

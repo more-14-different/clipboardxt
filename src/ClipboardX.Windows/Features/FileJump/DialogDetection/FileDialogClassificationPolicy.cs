@@ -6,6 +6,14 @@ namespace ClipboardManager;
 /// </summary>
 internal sealed class FileDialogClassificationPolicy
 {
+    /// <summary>
+    /// Passive picker opening must be conservative: untitled popups are commonly
+    /// generic modal windows rather than file dialogs. Explicit Ctrl+G handling does
+    /// not use this policy and remains available for those windows.
+    /// </summary>
+    public bool IsEligibleForPassivePicker(string? title) =>
+        !string.IsNullOrWhiteSpace(title);
+
     public bool IsKnownNonFileDialogTitle(string title)
     {
         if (string.IsNullOrWhiteSpace(title)) return false;

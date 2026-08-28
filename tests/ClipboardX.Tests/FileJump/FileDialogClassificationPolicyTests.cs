@@ -7,6 +7,24 @@ public sealed class FileDialogClassificationPolicyTests
     private readonly FileDialogClassificationPolicy _policy = new();
 
     [Theory]
+    [InlineData(null)]
+    [InlineData("")]
+    [InlineData("   ")]
+    public void IsEligibleForPassivePicker_RejectsUntitledDialogs(string? title)
+    {
+        Assert.False(_policy.IsEligibleForPassivePicker(title));
+    }
+
+    [Theory]
+    [InlineData("打开")]
+    [InlineData("Save As")]
+    [InlineData("自定义文件窗口")]
+    public void IsEligibleForPassivePicker_AcceptsAnyNonEmptyTitle(string title)
+    {
+        Assert.True(_policy.IsEligibleForPassivePicker(title));
+    }
+
+    [Theory]
     [InlineData("打开文件 - 安全警告")]
     [InlineData("Open File - Security Warning")]
     [InlineData("Save Changes?")]
