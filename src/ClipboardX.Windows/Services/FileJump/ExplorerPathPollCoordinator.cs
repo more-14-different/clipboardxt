@@ -1,3 +1,5 @@
+using System.Diagnostics;
+
 namespace ClipboardManager;
 
 internal enum ExplorerPathReadTrigger
@@ -21,9 +23,12 @@ internal sealed class ExplorerPathPollCoordinator : IDisposable
     private readonly Func<IntPtr, string?> _readFreshPath;
     private readonly Action<Action> _dispatch;
     private readonly Action<IntPtr, string> _pathChanged;
+    private readonly Action<ExplorerPathPollTelemetrySnapshot>? _telemetryReported;
     private readonly ExplorerPathPollSession _session = new();
+    private readonly ExplorerPathPollTelemetry _telemetry = new();
     private bool _workerBusy;
     private bool _readRequestedWhileBusy;
+    private ExplorerPathReadTrigger _pendingTrigger;
     private bool _disposed;
 
     internal ExplorerPathPollCoordinator(
@@ -32,7 +37,8 @@ internal sealed class ExplorerPathPollCoordinator : IDisposable
         Func<IntPtr, bool> canMonitor,
         Func<IntPtr, string?> readFreshPath,
         Action<Action> dispatch,
-        Action<IntPtr, string> pathChanged)
+        Action<IntPtr, string> pathChanged,
+        Action<ExplorerPathPollTelemetrySnapshot>? telemetryReported = null)
     {
         _timer = timer;
         _worker = worker;
@@ -40,6 +46,7 @@ internal sealed class ExplorerPathPollCoordinator : IDisposable
         _readFreshPath = readFreshPath;
         _dispatch = dispatch;
         _pathChanged = pathChanged;
+        _telemetryReported = telemetryReported;
     }
 
     public void Start(IntPtr explorerHwnd)
@@ -47,7 +54,10 @@ internal sealed class ExplorerPathPollCoordinator : IDisposable
         if (_disposed) return;
 
         if (_session.TargetHwnd != IntPtr.Zero)
+        {
             _timer.Stop();
+            Report(_telemetry.Stop());
+        }
         _session.Start(explorerHwnd);
         _readRequestedWhileBusy = false;
 
@@ -57,6 +67,7 @@ internal sealed class ExplorerPathPollCoordinator : IDisposable
             return;
         }
 
+        _telemetry.Start(explorerHwnd);
         _timer.Start(Interval, () => RequestRead(ExplorerPathReadTrigger.Timer));
         RequestRead(ExplorerPathReadTrigger.Baseline);
     }
@@ -67,11 +78,16 @@ internal sealed class ExplorerPathPollCoordinator : IDisposable
             _timer.Stop();
         _session.Stop();
         _readRequestedWhileBusy = false;
+        Report(_telemetry.Stop());
     }
 
     public void RequestRead(ExplorerPathReadTrigger trigger)
+        => RequestReadCore(trigger, recordSignal: true);
+
+    private void RequestReadCore(
+        ExplorerPathReadTrigger trigger,
+        bool recordSignal)
     {
-        _ = trigger;
         if (_disposed) return;
 
         var target = _session.TargetHwnd;
@@ -84,13 +100,20 @@ internal sealed class ExplorerPathPollCoordinator : IDisposable
 
         if (_workerBusy)
         {
+            if (recordSignal)
+                _telemetry.RecordSignal(trigger, coalesced: true);
+            _pendingTrigger = _readRequestedWhileBusy
+                ? MergePendingTrigger(_pendingTrigger, trigger)
+                : trigger;
             _readRequestedWhileBusy = true;
             return;
         }
 
         if (!_session.TryBeginRead(out var lease)) return;
+        if (recordSignal)
+            _telemetry.RecordSignal(trigger, coalesced: false);
         _workerBusy = true;
-        if (_worker.Schedule(() => ReadAndPost(lease))) return;
+        if (_worker.Schedule(() => ReadAndPost(lease, trigger))) return;
 
         _workerBusy = false;
         _session.Complete(lease, null);
@@ -104,8 +127,11 @@ internal sealed class ExplorerPathPollCoordinator : IDisposable
         _worker.Dispose();
     }
 
-    private void ReadAndPost(ExplorerPathReadLease lease)
+    private void ReadAndPost(
+        ExplorerPathReadLease lease,
+        ExplorerPathReadTrigger trigger)
     {
+        var stopwatch = Stopwatch.StartNew();
         string? path = null;
         try
         {
@@ -115,10 +141,12 @@ internal sealed class ExplorerPathPollCoordinator : IDisposable
         {
             // An unavailable observation is retried by a later timer/event signal.
         }
+        stopwatch.Stop();
 
         try
         {
-            _dispatch(() => CompleteRead(lease, path));
+            var elapsedMilliseconds = stopwatch.ElapsedMilliseconds;
+            _dispatch(() => CompleteRead(lease, trigger, path, elapsedMilliseconds));
         }
         catch
         {
@@ -126,7 +154,11 @@ internal sealed class ExplorerPathPollCoordinator : IDisposable
         }
     }
 
-    private void CompleteRead(ExplorerPathReadLease lease, string? path)
+    private void CompleteRead(
+        ExplorerPathReadLease lease,
+        ExplorerPathReadTrigger trigger,
+        string? path,
+        long elapsedMilliseconds)
     {
         _workerBusy = false;
         if (_disposed) return;
@@ -145,6 +177,11 @@ internal sealed class ExplorerPathPollCoordinator : IDisposable
         }
 
         var observation = _session.Complete(lease, path);
+        Report(_telemetry.RecordObservation(
+            lease.TargetHwnd,
+            trigger,
+            observation.Kind,
+            elapsedMilliseconds));
         if (observation.Kind == ExplorerPathObservationKind.Changed
             && observation.Path is { } changedPath)
         {
@@ -153,6 +190,31 @@ internal sealed class ExplorerPathPollCoordinator : IDisposable
 
         if (!_readRequestedWhileBusy) return;
         _readRequestedWhileBusy = false;
-        RequestRead(ExplorerPathReadTrigger.Timer);
+        var pendingTrigger = _pendingTrigger;
+        _pendingTrigger = ExplorerPathReadTrigger.Timer;
+        RequestReadCore(pendingTrigger, recordSignal: false);
+    }
+
+    private void Report(ExplorerPathPollTelemetrySnapshot? snapshot)
+    {
+        if (snapshot is not { } value || _telemetryReported == null) return;
+        try { _telemetryReported(value); }
+        catch { }
+    }
+
+    private static ExplorerPathReadTrigger MergePendingTrigger(
+        ExplorerPathReadTrigger current,
+        ExplorerPathReadTrigger incoming)
+    {
+        if (current == ExplorerPathReadTrigger.Baseline
+            || incoming == ExplorerPathReadTrigger.Baseline)
+        {
+            return ExplorerPathReadTrigger.Baseline;
+        }
+
+        return current == ExplorerPathReadTrigger.NavigationHint
+               || incoming == ExplorerPathReadTrigger.NavigationHint
+            ? ExplorerPathReadTrigger.NavigationHint
+            : ExplorerPathReadTrigger.Timer;
     }
 }

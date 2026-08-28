@@ -30,6 +30,10 @@ public sealed class PopupExplorerPathMonitoringStructureTests
         Assert.DoesNotContain("TryGetFolderForWindow", source);
         Assert.DoesNotContain("TimeSpan.FromMilliseconds(600)", source);
         Assert.Contains("_explorerPathPollCoordinator", source);
+        Assert.Contains("_explorerNavigationHints.Start", source);
+        Assert.Contains("ExplorerPathReadTrigger.NavigationHint", source);
+        Assert.Contains("_explorerNavigationHints.Stop", source);
+        Assert.DoesNotContain("TryGetFolderForWindow", source);
     }
 
     [Fact]
@@ -43,6 +47,21 @@ public sealed class PopupExplorerPathMonitoringStructureTests
         Assert.DoesNotContain("_explorerPathPollTimer", source);
         Assert.DoesNotContain("ExplorerPathPollTracker", source);
         Assert.Contains("ExplorerPathPollCoordinator", source);
+        Assert.Contains("IExplorerNavigationHintSource _explorerNavigationHints", source);
+    }
+
+    [Fact]
+    public void Cleanup_DisposesHintSourceBeforePollCoordinator()
+    {
+        var source = File.ReadAllText(Path.Combine(
+            FindRepositoryRoot(),
+            "src", "ClipboardX.Windows", "Presentation", "Popup",
+            "PopupWindow.SettingsCleanup.cs"));
+
+        var hintDispose = source.IndexOf("_explorerNavigationHints.Dispose()", StringComparison.Ordinal);
+        var pollDispose = source.IndexOf("_explorerPathPollCoordinator.Dispose()", StringComparison.Ordinal);
+        Assert.True(hintDispose >= 0);
+        Assert.True(pollDispose > hintDispose);
     }
 
     [Fact]

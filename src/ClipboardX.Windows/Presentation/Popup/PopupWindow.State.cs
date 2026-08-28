@@ -224,6 +224,8 @@ public partial class PopupWindow : Window
     private readonly FileJumpFolderResolveQueue _fileJumpFolderResolveQueue = new();
     /// <summary>Picker 打开时在后台 STA 串行解析 Explorer 路径并协调轮询生命周期。</summary>
     private readonly ExplorerPathPollCoordinator _explorerPathPollCoordinator;
+    /// <summary>只提供 Explorer 导航事件提示；权威路径与可靠性仍由轮询协调器负责。</summary>
+    private readonly IExplorerNavigationHintSource _explorerNavigationHints;
     private readonly FileJumpNavigationSuppressionTracker _fileJumpNavigationSuppression = new();
 
     public event Action? SettingsRequested;

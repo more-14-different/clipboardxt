@@ -47,7 +47,7 @@
 
 ## PERF-FJ-001: Explorer Path Polling
 
-- **Status:** background single-flight implemented; interactive measurement and event hint pending
+- **Status:** background single-flight and WinEvent hint implemented; interactive measurement pending
 - **Scope:** FileJump picker opened while an Explorer window remains foreground
 - **Current interval:** 600 ms (about 1.67 polls per second)
 
@@ -80,10 +80,18 @@ picker 关闭或 Explorer 不在前台时没有 timer、COM 或 UIA 活动。`Ex
 
 在没有测量数据前，不应仅凭 600 ms 常量判断是否需要简单调大间隔。降低频率会直接增加 picker 感知目录变化的延迟，而直接复用 15 秒缓存会破坏该轮询检测新路径的目的。
 
+### Navigation Hint and Bounded Telemetry (2026-08-28)
+
+已实现进程范围的 `EVENT_OBJECT_NAMECHANGE` / `EVENT_OBJECT_VALUECHANGE` WinEvent hint：只在 picker 正在监控前台 Explorer frame 时安装，验证事件 HWND 归属、150ms 限频并合并 Dispatcher 突发。事件本身不读取路径，只调用现有 `RequestRead(NavigationHint)`，因此与 timer 共用相同的 single-flight、generation、前台检查和迟到结果拒绝。hook 安装失败或 Explorer 不发事件时，600ms timer 继续提供完整兜底。
+
+协调器同时新增有界 telemetry。它每 30 次已接受物理读取或 session 结束时写一条汇总，包含 baseline/timer/hint signal、busy coalescing、timer/hint 物理读取数、hint 直接观察到 changed 的次数、baseline/unchanged/unavailable/changed observation 以及总读取耗时 P50/P90/P99/max。不会每 600ms 写一条日志。旧 target 的迟到 completion 不计入新 target。
+
+这一步有意不做自适应降频：先用 `hint` 数量、hint 后实际 `changed` 命中、coalescing 比例和读取分位数判断事件的覆盖率与噪声。若事件覆盖不足，直接降频会扩大漏报后的感知延迟；若事件可靠，再单独批准快速期/稳定期 backoff。
+
 ### Candidate Improvements
 
 1. **自适应轮询**：交互刚发生时保持较短间隔，连续无变化后逐步降频；需要先建立目录变化到 picker 更新的延迟基线。
-2. **事件提示 + 轮询兜底**：实测 `NavigateComplete2` 或 WinEvent/UIA property hint 在 Windows 11 多标签下的覆盖率；事件只调用现有 `RequestRead(NavigationHint)`，不另建并发路径。
+2. **事件覆盖实测**：现有 WinEvent hint 已接入；在 Windows 11 多标签下测量事件命中/噪声。只有 WinEvent 覆盖不足且收益明确时，再评估 `NavigateComplete2`，且不得另建并发读取路径。
 3. **有界 fresh cache**：为同一 HWND 引入远短于通用 15 秒缓存的专用快照，并在已知导航事件时失效。必须证明不会漏掉同窗口快速导航。
 4. **诊断分段**：为 catalog enumerate、HWND match 和 UIA fallback 添加仅在显式性能诊断模式启用的计时，以免测量本身持续产生 I/O。
 
@@ -97,6 +105,7 @@ picker 关闭或 Explorer 不在前台时没有 timer、COM 或 UIA 活动。`Ex
 - picker 打开期间的 UI Dispatcher 卡顿和未完成请求数；
 - Explorer 普通窗口、Win11 多标签、Shell 忙碌/无响应场景；
 - 从目录实际变化到 picker 完成刷新之间的端到端延迟。
+- 每个 session 的 timer/hint 信号比例、busy coalescing 比例，以及 hint 到 changed observation 的相关性。
 
 诊断日志应限频或仅在显式性能诊断模式下启用，避免测量本身改变结果。
 
@@ -104,7 +113,9 @@ picker 关闭或 Explorer 不在前台时没有 timer、COM 或 UIA 活动。`Ex
 
 - **Automated:** UI Dispatcher 不再承担 fresh COM/UIA 路径读取；
 - **Automated:** 任意时刻最多一个物理读取，stop/target replacement 的迟到结果被拒绝；
-- **Automated:** Full、ClipboardOnly、FileJumpOnly、完整 solution 与 712 项测试通过；
+- **Automated:** WinEvent callback 突发只排队一个 UI hint，stop/target replacement 后已排队 hint 被拒绝；
+- **Automated:** telemetry 有界聚合且旧 target 不污染新 session；
+- **Automated:** Full、ClipboardOnly、FileJumpOnly、串行完整 solution rebuild 与 906 项测试通过；
 - **Pending measurement:** 路径变化到 picker 更新的交互延迟不劣于批准的阈值；
 - **Pending manual:** picker 关闭、Explorer 失去前台、HWND 失效和应用清理后无可见迟到刷新；
 - **Pending manual:** Explorer 多窗口/多标签、文件对话框自动同步及 picker 手动导航语义保持一致。

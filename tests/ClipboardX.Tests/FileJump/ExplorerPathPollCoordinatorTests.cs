@@ -30,6 +30,28 @@ public sealed class ExplorerPathPollCoordinatorTests
     }
 
     [Fact]
+    public void NavigationHintWhileBusy_IsRetainedForTheCoalescedReadAndTelemetry()
+    {
+        using var fixture = new CoordinatorFixture();
+        fixture.Paths.Enqueue(@"C:\Initial");
+        fixture.Paths.Enqueue(@"D:\Next");
+        fixture.Coordinator.Start(new IntPtr(42));
+
+        fixture.Coordinator.RequestRead(ExplorerPathReadTrigger.NavigationHint);
+        fixture.CompleteNextRead();
+        fixture.CompleteNextRead();
+        fixture.Coordinator.Stop();
+
+        var snapshot = Assert.Single(fixture.Telemetry);
+        Assert.Equal(1, snapshot.NavigationHintSignals);
+        Assert.Equal(1, snapshot.CoalescedSignals);
+        Assert.Equal(2, snapshot.ReadCount);
+        Assert.Equal(1, snapshot.NavigationHintReads);
+        Assert.Equal(1, snapshot.NavigationHintChangedObservations);
+        Assert.Equal(1, snapshot.ChangedObservations);
+    }
+
+    [Fact]
     public void BaselineThenChangedPath_NotifiesOnceWithoutRestartingTimer()
     {
         using var fixture = new CoordinatorFixture();
@@ -122,7 +144,8 @@ public sealed class ExplorerPathPollCoordinatorTests
                     return Paths.Count == 0 ? null : Paths.Dequeue();
                 },
                 Dispatcher.Post,
-                (hwnd, path) => Changes.Add((hwnd, path)));
+                (hwnd, path) => Changes.Add((hwnd, path)),
+                snapshot => Telemetry.Add(snapshot));
         }
 
         public FakeRepeatingTimer Timer { get; } = new();
@@ -130,6 +153,7 @@ public sealed class ExplorerPathPollCoordinatorTests
         public FakeDispatcher Dispatcher { get; } = new();
         public Queue<string?> Paths { get; } = new();
         public List<(IntPtr Hwnd, string Path)> Changes { get; } = [];
+        public List<ExplorerPathPollTelemetrySnapshot> Telemetry { get; } = [];
         public ExplorerPathPollCoordinator Coordinator { get; }
         public bool CanMonitor { get; set; } = true;
         public int ReadCount { get; private set; }

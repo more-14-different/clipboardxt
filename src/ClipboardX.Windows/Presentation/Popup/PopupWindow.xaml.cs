@@ -85,7 +85,10 @@ public partial class PopupWindow : Window
             CanMonitorExplorerPath,
             static hwnd => FileManagerPathCollector.TryGetFolderForWindow(hwnd, fresh: true),
             action => Dispatcher.BeginInvoke(action, DispatcherPriority.Normal),
-            OnExplorerPathChanged);
+            OnExplorerPathChanged,
+            LogExplorerPathPollTelemetry);
+        _explorerNavigationHints = new ExplorerNavigationWinEventHintSource(
+            action => Dispatcher.BeginInvoke(action, DispatcherPriority.Background));
         ItemsList.ItemsSource = _displayItems;
         ItemsList.SelectionChanged += ItemsList_SelectionChanged;
 

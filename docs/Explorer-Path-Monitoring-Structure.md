@@ -7,8 +7,10 @@ FileJump picker 打开期间需要感知同一 Explorer HWND 内的目录导航�
 ```text
 Popup foreground adapter
   ├─ refresh candidates once
+  ├─ ExplorerNavigationWinEventHintSource.Start(explorerFrame)
+  │    └─ name/value event burst → one NavigationHint
   └─ ExplorerPathPollCoordinator.Start(explorerFrame)
-       ├─ 600ms timer signal
+       ├─ 600ms timer or NavigationHint signal
        ├─ ExplorerPathPollSession grants generation-bound lease
        ├─ ExplorerPathReadWorker (persistent STA, one work item)
        │    └─ FileManagerPathCollector compatibility facade
@@ -28,6 +30,8 @@ Popup foreground adapter
 |---|---|
 | `Services/FileJump/ExplorerPathPollSession.cs` | Pure generation, target, single-flight lease, baseline and path-transition state. No WPF, threads, COM or timers. |
 | `Services/FileJump/ExplorerPathPollCoordinator.cs` | Monitoring lifecycle, 600ms signal, eligibility checks, physical single-flight/coalescing, stale completion rejection and changed-path callback. |
+| `Services/FileJump/ExplorerNavigationWinEventHintSource.cs` | Target-process WinEvent hook lifecycle, target-HWND admission, 150ms burst limiting and generation-bound UI hint dispatch. It performs no path read. |
+| `Services/FileJump/ExplorerPathPollTelemetry.cs` | Pure bounded signal/read/observation counters and latency percentile snapshots; no logging or platform IO. |
 | `Services/FileJump/ExplorerPathReadWorker.cs` | Lazily starts one persistent background STA thread and executes bounded serialized path reads. |
 | `Services/FileJump/FileJumpRepeatingTimer.cs` | Replaceable repeating-timer mechanism; production uses `DispatcherTimer`, tests use a fake handle. |
 | `Services/FileJump/FileJumpExternalFolderResolver.cs` | Cached/fresh/recent-folder policy used when AutoSync resolves the external window that preceded a file dialog. The caller runs it in the existing STA collect phase. |
@@ -54,24 +58,24 @@ Popup foreground adapter
 
 ## Event-Driven Boundary
 
-`ExplorerPathPollCoordinator.RequestRead(ExplorerPathReadTrigger.NavigationHint)` 已提供事件提示入口，和 timer 共用同一 single-flight 与迟到结果规则。本阶段未注册事件源：
+`ExplorerNavigationWinEventHintSource` 已将目标 Explorer 进程的 `EVENT_OBJECT_NAMECHANGE` / `EVENT_OBJECT_VALUECHANGE` 作为 best-effort 提示接入 `ExplorerPathPollCoordinator.RequestRead(ExplorerPathReadTrigger.NavigationHint)`。它和 timer 共用同一 single-flight 与迟到结果规则：
 
 - `SHChangeNotifyRegister` 面向 Shell/文件系统内容变化，不是当前 Explorer view 导航的直接契约；
-- `DWebBrowserEvents2.NavigateComplete2` 可作为候选，但需要验证现代 Windows 11 多标签 Explorer 的覆盖率与对象生命周期；
-- WinEvent/UIA property change 只能作为提示，路径仍由 resolver 权威读取。
+- `DWebBrowserEvents2.NavigateComplete2` 仍只是候选，需要先由现有 telemetry 证明 WinEvent 覆盖不足，再评估现代 Windows 11 多标签 Explorer 的覆盖率与对象生命周期；
+- WinEvent 只能作为提示，路径仍由 resolver 权威读取；hook 失败或漏报时 600ms timer 保持完整兜底。
 
-在事件源通过单窗口、多窗口、多标签、前后台切换和 Explorer 重启矩阵前，600ms 轮询不会被删除。后续可以让事件提示即时读取，并在长时间无变化时自适应退避轮询。
+每 30 次接受的物理读取或 session 结束时，coordinator 汇总一次 signal、coalescing、timer/hint read、hint-changed 命中、observation 和读取耗时 P50/P90/P99/max。不会逐 tick 写日志。在事件源通过单窗口、多窗口、多标签、前后台切换和 Explorer 重启矩阵前，600ms 轮询不会被删除或退避。
 
 ## Automated Evidence
 
-2026-08-27 Release 验证：
+2026-08-28 Release 验证（`perf/explorer-navigation-hints` 提交前工作树）：
 
-- FileJump/ExplorerPath 聚焦测试：121 passed；
-- 完整 `ClipboardX.Tests`：712 passed；
+- ExplorerPath/WinEvent/Popup monitoring 聚焦测试：30 passed；
+- 完整 `ClipboardX.Tests`：906 passed；
 - Full、ClipboardOnly、FileJumpOnly：各自 0 warning / 0 error；
-- 完整 solution：0 warning / 0 error。
+- 串行完整 solution rebuild：0 warning / 0 error。
 
-测试覆盖 session generation、single-flight、coalescing、baseline/change、大小写等价、不可用结果、stop/replace 迟到结果、600ms 配置、STA worker、catalog cache、resolver match/UIA fallback、AutoSync external-folder policy 和 Popup 结构边界。
+新增覆盖 WinEvent hook/unhook、目标归属、突发合并、150ms 限频、stop/replace 迟到 callback、terminal dispose、busy hint trigger 保留、telemetry 分位数/批次/跨 target 隔离，以及 Popup start/stop/dispose 结构边界。既有 session generation、single-flight、600ms fallback、STA worker、resolver 与 AutoSync 覆盖保持通过。
 
 ## Manual Regression Still Required
 
