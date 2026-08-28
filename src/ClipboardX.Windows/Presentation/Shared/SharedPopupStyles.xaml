@@ -17,6 +17,11 @@
         </Setter>
     </Style>
 
+    <!-- 批量模式标签的目标模式色；与 TrayIconSvg 中普通/FIFO/LIFO 的主色保持一致。 -->
+    <SolidColorBrush x:Key="BatchModeNormalHoverFill" Color="#139493"/>
+    <SolidColorBrush x:Key="BatchModeFifoHoverFill" Color="#2563EB"/>
+    <SolidColorBrush x:Key="BatchModeLifoHoverFill" Color="#CA8A04"/>
+
     <Style x:Key="PanelTabItemStyle" TargetType="TabItem">
         <Setter Property="FocusVisualStyle" Value="{x:Null}"/>
         <Setter Property="Cursor" Value="Hand"/>
@@ -39,20 +44,18 @@
                                           HorizontalAlignment="Center"
                                           VerticalAlignment="Center"/>
                     </Border>
-                    <ControlTemplate.Triggers>
-                        <MultiTrigger>
-                            <MultiTrigger.Conditions>
-                                <Condition Property="IsSelected" Value="False"/>
-                                <Condition Property="IsMouseOver" Value="True"/>
-                            </MultiTrigger.Conditions>
-                            <Setter TargetName="TabBorder" Property="Background" Value="{DynamicResource HoverBrush}"/>
-                            <Setter Property="Foreground" Value="{DynamicResource PrimaryText}"/>
-                        </MultiTrigger>
-                    </ControlTemplate.Triggers>
                 </ControlTemplate>
             </Setter.Value>
         </Setter>
         <Style.Triggers>
+            <MultiTrigger>
+                <MultiTrigger.Conditions>
+                    <Condition Property="IsSelected" Value="False"/>
+                    <Condition Property="IsMouseOver" Value="True"/>
+                </MultiTrigger.Conditions>
+                <Setter Property="Background" Value="{DynamicResource HoverBrush}"/>
+                <Setter Property="Foreground" Value="{DynamicResource PrimaryText}"/>
+            </MultiTrigger>
             <Trigger Property="IsSelected" Value="True">
                 <Setter Property="Background" Value="{DynamicResource SurfaceBrush}"/>
                 <Setter Property="BorderBrush" Value="{DynamicResource ThemeBorder}"/>
@@ -68,6 +71,51 @@
                 <Setter Property="BorderBrush" Value="{DynamicResource BatchModeTagFill}"/>
                 <Setter Property="Foreground" Value="{DynamicResource BatchModeTagFg}"/>
             </Trigger>
+        </Style.Triggers>
+    </Style>
+
+    <Style x:Key="BatchModeNormalTabItemStyle" TargetType="TabItem"
+           BasedOn="{StaticResource BatchModeTabItemStyle}">
+        <Style.Triggers>
+            <MultiTrigger>
+                <MultiTrigger.Conditions>
+                    <Condition Property="IsSelected" Value="False"/>
+                    <Condition Property="IsMouseOver" Value="True"/>
+                </MultiTrigger.Conditions>
+                <Setter Property="Background" Value="{StaticResource BatchModeNormalHoverFill}"/>
+                <Setter Property="BorderBrush" Value="{StaticResource BatchModeNormalHoverFill}"/>
+                <Setter Property="Foreground" Value="White"/>
+            </MultiTrigger>
+        </Style.Triggers>
+    </Style>
+
+    <Style x:Key="BatchModeFifoTabItemStyle" TargetType="TabItem"
+           BasedOn="{StaticResource BatchModeTabItemStyle}">
+        <Style.Triggers>
+            <MultiTrigger>
+                <MultiTrigger.Conditions>
+                    <Condition Property="IsSelected" Value="False"/>
+                    <Condition Property="IsMouseOver" Value="True"/>
+                </MultiTrigger.Conditions>
+                <Setter Property="Background" Value="{StaticResource BatchModeFifoHoverFill}"/>
+                <Setter Property="BorderBrush" Value="{StaticResource BatchModeFifoHoverFill}"/>
+                <Setter Property="Foreground" Value="White"/>
+            </MultiTrigger>
+        </Style.Triggers>
+    </Style>
+
+    <Style x:Key="BatchModeLifoTabItemStyle" TargetType="TabItem"
+           BasedOn="{StaticResource BatchModeTabItemStyle}">
+        <Style.Triggers>
+            <MultiTrigger>
+                <MultiTrigger.Conditions>
+                    <Condition Property="IsSelected" Value="False"/>
+                    <Condition Property="IsMouseOver" Value="True"/>
+                </MultiTrigger.Conditions>
+                <Setter Property="Background" Value="{StaticResource BatchModeLifoHoverFill}"/>
+                <Setter Property="BorderBrush" Value="{StaticResource BatchModeLifoHoverFill}"/>
+                <Setter Property="Foreground" Value="White"/>
+            </MultiTrigger>
         </Style.Triggers>
     </Style>
 

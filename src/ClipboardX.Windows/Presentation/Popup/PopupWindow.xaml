@@ -118,11 +118,13 @@
                     <Border x:Name="BatchModeHeaderBorder" Grid.Column="1" Background="Transparent">
                         <TabControl x:Name="BatchModeTabs" SelectedIndex="0"
                                     Style="{StaticResource PanelTabControlStyle}"
-                                    ItemContainerStyle="{StaticResource BatchModeTabItemStyle}"
                                     SelectionChanged="BatchModeTabs_SelectionChanged">
-                            <TabItem Header="1 普通" ToolTip="快捷键：Alt+Shift+1&#10;功能：使用普通粘贴模式"/>
-                            <TabItem Header="2 FIFO" ToolTip="快捷键：Alt+Shift+2&#10;功能：按先进先出顺序粘贴"/>
-                            <TabItem Header="3 LIFO" ToolTip="快捷键：Alt+Shift+3&#10;功能：按后进先出顺序粘贴"/>
+                            <TabItem Header="1 普通" Style="{StaticResource BatchModeNormalTabItemStyle}"
+                                     ToolTip="快捷键：Alt+Shift+1&#10;功能：使用普通粘贴模式"/>
+                            <TabItem Header="2 FIFO" Style="{StaticResource BatchModeFifoTabItemStyle}"
+                                     ToolTip="快捷键：Alt+Shift+2&#10;功能：按先进先出顺序粘贴"/>
+                            <TabItem Header="3 LIFO" Style="{StaticResource BatchModeLifoTabItemStyle}"
+                                     ToolTip="快捷键：Alt+Shift+3&#10;功能：按后进先出顺序粘贴"/>
                         </TabControl>
                     </Border>
                 </Grid>

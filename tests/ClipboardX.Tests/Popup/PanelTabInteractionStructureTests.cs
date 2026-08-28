@@ -53,6 +53,35 @@ public sealed class PanelTabInteractionStructureTests
         }
     }
 
+    [Theory]
+    [InlineData("1 普通", "BatchModeNormalTabItemStyle", "BatchModeNormalHoverFill", "#139493")]
+    [InlineData("2 FIFO", "BatchModeFifoTabItemStyle", "BatchModeFifoHoverFill", "#2563EB")]
+    [InlineData("3 LIFO", "BatchModeLifoTabItemStyle", "BatchModeLifoHoverFill", "#CA8A04")]
+    public void BatchModeTabs_HoverWithTheirTargetModeColor(
+        string header,
+        string styleKey,
+        string brushKey,
+        string expectedColor)
+    {
+        var styles = LoadPresentationXaml("Shared", "SharedPopupStyles.xaml");
+        var popup = LoadPresentationXaml("Popup", "PopupWindow.xaml");
+        var tabItem = FindTabItems(popup, "BatchModeTabs")
+            .Single(element => (string?)element.Attribute("Header") == header);
+        var style = FindStyle(styles, styleKey);
+        var hoverTrigger = style.Descendants(Presentation + "MultiTrigger").Single();
+        var backgroundSetter = hoverTrigger.Elements(Presentation + "Setter")
+            .Single(setter => (string?)setter.Attribute("Property") == "Background");
+        var brush = styles.Descendants(Presentation + "SolidColorBrush")
+            .Single(element => (string?)element.Attribute(Xaml + "Key") == brushKey);
+
+        Assert.Equal($"{{StaticResource {styleKey}}}", (string?)tabItem.Attribute("Style"));
+        Assert.Equal($"{{StaticResource {brushKey}}}", (string?)backgroundSetter.Attribute("Value"));
+        Assert.Equal(expectedColor, (string?)brush.Attribute("Color"));
+        Assert.Contains(hoverTrigger.Descendants(Presentation + "Condition"), condition =>
+            (string?)condition.Attribute("Property") == "IsMouseOver"
+            && (string?)condition.Attribute("Value") == "True");
+    }
+
     private static IEnumerable<XElement> FindTabItems(XDocument document, string tabControlName) =>
         document.Descendants(Presentation + "TabControl")
             .Single(element => (string?)element.Attribute(Xaml + "Name") == tabControlName)
