@@ -68,7 +68,7 @@ public static class CommandIconSvg
             CommandIconKind.Batch => ("#4F46E5", BatchGlyph),
             CommandIconKind.Text => ("#1687E8", TextGlyph),
             CommandIconKind.Image => ("#EC4899", ImageGlyph),
-            CommandIconKind.File => ("#D99A24", FileGlyph),
+            CommandIconKind.File => ("#1687E8", FileGlyph),
             CommandIconKind.Filter => ("#06A77D", FilterGlyph),
             _ => ("#64748B", EmptyGlyph),
         };

@@ -41,12 +41,21 @@ public sealed partial class ExplorerQuickFindController : IDisposable
         if (nCode < 0 || !_settings.ExplorerEverythingQuickFindEnabled)
             return Win32.CallNextHookEx(_hook, nCode, wParam, lParam);
 
-        if (wParam != (IntPtr)Win32.WM_KEYDOWN)
+        var message = wParam.ToInt32();
+        var isKeyDown = message is Win32.WM_KEYDOWN or Win32.WM_SYSKEYDOWN;
+        var isKeyUp = message is Win32.WM_KEYUP or Win32.WM_SYSKEYUP;
+        if (!isKeyDown && !isKeyUp)
             return Win32.CallNextHookEx(_hook, nCode, wParam, lParam);
 
         var kb = Marshal.PtrToStructure<Win32.KBDLLHOOKSTRUCT>(lParam);
 
         if ((kb.flags & 0x10) != 0) // LLKHF_INJECTED (0x10, not 0x01 which is LLKHF_EXTENDED)
+            return Win32.CallNextHookEx(_hook, nCode, wParam, lParam);
+
+        UpdateModifierLatch(kb.vkCode, isKeyDown, isKeyUp);
+        if (isKeyUp && _consumedKeyReleases.TryConsumeKeyUp(kb.vkCode))
+            return (IntPtr)1;
+        if (!isKeyDown)
             return Win32.CallNextHookEx(_hook, nCode, wParam, lParam);
 
         if (ExternalLauncherHotkeyHelper.IsTriggerKey(kb.vkCode))
@@ -55,11 +64,10 @@ public sealed partial class ExplorerQuickFindController : IDisposable
         if (_externalLauncherOverlayActive)
             return Win32.CallNextHookEx(_hook, nCode, wParam, lParam);
 
-        var controlNow = (Win32.GetAsyncKeyState(0x11) & 0x8000) != 0;
-        var altNow = (Win32.GetAsyncKeyState(0x12) & 0x8000) != 0;
-        var shiftNow = (Win32.GetAsyncKeyState(0x10) & 0x8000) != 0;
-        var windowsNow = (Win32.GetAsyncKeyState(0x5B) & 0x8000) != 0
-                      || (Win32.GetAsyncKeyState(0x5C) & 0x8000) != 0;
+        var controlNow = IsModifierDown(Win32.MOD_CONTROL);
+        var altNow = IsModifierDown(Win32.MOD_ALT);
+        var shiftNow = IsModifierDown(Win32.MOD_SHIFT);
+        var windowsNow = IsModifierDown(Win32.MOD_WIN);
         var panelTrigger = ClipboardXPanelHotkeyMatcher.Match(
             _settings,
             kb.vkCode,
@@ -74,7 +82,7 @@ public sealed partial class ExplorerQuickFindController : IDisposable
                 // 只有剪贴板面板可以覆盖当前 Explorer 筛选；同级的 Ctrl+G、移动到和复制到
                 // 不得反向叠加，因此在低级钩处直接消费它们的触发键。
                 if (panelTrigger != ClipboardXPanelHotkeyKind.Clipboard)
-                    return (IntPtr)1;
+                    return SuppressPhysicalKeyDown(kb.vkCode);
             }
             else
             {
@@ -109,7 +117,7 @@ public sealed partial class ExplorerQuickFindController : IDisposable
             if (_sessionActive && kb.vkCode == Win32.VK_ESCAPE)
             {
                 _dispatcher.BeginInvoke(EndSession);
-                return (IntPtr)1;
+                return SuppressPhysicalKeyDown(kb.vkCode);
             }
             return Win32.CallNextHookEx(_hook, nCode, wParam, lParam);
         }
@@ -119,9 +127,23 @@ public sealed partial class ExplorerQuickFindController : IDisposable
         _hookLParam = lParam;
 
         if (_sessionActive)
-            return HandleSessionKeyInHook(fg, kb);
+            return TrackConsumedKeyDown(kb.vkCode, HandleSessionKeyInHook(fg, kb));
 
-        return TryStartSessionInHook(fg, kb);
+        return TrackConsumedKeyDown(kb.vkCode, TryStartSessionInHook(fg, kb));
+    }
+
+    private IntPtr TrackConsumedKeyDown(uint virtualKey, IntPtr result)
+    {
+        if (result == (IntPtr)1 && !IsModifierKey(virtualKey))
+            _consumedKeyReleases.NoteKeyDown(virtualKey);
+        return result;
+    }
+
+    private IntPtr SuppressPhysicalKeyDown(uint virtualKey)
+    {
+        if (!IsModifierKey(virtualKey))
+            _consumedKeyReleases.NoteKeyDown(virtualKey);
+        return (IntPtr)1;
     }
 
     /// <summary>已在会话中：快速决策是否吞键。会话期间全面接管键盘，防止 Explorer 处理任何按键。</summary>
@@ -136,16 +158,34 @@ public sealed partial class ExplorerQuickFindController : IDisposable
         if (IsModifierKey(kb.vkCode))
             return PassThrough();
 
-        var ctrl = (Win32.GetAsyncKeyState(0x11) & 0x8000) != 0;
-        var alt = (Win32.GetAsyncKeyState(0x12) & 0x8000) != 0;
-        var shift = (Win32.GetAsyncKeyState(0x10) & 0x8000) != 0;
-        var win = (Win32.GetAsyncKeyState(0x5B) & 0x8000) != 0
-               || (Win32.GetAsyncKeyState(0x5C) & 0x8000) != 0;
+        var ctrl = IsModifierDown(Win32.MOD_CONTROL);
+        var alt = IsModifierDown(Win32.MOD_ALT);
+        var shift = IsModifierDown(Win32.MOD_SHIFT);
+        var win = IsModifierDown(Win32.MOD_WIN);
 
         if (ctrl && !alt && !win && kb.vkCode >= 0x31 && kb.vkCode <= 0x39)
         {
             int idx = (int)(kb.vkCode - 0x31);
             _dispatcher.BeginInvoke(() => QuickSelectAndActivate(idx));
+            return (IntPtr)1;
+        }
+
+        if (!ctrl && alt && !win && kb.vkCode is >= 0x31 and <= 0x33)
+        {
+            var mode = (int)(kb.vkCode - 0x31);
+            _dispatcher.BeginInvoke(() => SetFilterModeFromKeyboard(mode));
+            return (IntPtr)1;
+        }
+
+        if (!ctrl && !alt && !win && kb.vkCode == 0x09)
+        {
+            _dispatcher.BeginInvoke(() => CycleFilterMode(shift ? -1 : 1));
+            return (IntPtr)1;
+        }
+
+        if (ctrl && !alt && !win && kb.vkCode == 0x44) // Ctrl+D
+        {
+            _dispatcher.BeginInvoke(ToggleSelectedFavorite);
             return (IntPtr)1;
         }
 
@@ -232,10 +272,9 @@ public sealed partial class ExplorerQuickFindController : IDisposable
         if (IsModifierKey(kb.vkCode))
             return PassThrough();
 
-        var ctrl = (Win32.GetAsyncKeyState(0x11) & 0x8000) != 0;
-        var alt = (Win32.GetAsyncKeyState(0x12) & 0x8000) != 0;
-        var win = (Win32.GetAsyncKeyState(0x5B) & 0x8000) != 0
-               || (Win32.GetAsyncKeyState(0x5C) & 0x8000) != 0;
+        var ctrl = IsModifierDown(Win32.MOD_CONTROL);
+        var alt = IsModifierDown(Win32.MOD_ALT);
+        var win = IsModifierDown(Win32.MOD_WIN);
         if (ctrl || alt || win)
             return PassThrough();
 
@@ -274,5 +313,16 @@ public sealed partial class ExplorerQuickFindController : IDisposable
         or 0xA0 or 0xA1 or 0xA2 or 0xA3        // L/R Shift, L/R Ctrl
         or 0xA4 or 0xA5                          // L/R Alt
         or 0x5B or 0x5C;                         // L/R Win
+
+    private void UpdateModifierLatch(uint vk, bool isKeyDown, bool isKeyUp)
+    {
+        var bit = KeyPassthroughHelper.VkToModifierLatchBit(vk);
+        if (bit == 0) return;
+        if (isKeyDown) _modifierLatch |= bit;
+        else if (isKeyUp) _modifierLatch &= ~bit;
+    }
+
+    private bool IsModifierDown(uint bit) =>
+        (_modifierLatch & bit) != 0 || KeyPassthroughHelper.IsModifierFamilyPhysicallyDown(bit);
 }
 

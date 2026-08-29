@@ -141,6 +141,7 @@ public partial class PopupWindow : Window
     private bool _hideOnSameAppClick = true;
     private bool _popupPinned;
     private uint _passthroughModifierLatch;
+    private readonly ConsumedKeyReleaseTracker _consumedKeyReleases = new();
     private string _panelModifierKey = "Ctrl";
     private bool _isDragging;
     private bool _userHasResized;

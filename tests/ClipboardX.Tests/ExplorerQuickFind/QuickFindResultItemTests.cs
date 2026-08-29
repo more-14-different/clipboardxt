@@ -1,0 +1,76 @@
+using System.IO;
+using ClipboardManager;
+
+namespace ClipboardX.Tests;
+
+public sealed class QuickFindResultItemTests
+{
+    [Fact]
+    public void CurrentFolderChip_IsOnlyAppliedToDirectScopedChildren()
+    {
+        const string folder = @"C:\work";
+        var direct = QuickFindResultItem.FromFullPaths([@"C:\work\readme.txt"], folder).Single();
+        var nested = QuickFindResultItem.FromFullPaths([@"C:\work\docs\readme.txt"], folder).Single();
+        var global = QuickFindResultItem.FromScopedAndGlobalLists(
+            [],
+            [@"D:\other\readme.txt"],
+            folder,
+            10).Single();
+
+        Assert.Contains(direct.MetadataChips, chip => chip.Text == "当前文件夹");
+        Assert.DoesNotContain(nested.MetadataChips, chip => chip.Text == "当前文件夹");
+        Assert.DoesNotContain(global.MetadataChips, chip => chip.Text == "当前文件夹");
+        Assert.Contains(global.MetadataChips, chip => chip.Tone == "Global");
+    }
+
+    [Fact]
+    public void LocationLabel_ContainsOnlyLocationRatherThanRepeatingTheFileName()
+    {
+        const string folder = @"C:\work";
+        var direct = QuickFindResultItem.FromFullPaths([@"C:\work\readme.txt"], folder).Single();
+        var nested = QuickFindResultItem.FromFullPaths([@"C:\work\docs\readme.txt"], folder).Single();
+
+        Assert.Equal("", direct.LocationLabel);
+        Assert.Equal("docs", nested.LocationLabel);
+    }
+
+    [Fact]
+    public void PrepareResultItems_FiltersAndPrioritizesPanelOwnedFavoritesAndUsage()
+    {
+        var root = Path.Combine(Path.GetTempPath(), "ClipboardX-QuickFindItems-" + Guid.NewGuid().ToString("N"));
+        Directory.CreateDirectory(root);
+        var favoritePath = Path.Combine(root, "favorite.txt");
+        var recentPath = Path.Combine(root, "recent.txt");
+        File.WriteAllText(favoritePath, "favorite");
+        File.WriteAllText(recentPath, "recent");
+        try
+        {
+            var data = new ExplorerQuickFindDataStore(Path.Combine(root, "state.json"));
+            data.ToggleFavorite(favoritePath);
+            data.RecordUse(recentPath);
+            var source = QuickFindResultItem.FromFullPaths([recentPath, favoritePath], root);
+
+            var favorites = ExplorerQuickFindController.PrepareResultItems(
+                source,
+                data.Snapshot(),
+                SearchQuerySpec.Parse(""),
+                root,
+                10,
+                ExplorerQuickFindFilterMode.Favorites);
+            var recent = ExplorerQuickFindController.PrepareResultItems(
+                source,
+                data.Snapshot(),
+                SearchQuerySpec.Parse(""),
+                root,
+                10,
+                ExplorerQuickFindFilterMode.Recent);
+
+            Assert.Equal(favoritePath, Assert.Single(favorites).FullPath);
+            Assert.Equal(recentPath, Assert.Single(recent).FullPath);
+        }
+        finally
+        {
+            Directory.Delete(root, recursive: true);
+        }
+    }
+}

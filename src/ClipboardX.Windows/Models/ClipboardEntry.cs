@@ -13,7 +13,8 @@ public sealed record SearchMetadataChip(
     string Text,
     bool IsMatch,
     bool IsSpecial = false,
-    bool IsWebUrl = false);
+    bool IsWebUrl = false,
+    string Tone = "");
 
 public partial class ClipboardEntry : INotifyPropertyChanged
 {

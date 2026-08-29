@@ -19,6 +19,8 @@ public sealed partial class ExplorerQuickFindController : IDisposable
     private readonly Dispatcher _dispatcher;
     private readonly AppSettings _settings;
     private readonly Func<bool>? _hasOtherClipboardXPanel;
+    private readonly ExplorerQuickFindDataStore _itemData;
+    private readonly ConsumedKeyReleaseTracker _consumedKeyReleases = new();
     private IntPtr _hook;
     private static readonly Win32.LowLevelKeyboardProc Thunk = StaticHookProc;
     private static ExplorerQuickFindController? s_owner;
@@ -29,6 +31,7 @@ public sealed partial class ExplorerQuickFindController : IDisposable
     private IntPtr _sessionExplorerFrame;
     private string _sessionFolderPath = "";
     private string _sessionFolderDisplay = "";
+    private ExplorerQuickFindFilterMode _itemFilter;
     private readonly SearchEditorState _searchEditor = new();
     private string _typing => _searchEditor.Text;
     private int _queryGen;
@@ -39,6 +42,7 @@ public sealed partial class ExplorerQuickFindController : IDisposable
     private volatile bool _clipboardOverlayActive;
     private volatile bool _externalLauncherOverlayActive;
     private long _panelTriggerSuppressionUntilTick;
+    private volatile uint _modifierLatch;
 
     // ---- 异步初始化期间缓冲（BeginSessionAsync 完成前到达的字符） ----
     private readonly List<char> _pendingChars = new();
@@ -51,6 +55,7 @@ public sealed partial class ExplorerQuickFindController : IDisposable
         _dispatcher = dispatcher;
         _settings = settings;
         _hasOtherClipboardXPanel = hasOtherClipboardXPanel;
+        _itemData = new ExplorerQuickFindDataStore();
     }
 
     internal bool HasVisibleSession => _session && _window?.IsVisible == true;
@@ -107,6 +112,7 @@ public sealed partial class ExplorerQuickFindController : IDisposable
 
     public void Dispose()
     {
+        _consumedKeyReleases.Clear();
         if (_hook != IntPtr.Zero)
         {
             Win32.UnhookWindowsHookEx(_hook);

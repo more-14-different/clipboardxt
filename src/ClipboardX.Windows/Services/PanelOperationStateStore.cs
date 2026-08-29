@@ -8,11 +8,13 @@ internal sealed class PanelOperationStateStore
     public PanelSearchOperationState? FileJumpPicker { get; set; }
 
     public string ExplorerQuickFindQuery { get; set; } = "";
+    public int ExplorerQuickFindFilterMode { get; set; }
 
     public void Clear()
     {
         FileJumpPicker = null;
         ExplorerQuickFindQuery = "";
+        ExplorerQuickFindFilterMode = 0;
     }
 }
 

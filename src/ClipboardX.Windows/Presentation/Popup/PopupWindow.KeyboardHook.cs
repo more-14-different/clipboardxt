@@ -14,6 +14,7 @@ public partial class PopupWindow : Window
         var kb = Marshal.PtrToStructure<Win32.KBDLLHOOKSTRUCT>(lParam);
         var isKeyDown = msg is Win32.WM_KEYDOWN or Win32.WM_SYSKEYDOWN;
         var isKeyUp = msg is Win32.WM_KEYUP or Win32.WM_SYSKEYUP;
+        var isInjected = (kb.flags & (Win32.LLKHF_INJECTED | Win32.LLKHF_LOWER_IL_INJECTED)) != 0;
 
         if (isKeyDown
             && kb.vkCode == Win32.VK_C
@@ -29,7 +30,13 @@ public partial class PopupWindow : Window
             return Win32.CallNextHookEx(_keyboardHook, nCode, wParam, lParam);
 
         if (TryHandleGlobalKeyboardHookBeforePopup(nCode, wParam, lParam, kb, isKeyDown, isKeyUp, out var result))
-            return result;
+            return TrackConsumedKeyDown(kb, isKeyDown, result);
+
+        // NOACTIVATE 面板消费 KeyDown 后也必须消费配对的 KeyUp；否则下层 Explorer、
+        // 编辑器等仍会收到一个孤立的松键事件，部分应用会据此移动选择或执行快捷键。
+        // 全局声音/队列状态先观察 KeyUp，再在它进入下一个钩子前截止。
+        if (isKeyUp && !isInjected && _consumedKeyReleases.TryConsumeKeyUp(kb.vkCode))
+            return (IntPtr)1;
 
         if (!_isPopupVisible)
             return Win32.CallNextHookEx(_keyboardHook, nCode, wParam, lParam);
@@ -59,7 +66,7 @@ public partial class PopupWindow : Window
                 or ClipboardXPanelHotkeyKind.ExplorerCopyTo
                 or ClipboardXPanelHotkeyKind.ExplorerMoveTo)
             {
-                return (IntPtr)1;
+                return SuppressPhysicalKeyDown(kb.vkCode);
             }
         }
 
@@ -69,7 +76,7 @@ public partial class PopupWindow : Window
             return Win32.CallNextHookEx(_keyboardHook, nCode, wParam, lParam);
 
         if (TryHandleTextEntryEditPopupKey(nCode, wParam, lParam, kb, isKeyDown, out result))
-            return result;
+            return TrackConsumedKeyDown(kb, isKeyDown, result);
 
         if (TryHandleMenuAltKeyUp(nCode, wParam, lParam, kb, isKeyUp, out result))
             return result;
@@ -78,15 +85,41 @@ public partial class PopupWindow : Window
             return Win32.CallNextHookEx(_keyboardHook, nCode, wParam, lParam);
 
         if (TryHandlePhraseEditPopupKey(nCode, wParam, lParam, kb, out result))
-            return result;
+            return TrackConsumedKeyDown(kb, isKeyDown, result);
 
         if (TryHandleBatchMenuPopupKey(kb, out result))
-            return result;
+            return TrackConsumedKeyDown(kb, isKeyDown, result);
 
         if (TryHandleContextMenuPopupKey(kb, out result))
-            return result;
+            return TrackConsumedKeyDown(kb, isKeyDown, result);
 
-        return HandleMainPopupKeyDown(nCode, wParam, lParam, kb);
+        return TrackConsumedKeyDown(
+            kb,
+            isKeyDown,
+            HandleMainPopupKeyDown(nCode, wParam, lParam, kb));
+    }
+
+    private IntPtr TrackConsumedKeyDown(
+        Win32.KBDLLHOOKSTRUCT kb,
+        bool isKeyDown,
+        IntPtr result)
+    {
+        if (isKeyDown
+            && result == (IntPtr)1
+            && (kb.flags & (Win32.LLKHF_INJECTED | Win32.LLKHF_LOWER_IL_INJECTED)) == 0
+            && !KeyPassthroughHelper.IsModifierVk(kb.vkCode))
+        {
+            _consumedKeyReleases.NoteKeyDown(kb.vkCode);
+        }
+
+        return result;
+    }
+
+    private IntPtr SuppressPhysicalKeyDown(uint virtualKey)
+    {
+        if (!KeyPassthroughHelper.IsModifierVk(virtualKey))
+            _consumedKeyReleases.NoteKeyDown(virtualKey);
+        return (IntPtr)1;
     }
 
     private void UpdatePassthroughModifierLatch(uint vk, bool isKeyDown, bool isKeyUp)

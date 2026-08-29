@@ -38,6 +38,7 @@
                     <RowDefinition Height="Auto"/>
                     <RowDefinition Height="Auto"/>
                     <RowDefinition Height="Auto"/>
+                    <RowDefinition Height="Auto"/>
                     <RowDefinition Height="*" MinHeight="60"/>
                     <RowDefinition Height="Auto"/>
                 </Grid.RowDefinitions>
@@ -62,9 +63,26 @@
                                Foreground="{DynamicResource SecondaryText}"/>
                 </Grid>
 
-                <Border Grid.Row="1" Height="1" Background="{DynamicResource ThemeSeparator}"/>
+                <Grid Grid.Row="1" Margin="16,0,16,8">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="Auto"/>
+                        <ColumnDefinition Width="*"/>
+                    </Grid.ColumnDefinitions>
+                    <TextBlock Text="范围" FontSize="10" Foreground="{DynamicResource MutedText}"
+                               VerticalAlignment="Center"/>
+                    <TabControl x:Name="QuickFindFilterTabs" Grid.Column="1" SelectedIndex="0"
+                                Style="{StaticResource PanelTabControlStyle}"
+                                ItemContainerStyle="{StaticResource PanelTabItemStyle}"
+                                SelectionChanged="QuickFindFilterTabs_SelectionChanged">
+                        <TabItem Header="1 全部" ToolTip="Alt+1；显示全部匹配项"/>
+                        <TabItem Header="2 收藏" ToolTip="Alt+2；只显示收藏项"/>
+                        <TabItem Header="3 常用" ToolTip="Alt+3；只显示使用过的项"/>
+                    </TabControl>
+                </Grid>
 
-                <Border x:Name="SearchBarPanel" Grid.Row="2" Margin="8,8,8,4" Padding="10,8"
+                <Border Grid.Row="2" Height="1" Background="{DynamicResource ThemeSeparator}"/>
+
+                <Border x:Name="SearchBarPanel" Grid.Row="3" Margin="8,8,8,4" Padding="10,8"
                         Background="{DynamicResource SurfaceBrush}" CornerRadius="8">
                     <Grid>
                         <Grid.ColumnDefinitions>
@@ -88,7 +106,7 @@
                     </Grid>
                 </Border>
 
-                <Border Grid.Row="3" Margin="10,5,10,0" Padding="10,5,10,0">
+                <Border Grid.Row="4" Margin="10,5,10,0" Padding="10,5,10,0">
                     <Grid>
                         <Grid.ColumnDefinitions>
                             <ColumnDefinition Width="Auto"/>
@@ -105,7 +123,7 @@
                     </Grid>
                 </Border>
 
-                <ListBox x:Name="ResultsList" Grid.Row="4" Margin="4,2,4,0"
+                <ListBox x:Name="ResultsList" Grid.Row="5" Margin="4,2,4,0"
                          Background="Transparent" BorderThickness="0" FocusVisualStyle="{x:Null}"
                          Padding="4" MaxHeight="340"
                          PreviewMouseLeftButtonUp="ResultsList_OnPreviewMouseLeftButtonUp"
@@ -118,6 +136,19 @@
                                       InputGestureText="Enter" Click="CtxActivateResult_Click">
                                 <MenuItem.Icon>
                                     <Image Source="{local:SvgIcon Kind=Folder}" Width="16" Height="16"/>
+                                </MenuItem.Icon>
+                            </MenuItem>
+                            <Separator/>
+                            <MenuItem x:Name="CtxToggleFavorite" Header="加入收藏"
+                                      Click="CtxToggleFavorite_Click">
+                                <MenuItem.Icon>
+                                    <Image Source="{local:SvgIcon Kind=Favorite}" Width="16" Height="16"/>
+                                </MenuItem.Icon>
+                            </MenuItem>
+                            <MenuItem x:Name="CtxRemoveRecent" Header="移除常用记录"
+                                      Click="CtxRemoveRecent_Click">
+                                <MenuItem.Icon>
+                                    <Image Source="{local:SvgIcon Kind=Delete}" Width="16" Height="16"/>
                                 </MenuItem.Icon>
                             </MenuItem>
                         </ContextMenu>
@@ -145,13 +176,15 @@
                                         <local:SearchHighlightTextBlock DisplayText="{Binding LocationLabel}"
                                                                        HighlightQuery="{Binding HighlightSearchQuery, RelativeSource={RelativeSource AncestorType=Window}}"
                                                                        FontSizeOverride="10"
-                                                                       UseMutedBase="True"/>
-                                        <Border x:Name="GlobalBadge" Margin="7,0,0,0" Padding="5,1"
-                                                CornerRadius="5" BorderThickness="1"
-                                                Background="#26374A" BorderBrush="#3E607F"
-                                                Visibility="Collapsed">
-                                            <TextBlock Text="全盘" FontSize="9" Foreground="#9FC4E8"/>
-                                        </Border>
+                                                                       UseMutedBase="True"
+                                                                       Margin="0,0,6,0"
+                                                                       Visibility="{Binding HasLocationLabel, Converter={StaticResource BoolVis}}"/>
+                                        <ItemsControl ItemsSource="{Binding MetadataChips}"
+                                                      ItemTemplate="{StaticResource SearchMetadataChipTemplate}">
+                                            <ItemsControl.ItemsPanel>
+                                                <ItemsPanelTemplate><WrapPanel/></ItemsPanelTemplate>
+                                            </ItemsControl.ItemsPanel>
+                                        </ItemsControl>
                                     </WrapPanel>
                                 </StackPanel>
                             </Grid>
@@ -159,15 +192,12 @@
                                 <DataTrigger Binding="{Binding IsDirectory}" Value="True">
                                     <Setter TargetName="ResultIcon" Property="Source" Value="{local:SvgIcon Kind=Folder}"/>
                                 </DataTrigger>
-                                <DataTrigger Binding="{Binding IsGlobalMatch}" Value="True">
-                                    <Setter TargetName="GlobalBadge" Property="Visibility" Value="Visible"/>
-                                </DataTrigger>
                             </DataTemplate.Triggers>
                         </DataTemplate>
                     </ListBox.ItemTemplate>
                 </ListBox>
 
-                <Border Grid.Row="5" Padding="14,8" Background="{DynamicResource FooterBrush}"
+                <Border Grid.Row="6" Padding="14,8" Background="{DynamicResource FooterBrush}"
                         CornerRadius="0,0,12,12">
                     <Grid>
                         <Grid.ColumnDefinitions>
@@ -178,7 +208,7 @@
                                    TextWrapping="Wrap" VerticalAlignment="Center"/>
                         <TextBlock Grid.Column="1" Margin="12,0,0,0" FontSize="10"
                                    Foreground="{DynamicResource HintSearchBrush}"
-                                   Text="Ctrl+A/C/X/V/Z/Y · Shift+方向选取 · Esc 关闭"
+                                   Text="Ctrl+Backspace/Delete/←/→ · A/C/X/V/Z/Y · Shift+方向选取 · Esc 关闭"
                                    VerticalAlignment="Center"/>
                     </Grid>
                 </Border>

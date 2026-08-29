@@ -92,11 +92,31 @@ public partial class ExplorerQuickFindWindow : Window
 
     private void ResultContextMenu_Opened(object sender, RoutedEventArgs e)
     {
-        CtxActivateResult.IsEnabled = !string.IsNullOrEmpty(GetSelectedFullPath());
+        var selected = ResultsList.SelectedItem as QuickFindResultItem;
+        CtxActivateResult.IsEnabled = selected != null;
         CtxActivateResult.Header = UiLanguage.T(
             _settings?.ExplorerQuickFindOpenMode == "DirectOpen"
                 ? "↗ 直接打开"
                 : "⌖ 在资源管理器中定位");
+        CtxToggleFavorite.IsEnabled = selected != null;
+        CtxToggleFavorite.Header = UiLanguage.T(selected?.IsFavorite == true
+            ? "移除收藏"
+            : "加入收藏");
+        CtxRemoveRecent.IsEnabled = selected?.IsRecent == true;
+    }
+
+    private void CtxToggleFavorite_Click(object sender, RoutedEventArgs e)
+    {
+        var path = GetSelectedFullPath();
+        if (!string.IsNullOrEmpty(path))
+            FavoriteToggleRequested?.Invoke(path);
+    }
+
+    private void CtxRemoveRecent_Click(object sender, RoutedEventArgs e)
+    {
+        var path = GetSelectedFullPath();
+        if (!string.IsNullOrEmpty(path))
+            RecentRemoveRequested?.Invoke(path);
     }
 
     private void CtxActivateResult_Click(object sender, RoutedEventArgs e)

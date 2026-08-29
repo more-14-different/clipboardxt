@@ -57,5 +57,7 @@ public partial class PopupWindow : Window
             s_popupKeyboardHookOwner = null;
             s_popupKeyboardHookForNext = IntPtr.Zero;
         }
+
+        _consumedKeyReleases.Clear();
     }
 }

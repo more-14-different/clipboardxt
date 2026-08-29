@@ -20,6 +20,12 @@ closes the interval between the registered hotkey key-down and the later WPF
 window becoming visible, where the first character previously could leak into
 quick find.
 
+Every ClipboardX no-activate keyboard owner also pairs consumed physical
+key-down events with their key-up events. This applies to clipboard list
+navigation, Ctrl+G, and Explorer quick find, and prevents the inactive window
+underneath a panel from receiving an orphan Up/Down or editing-key release.
+Explicit passthrough chords and input owned by a later overlay are not tracked.
+
 ## komorebi-shortcuts-tauri nesting
 
 ClipboardX and `komorebi-shortcuts-tauri` may be opened in either order. Both
@@ -42,3 +48,17 @@ hook passes keyboard input until the lease ends. If no ClipboardX editor is
 visible, the lease captures an input-only guard: text output falls back as
 before, but Explorer quick find still stays dormant while komorebi receives
 typing.
+
+## Explorer quick-find panel data
+
+The panel keeps its small, panel-owned favorite and usage index in
+`DataRoot/panels/explorer-quick-find/state.json`. The file is atomically
+replaced and backed up in the same style as the Ctrl+G panel state. SQLite is
+reserved for the substantially larger clipboard history; a JSON state file is
+enough for the bounded path metadata here.
+
+The result list exposes All, Favorites, and Frequent categories. Activating an
+item updates its use count and last-used timestamp; favorites and frequent
+items can participate in a later query even when Everything did not return
+them in its capped first page. Search text and the active category remain
+session-only operation state when panel-state remembering is enabled.

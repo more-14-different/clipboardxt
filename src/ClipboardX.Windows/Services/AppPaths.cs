@@ -48,6 +48,7 @@ internal static class AppPaths
     public static string SettingsFile => Path.Combine(ConfigRoot, "settings.json");
     public static string CustomDialogsFile => Path.Combine(ConfigRoot, "panels", "file-jump", "custom-dialogs.json");
     public static string FileJumpPanelStateFile => Path.Combine(DataRoot, "panels", "file-jump", "state.json");
+    public static string ExplorerQuickFindPanelStateFile => Path.Combine(DataRoot, "panels", "explorer-quick-find", "state.json");
     public static string SqliteDbFile => Path.Combine(DataRoot, "panels", "clipboard", "history.db");
     public static string ShellNavigateLogFile => Path.Combine(DataRoot, "logs", "shell-navigate.log");
     public static string ClipboardDiagnosticsLogFile => Path.Combine(DataRoot, "logs", "clipboard-diagnostics.log");

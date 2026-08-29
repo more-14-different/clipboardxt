@@ -22,6 +22,8 @@ public sealed partial class ExplorerQuickFindController : IDisposable
         var typing = _typing;
         var maxResults = _settings.ExplorerEverythingQuickFindMaxResults;
         var spec = SearchQuerySpec.Parse(typing);
+        var itemData = _itemData.Snapshot();
+        var itemFilter = _itemFilter;
         var typingTrim = typing.Trim();
         var hasTyping = !spec.IsEmpty;
 
@@ -36,6 +38,10 @@ public sealed partial class ExplorerQuickFindController : IDisposable
             void PostUi(List<QuickFindResultItem> items, string? status, string? countLine = null)
             {
                 if (tok.IsCancellationRequested || gen != _queryGen) return;
+                var sourceCount = items.Count;
+                items = PrepareResultItems(items, itemData, spec, folder, maxResults, itemFilter);
+                if (items.Count != sourceCount)
+                    countLine = null;
                 var hl = hasTyping ? typingTrim : null;
                 _dispatcher.BeginInvoke(() =>
                 {

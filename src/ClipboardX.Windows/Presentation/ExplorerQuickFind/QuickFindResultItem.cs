@@ -18,17 +18,54 @@ public sealed class QuickFindResultItem
     public string FileName { get; init; } = "";
     public string RelativePath { get; init; } = "";
     public bool IsDirectory { get; init; }
+    public bool IsDirectChild { get; init; }
     public string QuickIndexLabel { get; set; } = "";
+    public bool IsFavorite { get; private set; }
+    public bool IsRecent { get; private set; }
+    public int UseCount { get; private set; }
+    public long LastUsedUtcTicks { get; private set; }
 
-    /// <summary>作为文件名下方的路径标签；直属项明确标注为当前文件夹。</summary>
-    public string LocationLabel =>
-        string.IsNullOrEmpty(RelativePath)
-        || string.Equals(RelativePath, FileName, StringComparison.OrdinalIgnoreCase)
-            ? "当前文件夹"
-            : RelativePath;
+    /// <summary>文件名下方只显示位置；范围、收藏和常用状态由 metadata chips 表达。</summary>
+    public string LocationLabel
+    {
+        get
+        {
+            if (IsGlobalMatch)
+                return Path.GetDirectoryName(FullPath) ?? "";
+            if (IsDirectChild) return "";
+            return Path.GetDirectoryName(RelativePath) ?? "";
+        }
+    }
+
+    public bool HasLocationLabel => !string.IsNullOrWhiteSpace(LocationLabel);
+
+    public SearchMetadataChip[] MetadataChips
+    {
+        get
+        {
+            var chips = new List<SearchMetadataChip>();
+            if (IsFavorite)
+                chips.Add(new SearchMetadataChip("收藏", false, Tone: "Favorite"));
+            if (IsRecent)
+                chips.Add(new SearchMetadataChip("常用", false, Tone: "Recent"));
+            if (IsDirectChild && !IsGlobalMatch)
+                chips.Add(new SearchMetadataChip("当前文件夹", false, Tone: "CurrentFolder"));
+            if (IsGlobalMatch)
+                chips.Add(new SearchMetadataChip("全盘", false, Tone: "Global"));
+            return chips.ToArray();
+        }
+    }
 
     /// <summary>来自第二次「全盘」关键词检索的补充项（与 <see cref="FromScopedAndGlobalLists"/> 配套）。</summary>
     public bool IsGlobalMatch { get; init; }
+
+    internal void ApplyMetadata(ExplorerQuickFindDataSnapshot snapshot)
+    {
+        IsFavorite = snapshot.IsFavorite(FullPath);
+        IsRecent = snapshot.IsRecent(FullPath);
+        UseCount = snapshot.UseCount(FullPath);
+        LastUsedUtcTicks = snapshot.LastUsedUtcTicks(FullPath);
+    }
 
     /// <summary>
     /// 先「当前路径」父目录限定，再「全盘」关键词；去重后前者在前，全盘补充项标 <see cref="IsGlobalMatch"/>。
@@ -68,61 +105,18 @@ public sealed class QuickFindResultItem
         var onlyGlobal = merged.Skip(split).ToList();
 
         var scopedItems = FromFullPaths(onlyScoped, baseFolder);
-        var baseTrimmed = baseFolder.TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar);
         var globalItems = new List<QuickFindResultItem>();
         foreach (var p in onlyGlobal.OrderBy(x => x, StringComparer.OrdinalIgnoreCase))
-        {
-            var trimmed = p.TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar);
-            var name = Path.GetFileName(trimmed);
-            if (string.IsNullOrEmpty(name)) name = trimmed;
-
-            string rel;
-            if (trimmed.StartsWith(baseTrimmed + "\\", StringComparison.OrdinalIgnoreCase)
-                || trimmed.StartsWith(baseTrimmed + "/", StringComparison.OrdinalIgnoreCase))
-                rel = trimmed[(baseTrimmed.Length + 1)..];
-            else
-                rel = name;
-
-            globalItems.Add(new QuickFindResultItem
-            {
-                FullPath = p,
-                FileName = name,
-                RelativePath = rel,
-                IsDirectory = Directory.Exists(p),
-                IsGlobalMatch = true,
-            });
-        }
+            globalItems.Add(FromPath(p, baseFolder, isGlobalMatch: true));
 
         return scopedItems.Concat(globalItems).ToList();
     }
 
     public static List<QuickFindResultItem> FromFullPaths(IReadOnlyList<string> paths, string baseFolder)
     {
-        var baseTrimmed = baseFolder.TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar);
         var list = new List<QuickFindResultItem>(paths.Count);
         foreach (var p in paths)
-        {
-            var trimmed = p.TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar);
-            var name = Path.GetFileName(trimmed);
-            if (string.IsNullOrEmpty(name)) name = trimmed;
-
-            string rel;
-            if (trimmed.StartsWith(baseTrimmed + "\\", StringComparison.OrdinalIgnoreCase)
-                || trimmed.StartsWith(baseTrimmed + "/", StringComparison.OrdinalIgnoreCase))
-                rel = trimmed[(baseTrimmed.Length + 1)..];
-            else
-                rel = name;
-
-            var isDir = Directory.Exists(p);
-
-            list.Add(new QuickFindResultItem
-            {
-                FullPath = p,
-                FileName = name,
-                RelativePath = rel,
-                IsDirectory = isDir,
-            });
-        }
+            list.Add(FromPath(p, baseFolder, isGlobalMatch: false));
 
         // 当前目录直属文件排最前，子目录文件按路径深度排后
         list.Sort((a, b) =>
@@ -134,5 +128,33 @@ public sealed class QuickFindResultItem
         });
 
         return list;
+    }
+
+    internal static QuickFindResultItem FromPath(
+        string path,
+        string baseFolder,
+        bool isGlobalMatch)
+    {
+        var trimmed = path.TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar);
+        var baseTrimmed = baseFolder.TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar);
+        var name = Path.GetFileName(trimmed);
+        if (string.IsNullOrEmpty(name)) name = trimmed;
+
+        var insideBase = trimmed.StartsWith(baseTrimmed + "\\", StringComparison.OrdinalIgnoreCase)
+            || trimmed.StartsWith(baseTrimmed + "/", StringComparison.OrdinalIgnoreCase);
+        var rel = insideBase ? trimmed[(baseTrimmed.Length + 1)..] : name;
+        var direct = !isGlobalMatch
+            && insideBase
+            && rel.IndexOfAny([Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar]) < 0;
+
+        return new QuickFindResultItem
+        {
+            FullPath = path,
+            FileName = name,
+            RelativePath = rel,
+            IsDirectory = Directory.Exists(path),
+            IsDirectChild = direct,
+            IsGlobalMatch = isGlobalMatch,
+        };
     }
 }

@@ -230,6 +230,26 @@
                             <Setter Property="BorderBrush" Value="#51535E"/>
                             <Setter Property="Opacity" Value="0.9"/>
                         </DataTrigger>
+                        <DataTrigger Binding="{Binding Tone}" Value="CurrentFolder">
+                            <Setter Property="Background" Value="#183A35"/>
+                            <Setter Property="BorderBrush" Value="#2F756A"/>
+                            <Setter Property="Opacity" Value="1"/>
+                        </DataTrigger>
+                        <DataTrigger Binding="{Binding Tone}" Value="Global">
+                            <Setter Property="Background" Value="#26374A"/>
+                            <Setter Property="BorderBrush" Value="#3E607F"/>
+                            <Setter Property="Opacity" Value="1"/>
+                        </DataTrigger>
+                        <DataTrigger Binding="{Binding Tone}" Value="Favorite">
+                            <Setter Property="Background" Value="#35243F"/>
+                            <Setter Property="BorderBrush" Value="#704A84"/>
+                            <Setter Property="Opacity" Value="1"/>
+                        </DataTrigger>
+                        <DataTrigger Binding="{Binding Tone}" Value="Recent">
+                            <Setter Property="Background" Value="#3B3020"/>
+                            <Setter Property="BorderBrush" Value="#76613B"/>
+                            <Setter Property="Opacity" Value="1"/>
+                        </DataTrigger>
                         <DataTrigger Binding="{Binding IsMatch}" Value="True">
                             <Setter Property="Background" Value="#273B35"/>
                             <Setter Property="BorderBrush" Value="#426258"/>
@@ -254,6 +274,22 @@
                             <DataTrigger Binding="{Binding IsSpecial}" Value="True">
                                 <Setter Property="HighlightQuery" Value=""/>
                                 <Setter Property="NormalForegroundOverride" Value="#B7BBC7"/>
+                            </DataTrigger>
+                            <DataTrigger Binding="{Binding Tone}" Value="CurrentFolder">
+                                <Setter Property="HighlightQuery" Value=""/>
+                                <Setter Property="NormalForegroundOverride" Value="#91D5C8"/>
+                            </DataTrigger>
+                            <DataTrigger Binding="{Binding Tone}" Value="Global">
+                                <Setter Property="HighlightQuery" Value=""/>
+                                <Setter Property="NormalForegroundOverride" Value="#9FC4E8"/>
+                            </DataTrigger>
+                            <DataTrigger Binding="{Binding Tone}" Value="Favorite">
+                                <Setter Property="HighlightQuery" Value=""/>
+                                <Setter Property="NormalForegroundOverride" Value="#D5ACE8"/>
+                            </DataTrigger>
+                            <DataTrigger Binding="{Binding Tone}" Value="Recent">
+                                <Setter Property="HighlightQuery" Value=""/>
+                                <Setter Property="NormalForegroundOverride" Value="#E0C083"/>
                             </DataTrigger>
                             <DataTrigger Binding="{Binding IsMatch}" Value="True">
                                 <Setter Property="NormalForegroundOverride" Value="#C7D8D0"/>

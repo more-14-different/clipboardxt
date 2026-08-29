@@ -44,6 +44,7 @@ public partial class FileDialogJumpPickerWindow
     private readonly FileJumpExternalRefreshCoordinator _externalRefreshCoordinator;
 
     private IntPtr _jumpKeyboardHook;
+    private readonly ConsumedKeyReleaseTracker _consumedKeyReleases = new();
     private bool _restoreOwnerFocusOnClose;
     private bool _suppressJumpHook;
     private volatile bool _suppressJumpHookForClipboardPopup;

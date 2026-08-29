@@ -1,0 +1,73 @@
+using System.IO;
+
+namespace ClipboardManager;
+
+internal enum ExplorerQuickFindFilterMode
+{
+    All,
+    Favorites,
+    Recent,
+}
+
+public sealed partial class ExplorerQuickFindController
+{
+    internal static List<QuickFindResultItem> PrepareResultItems(
+        IReadOnlyList<QuickFindResultItem> source,
+        ExplorerQuickFindDataSnapshot snapshot,
+        SearchQuerySpec spec,
+        string baseFolder,
+        int maxResults,
+        ExplorerQuickFindFilterMode filterMode)
+    {
+        var items = source.ToList();
+        var seen = new HashSet<string>(
+            items.Select(item => item.FullPath),
+            StringComparer.OrdinalIgnoreCase);
+
+        foreach (var path in snapshot.CandidatePaths)
+        {
+            if (seen.Contains(path) || !PathExists(path)) continue;
+            var tags = snapshot.IsFavorite(path) ? " 收藏" : "";
+            if (snapshot.IsRecent(path)) tags += " 常用";
+            if (!spec.IsEmpty && !spec.MatchesText(path + tags)) continue;
+
+            var global = !IsWithinFolder(path, baseFolder);
+            items.Add(QuickFindResultItem.FromPath(path, baseFolder, global));
+            seen.Add(path);
+        }
+
+        foreach (var item in items)
+            item.ApplyMetadata(snapshot);
+
+        IEnumerable<(QuickFindResultItem item, int index)> filtered = items
+            .Select((item, index) => (item, index))
+            .Where(value => filterMode switch
+            {
+                ExplorerQuickFindFilterMode.Favorites => value.item.IsFavorite,
+                ExplorerQuickFindFilterMode.Recent => value.item.IsRecent,
+                _ => true,
+            });
+
+        return filtered
+            .OrderByDescending(value => value.item.IsFavorite)
+            .ThenByDescending(value => value.item.IsRecent)
+            .ThenByDescending(value => value.item.UseCount)
+            .ThenByDescending(value => value.item.LastUsedUtcTicks)
+            .ThenBy(value => value.item.IsGlobalMatch)
+            .ThenBy(value => value.index)
+            .Take(maxResults)
+            .Select(value => value.item)
+            .ToList();
+    }
+
+    private static bool PathExists(string path) =>
+        File.Exists(path) || Directory.Exists(path);
+
+    private static bool IsWithinFolder(string path, string folder)
+    {
+        var normalizedPath = path.TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar);
+        var normalizedFolder = folder.TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar);
+        return normalizedPath.StartsWith(normalizedFolder + "\\", StringComparison.OrdinalIgnoreCase)
+            || normalizedPath.StartsWith(normalizedFolder + "/", StringComparison.OrdinalIgnoreCase);
+    }
+}

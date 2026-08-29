@@ -56,6 +56,12 @@ public sealed partial class ExplorerQuickFindController : IDisposable
         var rememberedQuery = _settings.RememberPanelOperationState
             ? _settings.PanelOperationStates.ExplorerQuickFindQuery
             : "";
+        _itemFilter = _settings.RememberPanelOperationState
+            ? (ExplorerQuickFindFilterMode)Math.Clamp(
+                _settings.PanelOperationStates.ExplorerQuickFindFilterMode,
+                0,
+                2)
+            : ExplorerQuickFindFilterMode.All;
         _searchEditor.Restore(rememberedQuery, rememberedQuery.Length, -1);
         _searchEditor.Insert(firstChar);
 
@@ -98,6 +104,7 @@ public sealed partial class ExplorerQuickFindController : IDisposable
                 var frame = _sessionExplorerFrame;
                 if (string.IsNullOrEmpty(path))
                     return;
+                _itemData.RecordUse(path);
                 EndSession(rememberQuery: false);
                 _ = Task.Run(() => NavigateAndSelect(frame, path!, _settings.ExplorerQuickFindOpenMode));
                 return;
@@ -178,8 +185,12 @@ public sealed partial class ExplorerQuickFindController : IDisposable
         }
         _window = new ExplorerQuickFindWindow(_searchEditor);
         _window.ApplySettings(_settings);
+        _window.SetFilterMode((int)_itemFilter);
         _window.UserClosed += OnWindowClosed;
         _window.ItemActivated += OnItemActivated;
+        _window.FavoriteToggleRequested += OnFavoriteToggleRequested;
+        _window.RecentRemoveRequested += OnRecentRemoveRequested;
+        _window.FilterModeChanged += OnFilterModeChanged;
         _window.Show();
     }
 
@@ -189,6 +200,9 @@ public sealed partial class ExplorerQuickFindController : IDisposable
         {
             w.UserClosed -= OnWindowClosed;
             w.ItemActivated -= OnItemActivated;
+            w.FavoriteToggleRequested -= OnFavoriteToggleRequested;
+            w.RecentRemoveRequested -= OnRecentRemoveRequested;
+            w.FilterModeChanged -= OnFilterModeChanged;
             if (_window == w)
                 _window = null;
         }
@@ -199,9 +213,54 @@ public sealed partial class ExplorerQuickFindController : IDisposable
     private void OnItemActivated(string fullPath)
     {
         if (string.IsNullOrEmpty(fullPath)) return;
+        _itemData.RecordUse(fullPath);
         var frame = _sessionExplorerFrame;
         EndSession(rememberQuery: false);
         _ = Task.Run(() => NavigateAndSelect(frame, fullPath, _settings.ExplorerQuickFindOpenMode));
+    }
+
+    private void OnFavoriteToggleRequested(string fullPath)
+    {
+        if (string.IsNullOrWhiteSpace(fullPath)) return;
+        _itemData.ToggleFavorite(fullPath);
+        ScheduleQuery();
+    }
+
+    private void OnRecentRemoveRequested(string fullPath)
+    {
+        if (string.IsNullOrWhiteSpace(fullPath)) return;
+        if (_itemData.RemoveRecent(fullPath))
+            ScheduleQuery();
+    }
+
+    private void OnFilterModeChanged(int mode)
+    {
+        var next = (ExplorerQuickFindFilterMode)Math.Clamp(mode, 0, 2);
+        if (_itemFilter == next) return;
+        _itemFilter = next;
+        ScheduleQuery();
+    }
+
+    private void SetFilterModeFromKeyboard(int mode)
+    {
+        mode = Math.Clamp(mode, 0, 2);
+        if (_window != null)
+            _window.SetFilterMode(mode);
+        else
+            OnFilterModeChanged(mode);
+    }
+
+    private void CycleFilterMode(int delta)
+    {
+        var count = Enum.GetValues<ExplorerQuickFindFilterMode>().Length;
+        SetFilterModeFromKeyboard(((int)_itemFilter + delta + count) % count);
+    }
+
+    private void ToggleSelectedFavorite()
+    {
+        var path = _window?.GetSelectedFullPath();
+        if (!string.IsNullOrEmpty(path))
+            OnFavoriteToggleRequested(path);
     }
 
     private void QuickSelectAndActivate(int index)
@@ -209,6 +268,7 @@ public sealed partial class ExplorerQuickFindController : IDisposable
         if (!_session || _window == null) return;
         var path = _window.GetFullPathByIndex(index);
         if (string.IsNullOrEmpty(path)) return;
+        _itemData.RecordUse(path);
         var frame = _sessionExplorerFrame;
         EndSession(rememberQuery: false);
         _ = Task.Run(() => NavigateAndSelect(frame, path!, _settings.ExplorerQuickFindOpenMode));
@@ -230,6 +290,8 @@ public sealed partial class ExplorerQuickFindController : IDisposable
     {
         _settings.PanelOperationStates.ExplorerQuickFindQuery =
             _settings.RememberPanelOperationState ? _typing : "";
+        _settings.PanelOperationStates.ExplorerQuickFindFilterMode =
+            _settings.RememberPanelOperationState ? (int)_itemFilter : 0;
     }
 
     private void ResetSessionState()
@@ -242,6 +304,7 @@ public sealed partial class ExplorerQuickFindController : IDisposable
         _sessionFolderDisplay = "";
         _searchEditor.Reset();
         _pendingChars.Clear();
+        _modifierLatch = 0;
         _queryGen++;
         _queryCts?.Cancel();
         _queryCts = null;

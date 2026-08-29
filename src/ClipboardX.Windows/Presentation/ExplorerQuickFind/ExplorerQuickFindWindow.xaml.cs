@@ -82,4 +82,16 @@ public partial class ExplorerQuickFindWindow : Window
 
     /// <summary>用户在列表中点击了某项，携带完整路径。</summary>
     public event Action<string>? ItemActivated;
+    public event Action<string>? FavoriteToggleRequested;
+    public event Action<string>? RecentRemoveRequested;
+    public event Action<int>? FilterModeChanged;
+
+    internal void SetFilterMode(int mode) =>
+        QuickFindFilterTabs.SelectedIndex = Math.Clamp(mode, 0, 2);
+
+    private void QuickFindFilterTabs_SelectionChanged(object sender, SelectionChangedEventArgs e)
+    {
+        if (!IsLoaded) return;
+        FilterModeChanged?.Invoke(QuickFindFilterTabs.SelectedIndex);
+    }
 }

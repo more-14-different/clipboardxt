@@ -130,6 +130,7 @@ public static partial class PerUserInstall
             AppPaths.SettingsFile,
             AppPaths.CustomDialogsFile,
             AppPaths.FileJumpPanelStateFile,
+            AppPaths.ExplorerQuickFindPanelStateFile,
             AppPaths.SqliteDbFile,
             AppPaths.SqliteDbFile + "-wal",
             AppPaths.SqliteDbFile + "-shm",

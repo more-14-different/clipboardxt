@@ -39,6 +39,7 @@ public partial class FileDialogJumpPickerWindow : Window
 
     private void UninstallKeyboardHook()
     {
+        _consumedKeyReleases.Clear();
         if (_jumpKeyboardHook == IntPtr.Zero) return;
         var hk = _jumpKeyboardHook;
         _jumpKeyboardHook = IntPtr.Zero;
@@ -54,11 +55,18 @@ public partial class FileDialogJumpPickerWindow : Window
     {
         if (nCode < 0)
             return Win32.CallNextHookEx(_jumpKeyboardHook, nCode, wParam, lParam);
-        if (wParam != (IntPtr)Win32.WM_KEYDOWN)
+        var message = wParam.ToInt32();
+        var isKeyDown = message is Win32.WM_KEYDOWN or Win32.WM_SYSKEYDOWN;
+        var isKeyUp = message is Win32.WM_KEYUP or Win32.WM_SYSKEYUP;
+        if (!isKeyDown && !isKeyUp)
             return Win32.CallNextHookEx(_jumpKeyboardHook, nCode, wParam, lParam);
 
         var kb = Marshal.PtrToStructure<Win32.KBDLLHOOKSTRUCT>(lParam);
         if ((kb.flags & (Win32.LLKHF_INJECTED | Win32.LLKHF_LOWER_IL_INJECTED)) != 0)
+            return Win32.CallNextHookEx(_jumpKeyboardHook, nCode, wParam, lParam);
+        if (isKeyUp && _consumedKeyReleases.TryConsumeKeyUp(kb.vkCode))
+            return (IntPtr)1;
+        if (!isKeyDown)
             return Win32.CallNextHookEx(_jumpKeyboardHook, nCode, wParam, lParam);
         if (ExternalLauncherHotkeyHelper.IsTriggerKey(kb.vkCode))
             return Win32.CallNextHookEx(_jumpKeyboardHook, nCode, wParam, lParam);
@@ -77,7 +85,7 @@ public partial class FileDialogJumpPickerWindow : Window
             or ClipboardXPanelHotkeyKind.ExplorerCopyTo
             or ClipboardXPanelHotkeyKind.ExplorerMoveTo)
         {
-            return (IntPtr)1;
+            return SuppressPhysicalKeyDown(kb.vkCode);
         }
 
         if (_suppressJumpHook
@@ -96,7 +104,7 @@ public partial class FileDialogJumpPickerWindow : Window
             {
                 Dispatcher.BeginInvoke(() => ApplyKeyCommand(command),
                     DispatcherPriority.Input);
-                return (IntPtr)1;
+                return SuppressPhysicalKeyDown(kb.vkCode);
             }
         }
         catch
@@ -105,6 +113,13 @@ public partial class FileDialogJumpPickerWindow : Window
         }
 
         return Win32.CallNextHookEx(_jumpKeyboardHook, nCode, wParam, lParam);
+    }
+
+    private IntPtr SuppressPhysicalKeyDown(uint virtualKey)
+    {
+        if (!KeyPassthroughHelper.IsModifierVk(virtualKey))
+            _consumedKeyReleases.NoteKeyDown(virtualKey);
+        return (IntPtr)1;
     }
 
     private bool KeyboardHookShouldObserveForeground()
