@@ -2,7 +2,7 @@
 
 ## Scope
 
-本阶段只处理“复制到/移动到”命令取得 Explorer 或桌面当前选区的职责边界、剪贴板副作用和可观测延迟。目标文件夹 picker、实际文件复制/移动、FileJump 的 Explorer 路径轮询不在本阶段改动。
+本阶段只处理“复制到/移动到”命令取得 Explorer、桌面或 Everything 当前选区的职责边界、剪贴板副作用和可观测延迟。目标文件夹 picker、实际文件复制/移动、FileJump 的 Explorer 路径轮询不在本阶段改动。
 
 ## Confirmed Problem
 
@@ -11,7 +11,7 @@
 ## Responsibility Boundaries
 
 - `ExplorerSelectionCollector`：只解析目标根窗口、选择采集策略并汇总结果。
-- `ExplorerWindowClassifier`：只识别 Explorer/桌面宿主窗口类。
+- `ExplorerWindowClassifier`：只识别 Explorer/桌面宿主窗口类和 Everything 主窗口类（含命名实例）。
 - `ExplorerAutomationSelectionReader`：只通过 `Shell.Application.Windows` 读取普通 Explorer 选区。
 - `DesktopShellSelectionReader`：只通过桌面活动 Shell view 的 `IFolderView2::GetSelection(FALSE)` 读取文件系统路径，不访问系统剪贴板。
 - `ExplorerClipboardSelectionFallback`：只承载最后兜底的备份、合成复制、读取和恢复事务。
@@ -27,8 +27,9 @@
 2. 原生读取成功时，即使选区为空也视为权威结果，不触碰剪贴板。
 3. 原生接口不可用或调用失败时，才允许进入剪贴板 fallback。
 4. 普通 Explorer 先保持现有 Shell automation 兼容路径；本阶段不改变 Win11 多标签匹配策略。
-5. fallback 的临时剪贴板更新不得进入主进程历史、AutoBatch 或通知音流程。
-6. helper 崩溃或连接中断时，主进程抑制必须有上限并自动释放。
+5. Everything 使用其“复制选定项”行为产生 `CF_HDROP`，并复用同一剪贴板 fallback 事务。
+6. fallback 的临时剪贴板更新不得进入主进程历史、AutoBatch 或通知音流程。
+7. helper 崩溃或连接中断时，主进程抑制必须有上限并自动释放。
 
 Capture gate 不复用传递源路径的命名管道。路径请求是一次性消息，capture gate 是有生命周期的租约；拆开后，断连本身即可成为清理信号，也不会要求文件传输消息格式承担剪贴板事务状态。
 
@@ -60,6 +61,7 @@ Manual Windows smoke tests:
 
 - desktop single file, multiple files, folder and mixed selection;
 - Explorer single/multiple selection;
+- Everything single/multiple file and folder selection;
 - elevated main process with unelevated Explorer;
 - empty selection;
 - clipboard initially contains text, image, files, or is empty;

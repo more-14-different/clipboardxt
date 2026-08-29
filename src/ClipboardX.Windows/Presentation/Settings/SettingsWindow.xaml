@@ -737,9 +737,9 @@
                         </StackPanel>
 
                         <StackPanel Margin="0,20,0,0">
-                            <TextBlock Text="Explorer 文件操作（全局）" FontSize="18" FontWeight="SemiBold"
+                            <TextBlock Text="Explorer / Everything 文件操作（全局）" FontSize="18" FontWeight="SemiBold"
                                        Foreground="{DynamicResource PrimaryText}" Margin="0,0,0,8"/>
-                            <TextBlock Text="在 Windows 资源管理器中选择文件或文件夹后使用。" Foreground="{DynamicResource MutedText}" FontSize="12" Margin="0,0,0,6"/>
+                            <TextBlock Text="在 Windows 资源管理器或 Everything 中选择文件或文件夹后使用。" Foreground="{DynamicResource MutedText}" FontSize="12" Margin="0,0,0,6"/>
                             <Grid Margin="0,4"><Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="140"/></Grid.ColumnDefinitions>
                                 <TextBlock Text="复制到…" VerticalAlignment="Center" Foreground="{DynamicResource PrimaryText}"/>
                                 <Border Grid.Column="1" Tag="ExplorerCopyTo" Style="{StaticResource ItemActionHotkeyBoxStyle}"><TextBlock x:Name="ExplorerCopyToHotkeyText" Style="{StaticResource ItemActionHotkeyTextStyle}"/></Border>

@@ -1,6 +1,6 @@
 # Explorer Selection Structure
 
-“复制到/移动到”需要在不取得 Explorer 进程所有权的前提下读取当前文件/文件夹选区。该流程同时跨越 Shell COM、提权/普通权限 helper、系统剪贴板和主进程剪贴板监听，因此按“策略、读取机制、副作用事务、跨进程租约”拆分，而不是集中在一个静态采集器中。
+“复制到/移动到”需要在不取得 Explorer 或 Everything 进程所有权的前提下读取当前文件/文件夹选区。该流程同时跨越 Shell COM、提权/普通权限 helper、系统剪贴板和主进程剪贴板监听，因此按“策略、读取机制、副作用事务、跨进程租约”拆分，而不是集中在一个静态采集器中。
 
 ## Runtime Flow
 
@@ -12,9 +12,11 @@ ExplorerSelectionCollector
   │       │   └─ IFolderView2::GetSelection
   │       ├─ ExplorerAutomationSelectionReader  compatibility
   │       └─ ExplorerClipboardSelectionFallback last resort
-  └─ Explorer window
-      ├─ ExplorerAutomationSelectionReader
-      └─ ExplorerClipboardSelectionFallback     only when automation is empty
+  ├─ Explorer window
+  │   ├─ ExplorerAutomationSelectionReader
+  │   └─ ExplorerClipboardSelectionFallback     only when automation is empty
+  └─ Everything window
+      └─ ExplorerClipboardSelectionFallback     Ctrl+C / CF_HDROP
 ```
 
 桌面原生 reader 返回 `ExplorerSelectionReadResult`，明确区分：
@@ -28,7 +30,7 @@ ExplorerSelectionCollector
 |---|---|
 | `Services/ExplorerSelectionCollector.cs` | 解析来源根窗口并组装采集策略；不直接操作 COM、键盘或剪贴板。 |
 | `Services/ExplorerSelection/ExplorerSelectionCaptureCoordinator.cs` | 在桌面策略、普通 Explorer automation 和 fallback 之间选择。 |
-| `Services/ExplorerSelection/ExplorerWindowClassifier.cs` | 识别 `Progman`、`WorkerW`、`CabinetWClass` 和 `ExploreWClass`。 |
+| `Services/ExplorerSelection/ExplorerWindowClassifier.cs` | 识别 Explorer/桌面窗口类，以及 Everything 主窗口和命名实例窗口类。 |
 | `Services/ExplorerSelection/DesktopShellSelectionReader.cs` | 把桌面 selection source 转成 available/unavailable 结果。 |
 | `Services/ExplorerSelection/DesktopSelectionCaptureStrategy.cs` | 原生 desktop reader 优先；仅 unavailable 才进入 legacy/fallback。 |
 | `Services/ExplorerSelection/ExplorerAutomationSelectionReader.cs` | 通过 `Shell.Application.Windows`/`SelectedItems` 读取普通 Explorer 和 legacy desktop 选区。 |

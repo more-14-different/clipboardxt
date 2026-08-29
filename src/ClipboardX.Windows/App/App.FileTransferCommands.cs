@@ -1,4 +1,5 @@
 using ClipboardManager.Services;
+using System.Windows.Threading;
 
 namespace ClipboardManager;
 
@@ -7,6 +8,8 @@ public partial class App
     private FileTransferCommandServer? _fileTransferCommandServer;
     private FileTransferCaptureGateServer? _fileTransferCaptureGateServer;
     private FileTransferCommandRequest? _startupFileTransferRequest;
+    private FileTransferCommandRequest? _pendingAdjacentFileTransferRequest;
+    private DispatcherTimer? _adjacentFileTransferTimer;
 
     private bool TryPrepareFileTransferCommand(IReadOnlyList<string> args)
     {
@@ -14,7 +17,7 @@ public partial class App
         if (!FileTransferCommand.TryCapture(args, out var request))
         {
             LocalizedMessageBox.Show(
-                "未能读取 Explorer 当前选择。请先选择文件或文件夹后再试。",
+                "未能读取当前文件选择。请先在 Windows 资源管理器或 Everything 中选择文件或文件夹后再试。",
                 "ClipboardX",
                 System.Windows.MessageBoxButton.OK,
                 System.Windows.MessageBoxImage.Information);
@@ -36,8 +39,7 @@ public partial class App
     {
         _fileTransferCaptureGateServer = new FileTransferCaptureGateServer();
         _fileTransferCommandServer = new FileTransferCommandServer(request =>
-            Dispatcher.BeginInvoke(() =>
-                _popup?.BeginExplorerTransfer(request.Operation, request.SourcePaths)));
+            Dispatcher.BeginInvoke(() => QueueFileTransferRequest(request)));
     }
 
     private void DispatchStartupFileTransferRequest()
@@ -45,6 +47,63 @@ public partial class App
         var request = _startupFileTransferRequest;
         _startupFileTransferRequest = null;
         if (request != null)
-            Dispatcher.BeginInvoke(() => _popup?.BeginExplorerTransfer(request.Operation, request.SourcePaths));
+            Dispatcher.BeginInvoke(() => QueueFileTransferRequest(request));
+    }
+
+    private void QueueFileTransferRequest(FileTransferCommandRequest request)
+    {
+        if (!request.AggregateAdjacent)
+        {
+            FlushPendingAdjacentFileTransfer();
+            DispatchFileTransferRequest(request);
+            return;
+        }
+
+        if (_pendingAdjacentFileTransferRequest is { } pending
+            && pending.Operation != request.Operation)
+        {
+            FlushPendingAdjacentFileTransfer();
+        }
+
+        var combinedSources = _pendingAdjacentFileTransferRequest == null
+            ? ShellFileTransferService.NormalizeSources(request.SourcePaths)
+            : ShellFileTransferService.NormalizeSources(
+                _pendingAdjacentFileTransferRequest.SourcePaths.Concat(request.SourcePaths));
+        _pendingAdjacentFileTransferRequest = new FileTransferCommandRequest(
+            request.Operation,
+            combinedSources.ToArray(),
+            AggregateAdjacent: true);
+
+        _adjacentFileTransferTimer ??= CreateAdjacentFileTransferTimer();
+        _adjacentFileTransferTimer.Stop();
+        _adjacentFileTransferTimer.Start();
+    }
+
+    private DispatcherTimer CreateAdjacentFileTransferTimer()
+    {
+        var timer = new DispatcherTimer
+        {
+            // Explorer invokes a legacy multi-select verb once per item. Wait
+            // for the short burst to finish before opening one destination picker.
+            Interval = TimeSpan.FromMilliseconds(350),
+        };
+        timer.Tick += (_, _) => FlushPendingAdjacentFileTransfer();
+        return timer;
+    }
+
+    private void FlushPendingAdjacentFileTransfer()
+    {
+        _adjacentFileTransferTimer?.Stop();
+        var request = _pendingAdjacentFileTransferRequest;
+        _pendingAdjacentFileTransferRequest = null;
+        if (request != null)
+            DispatchFileTransferRequest(request);
+    }
+
+    private void DispatchFileTransferRequest(FileTransferCommandRequest request)
+    {
+        ClipboardDiagnosticsLog.Write(
+            $"file transfer command dispatch operation={request.Operation} count={request.SourcePaths.Length} aggregated={request.AggregateAdjacent}");
+        _popup?.BeginExplorerTransfer(request.Operation, request.SourcePaths);
     }
 }

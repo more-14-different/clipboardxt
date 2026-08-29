@@ -49,11 +49,19 @@ internal static class ExplorerTransferContextMenuRegistration
             key.SetValue("Icon", $"\"{executable}\",0");
             key.SetValue("MultiSelectModel", "Player");
             using var command = key.CreateSubKey("command", writable: true);
-            command?.SetValue(null, $"\"{executable}\" {argument}");
+            command?.SetValue(null, BuildCommand(executable, argument));
         }
         catch (Exception ex)
         {
             ClipboardDiagnosticsLog.Write($"context menu registration failed: {ex.GetType().Name}: {ex.Message}");
         }
     }
+
+    /// <summary>
+    /// A legacy static verb is invoked once per selected item. Passing %1 is
+    /// therefore required even though adjacent invocations are later combined
+    /// by the running ClipboardX instance.
+    /// </summary>
+    internal static string BuildCommand(string executable, string argument) =>
+        $"\"{executable}\" {argument} \"%1\"";
 }

@@ -9,7 +9,8 @@ namespace ClipboardManager.Services;
 
 internal sealed record FileTransferCommandRequest(
     ShellFileTransferOperation Operation,
-    string[] SourcePaths);
+    string[] SourcePaths,
+    bool AggregateAdjacent = false);
 
 internal static class FileTransferCommand
 {
@@ -88,7 +89,10 @@ internal static class FileTransferCommand
             sources = ShellFileTransferService.NormalizeSources(
                 ExplorerSelectionCollector.Collect(sourceWindow));
         }
-        request = new FileTransferCommandRequest(operation, sources.ToArray());
+        request = new FileTransferCommandRequest(
+            operation,
+            sources.ToArray(),
+            AggregateAdjacent: explicitPaths.Length > 0);
         ClipboardDiagnosticsLog.Write(
             $"explorer selection broker capture operation={operation} explicit={explicitPaths.Length} count={sources.Count}");
         return sources.Count > 0;

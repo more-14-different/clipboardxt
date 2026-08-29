@@ -25,6 +25,19 @@ public sealed class FileTransferCommandTests : IDisposable
         Assert.True(captured);
         Assert.Equal(ShellFileTransferOperation.Copy, request.Operation);
         Assert.Equal([Path.GetFullPath(file), Path.GetFullPath(folder)], request.SourcePaths);
+        Assert.True(request.AggregateAdjacent);
+    }
+
+    [Fact]
+    public void ContextMenuCommand_PassesQuotedShellItemPath()
+    {
+        var command = ExplorerTransferContextMenuRegistration.BuildCommand(
+            @"C:\Program Files\ClipboardX\ClipboardX.exe",
+            FileTransferCommand.CopyArgument);
+
+        Assert.Equal(
+            "\"C:\\Program Files\\ClipboardX\\ClipboardX.exe\" --clipboardx-copy-to-selection \"%1\"",
+            command);
     }
 
     [Fact]

@@ -28,7 +28,7 @@ public partial class PopupWindow
         if (sources.Count == 0)
         {
             LocalizedMessageBox.Show(
-                "请先在 Windows 资源管理器中选择要处理的文件或文件夹。",
+                "请先在 Windows 资源管理器或 Everything 中选择要处理的文件或文件夹。",
                 "ClipboardX",
                 MessageBoxButton.OK,
                 MessageBoxImage.Information);

@@ -13,10 +13,10 @@ internal static class ExplorerClipboardSelectionFallback
     {
         var result = new List<string>();
         var seen = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
-        if (!CanSendCopyToExplorer(sourceRoot))
+        if (!CanSendCopyToSelectionHost(sourceRoot))
         {
             ClipboardDiagnosticsLog.Write(
-                $"explorer selection clipboard fallback skipped source=0x{sourceRoot.ToInt64():X} reason=not_foreground_explorer");
+                $"file selection clipboard fallback skipped source=0x{sourceRoot.ToInt64():X} reason=not_foreground_selection_host");
             return result;
         }
 
@@ -60,7 +60,7 @@ internal static class ExplorerClipboardSelectionFallback
                     "explorer selection clipboard fallback aborted reason=modifier_still_down");
                 return result;
             }
-            if (!CanSendCopyToExplorer(sourceRoot))
+            if (!CanSendCopyToSelectionHost(sourceRoot))
             {
                 ClipboardDiagnosticsLog.Write(
                     "explorer selection clipboard fallback aborted reason=foreground_changed");
@@ -141,10 +141,10 @@ internal static class ExplorerClipboardSelectionFallback
         return result;
     }
 
-    private static bool CanSendCopyToExplorer(IntPtr sourceRoot)
+    private static bool CanSendCopyToSelectionHost(IntPtr sourceRoot)
     {
         if (sourceRoot == IntPtr.Zero || !Win32.IsWindow(sourceRoot)) return false;
-        if (!ExplorerWindowClassifier.IsExplorerHost(Win32.GetWindowClassName(sourceRoot))) return false;
+        if (!ExplorerWindowClassifier.IsFileSelectionHost(Win32.GetWindowClassName(sourceRoot))) return false;
 
         var foreground = Win32.GetForegroundWindow();
         if (foreground == IntPtr.Zero) return false;
