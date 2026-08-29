@@ -1228,6 +1228,59 @@
                 </ScrollViewer>
             </TabItem>
 
+            <TabItem Header="存储">
+                <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+                    <StackPanel Margin="16,14,16,14">
+                        <TextBlock Text="配置文件位置" FontSize="16" FontWeight="SemiBold"
+                                   Foreground="{DynamicResource PrimaryText}" />
+                        <TextBlock Margin="0,4,0,8" TextWrapping="Wrap"
+                                   Foreground="{DynamicResource SecondaryText}"
+                                   Text="保存快捷键、界面设置和用户规则。可选择 dotfiles 中的目录。" />
+                        <Grid>
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="Auto" />
+                            </Grid.ColumnDefinitions>
+                            <TextBox x:Name="ConfigRootBox" MinWidth="250" Padding="8,6"
+                                     Background="{DynamicResource SurfaceBrush}"
+                                     Foreground="{DynamicResource PrimaryText}"
+                                     BorderBrush="{DynamicResource ThemeBorder}" />
+                            <Button Grid.Column="1" Content="浏览…" Margin="8,0,0,0" Padding="12,6"
+                                    Click="BrowseConfigRoot_Click" />
+                        </Grid>
+
+                        <TextBlock Margin="0,20,0,0" Text="数据文件位置" FontSize="16" FontWeight="SemiBold"
+                                   Foreground="{DynamicResource PrimaryText}" />
+                        <TextBlock Margin="0,4,0,8" TextWrapping="Wrap"
+                                   Foreground="{DynamicResource SecondaryText}"
+                                   Text="保存剪贴板历史、各面板状态、缓存、日志和备份，并按面板分类。" />
+                        <Grid>
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="Auto" />
+                            </Grid.ColumnDefinitions>
+                            <TextBox x:Name="DataRootBox" MinWidth="250" Padding="8,6"
+                                     Background="{DynamicResource SurfaceBrush}"
+                                     Foreground="{DynamicResource PrimaryText}"
+                                     BorderBrush="{DynamicResource ThemeBorder}" />
+                            <Button Grid.Column="1" Content="浏览…" Margin="8,0,0,0" Padding="12,6"
+                                    Click="BrowseDataRoot_Click" />
+                        </Grid>
+
+                        <Border Margin="0,20,0,0" Padding="12" CornerRadius="5"
+                                BorderThickness="1" BorderBrush="{DynamicResource ThemeBorder}"
+                                Background="{DynamicResource SurfaceBrush}">
+                            <StackPanel>
+                                <TextBlock Foreground="{DynamicResource PrimaryText}" TextWrapping="Wrap"
+                                           Text="保存后，ClipboardX 会先复制并校验，再切换到新位置并立即重新加载。旧位置会完整保留，不会自动删除。" />
+                                <TextBlock x:Name="BootstrapPathText" Margin="0,8,0,0" FontSize="11"
+                                           Foreground="{DynamicResource SecondaryText}" TextWrapping="Wrap" />
+                            </StackPanel>
+                        </Border>
+                    </StackPanel>
+                </ScrollViewer>
+            </TabItem>
+
             <TabItem x:Name="CustomDialogTab" Header="自定义文件对话框">
                 <Grid Margin="16,12,16,12">
                     <Grid.RowDefinitions>

@@ -13,6 +13,7 @@ internal sealed class ImageOcrQueue
     private bool _workerRunning;
     private bool _installPromptShown;
     private CancellationTokenSource? _waitInstallCts;
+    private bool _stopped;
 
     public ImageOcrQueue(ClipboardHistoryStore store, Dispatcher uiDispatcher)
     {
@@ -22,6 +23,7 @@ internal sealed class ImageOcrQueue
 
     public void Enqueue(ClipboardEntry entry, AppSettings? settings, Action? onEntryUpdated = null)
     {
+        if (_stopped) return;
         if (settings?.ImageOcrEnabled != true) return;
         if (entry.Type != EntryType.Image || entry.IsQuickPaste) return;
         // 不在此处调用 TryGetImageData——那会触发懒加载把图片字节读入内存。
@@ -83,6 +85,13 @@ internal sealed class ImageOcrQueue
                 ClipboardEntry? entry;
                 lock (_gate)
                 {
+                    if (_stopped)
+                    {
+                        _pending.Clear();
+                        _queuedIds.Clear();
+                        _workerRunning = false;
+                        return;
+                    }
                     if (_pending.Count == 0)
                     {
                         _workerRunning = false;
@@ -144,7 +153,7 @@ internal sealed class ImageOcrQueue
     {
         entry.OcrText = text;
         entry.IsOcrPending = false;
-        if (entry.PersistedId is long pid && pid > 0)
+        if (!_stopped && entry.PersistedId is long pid && pid > 0)
             _store.TryUpdateOcrText(pid, text);
 
         lock (_gate)
@@ -203,5 +212,16 @@ internal sealed class ImageOcrQueue
     {
         entry.RaiseOcrDisplayPropertiesChanged();
         onEntryUpdated?.Invoke();
+    }
+
+    public void Stop()
+    {
+        lock (_gate)
+        {
+            _stopped = true;
+            _pending.Clear();
+            _queuedIds.Clear();
+            _waitInstallCts?.Cancel();
+        }
     }
 }

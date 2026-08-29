@@ -153,7 +153,7 @@ public partial class PopupWindow : Window
     /// <summary>自绘 caret 应用（Word/Office/Chromium）冷启动定位失败时的物理坐标兜底。</summary>
     private readonly PopupCaretPositionCache _caretPositionCache = new();
     private List<QuickPasteEntry> _quickPastes = new();
-    private readonly ClipboardHistoryStore _historyStore = new();
+    private ClipboardHistoryStore _historyStore = new();
     private ImageOcrQueue? _imageOcrQueue = null;
     private AppSettings? _appSettings;
     private readonly ForegroundEventCoalescer _foregroundEvents = new();

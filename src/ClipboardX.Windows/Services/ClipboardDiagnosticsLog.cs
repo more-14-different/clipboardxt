@@ -6,7 +6,7 @@ using System.Threading;
 namespace ClipboardManager;
 
 /// <summary>
-/// 剪贴板粘贴 / 监控诊断日志，与 Shell 跳转日志同目录：<c>%LocalAppData%\ClipboardX\clipboard_diagnostics.log</c>
+/// 剪贴板粘贴 / 监控诊断日志，与 Shell 跳转日志同处于 <c>DataRoot\logs</c>。
 ///
 /// 写入是生产者无锁入队 + 后台单线程批量 flush。
 /// 早期版本在 UI 线程上同步 <c>File.AppendAllText</c>，一次粘贴的多条日志会叠加成可感知卡顿（尤其首次落盘 / 杀软扫描时），

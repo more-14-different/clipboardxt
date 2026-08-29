@@ -1,13 +1,11 @@
 using System.IO;
-using System.Reflection;
+using System.Text.Json;
 
 namespace ClipboardManager;
 
 /// <summary>
-/// 统一管理应用的所有数据路径。
-/// 自解压 / U 盘等路径运行（默认）：DataRoot = exe 同级 Data\
-/// 仅当进程位于按用户安装目录（%LocalAppData%\Programs\ClipboardX 下主 exe）时：DataRoot = %LocalAppData%\ClipboardX
-/// 必须在 App.OnStartup 最早期调用 <see cref="Initialize"/>。
+/// Resolves the immutable bootstrap location and the user-selectable configuration/data roots.
+/// The bootstrap never lives inside either selectable root, so the application can always find them.
 /// </summary>
 internal static class AppPaths
 {
@@ -25,212 +23,352 @@ internal static class AppPaths
     public const string MutexName = "ClipboardX_F7A2E9B0";
 #endif
 
-    private static string? _dataRoot;
+    private const int BootstrapVersion = 1;
+    private static readonly object Sync = new();
+    private static StorageLocations? _locations;
+    private static string? _bootstrapFile;
+    private static string? _legacyFlatRoot;
     private static bool _isPortable;
 
-    /// <summary>是否使用 exe 旁 Data\ 作为数据根（非按用户安装目录运行时均为 true）。</summary>
+    internal sealed record StorageLocations(string ConfigRoot, string DataRoot);
+
+    private sealed class BootstrapDocument
+    {
+        public int Version { get; set; } = BootstrapVersion;
+        public string ConfigRoot { get; set; } = "";
+        public string DataRoot { get; set; } = "";
+    }
+
     public static bool IsPortable => _isPortable;
+    public static string BootstrapFile => _bootstrapFile
+        ?? throw new InvalidOperationException("AppPaths.Initialize() has not been called.");
+    public static string ConfigRoot => Current.ConfigRoot;
+    public static string DataRoot => Current.DataRoot;
 
-    /// <summary>所有配置、数据库、日志的根目录。</summary>
-    public static string DataRoot => _dataRoot ?? throw new InvalidOperationException("AppPaths.Initialize() has not been called.");
+    public static string SettingsFile => Path.Combine(ConfigRoot, "settings.json");
+    public static string CustomDialogsFile => Path.Combine(ConfigRoot, "panels", "file-jump", "custom-dialogs.json");
+    public static string FileJumpPanelStateFile => Path.Combine(DataRoot, "panels", "file-jump", "state.json");
+    public static string SqliteDbFile => Path.Combine(DataRoot, "panels", "clipboard", "history.db");
+    public static string ShellNavigateLogFile => Path.Combine(DataRoot, "logs", "shell-navigate.log");
+    public static string ClipboardDiagnosticsLogFile => Path.Combine(DataRoot, "logs", "clipboard-diagnostics.log");
+    public static string ExplorerQuickFindLogFile => Path.Combine(DataRoot, "logs", "explorer-quick-find.log");
+    public static string BackupsDirectory => Path.Combine(DataRoot, "backups");
 
-    public static string SettingsFile => Path.Combine(DataRoot, "settings.json");
-    public static string CustomDialogsFile => Path.Combine(DataRoot, "custom_file_dialogs.json");
-    public static string SqliteDbFile => Path.Combine(DataRoot, "clipboard_history.db");
-    public static string ShellNavigateLogFile => Path.Combine(DataRoot, "shell_navigate.log");
-    public static string ClipboardDiagnosticsLogFile => Path.Combine(DataRoot, "clipboard_diagnostics.log");
-    public static string ExplorerQuickFindLogFile => Path.Combine(DataRoot, "explorer_quickfind.log");
-
-    /// <summary>
-    /// 旧版 settings.json 所在目录（%AppData%\ClipboardX），迁移用。
-    /// </summary>
     public static string LegacyRoamingDir => Path.Combine(
         Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "ClipboardX");
 
-    /// <summary>
-    /// 更早期的旧版目录（%AppData%\ClipboardManager），迁移用。
-    /// </summary>
     public static string LegacyClipboardManagerDir => Path.Combine(
         Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "ClipboardManager");
 
-    /// <summary>获取主程序集 / 宿主解析出的目录（单文件下多为 %TEMP%\.net\… 解压目录，不宜存放持久化数据）。</summary>
-    private static string GetExeDirectory()
+    internal static StorageLocations Current
     {
-        var loc = typeof(AppPaths).Assembly.Location;
-        if (!string.IsNullOrEmpty(loc))
+        get
         {
-            var d = Path.GetDirectoryName(loc);
-            if (!string.IsNullOrEmpty(d)) return d;
-        }
-        return AppContext.BaseDirectory.TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar);
-    }
-
-    /// <summary>
-    /// 便携模式下 <c>Data\</c> 应位于用户启动的 exe 旁。单文件发布时 <see cref="AppContext.BaseDirectory"/> 指向临时解压目录，
-    /// 若仍用 <see cref="GetExeDirectory"/> 会把配置与历史写入 Temp，清理后即丢失。
-    /// </summary>
-    private static string GetPortableDataHostDirectory()
-    {
-        var processPath = Environment.ProcessPath;
-        if (!string.IsNullOrEmpty(processPath) &&
-            processPath.EndsWith(".exe", StringComparison.OrdinalIgnoreCase) &&
-            !processPath.EndsWith("dotnet.exe", StringComparison.OrdinalIgnoreCase))
-        {
-            try
-            {
-                var dir = Path.GetDirectoryName(processPath);
-                if (!string.IsNullOrEmpty(dir))
-                    return dir.TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar);
-            }
-            catch
-            {
-                // 回退 GetExeDirectory
-            }
-        }
-
-        return GetExeDirectory();
-    }
-
-    /// <summary>将旧版单文件误写在解压目录下的 Data 合并到新的 exe 旁 Data（仅缺省则复制）。</summary>
-    private static void TryMigrateLegacySingleFileExtractData(string newDataRoot)
-    {
-        try
-        {
-            var legacyData = Path.Combine(GetExeDirectory(), "Data");
-            if (string.Equals(
-                    Path.GetFullPath(legacyData),
-                    Path.GetFullPath(newDataRoot),
-                    StringComparison.OrdinalIgnoreCase))
-                return;
-            if (!Directory.Exists(legacyData)) return;
-
-            Directory.CreateDirectory(newDataRoot);
-            foreach (var path in Directory.EnumerateFiles(legacyData))
-            {
-                var name = Path.GetFileName(path);
-                var dest = Path.Combine(newDataRoot, name);
-                if (!File.Exists(dest))
-                    File.Copy(path, dest, overwrite: false);
-            }
-        }
-        catch
-        {
-            /* 迁移失败不阻断启动 */
+            lock (Sync)
+                return _locations ?? throw new InvalidOperationException("AppPaths.Initialize() has not been called.");
         }
     }
 
-    /// <summary>在 App.OnStartup 最早期调用。根据是否从安装目录启动确定 DataRoot；安装布局下执行旧路径迁移。</summary>
-    /// <param name="runningFromPerUserInstall">
-    /// 为 true 时表示当前进程路径等于按用户安装目录中的主程序（%LocalAppData%\Programs\ClipboardX\*.exe）。
-    /// </param>
+    internal static IDisposable OverrideForTests(string bootstrapFile, StorageLocations locations)
+    {
+        lock (Sync)
+        {
+            var previousLocations = _locations;
+            var previousBootstrap = _bootstrapFile;
+            var previousLegacyRoot = _legacyFlatRoot;
+            var previousPortable = _isPortable;
+            _bootstrapFile = Path.GetFullPath(bootstrapFile);
+            _legacyFlatRoot = Path.GetDirectoryName(_bootstrapFile);
+            _isPortable = false;
+            _locations = locations;
+            return new RestoreScope(() =>
+            {
+                lock (Sync)
+                {
+                    _locations = previousLocations;
+                    _bootstrapFile = previousBootstrap;
+                    _legacyFlatRoot = previousLegacyRoot;
+                    _isPortable = previousPortable;
+                }
+            });
+        }
+    }
+
+    private sealed class RestoreScope(Action restore) : IDisposable
+    {
+        private Action? _restore = restore;
+        public void Dispose() => Interlocked.Exchange(ref _restore, null)?.Invoke();
+    }
+
     public static void Initialize(bool runningFromPerUserInstall)
     {
-        if (runningFromPerUserInstall)
+        lock (Sync)
         {
-            _isPortable = false;
-            _dataRoot = Path.Combine(
-                Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
-                ProductDirName);
+            if (_locations != null) return;
+
+            _isPortable = !runningFromPerUserInstall && !IsDebugBuild;
+            _legacyFlatRoot = _isPortable
+                ? Path.Combine(GetPortableDataHostDirectory(), "Data")
+                : Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), ProductDirName);
+            _bootstrapFile = Path.Combine(_legacyFlatRoot, "bootstrap.json");
+
+            var defaults = new StorageLocations(
+                Path.Combine(_legacyFlatRoot, "Config"),
+                Path.Combine(_legacyFlatRoot, "Data"));
+            _locations = File.Exists(_bootstrapFile)
+                ? ReadBootstrap(_bootstrapFile)
+                : defaults;
+
+            EnsureUsableRoot(_locations.ConfigRoot, nameof(StorageLocations.ConfigRoot));
+            EnsureUsableRoot(_locations.DataRoot, nameof(StorageLocations.DataRoot));
+
+            if (!File.Exists(_bootstrapFile))
+            {
+                MigrateLegacyFlatLayout(_legacyFlatRoot, _locations);
+                WriteBootstrap(_locations);
+            }
+            MigrateLegacyRoamingSettings(_locations.ConfigRoot);
+        }
+    }
+
+    internal static void CommitStorageLocations(StorageLocations locations)
+    {
+        var normalized = NormalizeAndValidate(locations.ConfigRoot, locations.DataRoot);
+        EnsureUsableRoot(normalized.ConfigRoot, nameof(StorageLocations.ConfigRoot));
+        EnsureUsableRoot(normalized.DataRoot, nameof(StorageLocations.DataRoot));
+
+        lock (Sync)
+        {
+            WriteBootstrap(normalized);
+            _locations = normalized;
+        }
+    }
+
+    /// <summary>Prepares the installed bootstrap without changing the currently running portable instance.</summary>
+    internal static void MergePortableDataDirectoryIntoPerUserLayout(string portableDataDirectory)
+    {
+        var installedBase = Path.Combine(
+            Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
+            ProductDirName);
+        var installedBootstrap = Path.Combine(installedBase, "bootstrap.json");
+        if (File.Exists(installedBootstrap)) return; // an existing installation remains authoritative
+
+        Directory.CreateDirectory(installedBase);
+        var hasExistingInstalledData = new[]
+        {
+            "settings.json", "custom_file_dialogs.json", "clipboard_history.db",
+        }.Any(name => File.Exists(Path.Combine(installedBase, name)));
+
+        StorageLocations installedLocations;
+        if (hasExistingInstalledData)
+        {
+            installedLocations = new StorageLocations(
+                Path.Combine(installedBase, "Config"),
+                Path.Combine(installedBase, "Data"));
+            MigrateLegacyFlatLayout(installedBase, installedLocations);
         }
         else
         {
+            var current = Current;
+            var portableRoot = NormalizeDirectory(portableDataDirectory);
+            var configIsPortable = IsSameOrNested(current.ConfigRoot, portableRoot);
+            var dataIsPortable = IsSameOrNested(current.DataRoot, portableRoot);
+            installedLocations = new StorageLocations(
+                configIsPortable ? Path.Combine(installedBase, "Config") : current.ConfigRoot,
+                dataIsPortable ? Path.Combine(installedBase, "Data") : current.DataRoot);
+            if (configIsPortable)
+                StorageMigrationService.CopyRootForInstall(current.ConfigRoot, installedLocations.ConfigRoot, isDataRoot: false);
+            if (dataIsPortable)
+                StorageMigrationService.CopyRootForInstall(current.DataRoot, installedLocations.DataRoot, isDataRoot: true);
+        }
+
+        WriteBootstrapAt(installedBootstrap, installedLocations);
+    }
+
+    internal static StorageLocations NormalizeAndValidate(string configRoot, string dataRoot)
+    {
+        if (string.IsNullOrWhiteSpace(configRoot))
+            throw new ArgumentException("配置目录不能为空。", nameof(configRoot));
+        if (string.IsNullOrWhiteSpace(dataRoot))
+            throw new ArgumentException("数据目录不能为空。", nameof(dataRoot));
+
+        var config = NormalizeDirectory(configRoot);
+        var data = NormalizeDirectory(dataRoot);
+        if (IsVolumeRoot(config) || IsVolumeRoot(data))
+            throw new ArgumentException("不能把磁盘根目录直接用作 ClipboardX 存储目录。请选择一个专用子目录。", nameof(dataRoot));
+        if (string.Equals(config, data, StringComparison.OrdinalIgnoreCase))
+            throw new ArgumentException("配置目录和数据目录必须不同。数据会按用途单独管理。", nameof(dataRoot));
+        if (IsNested(config, data) || IsNested(data, config))
+            throw new ArgumentException("配置目录和数据目录不能互相包含。", nameof(dataRoot));
+        if (_bootstrapFile != null)
+        {
+            var bootstrapDirectory = NormalizeDirectory(Path.GetDirectoryName(_bootstrapFile)!);
+            if (string.Equals(config, bootstrapDirectory, StringComparison.OrdinalIgnoreCase)
+                || string.Equals(data, bootstrapDirectory, StringComparison.OrdinalIgnoreCase)
+                || IsNested(bootstrapDirectory, config)
+                || IsNested(bootstrapDirectory, data))
+                throw new ArgumentException("配置和数据目录不能包含固定的位置索引文件。请选择更具体的专用子目录。", nameof(dataRoot));
+        }
+        if (!_isPortable)
+        {
+            var executableDirectory = NormalizeDirectory(GetPortableDataHostDirectory());
+            if (string.Equals(config, executableDirectory, StringComparison.OrdinalIgnoreCase)
+                || string.Equals(data, executableDirectory, StringComparison.OrdinalIgnoreCase)
+                || IsNested(config, executableDirectory)
+                || IsNested(data, executableDirectory)
+                || IsNested(executableDirectory, config)
+                || IsNested(executableDirectory, data))
+                throw new ArgumentException("配置和数据目录不能放在程序/构建输出目录内。", nameof(dataRoot));
+        }
+
+        return new StorageLocations(config, data);
+    }
+
+    private static bool IsDebugBuild
+    {
+        get
+        {
 #if DEBUG
-            // dotnet run 调试时复用安装版数据，便于开发调试
-            _isPortable = false;
-            _dataRoot = Path.Combine(
-                Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
-                ProductDirName);
+            return true;
 #else
-            _isPortable = true;
-            var hostDir = GetPortableDataHostDirectory();
-            _dataRoot = Path.Combine(hostDir, "Data");
-            TryMigrateLegacySingleFileExtractData(_dataRoot);
+            return false;
 #endif
         }
-
-        Directory.CreateDirectory(_dataRoot);
-
-        if (!_isPortable)
-            MigrateLegacyPaths();
     }
 
-    /// <summary>
-    /// 从「解压目录\Data」安装到用户 Programs 时，将尚未存在于 %LocalAppData%\{Product} 的文件复制过去，避免设置与历史丢失。
-    /// </summary>
-    internal static void MergePortableDataDirectoryIntoPerUserLayout(string portableDataDir)
-    {
-        if (string.IsNullOrEmpty(portableDataDir) || !Directory.Exists(portableDataDir))
-            return;
+    private static string NormalizeDirectory(string path) =>
+        Path.GetFullPath(Environment.ExpandEnvironmentVariables(path.Trim()))
+            .TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar);
 
-        var target = Path.Combine(
-            Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
-            ProductDirName);
-        try
-        {
-            Directory.CreateDirectory(target);
-            foreach (var path in Directory.EnumerateFiles(portableDataDir))
-            {
-                var name = Path.GetFileName(path);
-                var dest = Path.Combine(target, name);
-                if (!File.Exists(dest))
-                    File.Copy(path, dest, overwrite: false);
-            }
-        }
-        catch
-        {
-            /* 安装流程仍继续；迁移失败时新实例得到空白或旧 Local 数据 */
-        }
-    }
+    private static bool IsNested(string candidate, string parent) =>
+        candidate.StartsWith(parent + Path.DirectorySeparatorChar, StringComparison.OrdinalIgnoreCase);
 
-    /// <summary>
-    /// 将旧版散布在 Roaming/Local 的文件迁移到统一 DataRoot。
-    /// 迁移策略：仅在目标不存在时复制，写 migrated.flag 标记已完成。
-    /// </summary>
-    private static void MigrateLegacyPaths()
-    {
-        var flag = Path.Combine(DataRoot, "migrated.flag");
-        if (File.Exists(flag)) return;
+    private static bool IsSameOrNested(string candidate, string parent) =>
+        string.Equals(NormalizeDirectory(candidate), NormalizeDirectory(parent), StringComparison.OrdinalIgnoreCase)
+        || IsNested(NormalizeDirectory(candidate), NormalizeDirectory(parent));
 
-        try
-        {
-            // 从 Roaming\ClipboardX 迁移 settings.json 和 custom_file_dialogs.json
-            TryCopyIfMissing(
-                Path.Combine(LegacyRoamingDir, "settings.json"),
-                SettingsFile);
-            TryCopyIfMissing(
-                Path.Combine(LegacyRoamingDir, "custom_file_dialogs.json"),
-                CustomDialogsFile);
+    private static bool IsVolumeRoot(string path) =>
+        string.Equals(
+            path,
+            Path.GetPathRoot(path)?.TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar),
+            StringComparison.OrdinalIgnoreCase);
 
-            // 从更老的 Roaming\ClipboardManager 迁移
-            TryCopyIfMissing(
-                Path.Combine(LegacyClipboardManagerDir, "settings.json"),
-                SettingsFile);
-
-            // Local\ClipboardX 下的文件已经在 DataRoot 中（因为安装模式 DataRoot = %LocalAppData%\ClipboardX），无需迁移
-
-            File.WriteAllText(flag, $"Migrated at {DateTime.Now:O}");
-        }
-        catch
-        {
-            // 迁移失败不影响主流程
-        }
-    }
-
-    private static void TryCopyIfMissing(string source, string dest)
+    private static StorageLocations ReadBootstrap(string path)
     {
         try
         {
-            if (File.Exists(source) && !File.Exists(dest))
-            {
-                var dir = Path.GetDirectoryName(dest);
-                if (!string.IsNullOrEmpty(dir))
-                    Directory.CreateDirectory(dir);
-                File.Copy(source, dest, overwrite: false);
-            }
+            var doc = JsonSerializer.Deserialize<BootstrapDocument>(File.ReadAllText(path));
+            if (doc == null || doc.Version != BootstrapVersion)
+                throw new InvalidDataException($"不支持的 bootstrap 版本：{doc?.Version}");
+            return NormalizeAndValidate(doc.ConfigRoot, doc.DataRoot);
         }
-        catch
+        catch (Exception ex) when (ex is JsonException or IOException or UnauthorizedAccessException or ArgumentException)
         {
-            // 单文件迁移失败不阻断后续
+            throw new InvalidDataException($"无法读取 ClipboardX 存储位置：{path}\n{ex.Message}", ex);
         }
+    }
+
+    private static void WriteBootstrap(StorageLocations locations)
+    {
+        var path = _bootstrapFile
+                   ?? throw new InvalidOperationException("Bootstrap path is not initialized.");
+        WriteBootstrapAt(path, locations);
+    }
+
+    private static void WriteBootstrapAt(string path, StorageLocations locations)
+    {
+        var json = JsonSerializer.Serialize(new BootstrapDocument
+        {
+            Version = BootstrapVersion,
+            ConfigRoot = locations.ConfigRoot,
+            DataRoot = locations.DataRoot,
+        }, new JsonSerializerOptions { WriteIndented = true });
+        AtomicFile.WriteAllText(path, json);
+    }
+
+    private static void EnsureUsableRoot(string path, string description)
+    {
+        try
+        {
+            Directory.CreateDirectory(path);
+            if ((File.GetAttributes(path) & FileAttributes.ReparsePoint) != 0)
+                throw new IOException($"{description} 不能是符号链接或目录联接：{path}");
+            var probe = Path.Combine(path, $".clipboardx-write-probe-{Guid.NewGuid():N}");
+            using (File.Create(probe, 1, FileOptions.DeleteOnClose)) { }
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or NotSupportedException)
+        {
+            throw new IOException($"{description} 不可用：{path}\n{ex.Message}", ex);
+        }
+    }
+
+    private static void MigrateLegacyFlatLayout(string legacyRoot, StorageLocations target)
+    {
+        Directory.CreateDirectory(target.ConfigRoot);
+        Directory.CreateDirectory(target.DataRoot);
+
+        CopyJsonIfMissing(Path.Combine(legacyRoot, "settings.json"), Path.Combine(target.ConfigRoot, "settings.json"));
+        CopyJsonIfMissing(Path.Combine(legacyRoot, "custom_file_dialogs.json"),
+            Path.Combine(target.ConfigRoot, "panels", "file-jump", "custom-dialogs.json"));
+        StorageMigrationService.CopySqliteDatabaseIfMissing(
+            Path.Combine(legacyRoot, "clipboard_history.db"),
+            Path.Combine(target.DataRoot, "panels", "clipboard", "history.db"));
+        CopyIfMissing(Path.Combine(legacyRoot, "shell_navigate.log"),
+            Path.Combine(target.DataRoot, "logs", "shell-navigate.log"));
+        CopyIfMissing(Path.Combine(legacyRoot, "clipboard_diagnostics.log"),
+            Path.Combine(target.DataRoot, "logs", "clipboard-diagnostics.log"));
+        CopyIfMissing(Path.Combine(legacyRoot, "explorer_quickfind.log"),
+            Path.Combine(target.DataRoot, "logs", "explorer-quick-find.log"));
+    }
+
+    private static void MigrateLegacyRoamingSettings(string configRoot)
+    {
+        var settings = Path.Combine(configRoot, "settings.json");
+        CopyJsonIfMissing(Path.Combine(LegacyRoamingDir, "settings.json"), settings);
+        CopyJsonIfMissing(Path.Combine(LegacyClipboardManagerDir, "settings.json"), settings);
+        CopyJsonIfMissing(Path.Combine(LegacyRoamingDir, "custom_file_dialogs.json"),
+            Path.Combine(configRoot, "panels", "file-jump", "custom-dialogs.json"));
+    }
+
+    internal static void CopyIfMissing(string source, string destination)
+    {
+        if (!File.Exists(source) || File.Exists(destination)) return;
+        var directory = Path.GetDirectoryName(destination);
+        if (!string.IsNullOrEmpty(directory)) Directory.CreateDirectory(directory);
+        File.Copy(source, destination, overwrite: false);
+    }
+
+    private static void CopyJsonIfMissing(string source, string destination)
+    {
+        if (!File.Exists(source) || File.Exists(destination)) return;
+        string json;
+        using (var stream = new FileStream(source, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete))
+        using (var reader = new StreamReader(stream))
+            json = reader.ReadToEnd();
+        using (JsonDocument.Parse(json)) { }
+        AtomicFile.WriteAllText(destination, json, keepBackup: false);
+    }
+
+    private static string GetExeDirectory()
+    {
+        var location = typeof(AppPaths).Assembly.Location;
+        var directory = string.IsNullOrEmpty(location) ? null : Path.GetDirectoryName(location);
+        return string.IsNullOrEmpty(directory)
+            ? AppContext.BaseDirectory.TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar)
+            : directory;
+    }
+
+    private static string GetPortableDataHostDirectory()
+    {
+        var processPath = Environment.ProcessPath;
+        if (!string.IsNullOrEmpty(processPath)
+            && processPath.EndsWith(".exe", StringComparison.OrdinalIgnoreCase)
+            && !processPath.EndsWith("dotnet.exe", StringComparison.OrdinalIgnoreCase))
+        {
+            var directory = Path.GetDirectoryName(processPath);
+            if (!string.IsNullOrEmpty(directory))
+                return directory.TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar);
+        }
+        return GetExeDirectory();
     }
 }

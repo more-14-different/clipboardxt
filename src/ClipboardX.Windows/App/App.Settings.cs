@@ -1,3 +1,4 @@
+using System.IO;
 using System.Windows;
 
 namespace ClipboardManager;
@@ -19,7 +20,76 @@ public partial class App
 
         if (window.DialogResult != true) return;
 
+        var dataRootWillChange = !string.Equals(
+            Path.GetFullPath(window.RequestedDataRoot).TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar),
+            Path.GetFullPath(AppPaths.DataRoot).TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar),
+            StringComparison.OrdinalIgnoreCase);
+        _popup?.PrepareForStorageMigration(dataRootWillChange);
         _settings.ApplyEditableSettingsFrom(copy);
+        try
+        {
+            _settings.SaveSyncOrThrow();
+        }
+        catch (Exception ex)
+        {
+            if (dataRootWillChange)
+                _popup?.ReloadStorage(_settings);
+            LocalizedMessageBox.Show(
+                "当前设置无法安全写入，未执行存储迁移。\n\n" + ex.Message,
+                "保存失败",
+                MessageBoxButton.OK,
+                MessageBoxImage.Warning);
+            return;
+        }
+
+        StorageMigrationService.MigrationResult? migration = null;
+        try
+        {
+            migration = StorageMigrationService.MigrateAndCommit(
+                window.RequestedConfigRoot,
+                window.RequestedDataRoot);
+            if (migration.ConfigChanged || migration.DataChanged)
+            {
+                CustomFileDialogStore.ReloadFromCurrentPath();
+                _settings = AppSettings.Load();
+#if CLIPX_FILEJUMP
+                _explorerQuickFind?.Dispose();
+                _explorerQuickFind = null;
+#endif
+                if (migration.DataChanged)
+                    _popup?.ReloadStorage(_settings);
+            }
+        }
+        catch (Exception ex)
+        {
+            if (migration != null)
+            {
+                try
+                {
+                    StorageMigrationService.RollBackLocations(migration.Previous);
+                    CustomFileDialogStore.ReloadFromCurrentPath();
+                    _settings = AppSettings.Load();
+#if CLIPX_FILEJUMP
+                    _explorerQuickFind?.Dispose();
+                    _explorerQuickFind = null;
+#endif
+                    if (migration.DataChanged)
+                        _popup?.ReloadStorage(_settings);
+                }
+                catch { /* keep the last successfully loaded in-memory state */ }
+            }
+            else if (dataRootWillChange)
+            {
+                // Migration failed before the bootstrap cutover. Resume the old database and OCR queue.
+                _popup?.ReloadStorage(_settings);
+            }
+            LocalizedMessageBox.Show(
+                "存储位置未切换，旧位置和当前数据均已保留。\n\n" + ex.Message,
+                "存储迁移失败",
+                MessageBoxButton.OK,
+                MessageBoxImage.Warning);
+        }
+
         UiLanguage.Set(_settings.UiLanguage);
         _settings.ApplyRecentFolderLimit();
         SystemClipboardHelper.SetSystemClipboardHistoryEnabled(!_settings.ReplaceSystemWinV);

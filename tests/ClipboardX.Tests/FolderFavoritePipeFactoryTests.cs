@@ -41,10 +41,11 @@ public sealed class FolderFavoritePipeFactoryTests
     [Fact]
     public async Task CreateServer_AcceptsClientWithoutCurrentUserOnly()
     {
-        await using var server = FolderFavoritePipeFactory.CreateServer();
+        var pipeName = FolderFavoriteCommand.PipeName + "_test_" + Guid.NewGuid().ToString("N");
+        await using var server = FolderFavoritePipeFactory.CreateServer(pipeName);
         using var client = new NamedPipeClientStream(
             ".",
-            FolderFavoriteCommand.PipeName,
+            pipeName,
             PipeDirection.InOut,
             FolderFavoritePipeFactory.ClientOptions);
 

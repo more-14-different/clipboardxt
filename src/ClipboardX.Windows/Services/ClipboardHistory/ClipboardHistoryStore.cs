@@ -7,7 +7,7 @@ using Microsoft.Data.Sqlite;
 namespace ClipboardManager;
 
 /// <summary>
-/// 剪贴板普通历史（不含快捷短语）的 SQLite 持久化。库路径：%LocalAppData%\ClipboardX\clipboard_history.db
+/// 剪贴板普通历史（不含快捷短语）的 SQLite 持久化。库路径由 <see cref="AppPaths.SqliteDbFile"/> 解析。
 /// </summary>
 internal sealed partial class ClipboardHistoryStore
 {

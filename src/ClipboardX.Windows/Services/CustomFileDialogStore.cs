@@ -5,7 +5,7 @@ using System.Text.Json;
 namespace ClipboardManager;
 
 /// <summary>
-/// 持久化自定义文件对话框规则（与 settings.json 同目录下的独立文件）。
+/// 持久化自定义文件对话框规则（ConfigRoot/panels/file-jump 下的独立文件）。
 /// </summary>
 internal static class CustomFileDialogStore
 {
@@ -34,8 +34,16 @@ internal static class CustomFileDialogStore
     private static List<CustomFileDialogRule>? _rules;
     private static readonly object Sync = new();
 
-    /// <summary>当前规则文件完整路径（与 AppData ClipboardX 下 settings.json 同目录）。</summary>
+    /// <summary>当前规则文件完整路径（位于配置根的文件夹跳转分类中）。</summary>
     internal static string PersistencePath => StoreFile;
+
+    /// <summary>存储根切换后丢弃旧路径缓存，下次访问从新路径加载。</summary>
+    internal static void ReloadFromCurrentPath()
+    {
+        lock (Sync)
+            _rules = null;
+        RulesChanged?.Invoke();
+    }
 
     private sealed class Doc
     {
@@ -257,7 +265,7 @@ internal static class CustomFileDialogStore
             if (!string.IsNullOrEmpty(dir))
                 Directory.CreateDirectory(dir);
             var json = JsonSerializer.Serialize(new Doc { Rules = list }, JsonOpt);
-            File.WriteAllText(StoreFile, json);
+            AtomicFile.WriteAllText(StoreFile, json);
             RulesChanged?.Invoke();
         }
         catch { /* ignore */ }

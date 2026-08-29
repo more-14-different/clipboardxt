@@ -75,6 +75,7 @@ public partial class SettingsWindow : Window
         InitializeComponent();
         Icon = App.GetWindowIconSource();
         _settings = settings;
+        InitializeStorageLocations();
         _originalTheme = settings.Theme;
         _originalUiLanguage = UiLanguage.Normalize(settings.UiLanguage);
         _pendingUiLanguage = _originalUiLanguage;

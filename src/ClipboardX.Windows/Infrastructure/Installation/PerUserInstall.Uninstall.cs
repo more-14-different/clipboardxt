@@ -34,7 +34,7 @@ public static partial class PerUserInstall
     {
         var version = AppInfo.DisplayVersion;
         var verify = LocalizedMessageBox.Show(
-            $"将卸载 ClipboardX（版本 {version}）、移除开始菜单快捷方式、开机启动与「应用和功能」条目，并删除安装目录中的程序文件。\n\n是否同时删除配置与历史记录？（%AppData%\\ClipboardX，旧版可能在 ClipboardManager）\n\n「是」删除程序与配置；「否」只删程序；「取消」中止。",
+            $"将卸载 ClipboardX（版本 {version}）、移除开始菜单快捷方式、开机启动与「应用和功能」条目，并删除安装目录中的程序文件。\n\n是否同时删除 ClipboardX 配置与历史记录？\n配置：{AppPaths.ConfigRoot}\n数据：{AppPaths.DataRoot}\n\n自定义目录只删除 ClipboardX 已知文件，不会递归删除整个目录。\n\n「是」删除程序与配置；「否」只删程序；「取消」中止。",
             $"卸载 ClipboardX — {version}",
             System.Windows.MessageBoxButton.YesNoCancel,
             System.Windows.MessageBoxImage.Question);
@@ -70,12 +70,7 @@ public static partial class PerUserInstall
 
         if (removeAppData)
         {
-            try
-            {
-                if (Directory.Exists(AppPaths.DataRoot))
-                    Directory.Delete(AppPaths.DataRoot, recursive: true);
-            }
-            catch { /* ignore */ }
+            RemoveKnownStorageFiles();
 
             foreach (var folder in new[] { "ClipboardX", "ClipboardManager" })
             {
@@ -126,5 +121,29 @@ public static partial class PerUserInstall
             System.Windows.MessageBoxButton.OK,
             System.Windows.MessageBoxImage.Information);
         return true;
+    }
+
+    private static void RemoveKnownStorageFiles()
+    {
+        var files = new[]
+        {
+            AppPaths.SettingsFile,
+            AppPaths.CustomDialogsFile,
+            AppPaths.FileJumpPanelStateFile,
+            AppPaths.SqliteDbFile,
+            AppPaths.SqliteDbFile + "-wal",
+            AppPaths.SqliteDbFile + "-shm",
+            AppPaths.ShellNavigateLogFile,
+            AppPaths.ClipboardDiagnosticsLogFile,
+            AppPaths.ExplorerQuickFindLogFile,
+            Path.Combine(AppPaths.DataRoot, "migration.json"),
+        };
+        foreach (var file in files.SelectMany(static path => new[] { path, path + ".bak" }))
+        {
+            try { if (File.Exists(file)) File.Delete(file); } catch { /* ignore */ }
+        }
+
+        try { if (File.Exists(AppPaths.BootstrapFile)) File.Delete(AppPaths.BootstrapFile); } catch { }
+        try { if (File.Exists(AppPaths.BootstrapFile + ".bak")) File.Delete(AppPaths.BootstrapFile + ".bak"); } catch { }
     }
 }

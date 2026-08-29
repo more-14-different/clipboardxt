@@ -90,7 +90,20 @@ public partial class App : Application
         RegisterProbingAssemblyResolve();
         base.OnStartup(e);
 
-        AppPaths.Initialize(PerUserInstall.IsRunningFromInstallLocation());
+        try
+        {
+            AppPaths.Initialize(PerUserInstall.IsRunningFromInstallLocation());
+        }
+        catch (Exception ex)
+        {
+            System.Windows.MessageBox.Show(
+                "ClipboardX 无法打开配置或数据目录。为防止用空配置覆盖现有数据，程序不会继续启动。\n\n" + ex.Message,
+                "ClipboardX 存储位置不可用",
+                MessageBoxButton.OK,
+                MessageBoxImage.Error);
+            Shutdown(2);
+            return;
+        }
 
         if (AltVClipboardProvider.TryHandleCommandLine(e.Args, out var providerExitCode))
         {
@@ -142,6 +155,11 @@ public partial class App : Application
                 _settings = AppSettings.Load();
                 added = FolderFavoriteCommand.TryAdd(_settings, requestedFavoritePath, out _);
             }
+            catch (Exception ex)
+            {
+                ShowSettingsLoadFailure(ex);
+                added = false;
+            }
             finally
             {
                 commandMutex.ReleaseMutex();
@@ -150,7 +168,16 @@ public partial class App : Application
             return;
         }
 
-        _settings = AppSettings.Load();
+        try
+        {
+            _settings = AppSettings.Load();
+        }
+        catch (Exception ex)
+        {
+            ShowSettingsLoadFailure(ex);
+            Shutdown(2);
+            return;
+        }
         UiLanguage.Initialize(_settings.UiLanguage);
 
         if (ProcessElevation.ShouldRequestElevation(
@@ -246,6 +273,15 @@ public partial class App : Application
             "关于 ClipboardX",
             MessageBoxButton.OK,
             MessageBoxImage.Information);
+    }
+
+    private static void ShowSettingsLoadFailure(Exception ex)
+    {
+        LocalizedMessageBox.Show(
+            "ClipboardX 无法安全读取配置文件，因此不会使用空白默认值继续运行。\n\n" + ex.Message,
+            "ClipboardX 配置读取失败",
+            MessageBoxButton.OK,
+            MessageBoxImage.Error);
     }
 
     /// <summary>与托盘相同图稿，用于 WPF 窗口标题栏。</summary>

@@ -1,12 +1,15 @@
-using System.IO;
 using System.Text.Json;
+using System.Text.Json.Nodes;
 
 namespace ClipboardManager;
 
 public partial class AppSettings
-{    private static readonly object s_saveLock = new();
+{
+    private static readonly object s_saveLock = new();
     private static CancellationTokenSource? s_pendingSaveCts;
     private static AppSettings? s_pendingSaveSnapshot;
+    private static string? s_pendingSettingsFile;
+    private static string? s_pendingPanelStateFile;
 
     public void Save()
     {
@@ -16,32 +19,29 @@ public partial class AppSettings
             lock (s_saveLock)
             {
                 s_pendingSaveSnapshot = snapshot;
+                s_pendingSettingsFile = SettingsFile;
+                s_pendingPanelStateFile = AppPaths.FileJumpPanelStateFile;
                 s_pendingSaveCts?.Cancel();
                 s_pendingSaveCts = new CancellationTokenSource();
                 var token = s_pendingSaveCts.Token;
-                var settingsDir = SettingsDir;
-                var settingsFile = SettingsFile;
                 Task.Run(async () =>
                 {
                     try
                     {
                         await Task.Delay(80, token).ConfigureAwait(false);
-                        AppSettings toWrite;
                         lock (s_saveLock)
                         {
                             if (token.IsCancellationRequested) return;
-                            toWrite = s_pendingSaveSnapshot;
-                            s_pendingSaveSnapshot = null;
-                        }
-                        if (toWrite != null)
-                        {
-                            Directory.CreateDirectory(settingsDir);
-                            var json = JsonSerializer.Serialize(toWrite, new JsonSerializerOptions { WriteIndented = true });
-                            File.WriteAllText(settingsFile, json);
+                            var toWrite = s_pendingSaveSnapshot;
+                            var settingsFile = s_pendingSettingsFile;
+                            var panelStateFile = s_pendingPanelStateFile;
+                            ClearPendingUnlocked();
+                            if (toWrite != null && settingsFile != null && panelStateFile != null)
+                                WriteSnapshot(toWrite, settingsFile, panelStateFile);
                         }
                     }
                     catch (OperationCanceledException) { }
-                    catch { }
+                    catch { /* persistence failure must not crash clipboard handling */ }
                 });
             }
         }
@@ -50,39 +50,59 @@ public partial class AppSettings
 
     public void SaveSync()
     {
-        try
+        try { SaveSyncOrThrow(); } catch { }
+    }
+
+    internal void SaveSyncOrThrow()
+    {
+        lock (s_saveLock)
         {
-            lock (s_saveLock)
-            {
-                s_pendingSaveCts?.Cancel();
-                s_pendingSaveSnapshot = null;
-            }
-            Directory.CreateDirectory(SettingsDir);
-            var json = JsonSerializer.Serialize(this, new JsonSerializerOptions { WriteIndented = true });
-            File.WriteAllText(SettingsFile, json);
+            s_pendingSaveCts?.Cancel();
+            ClearPendingUnlocked();
+            WriteSnapshot(this, SettingsFile, AppPaths.FileJumpPanelStateFile);
         }
-        catch { }
     }
 
     public static void FlushPendingSave()
     {
         try
         {
-            AppSettings? toWrite;
             lock (s_saveLock)
             {
                 s_pendingSaveCts?.Cancel();
-                toWrite = s_pendingSaveSnapshot;
-                s_pendingSaveSnapshot = null;
-            }
-            if (toWrite != null)
-            {
-                Directory.CreateDirectory(SettingsDir);
-                var json = JsonSerializer.Serialize(toWrite, new JsonSerializerOptions { WriteIndented = true });
-                File.WriteAllText(SettingsFile, json);
+                var toWrite = s_pendingSaveSnapshot;
+                var settingsFile = s_pendingSettingsFile;
+                var panelStateFile = s_pendingPanelStateFile;
+                ClearPendingUnlocked();
+                if (toWrite != null && settingsFile != null && panelStateFile != null)
+                    WriteSnapshot(toWrite, settingsFile, panelStateFile);
             }
         }
         catch { }
     }
-}
 
+    private static void WriteSnapshot(AppSettings settings, string settingsFile, string panelStateFile)
+    {
+        // Panel state is committed first. If that fails, the old config remains authoritative.
+        PanelDataStore.SaveTo(settings, panelStateFile);
+        AtomicFile.WriteAllText(settingsFile, SerializeConfiguration(settings));
+    }
+
+    internal static string SerializeConfiguration(AppSettings settings)
+    {
+        var node = JsonSerializer.SerializeToNode(settings, new JsonSerializerOptions { WriteIndented = true })
+                   as JsonObject ?? new JsonObject();
+        node.Remove(nameof(FolderFavorites));
+        node.Remove(nameof(LastFileDialogFolder));
+        node.Remove(nameof(RecentFileDialogFolders));
+        node.Remove(nameof(FolderConfirmCounts));
+        return node.ToJsonString(new JsonSerializerOptions { WriteIndented = true });
+    }
+
+    private static void ClearPendingUnlocked()
+    {
+        s_pendingSaveSnapshot = null;
+        s_pendingSettingsFile = null;
+        s_pendingPanelStateFile = null;
+    }
+}

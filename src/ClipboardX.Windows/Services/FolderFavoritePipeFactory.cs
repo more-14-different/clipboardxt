@@ -9,14 +9,14 @@ internal static class FolderFavoritePipeFactory
 {
     internal const PipeOptions ClientOptions = PipeOptions.Asynchronous;
 
-    internal static NamedPipeServerStream CreateServer()
+    internal static NamedPipeServerStream CreateServer(string? pipeName = null)
     {
         using var identity = WindowsIdentity.GetCurrent();
         var userSid = identity.User
             ?? throw new InvalidOperationException("Cannot determine the current Windows user SID.");
 
         return NamedPipeServerStreamAcl.Create(
-            FolderFavoriteCommand.PipeName,
+            pipeName ?? FolderFavoriteCommand.PipeName,
             PipeDirection.InOut,
             1,
             PipeTransmissionMode.Byte,

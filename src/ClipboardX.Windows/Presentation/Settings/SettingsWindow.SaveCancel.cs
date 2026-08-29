@@ -14,6 +14,13 @@ public partial class SettingsWindow : Window
             return;
         }
 
+        if (!TryCaptureStorageLocations(out var storageError))
+        {
+            LocalizedMessageBox.Show(storageError ?? "存储位置无效", "提示",
+                MessageBoxButton.OK, MessageBoxImage.Warning);
+            return;
+        }
+
         string? explorerEverythingMaxResultsText = null;
 #if CLIPX_FILEJUMP
         explorerEverythingMaxResultsText = ExplorerEverythingMaxResultsBox.Text;
