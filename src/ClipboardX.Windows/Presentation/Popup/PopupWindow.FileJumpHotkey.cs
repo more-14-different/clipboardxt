@@ -15,6 +15,7 @@ public partial class PopupWindow : Window
         }
         catch (Exception ex)
         {
+            _isFileJumpRequestPending = false;
             ShellNavigateLog.Write("filejump", "TryJumpFileDialogToLastFolder: " + ex);
         }
     }
@@ -22,18 +23,25 @@ public partial class PopupWindow : Window
     private void TryJumpFileDialogToLastFolderCore()
     {
         if (_appSettings == null) return;
+        if (HasHigherPrioritySearchPanel) return;
+
+        _isFileJumpRequestPending = true;
 
         var fgNow = Win32.GetForegroundWindow();
         var dialogHwnd = ResolveFileJumpTargetHwndInternal(fgNow);
         if (dialogHwnd == IntPtr.Zero)
         {
             OpenGlobalFavoritesPicker(fgNow);
+            _isFileJumpRequestPending = false;
             return;
         }
 
         // 列表窗正在 new 的过程中尚未赋给 _activeFileJumpPicker：忽略重复热键，避免再次排队打开。
         if (_fileJumpPickerOpen.IsOpening && _activeFileJumpPicker == null)
+        {
+            _isFileJumpRequestPending = false;
             return;
+        }
 
         var mem = _appSettings.LastFileDialogFolder?.Trim();
         var allowShellInject = _appSettings.EnableShellNavigateInject;
@@ -45,41 +53,51 @@ public partial class PopupWindow : Window
             CopyRecentForJump(_appSettings) ?? []);
         var allowCapture = allowShellInject;
 
-        _fileJumpCandidateCollection.TryStart(
+        if (!_fileJumpCandidateCollection.TryStart(
             request,
             result =>
             {
-                if (result.Outcome is not (FileJumpCandidateCollectionOutcome.Succeeded
-                    or FileJumpCandidateCollectionOutcome.Failed))
-                    return;
-
-                if (result.Outcome == FileJumpCandidateCollectionOutcome.Failed)
+                try
                 {
-                    ShellNavigateLog.Write(
-                        "filejump",
-                        $"CollectCandidates (hotkey) failed at {result.FailureStage}: {result.FailureSummary}");
-                }
+                    if (result.Outcome is not (FileJumpCandidateCollectionOutcome.Succeeded
+                        or FileJumpCandidateCollectionOutcome.Failed))
+                        return;
 
-                Action? afterPickerAssigned = null;
-                if (result.Phase == FileJumpCandidateCollectionPhase.Initial)
+                    if (result.Outcome == FileJumpCandidateCollectionOutcome.Failed)
+                    {
+                        ShellNavigateLog.Write(
+                            "filejump",
+                            $"CollectCandidates (hotkey) failed at {result.FailureStage}: {result.FailureSummary}");
+                    }
+
+                    Action? afterPickerAssigned = null;
+                    if (result.Phase == FileJumpCandidateCollectionPhase.Initial)
+                    {
+                        afterPickerAssigned = () =>
+                            _fileJumpCandidateCollection.TryScheduleDeferredFull(
+                                result.Ticket,
+                                full => ApplyDeferredFileJumpCandidates(request.DialogHwnd, result.Ticket, full));
+                    }
+
+                    var candidates = result.Outcome == FileJumpCandidateCollectionOutcome.Succeeded
+                        ? result.Candidates.ToList()
+                        : [];
+                    TryJumpFileDialogToLastFolderContinueAfterCollect(
+                        request,
+                        candidates,
+                        allowCapture,
+                        result.Ticket,
+                        afterPickerAssigned);
+                }
+                finally
                 {
-                    afterPickerAssigned = () =>
-                        _fileJumpCandidateCollection.TryScheduleDeferredFull(
-                            result.Ticket,
-                            full => ApplyDeferredFileJumpCandidates(request.DialogHwnd, result.Ticket, full));
+                    _isFileJumpRequestPending = false;
                 }
-
-                var candidates = result.Outcome == FileJumpCandidateCollectionOutcome.Succeeded
-                    ? result.Candidates.ToList()
-                    : [];
-                TryJumpFileDialogToLastFolderContinueAfterCollect(
-                    request,
-                    candidates,
-                    allowCapture,
-                    result.Ticket,
-                    afterPickerAssigned);
             },
-            out _);
+            out _))
+        {
+            _isFileJumpRequestPending = false;
+        }
     }
 
     private void TryJumpFileDialogToLastFolderContinueAfterCollect(

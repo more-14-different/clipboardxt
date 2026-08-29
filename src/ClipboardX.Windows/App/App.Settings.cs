@@ -177,6 +177,14 @@ public partial class App
             Dispatcher,
             _settings,
             () => _popup?.HasActivePanelForExplorerQuickFind == true);
+        _popup?.ConfigureExplorerQuickFindInterop(
+            () => _explorerQuickFind?.HasVisibleSession == true,
+            text => _explorerQuickFind?.TryInsertClipboardText(text) == true,
+            active => _explorerQuickFind?.SetClipboardOverlayActive(active));
+        _popup?.ConfigureExplorerQuickFindExternalSinkInterop(
+            () => _explorerQuickFind?.HasVisibleSession == true,
+            text => _explorerQuickFind?.TryInsertExternalLauncherText(text) == true,
+            active => _explorerQuickFind?.SetExternalLauncherOverlayActive(active));
         _explorerQuickFind.Start();
     }
 #endif

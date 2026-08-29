@@ -52,12 +52,51 @@ public sealed partial class ExplorerQuickFindController : IDisposable
         if (ExternalLauncherHotkeyHelper.IsTriggerKey(kb.vkCode))
             return Win32.CallNextHookEx(_hook, nCode, wParam, lParam);
 
+        if (_externalLauncherOverlayActive)
+            return Win32.CallNextHookEx(_hook, nCode, wParam, lParam);
+
+        var controlNow = (Win32.GetAsyncKeyState(0x11) & 0x8000) != 0;
+        var altNow = (Win32.GetAsyncKeyState(0x12) & 0x8000) != 0;
+        var shiftNow = (Win32.GetAsyncKeyState(0x10) & 0x8000) != 0;
+        var windowsNow = (Win32.GetAsyncKeyState(0x5B) & 0x8000) != 0
+                      || (Win32.GetAsyncKeyState(0x5C) & 0x8000) != 0;
+        var panelTrigger = ClipboardXPanelHotkeyMatcher.Match(
+            _settings,
+            kb.vkCode,
+            controlNow,
+            altNow,
+            shiftNow,
+            windowsNow);
+        if (panelTrigger != ClipboardXPanelHotkeyKind.None)
+        {
+            if (_sessionActive)
+            {
+                // 只有剪贴板面板可以覆盖当前 Explorer 筛选；同级的 Ctrl+G、移动到和复制到
+                // 不得反向叠加，因此在低级钩处直接消费它们的触发键。
+                if (panelTrigger != ClipboardXPanelHotkeyKind.Clipboard)
+                    return (IntPtr)1;
+            }
+            else
+            {
+                Volatile.Write(
+                    ref _panelTriggerSuppressionUntilTick,
+                    Environment.TickCount64 + 1500);
+            }
+            return Win32.CallNextHookEx(_hook, nCode, wParam, lParam);
+        }
+
+        if (!_sessionActive
+            && Environment.TickCount64 < Volatile.Read(ref _panelTriggerSuppressionUntilTick))
+        {
+            return Win32.CallNextHookEx(_hook, nCode, wParam, lParam);
+        }
+
         // ClipboardX 的主面板、移动到/复制到以及 Ctrl+G 面板大多使用
         // WS_EX_NOACTIVATE，前台 HWND 仍然是 Explorer。必须在 Explorer 上下文判断前
         // 先做进程内互斥，否则本钩会抢走这些面板中的键入。
         if (_hasOtherClipboardXPanel?.Invoke() == true)
         {
-            if (_sessionActive)
+            if (_sessionActive && !_clipboardOverlayActive)
                 _dispatcher.BeginInvoke(EndSession);
             return Win32.CallNextHookEx(_hook, nCode, wParam, lParam);
         }
@@ -95,7 +134,7 @@ public sealed partial class ExplorerQuickFindController : IDisposable
         }
 
         if (IsModifierKey(kb.vkCode))
-            return (IntPtr)1;
+            return PassThrough();
 
         var ctrl = (Win32.GetAsyncKeyState(0x11) & 0x8000) != 0;
         var alt = (Win32.GetAsyncKeyState(0x12) & 0x8000) != 0;

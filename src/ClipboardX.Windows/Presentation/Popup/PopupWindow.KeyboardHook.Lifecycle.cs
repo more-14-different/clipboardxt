@@ -1,3 +1,4 @@
+using System.Runtime.InteropServices;
 using System.Windows;
 
 namespace ClipboardManager;
@@ -32,6 +33,12 @@ public partial class PopupWindow : Window
             _keyboardHook = Win32.SetWindowsHookEx(
                 Win32.WH_KEYBOARD_LL, s_popupKeyboardHookThunk, Win32.GetModuleHandle(null), 0);
             s_popupKeyboardHookForNext = _keyboardHook;
+            if (_keyboardHook == IntPtr.Zero)
+            {
+                s_popupKeyboardHookOwner = null;
+                ClipboardDiagnosticsLog.Write(
+                    $"native keyboard hook install failed win32={Marshal.GetLastWin32Error()}");
+            }
         });
     }
 

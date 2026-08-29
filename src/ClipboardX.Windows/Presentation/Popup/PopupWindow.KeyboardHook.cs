@@ -39,6 +39,30 @@ public partial class PopupWindow : Window
         if (ExternalLauncherHotkeyHelper.IsTriggerKey(kb.vkCode))
             return Win32.CallNextHookEx(_keyboardHook, nCode, wParam, lParam);
 
+        if (Volatile.Read(ref _externalLauncherOverlayTarget)
+            == (int)ClipboardXExternalTextTarget.Clipboard + 1)
+        {
+            return Win32.CallNextHookEx(_keyboardHook, nCode, wParam, lParam);
+        }
+
+        if (isKeyDown && _appSettings != null)
+        {
+            var panelTrigger = ClipboardXPanelHotkeyMatcher.Match(
+                _appSettings,
+                kb.vkCode,
+                (Win32.GetAsyncKeyState(Win32.VK_CONTROL) & 0x8000) != 0,
+                (Win32.GetAsyncKeyState(Win32.VK_MENU) & 0x8000) != 0,
+                (Win32.GetAsyncKeyState(Win32.VK_SHIFT) & 0x8000) != 0,
+                (Win32.GetAsyncKeyState(Win32.VK_LWIN) & 0x8000) != 0
+                    || (Win32.GetAsyncKeyState(Win32.VK_RWIN) & 0x8000) != 0);
+            if (panelTrigger is ClipboardXPanelHotkeyKind.FileJump
+                or ClipboardXPanelHotkeyKind.ExplorerCopyTo
+                or ClipboardXPanelHotkeyKind.ExplorerMoveTo)
+            {
+                return (IntPtr)1;
+            }
+        }
+
         UpdatePassthroughModifierLatch(kb.vkCode, isKeyDown, isKeyUp);
 
         if (_activeFileJumpPicker != null && !_isFileJumpSearchPasteRoutingActive)

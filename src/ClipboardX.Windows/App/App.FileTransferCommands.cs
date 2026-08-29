@@ -52,6 +52,7 @@ public partial class App
 
     private void QueueFileTransferRequest(FileTransferCommandRequest request)
     {
+        _popup?.ArmExplorerTransferIntent(request.AggregateAdjacent ? 1500 : 2500);
         if (!request.AggregateAdjacent)
         {
             FlushPendingAdjacentFileTransfer();

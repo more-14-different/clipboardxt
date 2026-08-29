@@ -38,6 +38,17 @@ internal sealed class FileJumpPickerOpenCoordinator
         }
     }
 
+    internal bool IsPending
+    {
+        get
+        {
+            lock (_gate)
+                return _state is FileJumpPickerOpenState.Delayed
+                    or FileJumpPickerOpenState.Opening
+                    or FileJumpPickerOpenState.Active;
+        }
+    }
+
     internal bool IsActive
     {
         get

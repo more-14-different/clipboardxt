@@ -36,9 +36,11 @@ public partial class PopupWindow : Window
 
     private void ShowPopup()
     {
+        _isPopupOpening = true;
         _targetWindow = Win32.GetForegroundWindow();
         BeginExternalTextSinkLease();
         BeginFileJumpSearchPasteRoutingIfAvailable();
+        BeginExplorerQuickFindSearchPasteRoutingIfAvailable();
         var rememberOperationState = _appSettings?.RememberPanelOperationState == true;
         var selectedBeforeRefresh = rememberOperationState
             ? ItemsList.SelectedItem as ClipboardEntry
@@ -92,6 +94,7 @@ public partial class PopupWindow : Window
             PositionPopup(caretAutomationProbe);
 
             _isPopupVisible = true;
+            _isPopupOpening = false;
 
             ApplyPendingPositionSetWindowPos();
             TryApplyPendingPositionAsWpfLeftTop();
@@ -101,6 +104,7 @@ public partial class PopupWindow : Window
         finally
         {
             _positionMutation.SetPresentationLock(false);
+            _isPopupOpening = false;
         }
 
         // Show()+UpdateLayout 后再做一次定位 + SetWindowPos，确保最终帧停在第二次（caret/UIA 命中）的坐标后才点亮 Opacity，避免「先错位再闪到正确位置」
@@ -141,6 +145,7 @@ public partial class PopupWindow : Window
         if (_isResizing) return;
         CancelPendingSearchRefresh();
         EndFileJumpSearchPasteRouting();
+        EndExplorerQuickFindSearchPasteRouting();
         _menuAltGesture.ReleaseSwallowedAlt();
         _passthroughModifierLatch = 0;
         _popupPinned = false;

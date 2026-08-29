@@ -66,6 +66,12 @@ public partial class PopupWindow : Window
             return;
         }
 
+        if (await TryPasteEntryIntoExplorerQuickFindAsync(item, hidePopupAfter))
+        {
+            PlayPasteSucceededSound();
+            return;
+        }
+
         if (_targetWindow != IntPtr.Zero && !Win32.IsWindow(_targetWindow))
             _targetWindow = IntPtr.Zero;
 

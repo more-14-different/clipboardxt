@@ -234,6 +234,7 @@ public sealed partial class ExplorerQuickFindController : IDisposable
 
     private void ResetSessionState()
     {
+        _clipboardOverlayActive = false;
         _session = false;
         _sessionActive = false;
         _sessionExplorerFrame = IntPtr.Zero;

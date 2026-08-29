@@ -12,6 +12,8 @@ public partial class PopupWindow
         IReadOnlyList<string>? capturedSources = null,
         IntPtr sourceWindow = default)
     {
+        if (HasHigherPrioritySearchPanel) return;
+        ArmExplorerTransferIntent();
         sourceWindow = sourceWindow == IntPtr.Zero ? Win32.GetForegroundWindow() : sourceWindow;
         if (capturedSources == null
             && ProcessElevation.IsCurrentProcessElevated()
@@ -144,6 +146,11 @@ public partial class PopupWindow
         IntPtr interactionTargetWindow = default)
     {
         if (_appSettings == null) return;
+        if (HasHigherPrioritySearchPanel)
+        {
+            Volatile.Write(ref _explorerTransferIntentUntilTick, 0);
+            return;
+        }
         if (_activeFileJumpPicker != null || _fileJumpPickerOpen.IsOpening)
         {
             ClipboardDiagnosticsLog.Write(
@@ -188,6 +195,7 @@ public partial class PopupWindow
             purpose: purpose,
             targetFolderCallback: onSelected);
         _activeFileJumpPicker = picker;
+        Volatile.Write(ref _explorerTransferIntentUntilTick, 0);
         ClipboardDiagnosticsLog.Write(
             $"target folder picker show purpose={purpose} candidates={candidates.Count} sources={sourceHints.Count}");
         picker.Closed += (_, _) =>
@@ -196,6 +204,12 @@ public partial class PopupWindow
                 _activeFileJumpPicker = null;
         };
         picker.Show();
+    }
+
+    internal void ArmExplorerTransferIntent(int milliseconds = 2500)
+    {
+        var until = Environment.TickCount64 + Math.Max(250, milliseconds);
+        Volatile.Write(ref _explorerTransferIntentUntilTick, until);
     }
 
     private static string MakeUniqueDestinationPath(string directory, string fileName)

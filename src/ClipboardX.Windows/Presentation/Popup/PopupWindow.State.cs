@@ -89,6 +89,7 @@ public partial class PopupWindow : Window
     private const int SelfWriteEchoWindowMs = 500;
     /// <summary>粘贴流程及连续段保持状态，用于阻止监控回波和 FIFO 插队。</summary>
     private readonly PasteExecutionTracker _pasteExecution = new();
+    private volatile bool _isPopupOpening;
     private volatile bool _isPopupVisible;
     private readonly SearchEditorState _searchEditor = new();
     private string _searchText => _searchEditor.Text;
@@ -200,9 +201,14 @@ public partial class PopupWindow : Window
     /// 因此提供一个只读、无 WPF 跨线程访问的快速门控。
     /// </summary>
     internal bool HasActivePanelForExplorerQuickFind =>
-        _isPopupVisible
+        _isPopupOpening
+        || _isPopupVisible
         || Volatile.Read(ref _activeFileJumpPicker) != null
-        || _fileJumpPickerOpen.IsOpening;
+        || _fileJumpPickerOpen.IsPending
+        || _isFileJumpRequestPending
+        || Environment.TickCount64 < Volatile.Read(ref _explorerTransferIntentUntilTick);
+    private volatile bool _isFileJumpRequestPending;
+    private long _explorerTransferIntentUntilTick;
     private readonly FileJumpOneShotTimer _fileJumpAutoOpenDelay = new();
     private readonly FileJumpCandidateCollectionCoordinator _fileJumpCandidateCollection;
     private readonly FileJumpAutoOpenRetryTracker _fileJumpAutoOpenRetry = new();

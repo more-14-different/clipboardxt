@@ -66,6 +66,34 @@ public sealed class FileJumpPickerOpenCoordinatorTests
     }
 
     [Fact]
+    public void IsPending_CoversDelayedOpeningAndActiveUntilClosed()
+    {
+        var timerFactory = new FakeTimerFactory();
+        var ui = new Queue<Action>();
+        var coordinator = CreateCoordinator(timerFactory, ui);
+
+        Assert.True(coordinator.TrySchedule(
+            TimeSpan.FromMilliseconds(80),
+            ticket =>
+            {
+                Assert.True(coordinator.IsPending);
+                Assert.True(coordinator.IsOpening);
+                return true;
+            },
+            out var ticket));
+
+        Assert.True(coordinator.IsPending);
+        timerFactory.Created[0].Fire();
+        Drain(ui);
+        Assert.True(coordinator.IsPending);
+        Assert.True(coordinator.IsActive);
+
+        coordinator.Close(ticket);
+
+        Assert.False(coordinator.IsPending);
+    }
+
+    [Fact]
     public void TrySchedule_WhileOpeningOrActiveReturnsFalse()
     {
         var timerFactory = new FakeTimerFactory();

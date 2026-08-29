@@ -28,6 +28,12 @@ public partial class FileDialogJumpPickerWindow : Window
             _jumpKeyboardHook = Win32.SetWindowsHookEx(
                 Win32.WH_KEYBOARD_LL, s_jumpPickerKbThunk, Win32.GetModuleHandle(null), 0);
             s_jumpPickerKbHookForNext = _jumpKeyboardHook;
+            if (_jumpKeyboardHook == IntPtr.Zero)
+            {
+                s_jumpPickerKbOwner = null;
+                ClipboardDiagnosticsLog.Write(
+                    $"native jump-picker keyboard hook install failed win32={Marshal.GetLastWin32Error()}");
+            }
         });
     }
 
@@ -57,7 +63,26 @@ public partial class FileDialogJumpPickerWindow : Window
         if (ExternalLauncherHotkeyHelper.IsTriggerKey(kb.vkCode))
             return Win32.CallNextHookEx(_jumpKeyboardHook, nCode, wParam, lParam);
 
-        if (_suppressJumpHook || _suppressJumpHookForClipboardPopup)
+        var panelTrigger = ClipboardXPanelHotkeyMatcher.Match(
+            _settings,
+            kb.vkCode,
+            (Win32.GetAsyncKeyState(Win32.VK_CONTROL) & 0x8000) != 0,
+            (Win32.GetAsyncKeyState(Win32.VK_MENU) & 0x8000) != 0,
+            (Win32.GetAsyncKeyState(Win32.VK_SHIFT) & 0x8000) != 0,
+            (Win32.GetAsyncKeyState(Win32.VK_LWIN) & 0x8000) != 0
+                || (Win32.GetAsyncKeyState(Win32.VK_RWIN) & 0x8000) != 0);
+        if (panelTrigger == ClipboardXPanelHotkeyKind.Clipboard)
+            return Win32.CallNextHookEx(_jumpKeyboardHook, nCode, wParam, lParam);
+        if (panelTrigger is ClipboardXPanelHotkeyKind.FileJump
+            or ClipboardXPanelHotkeyKind.ExplorerCopyTo
+            or ClipboardXPanelHotkeyKind.ExplorerMoveTo)
+        {
+            return (IntPtr)1;
+        }
+
+        if (_suppressJumpHook
+            || _suppressJumpHookForClipboardPopup
+            || _suppressJumpHookForExternalLauncher)
             return Win32.CallNextHookEx(_jumpKeyboardHook, nCode, wParam, lParam);
         if (!KeyboardHookShouldObserveForeground())
             return Win32.CallNextHookEx(_jumpKeyboardHook, nCode, wParam, lParam);

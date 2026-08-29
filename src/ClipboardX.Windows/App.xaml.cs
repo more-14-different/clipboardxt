@@ -242,6 +242,7 @@ public partial class App : Application
 #if CLIPX_FILEJUMP
         SyncExplorerQuickFindHook();
 #endif
+        StartClipboardXExternalTextSinkServer();
         _ = CheckForUpdatesOnStartupAsync();
         DispatchStartupFileTransferRequest();
     }
@@ -308,6 +309,8 @@ public partial class App : Application
         _fileTransferCaptureGateServer = null;
         _fileTransferCommandServer?.Dispose();
         _fileTransferCommandServer = null;
+        _clipboardXExternalTextSinkServer?.Dispose();
+        _clipboardXExternalTextSinkServer = null;
         AppSettings.FlushPendingSave();
 
         if (_settings.ClearHistoryOnExit)

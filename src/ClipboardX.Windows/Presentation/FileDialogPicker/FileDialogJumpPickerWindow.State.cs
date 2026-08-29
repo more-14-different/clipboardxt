@@ -47,6 +47,7 @@ public partial class FileDialogJumpPickerWindow
     private bool _restoreOwnerFocusOnClose;
     private bool _suppressJumpHook;
     private volatile bool _suppressJumpHookForClipboardPopup;
+    private volatile bool _suppressJumpHookForExternalLauncher;
     private IntPtr _hwnd;
     private bool _isOurSetWindowPosForPicker;
     private bool _lockJumpPickerNomove;
@@ -54,6 +55,7 @@ public partial class FileDialogJumpPickerWindow
     private bool _clickReceivedByJumpPicker;
     private bool _suppressDismissForSubDialog;
     private volatile bool _suppressDismissForClipboardPopup;
+    private volatile bool _suppressDismissForExternalLauncher;
     private volatile bool _isPickerReadyForMouseHook;
     private IntPtr _jumpPickerWinEventHook;
     private IntPtr _ownerDestroyHook;
@@ -123,8 +125,16 @@ public partial class FileDialogJumpPickerWindow
         _suppressDismissForClipboardPopup = active;
     }
 
+    internal void SetExternalLauncherInteraction(bool active)
+    {
+        _suppressJumpHookForExternalLauncher = active;
+        _suppressDismissForExternalLauncher = active;
+    }
+
     private bool IsDismissSuppressed =>
-        _suppressDismissForSubDialog || _suppressDismissForClipboardPopup;
+        _suppressDismissForSubDialog
+        || _suppressDismissForClipboardPopup
+        || _suppressDismissForExternalLauncher;
 
     private static void PerfLog(string eventName, long elapsedMs, long thresholdMs, string detail = "")
     {

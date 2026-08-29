@@ -36,6 +36,9 @@ public sealed partial class ExplorerQuickFindController : IDisposable
 
     // ---- 钩回调线程快速判断用（原子读写） ----
     private volatile bool _sessionActive;
+    private volatile bool _clipboardOverlayActive;
+    private volatile bool _externalLauncherOverlayActive;
+    private long _panelTriggerSuppressionUntilTick;
 
     // ---- 异步初始化期间缓冲（BeginSessionAsync 完成前到达的字符） ----
     private readonly List<char> _pendingChars = new();
@@ -48,6 +51,38 @@ public sealed partial class ExplorerQuickFindController : IDisposable
         _dispatcher = dispatcher;
         _settings = settings;
         _hasOtherClipboardXPanel = hasOtherClipboardXPanel;
+    }
+
+    internal bool HasVisibleSession => _session && _window?.IsVisible == true;
+
+    internal void SetClipboardOverlayActive(bool active)
+    {
+        _clipboardOverlayActive = active && HasVisibleSession;
+    }
+
+    internal void SetExternalLauncherOverlayActive(bool active)
+    {
+        _externalLauncherOverlayActive = active;
+    }
+
+    internal bool TryInsertClipboardText(string text)
+    {
+        if (!_clipboardOverlayActive || !HasVisibleSession || string.IsNullOrEmpty(text))
+            return false;
+        if (!_searchEditor.InsertPastedText(text))
+            return false;
+        RefreshAfterSearchTextEdit();
+        return true;
+    }
+
+    internal bool TryInsertExternalLauncherText(string text)
+    {
+        if (!_externalLauncherOverlayActive || !HasVisibleSession || string.IsNullOrEmpty(text))
+            return false;
+        if (!_searchEditor.InsertPastedText(text))
+            return false;
+        RefreshAfterSearchTextEdit();
+        return true;
     }
 
     public void Start()
