@@ -173,7 +173,10 @@ public partial class App
             return;
         }
 
-        _explorerQuickFind ??= new ExplorerQuickFindController(Dispatcher, _settings);
+        _explorerQuickFind ??= new ExplorerQuickFindController(
+            Dispatcher,
+            _settings,
+            () => _popup?.HasActivePanelForExplorerQuickFind == true);
         _explorerQuickFind.Start();
     }
 #endif

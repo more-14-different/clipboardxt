@@ -29,6 +29,16 @@ public sealed partial class ExplorerQuickFindController : IDisposable
             catch { /* ignore */ }
         }
 
+        // 路径解析期间可能已经打开了 ClipboardX 的其他 NOACTIVATE 面板，或本会话已被取消。
+        // 不能让较晚返回的异步初始化把已结束的键入筛选重新弹出来。
+        if (!_sessionActive
+            || _sessionExplorerFrame != frame
+            || _hasOtherClipboardXPanel?.Invoke() == true)
+        {
+            ResetSessionState();
+            return;
+        }
+
         _session = true;
         _sessionExplorerFrame = frame;
         if (string.IsNullOrEmpty(folder))
@@ -46,13 +56,14 @@ public sealed partial class ExplorerQuickFindController : IDisposable
         var rememberedQuery = _settings.RememberPanelOperationState
             ? _settings.PanelOperationStates.ExplorerQuickFindQuery
             : "";
-        _typing = rememberedQuery + firstChar;
+        _searchEditor.Restore(rememberedQuery, rememberedQuery.Length, -1);
+        _searchEditor.Insert(firstChar);
 
         // 消费异步初始化期间缓冲的字符
         if (_pendingChars.Count > 0)
         {
             foreach (var c in _pendingChars)
-                _typing += c;
+                _searchEditor.Insert(c);
             _pendingChars.Clear();
         }
 
@@ -63,7 +74,7 @@ public sealed partial class ExplorerQuickFindController : IDisposable
         LogDiag($"会话已启动 folder={_sessionFolderPath} typing={_typing}");
     }
 
-    private void ProcessSessionKey(uint vk)
+    private void ProcessSessionKey(uint vk, bool shift = false)
     {
         if (!_session)
         {
@@ -100,11 +111,13 @@ public sealed partial class ExplorerQuickFindController : IDisposable
                 return;
 
             case Win32.VK_LEFT:
-                _window?.MoveSelectionPage(-1);
+                _searchEditor.MoveCaretLeft(byUnit: false, extendSelection: shift);
+                _window?.RefreshSearchEditor();
                 return;
 
             case Win32.VK_RIGHT:
-                _window?.MoveSelectionPage(1);
+                _searchEditor.MoveCaretRight(byUnit: false, extendSelection: shift);
+                _window?.RefreshSearchEditor();
                 return;
 
             case 0x21: // Page Up
@@ -116,32 +129,23 @@ public sealed partial class ExplorerQuickFindController : IDisposable
                 return;
 
             case 0x24: // Home
-                _window?.MoveSelectionToEnd(false);
+                _searchEditor.MoveCaret(0, extendSelection: shift);
+                _window?.RefreshSearchEditor();
                 return;
 
             case 0x23: // End
-                _window?.MoveSelectionToEnd(true);
+                _searchEditor.MoveCaret(_typing.Length, extendSelection: shift);
+                _window?.RefreshSearchEditor();
                 return;
 
             case Win32.VK_DELETE:
+                if (_searchEditor.DeleteForward(byUnit: false))
+                    RefreshAfterSearchTextEdit();
                 return;
 
             case Win32.VK_BACK:
-                if (_typing.Length > 0)
-                {
-                    _typing = _typing[..^1];
-                    if (_typing.Length == 0)
-                    {
-                        EndSession();
-                        return;
-                    }
-                    _window?.SetQueryText(_sessionFolderDisplay, _typing, TypingHighlightNeedle(_typing));
-                    ScheduleQuery();
-                }
-                else
-                {
-                    EndSession();
-                }
+                if (_searchEditor.DeleteBackward(byUnit: false))
+                    RefreshAfterSearchTextEdit();
                 return;
         }
     }
@@ -158,9 +162,8 @@ public sealed partial class ExplorerQuickFindController : IDisposable
                 _pendingChars.Add(ch);
             return;
         }
-        _typing += ch;
-        _window?.SetQueryText(_sessionFolderDisplay, _typing, TypingHighlightNeedle(_typing));
-        ScheduleQuery();
+        _searchEditor.Insert(ch);
+        RefreshAfterSearchTextEdit();
     }
 
     // ===================== 会话管理 =====================
@@ -173,7 +176,7 @@ public sealed partial class ExplorerQuickFindController : IDisposable
                 _window.Show();
             return;
         }
-        _window = new ExplorerQuickFindWindow();
+        _window = new ExplorerQuickFindWindow(_searchEditor);
         _window.ApplySettings(_settings);
         _window.UserClosed += OnWindowClosed;
         _window.ItemActivated += OnItemActivated;
@@ -236,7 +239,7 @@ public sealed partial class ExplorerQuickFindController : IDisposable
         _sessionExplorerFrame = IntPtr.Zero;
         _sessionFolderPath = "";
         _sessionFolderDisplay = "";
-        _typing = "";
+        _searchEditor.Reset();
         _pendingChars.Clear();
         _queryGen++;
         _queryCts?.Cancel();
@@ -244,5 +247,94 @@ public sealed partial class ExplorerQuickFindController : IDisposable
     }
 
     // ===================== Everything 查询 =====================
+
+    private void RefreshAfterSearchTextEdit()
+    {
+        _window?.SetQueryText(_sessionFolderDisplay, _typing, TypingHighlightNeedle(_typing));
+        ScheduleQuery();
+    }
+
+    private void ApplySearchEditCommand(SearchEditKeyCommandResolver.Command command)
+    {
+        switch (command.Kind)
+        {
+            case SearchEditKeyCommandResolver.CommandKind.MoveBoundary:
+                _searchEditor.MoveCaret(command.Value == 0 ? 0 : _typing.Length, command.Shift);
+                _window?.RefreshSearchEditor();
+                break;
+            case SearchEditKeyCommandResolver.CommandKind.Paste:
+                _ = PasteSystemClipboardIntoSearchAsync();
+                break;
+            case SearchEditKeyCommandResolver.CommandKind.SelectAll:
+                _searchEditor.SelectAll();
+                _window?.RefreshSearchEditor();
+                break;
+            case SearchEditKeyCommandResolver.CommandKind.Copy:
+                _ = CopySearchSelectionAsync();
+                break;
+            case SearchEditKeyCommandResolver.CommandKind.Cut:
+                _ = CutSearchSelectionAsync();
+                break;
+            case SearchEditKeyCommandResolver.CommandKind.Redo:
+                if (_searchEditor.Redo()) RefreshAfterSearchTextEdit();
+                break;
+            case SearchEditKeyCommandResolver.CommandKind.Undo:
+                if (_searchEditor.Undo()) RefreshAfterSearchTextEdit();
+                break;
+            case SearchEditKeyCommandResolver.CommandKind.MoveCaret:
+                if (command.Value < 0)
+                    _searchEditor.MoveCaretLeft(byUnit: true, command.Shift);
+                else
+                    _searchEditor.MoveCaretRight(byUnit: true, command.Shift);
+                _window?.RefreshSearchEditor();
+                break;
+            case SearchEditKeyCommandResolver.CommandKind.Delete:
+                var changed = command.Value < 0
+                    ? _searchEditor.DeleteBackward(byUnit: true)
+                    : _searchEditor.DeleteForward(byUnit: true);
+                if (changed) RefreshAfterSearchTextEdit();
+                break;
+        }
+    }
+
+    private async Task PasteSystemClipboardIntoSearchAsync()
+    {
+        for (var attempt = 0; attempt < 5 && _sessionActive; attempt++)
+        {
+            try
+            {
+                if (!System.Windows.Clipboard.ContainsText(System.Windows.TextDataFormat.UnicodeText)) return;
+                if (_searchEditor.InsertPastedText(
+                        System.Windows.Clipboard.GetText(System.Windows.TextDataFormat.UnicodeText)))
+                    RefreshAfterSearchTextEdit();
+                return;
+            }
+            catch (ExternalException)
+            {
+                if (attempt == 4) return;
+                await Task.Delay(25);
+            }
+        }
+    }
+
+    private async Task CopySearchSelectionAsync()
+    {
+        if (!_searchEditor.TryGetSelection(out var start, out var end)) return;
+        await FastClipboardTextWriter.TrySetAsync(
+            _window?.NativeHandle ?? IntPtr.Zero,
+            _typing[start..end]);
+    }
+
+    private async Task CutSearchSelectionAsync()
+    {
+        if (!_searchEditor.TryGetSelection(out var start, out var end)) return;
+        var expected = _searchEditor.Capture();
+        if (!await FastClipboardTextWriter.TrySetAsync(
+                _window?.NativeHandle ?? IntPtr.Zero,
+                _typing[start..end])) return;
+        if (_searchEditor.Capture() != expected) return;
+        if (_searchEditor.DeleteRange(start, end))
+            RefreshAfterSearchTextEdit();
+    }
 }
 

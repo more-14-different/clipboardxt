@@ -8,6 +8,7 @@ using System.Windows.Documents;
 using System.Windows.Input;
 using System.Windows.Interop;
 using System.Windows.Media;
+using ClipboardManager.Models;
 using Brush = System.Windows.Media.Brush;
 
 namespace ClipboardManager;
@@ -26,18 +27,48 @@ public partial class ExplorerQuickFindWindow : Window
     private IntPtr _hwnd;
     private bool _userHasResized;
     private AppSettings? _settings;
+    private readonly SearchEditorState _searchEditor;
+    private SearchEditorMouseController? _searchMouseController;
 
-    private const string DefaultHint = "↑↓ 选择 · ←→ 翻页 · Ctrl+N 快选 · Enter 定位 · Esc 关闭";
+    private const string DefaultHint = "↑↓ / Ctrl+HJKL 选择 · PgUp/PgDn 翻页";
 
-    public ExplorerQuickFindWindow()
+    public static readonly DependencyProperty HighlightSearchQueryProperty = DependencyProperty.Register(
+        nameof(HighlightSearchQuery),
+        typeof(string),
+        typeof(ExplorerQuickFindWindow),
+        new PropertyMetadata(""));
+
+    public string HighlightSearchQuery
     {
+        get => (string)GetValue(HighlightSearchQueryProperty);
+        set => SetValue(HighlightSearchQueryProperty, value ?? "");
+    }
+
+    internal IntPtr NativeHandle => _hwnd;
+
+    public ExplorerQuickFindWindow() : this(new SearchEditorState())
+    {
+    }
+
+    internal ExplorerQuickFindWindow(SearchEditorState searchEditor)
+    {
+        _searchEditor = searchEditor;
         InitializeComponent();
+        QuickFindPrimaryHints.ItemsSource = new[]
+        {
+            new PanelHintItem("输入", "筛选", "筛选当前路径，并按需补充全盘结果。", PanelHintTone.Search),
+            new PanelHintItem("Enter / Click", "定位", "在资源管理器中定位当前项。", PanelHintTone.Action),
+            new PanelHintItem("Ctrl+1～9", "直达", "直接定位列表前九项。", PanelHintTone.Navigation),
+        };
         Loaded += (_, _) => CacheBrushes();
         SourceInitialized += (_, _) =>
         {
             var helper = new WindowInteropHelper(this);
             helper.EnsureHandle();
             _hwnd = helper.Handle;
+            var exStyle = Win32.GetWindowLongPtr(_hwnd, Win32.GWL_EXSTYLE);
+            Win32.SetWindowLongPtr(_hwnd, Win32.GWL_EXSTYLE,
+                new IntPtr(exStyle.ToInt64() | Win32.WS_EX_NOACTIVATE | Win32.WS_EX_TOOLWINDOW));
             HwndSource.FromHwnd(_hwnd)?.AddHook(WndProc);
         };
         Closed += (_, _) =>

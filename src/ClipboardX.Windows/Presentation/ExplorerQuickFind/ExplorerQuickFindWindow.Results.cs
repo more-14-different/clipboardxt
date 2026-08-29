@@ -9,6 +9,7 @@ using System.Windows.Input;
 using System.Windows.Interop;
 using System.Windows.Media;
 using Brush = System.Windows.Media.Brush;
+using MouseEventArgs = System.Windows.Input.MouseEventArgs;
 
 namespace ClipboardManager;
 
@@ -35,22 +36,17 @@ public partial class ExplorerQuickFindWindow : Window
     public void SetQueryText(string folderLabel, string typing, string? highlightNeedle = null)
     {
         FolderLabel.Text = folderLabel;
-        TypingLabel.Inlines.Clear();
-        if (string.IsNullOrEmpty(typing))
-        {
-            TypingLabel.Inlines.Add(new Run(" "));
-            return;
-        }
+        SetCurrentValue(HighlightSearchQueryProperty, highlightNeedle ?? typing.Trim());
+        RefreshSearchEditor();
+    }
 
+    public void RefreshSearchEditor()
+    {
         CacheBrushes();
-        SearchHighlightInlines.Append(
-            TypingLabel.Inlines,
-            typing,
-            highlightNeedle ?? typing,
-            _primaryBrush!,
-            _highlightBrush!,
-            14,
-            FontWeights.SemiBold);
+        SearchMouseController.Render(_primaryBrush!, _highlightBrush!);
+        SearchCountText.Text = ResultsList.Items.Count > 0
+            ? $"{ResultsList.Items.Count} 条结果"
+            : "";
     }
 
     public void SetResults(
@@ -60,46 +56,11 @@ public partial class ExplorerQuickFindWindow : Window
         string? highlightNeedle = null)
     {
         CacheBrushes();
-        var primary = _primaryBrush!;
-        var secondary = _secondaryBrush!;
-        var muted = _mutedBrush!;
-        var highlight = _highlightBrush!;
-
-        ResultsList.Items.Clear();
-
         for (int idx = 0; idx < items.Count; idx++)
-        {
-            var item = items[idx];
+            items[idx].QuickIndexLabel = idx < 9 ? (idx + 1).ToString() : "";
 
-            var tb = new TextBlock
-            {
-                TextTrimming = TextTrimming.CharacterEllipsis,
-                VerticalAlignment = VerticalAlignment.Center,
-            };
-
-            if (idx < 9)
-                tb.Inlines.Add(new Run($"{idx + 1} ") { Foreground = muted, FontSize = 10 });
-
-            tb.Inlines.Add(new Run(item.IsDirectory ? "\uD83D\uDCC1 " : "\uD83D\uDCC4 ") { FontSize = 12 });
-            SearchHighlightInlines.Append(tb.Inlines, item.FileName, highlightNeedle, primary, highlight, 13, FontWeights.Normal);
-
-            if (!string.IsNullOrEmpty(item.RelativePath)
-                && !string.Equals(item.RelativePath, item.FileName, StringComparison.OrdinalIgnoreCase))
-            {
-                tb.Inlines.Add(new Run("  ") { Foreground = secondary, FontSize = 11 });
-                SearchHighlightInlines.Append(tb.Inlines, item.RelativePath, highlightNeedle, secondary, highlight, 11, FontWeights.Normal);
-            }
-
-            if (item.IsGlobalMatch)
-                tb.Inlines.Add(new Run("  · 全盘") { Foreground = muted, FontSize = 10 });
-
-            ResultsList.Items.Add(new ListBoxItem
-            {
-                Content = tb,
-                ToolTip = item.FullPath,
-                Tag = item.FullPath,
-            });
-        }
+        ResultsList.ItemsSource = items;
+        SetCurrentValue(HighlightSearchQueryProperty, highlightNeedle ?? "");
 
         if (ResultsList.Items.Count > 0)
             ResultsList.SelectedIndex = 0;
@@ -107,6 +68,31 @@ public partial class ExplorerQuickFindWindow : Window
         CountLabel.Text = items.Count > 0
             ? (countLine ?? $"{items.Count} 项")
             : "";
+        SearchCountText.Text = items.Count > 0 ? $"{items.Count} 条结果" : "";
         HintLabel.Text = string.IsNullOrEmpty(status) ? DefaultHint : status;
     }
+
+    private SearchEditorMouseController SearchMouseController =>
+        _searchMouseController ??= new(
+            SearchTextBlock,
+            _searchEditor,
+            RefreshSearchEditor,
+            IsPhysicalShiftDown);
+
+    private static bool IsPhysicalShiftDown() =>
+        (Win32.GetAsyncKeyState(0x10) & 0x8000) != 0
+        || (Win32.GetAsyncKeyState(0xA0) & 0x8000) != 0
+        || (Win32.GetAsyncKeyState(0xA1) & 0x8000) != 0;
+
+    private void SearchTextBlock_PreviewMouseLeftButtonDown(object sender, MouseButtonEventArgs e) =>
+        SearchMouseController.PreviewMouseLeftButtonDown(e);
+
+    private void SearchTextBlock_PreviewMouseMove(object sender, MouseEventArgs e) =>
+        SearchMouseController.PreviewMouseMove(e);
+
+    private void SearchTextBlock_PreviewMouseLeftButtonUp(object sender, MouseButtonEventArgs e) =>
+        SearchMouseController.PreviewMouseLeftButtonUp(e);
+
+    private void SearchTextBlock_LostMouseCapture(object sender, MouseEventArgs e) =>
+        _searchMouseController?.LostMouseCapture();
 }

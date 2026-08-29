@@ -52,6 +52,16 @@ public sealed partial class ExplorerQuickFindController : IDisposable
         if (ExternalLauncherHotkeyHelper.IsTriggerKey(kb.vkCode))
             return Win32.CallNextHookEx(_hook, nCode, wParam, lParam);
 
+        // ClipboardX 的主面板、移动到/复制到以及 Ctrl+G 面板大多使用
+        // WS_EX_NOACTIVATE，前台 HWND 仍然是 Explorer。必须在 Explorer 上下文判断前
+        // 先做进程内互斥，否则本钩会抢走这些面板中的键入。
+        if (_hasOtherClipboardXPanel?.Invoke() == true)
+        {
+            if (_sessionActive)
+                _dispatcher.BeginInvoke(EndSession);
+            return Win32.CallNextHookEx(_hook, nCode, wParam, lParam);
+        }
+
         var fg = Win32.GetForegroundWindow();
         Win32.GetWindowThreadProcessId(fg, out var fgPid);
         if ((int)fgPid == Environment.ProcessId)
@@ -89,6 +99,7 @@ public sealed partial class ExplorerQuickFindController : IDisposable
 
         var ctrl = (Win32.GetAsyncKeyState(0x11) & 0x8000) != 0;
         var alt = (Win32.GetAsyncKeyState(0x12) & 0x8000) != 0;
+        var shift = (Win32.GetAsyncKeyState(0x10) & 0x8000) != 0;
         var win = (Win32.GetAsyncKeyState(0x5B) & 0x8000) != 0
                || (Win32.GetAsyncKeyState(0x5C) & 0x8000) != 0;
 
@@ -97,6 +108,35 @@ public sealed partial class ExplorerQuickFindController : IDisposable
             int idx = (int)(kb.vkCode - 0x31);
             _dispatcher.BeginInvoke(() => QuickSelectAndActivate(idx));
             return (IntPtr)1;
+        }
+
+        if (!ctrl && !alt && !win && shift && kb.vkCode == Win32.VK_INSERT)
+        {
+            _dispatcher.BeginInvoke(() => _ = PasteSystemClipboardIntoSearchAsync());
+            return (IntPtr)1;
+        }
+
+        if (!ctrl && !alt && !win && shift && kb.vkCode == Win32.VK_DELETE)
+        {
+            _dispatcher.BeginInvoke(() => _ = CutSearchSelectionAsync());
+            return (IntPtr)1;
+        }
+
+        if (ctrl && !alt && !win)
+        {
+            var editCommand = SearchEditKeyCommandResolver.Resolve(kb.vkCode, shift);
+            if (editCommand.IsHandled)
+            {
+                _dispatcher.BeginInvoke(() => ApplySearchEditCommand(editCommand));
+                return (IntPtr)1;
+            }
+
+            var navigationDelta = KeyboardNavigationKeyResolver.ResolveHjklDelta(kb.vkCode);
+            if (navigationDelta.HasValue)
+            {
+                _dispatcher.BeginInvoke(() => _window?.MoveSelection(navigationDelta.Value));
+                return (IntPtr)1;
+            }
         }
 
         if (ctrl || alt || win)
@@ -119,7 +159,7 @@ public sealed partial class ExplorerQuickFindController : IDisposable
             case 0x22: // Page Down
             case 0x24: // Home
             case 0x23: // End
-                _dispatcher.BeginInvoke(() => ProcessSessionKey(kb.vkCode));
+                _dispatcher.BeginInvoke(() => ProcessSessionKey(kb.vkCode, shift));
                 return (IntPtr)1;
         }
 

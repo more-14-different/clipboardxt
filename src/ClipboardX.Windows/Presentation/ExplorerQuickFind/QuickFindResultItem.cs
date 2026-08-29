@@ -18,6 +18,14 @@ public sealed class QuickFindResultItem
     public string FileName { get; init; } = "";
     public string RelativePath { get; init; } = "";
     public bool IsDirectory { get; init; }
+    public string QuickIndexLabel { get; set; } = "";
+
+    /// <summary>作为文件名下方的路径标签；直属项明确标注为当前文件夹。</summary>
+    public string LocationLabel =>
+        string.IsNullOrEmpty(RelativePath)
+        || string.Equals(RelativePath, FileName, StringComparison.OrdinalIgnoreCase)
+            ? "当前文件夹"
+            : RelativePath;
 
     /// <summary>来自第二次「全盘」关键词检索的补充项（与 <see cref="FromScopedAndGlobalLists"/> 配套）。</summary>
     public bool IsGlobalMatch { get; init; }

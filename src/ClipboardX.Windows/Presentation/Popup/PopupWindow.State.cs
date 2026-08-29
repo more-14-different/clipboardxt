@@ -89,7 +89,7 @@ public partial class PopupWindow : Window
     private const int SelfWriteEchoWindowMs = 500;
     /// <summary>粘贴流程及连续段保持状态，用于阻止监控回波和 FIFO 插队。</summary>
     private readonly PasteExecutionTracker _pasteExecution = new();
-    private bool _isPopupVisible;
+    private volatile bool _isPopupVisible;
     private readonly SearchEditorState _searchEditor = new();
     private string _searchText => _searchEditor.Text;
     private int _searchCaretIndex => _searchEditor.CaretIndex;
@@ -193,6 +193,16 @@ public partial class PopupWindow : Window
     private FileDialogJumpPickerWindow? _activeFileJumpPicker;
     private readonly FileJumpPickerLifetimeSession _fileJumpPickerLifetime = new();
     private readonly FileJumpPickerOpenCoordinator _fileJumpPickerOpen;
+
+    /// <summary>
+    /// Explorer 键入筛选的低级键盘钩会在原 Explorer 仍为前台时运行。
+    /// 其他 ClipboardX 面板采用 NOACTIVATE 时，不能只靠前台 HWND 判断互斥；
+    /// 因此提供一个只读、无 WPF 跨线程访问的快速门控。
+    /// </summary>
+    internal bool HasActivePanelForExplorerQuickFind =>
+        _isPopupVisible
+        || Volatile.Read(ref _activeFileJumpPicker) != null
+        || _fileJumpPickerOpen.IsOpening;
     private readonly FileJumpOneShotTimer _fileJumpAutoOpenDelay = new();
     private readonly FileJumpCandidateCollectionCoordinator _fileJumpCandidateCollection;
     private readonly FileJumpAutoOpenRetryTracker _fileJumpAutoOpenRetry = new();

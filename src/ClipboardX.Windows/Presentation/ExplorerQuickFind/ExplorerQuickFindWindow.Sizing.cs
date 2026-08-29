@@ -41,6 +41,10 @@ public partial class ExplorerQuickFindWindow : Window
     {
         switch (msg)
         {
+            case Win32.WM_MOUSEACTIVATE:
+                handled = true;
+                return new IntPtr(Win32.MA_NOACTIVATE);
+
             case Win32.WM_NCHITTEST:
                 var htResult = WindowResizeHelper.HandleNcHitTest(_hwnd, lParam, 16, ref handled);
                 if (handled) return htResult;

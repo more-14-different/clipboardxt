@@ -40,16 +40,16 @@ public partial class ExplorerQuickFindWindow : Window
 
     public string? GetSelectedFullPath()
     {
-        if (ResultsList.SelectedItem is ListBoxItem { Tag: string s } && !string.IsNullOrEmpty(s))
-            return s;
+        if (ResultsList.SelectedItem is QuickFindResultItem { FullPath: { Length: > 0 } path })
+            return path;
         return null;
     }
 
     public string? GetFullPathByIndex(int index)
     {
         if (index < 0 || index >= ResultsList.Items.Count) return null;
-        if (ResultsList.Items[index] is ListBoxItem { Tag: string s } && !string.IsNullOrEmpty(s))
-            return s;
+        if (ResultsList.Items[index] is QuickFindResultItem { FullPath: { Length: > 0 } path })
+            return path;
         return null;
     }
 
@@ -64,7 +64,7 @@ public partial class ExplorerQuickFindWindow : Window
     {
         if (FindResultListBoxItem(e.OriginalSource as DependencyObject) is { } item)
         {
-            ResultsList.SelectedItem = item;
+            ResultsList.SelectedItem = item.DataContext;
             e.Handled = true;
             ResultContextMenu.PlacementTarget = item;
             ResultContextMenu.IsOpen = true;

@@ -18,6 +18,7 @@ public sealed partial class ExplorerQuickFindController : IDisposable
 {
     private readonly Dispatcher _dispatcher;
     private readonly AppSettings _settings;
+    private readonly Func<bool>? _hasOtherClipboardXPanel;
     private IntPtr _hook;
     private static readonly Win32.LowLevelKeyboardProc Thunk = StaticHookProc;
     private static ExplorerQuickFindController? s_owner;
@@ -28,7 +29,8 @@ public sealed partial class ExplorerQuickFindController : IDisposable
     private IntPtr _sessionExplorerFrame;
     private string _sessionFolderPath = "";
     private string _sessionFolderDisplay = "";
-    private string _typing = "";
+    private readonly SearchEditorState _searchEditor = new();
+    private string _typing => _searchEditor.Text;
     private int _queryGen;
     private CancellationTokenSource? _queryCts;
 
@@ -38,10 +40,14 @@ public sealed partial class ExplorerQuickFindController : IDisposable
     // ---- 异步初始化期间缓冲（BeginSessionAsync 完成前到达的字符） ----
     private readonly List<char> _pendingChars = new();
 
-    public ExplorerQuickFindController(Dispatcher dispatcher, AppSettings settings)
+    public ExplorerQuickFindController(
+        Dispatcher dispatcher,
+        AppSettings settings,
+        Func<bool>? hasOtherClipboardXPanel = null)
     {
         _dispatcher = dispatcher;
         _settings = settings;
+        _hasOtherClipboardXPanel = hasOtherClipboardXPanel;
     }
 
     public void Start()
