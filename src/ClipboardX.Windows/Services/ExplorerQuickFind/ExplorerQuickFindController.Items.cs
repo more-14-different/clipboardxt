@@ -37,7 +37,10 @@ public sealed partial class ExplorerQuickFindController
         }
 
         foreach (var item in items)
+        {
             item.ApplyMetadata(snapshot);
+            item.ApplyPathMatch(spec, QuickFindSearchablePath(item.FullPath, baseFolder));
+        }
 
         IEnumerable<(QuickFindResultItem item, int index)> filtered = items
             .Select((item, index) => (item, index))

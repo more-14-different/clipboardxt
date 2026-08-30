@@ -24,6 +24,8 @@ public sealed class QuickFindResultItem
     public bool IsRecent { get; private set; }
     public int UseCount { get; private set; }
     public long LastUsedUtcTicks { get; private set; }
+    public bool PathMatchesQuery { get; private set; } = true;
+    public bool UseMutedPathText => !PathMatchesQuery;
 
     /// <summary>文件名下方只显示位置；范围、收藏和常用状态由 metadata chips 表达。</summary>
     public string LocationLabel
@@ -65,6 +67,13 @@ public sealed class QuickFindResultItem
         IsRecent = snapshot.IsRecent(FullPath);
         UseCount = snapshot.UseCount(FullPath);
         LastUsedUtcTicks = snapshot.LastUsedUtcTicks(FullPath);
+    }
+
+    internal void ApplyPathMatch(SearchQuerySpec spec, string searchablePath)
+    {
+        PathMatchesQuery = spec.IsEmpty
+            || spec.MatchesText(searchablePath)
+            || spec.MatchesText(FullPath);
     }
 
     /// <summary>

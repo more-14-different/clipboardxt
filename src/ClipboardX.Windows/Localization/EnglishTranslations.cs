@@ -178,6 +178,8 @@ internal static partial class EnglishTranslations
         ["筛选当前路径，并按需补充全盘结果。"] = "Filter the current path and add all-drive results when useful.",
         ["定位"] = "Locate",
         ["在资源管理器中定位当前项。"] = "Locate the current item in File Explorer.",
+        ["直接打开（默认方式）"] = "Open Directly (Default App)",
+        ["使用系统默认方式直接打开当前项。"] = "Open the current item directly with its default app.",
         ["直达"] = "Quick select",
         ["直接定位列表前九项。"] = "Directly locate one of the first nine results.",
         ["资源管理器 · everything 筛选项"] = "File Explorer · Everything Filter",

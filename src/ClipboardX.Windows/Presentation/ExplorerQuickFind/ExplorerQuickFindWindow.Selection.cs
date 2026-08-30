@@ -94,6 +94,7 @@ public partial class ExplorerQuickFindWindow : Window
     {
         var selected = ResultsList.SelectedItem as QuickFindResultItem;
         CtxActivateResult.IsEnabled = selected != null;
+        CtxOpenResult.IsEnabled = selected != null;
         CtxActivateResult.Header = UiLanguage.T(
             _settings?.ExplorerQuickFindOpenMode == "DirectOpen"
                 ? "↗ 直接打开"
@@ -124,5 +125,12 @@ public partial class ExplorerQuickFindWindow : Window
         var path = GetSelectedFullPath();
         if (!string.IsNullOrEmpty(path))
             ItemActivated?.Invoke(path);
+    }
+
+    private void CtxOpenResult_Click(object sender, RoutedEventArgs e)
+    {
+        var path = GetSelectedFullPath();
+        if (!string.IsNullOrEmpty(path))
+            ItemDefaultOpenRequested?.Invoke(path);
     }
 }

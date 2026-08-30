@@ -163,6 +163,12 @@ public sealed partial class ExplorerQuickFindController : IDisposable
         var shift = IsModifierDown(Win32.MOD_SHIFT);
         var win = IsModifierDown(Win32.MOD_WIN);
 
+        if (ctrl && !alt && !win && kb.vkCode == Win32.VK_RETURN)
+        {
+            _dispatcher.BeginInvoke(OpenSelectedWithDefaultApp);
+            return (IntPtr)1;
+        }
+
         if (ctrl && !alt && !win && kb.vkCode >= 0x31 && kb.vkCode <= 0x39)
         {
             int idx = (int)(kb.vkCode - 0x31);

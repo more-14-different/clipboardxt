@@ -65,7 +65,7 @@
 
                 <Grid Grid.Row="1" Margin="16,0,16,8">
                     <Grid.ColumnDefinitions>
-                        <ColumnDefinition Width="Auto"/>
+                        <ColumnDefinition Width="38"/>
                         <ColumnDefinition Width="*"/>
                     </Grid.ColumnDefinitions>
                     <TextBlock Text="范围" FontSize="10" Foreground="{DynamicResource MutedText}"
@@ -138,6 +138,12 @@
                                     <Image Source="{local:SvgIcon Kind=Folder}" Width="16" Height="16"/>
                                 </MenuItem.Icon>
                             </MenuItem>
+                            <MenuItem x:Name="CtxOpenResult" Header="直接打开（默认方式）"
+                                      InputGestureText="Ctrl+Enter" Click="CtxOpenResult_Click">
+                                <MenuItem.Icon>
+                                    <Image Source="{local:SvgIcon Kind=File}" Width="16" Height="16"/>
+                                </MenuItem.Icon>
+                            </MenuItem>
                             <Separator/>
                             <MenuItem x:Name="CtxToggleFavorite" Header="加入收藏"
                                       Click="CtxToggleFavorite_Click">
@@ -171,7 +177,7 @@
                                     <local:SearchHighlightTextBlock DisplayText="{Binding FileName}"
                                                                    HighlightQuery="{Binding HighlightSearchQuery, RelativeSource={RelativeSource AncestorType=Window}}"
                                                                    FontSizeOverride="13"
-                                                                   UseMutedBase="False"/>
+                                                                   UseMutedBase="{Binding UseMutedPathText}"/>
                                     <WrapPanel Margin="0,4,0,0">
                                         <local:SearchHighlightTextBlock DisplayText="{Binding LocationLabel}"
                                                                        HighlightQuery="{Binding HighlightSearchQuery, RelativeSource={RelativeSource AncestorType=Window}}"

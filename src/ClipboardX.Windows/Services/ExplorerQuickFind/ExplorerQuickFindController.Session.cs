@@ -188,6 +188,7 @@ public sealed partial class ExplorerQuickFindController : IDisposable
         _window.SetFilterMode((int)_itemFilter);
         _window.UserClosed += OnWindowClosed;
         _window.ItemActivated += OnItemActivated;
+        _window.ItemDefaultOpenRequested += OnItemDefaultOpenRequested;
         _window.FavoriteToggleRequested += OnFavoriteToggleRequested;
         _window.RecentRemoveRequested += OnRecentRemoveRequested;
         _window.FilterModeChanged += OnFilterModeChanged;
@@ -200,6 +201,7 @@ public sealed partial class ExplorerQuickFindController : IDisposable
         {
             w.UserClosed -= OnWindowClosed;
             w.ItemActivated -= OnItemActivated;
+            w.ItemDefaultOpenRequested -= OnItemDefaultOpenRequested;
             w.FavoriteToggleRequested -= OnFavoriteToggleRequested;
             w.RecentRemoveRequested -= OnRecentRemoveRequested;
             w.FilterModeChanged -= OnFilterModeChanged;
@@ -217,6 +219,21 @@ public sealed partial class ExplorerQuickFindController : IDisposable
         var frame = _sessionExplorerFrame;
         EndSession(rememberQuery: false);
         _ = Task.Run(() => NavigateAndSelect(frame, fullPath, _settings.ExplorerQuickFindOpenMode));
+    }
+
+    private void OnItemDefaultOpenRequested(string fullPath)
+    {
+        if (string.IsNullOrWhiteSpace(fullPath)) return;
+        _itemData.RecordUse(fullPath);
+        EndSession(rememberQuery: false);
+        _ = Task.Run(() => OpenWithDefaultApp(fullPath));
+    }
+
+    private void OpenSelectedWithDefaultApp()
+    {
+        var path = _window?.GetSelectedFullPath();
+        if (!string.IsNullOrEmpty(path))
+            OnItemDefaultOpenRequested(path);
     }
 
     private void OnFavoriteToggleRequested(string fullPath)

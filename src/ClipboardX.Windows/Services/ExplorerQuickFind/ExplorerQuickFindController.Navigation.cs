@@ -11,7 +11,22 @@ using System.Windows.Threading;
 namespace ClipboardManager;
 
 public sealed partial class ExplorerQuickFindController : IDisposable
-{    private static void NavigateAndSelect(IntPtr explorerFrame, string targetFullPath, string openMode)
+{
+    private static void OpenWithDefaultApp(string targetFullPath)
+    {
+        try
+        {
+            System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo
+            {
+                FileName = targetFullPath,
+                UseShellExecute = true,
+                Verb = "open",
+            });
+        }
+        catch { /* ignore */ }
+    }
+
+    private static void NavigateAndSelect(IntPtr explorerFrame, string targetFullPath, string openMode)
     {
         // DirectOpen 模式：找到前台文件对话框并导航到目标文件所在目录
         if (openMode == "DirectOpen")

@@ -73,4 +73,40 @@ public sealed class QuickFindResultItemTests
             Directory.Delete(root, recursive: true);
         }
     }
+
+    [Fact]
+    public void PrepareResultItems_MutesPathWhenOnlyMetadataMatchesQuery()
+    {
+        var root = Path.Combine(Path.GetTempPath(), "ClipboardX-QuickFindPathMatch-" + Guid.NewGuid().ToString("N"));
+        Directory.CreateDirectory(root);
+        var favoritePath = Path.Combine(root, "notes.txt");
+        File.WriteAllText(favoritePath, "notes");
+        try
+        {
+            var data = new ExplorerQuickFindDataStore(Path.Combine(root, "state.json"));
+            data.ToggleFavorite(favoritePath);
+
+            var metadataMatch = ExplorerQuickFindController.PrepareResultItems(
+                [],
+                data.Snapshot(),
+                SearchQuerySpec.Parse("收藏"),
+                root,
+                10,
+                ExplorerQuickFindFilterMode.All);
+            var pathMatch = ExplorerQuickFindController.PrepareResultItems(
+                QuickFindResultItem.FromFullPaths([favoritePath], root),
+                data.Snapshot(),
+                SearchQuerySpec.Parse("notes"),
+                root,
+                10,
+                ExplorerQuickFindFilterMode.All);
+
+            Assert.True(Assert.Single(metadataMatch).UseMutedPathText);
+            Assert.False(Assert.Single(pathMatch).UseMutedPathText);
+        }
+        finally
+        {
+            Directory.Delete(root, recursive: true);
+        }
+    }
 }
