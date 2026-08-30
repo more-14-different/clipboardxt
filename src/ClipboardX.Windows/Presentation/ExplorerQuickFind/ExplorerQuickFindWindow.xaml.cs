@@ -62,6 +62,11 @@ public partial class ExplorerQuickFindWindow : Window
             new PanelHintItem("Ctrl+1～9", "直达", "直接定位列表前九项。", PanelHintTone.Navigation),
         };
         Loaded += (_, _) => CacheBrushes();
+        IsVisibleChanged += (_, e) =>
+        {
+            if (e.NewValue is false)
+                DismissTransientPopups();
+        };
         SourceInitialized += (_, _) =>
         {
             var helper = new WindowInteropHelper(this);
@@ -74,6 +79,7 @@ public partial class ExplorerQuickFindWindow : Window
         };
         Closed += (_, _) =>
         {
+            DismissTransientPopups();
             SaveSize();
             UserClosed?.Invoke(this, EventArgs.Empty);
         };
@@ -87,6 +93,12 @@ public partial class ExplorerQuickFindWindow : Window
     public event Action<string>? FavoriteToggleRequested;
     public event Action<string>? RecentRemoveRequested;
     public event Action<int>? FilterModeChanged;
+
+    internal void DismissTransientPopups()
+    {
+        if (ResultContextMenu.IsOpen)
+            ResultContextMenu.IsOpen = false;
+    }
 
     internal void SetFilterMode(int mode) =>
         QuickFindFilterTabs.SelectedIndex = Math.Clamp(mode, 0, 2);

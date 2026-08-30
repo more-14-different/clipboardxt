@@ -32,7 +32,7 @@ public partial class SearchHighlightTextBlock : System.Windows.Controls.UserCont
         nameof(UseMutedBase),
         typeof(bool),
         typeof(SearchHighlightTextBlock),
-        new PropertyMetadata(false, OnDisplayOrQueryChanged));
+        new PropertyMetadata(false, OnBaseBrushChanged));
 
     public static readonly DependencyProperty NormalForegroundOverrideProperty = DependencyProperty.Register(
         nameof(NormalForegroundOverride),
@@ -95,6 +95,13 @@ public partial class SearchHighlightTextBlock : System.Windows.Controls.UserCont
     {
         if (d is SearchHighlightTextBlock c)
             c.Rebuild();
+    }
+
+    private static void OnBaseBrushChanged(DependencyObject d, DependencyPropertyChangedEventArgs _)
+    {
+        if (d is not SearchHighlightTextBlock c) return;
+        c._normalBrush = null;
+        c.Rebuild();
     }
 
     private static void OnStrikeChanged(DependencyObject d, DependencyPropertyChangedEventArgs _)

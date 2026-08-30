@@ -300,7 +300,11 @@ public sealed partial class ExplorerQuickFindController : IDisposable
         else
             _settings.PanelOperationStates.ExplorerQuickFindQuery = "";
         ResetSessionState();
-        _window?.Hide();
+        if (_window != null)
+        {
+            _window.DismissTransientPopups();
+            _window.Hide();
+        }
     }
 
     private void RememberCurrentOperationState()

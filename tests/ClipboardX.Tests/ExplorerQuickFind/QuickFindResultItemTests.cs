@@ -109,4 +109,32 @@ public sealed class QuickFindResultItemTests
             Directory.Delete(root, recursive: true);
         }
     }
+
+    [Fact]
+    public void PrepareResultItems_RecognizesPathMatchesForFilesAndFolders()
+    {
+        var root = Path.Combine(Path.GetTempPath(), "ClipboardX-QuickFindKinds-" + Guid.NewGuid().ToString("N"));
+        Directory.CreateDirectory(root);
+        var folderPath = Directory.CreateDirectory(Path.Combine(root, "matched-folder")).FullName;
+        var filePath = Path.Combine(root, "matched-file.txt");
+        File.WriteAllText(filePath, "matched");
+        try
+        {
+            var items = ExplorerQuickFindController.PrepareResultItems(
+                QuickFindResultItem.FromFullPaths([folderPath, filePath], root),
+                new ExplorerQuickFindDataStore(Path.Combine(root, "state.json")).Snapshot(),
+                SearchQuerySpec.Parse("matched"),
+                root,
+                10,
+                ExplorerQuickFindFilterMode.All);
+
+            Assert.Equal(2, items.Count);
+            Assert.Contains(items, item => item.IsDirectory && !item.UseMutedPathText);
+            Assert.Contains(items, item => !item.IsDirectory && !item.UseMutedPathText);
+        }
+        finally
+        {
+            Directory.Delete(root, recursive: true);
+        }
+    }
 }

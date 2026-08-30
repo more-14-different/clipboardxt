@@ -182,7 +182,7 @@
                                         <local:SearchHighlightTextBlock DisplayText="{Binding LocationLabel}"
                                                                        HighlightQuery="{Binding HighlightSearchQuery, RelativeSource={RelativeSource AncestorType=Window}}"
                                                                        FontSizeOverride="10"
-                                                                       UseMutedBase="True"
+                                                                       UseMutedBase="{Binding UseMutedPathText}"
                                                                        Margin="0,0,6,0"
                                                                        Visibility="{Binding HasLocationLabel, Converter={StaticResource BoolVis}}"/>
                                         <ItemsControl ItemsSource="{Binding MetadataChips}"
