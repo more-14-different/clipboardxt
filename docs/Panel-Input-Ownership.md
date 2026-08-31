@@ -13,6 +13,15 @@ Input ownership is therefore explicit and directional.
 | Clipboard history | Ctrl+G, Copy To, Move To, or quick find | Blocked; the clipboard panel keeps input ownership. |
 | Explorer current-folder quick find | Ctrl+G, Copy To, or Move To | Blocked; a peer/lower panel cannot replace the active quick-find session. |
 
+Hotkey-driven panels publish a process-wide pending input owner before doing
+filter refresh, candidate collection, picker delay, layout, or `Show()`. The
+shared low-level hook consumes ordinary physical typing throughout that gap,
+buffers characters that can already be translated, and consumes matching key
+releases. Once the clipboard or file-jump/target-folder panel has installed its
+formal keyboard owner, the pending buffer is transferred to that panel's
+search editor. Failed, rejected, closed, and timed-out opens revoke the pending
+owner instead of leaving a stale input guard.
+
 The quick-find low-level hook recognizes configured panel hotkeys before
 ordinary character translation. It also observes popup-opening, candidate
 collection, delayed picker-opening, and Explorer transfer-intent states. This

@@ -13,6 +13,7 @@ public partial class PopupWindow
         IntPtr sourceWindow = default)
     {
         if (HasHigherPrioritySearchPanel) return;
+        BeginPendingFileJumpInput();
         ArmExplorerTransferIntent();
         sourceWindow = sourceWindow == IntPtr.Zero ? Win32.GetForegroundWindow() : sourceWindow;
         if (capturedSources == null
@@ -29,6 +30,8 @@ public partial class PopupWindow
             $"explorer transfer begin operation={operation} brokered={capturedSources != null} sources={sources.Count}");
         if (sources.Count == 0)
         {
+            Volatile.Write(ref _explorerTransferIntentUntilTick, 0);
+            CancelPendingFileJumpInput();
             LocalizedMessageBox.Show(
                 "请先在 Windows 资源管理器或 Everything 中选择要处理的文件或文件夹。",
                 "ClipboardX",
@@ -145,16 +148,23 @@ public partial class PopupWindow
         Func<string, Task> onSelected,
         IntPtr interactionTargetWindow = default)
     {
-        if (_appSettings == null) return;
+        if (_appSettings == null)
+        {
+            CancelPendingFileJumpInput();
+            return;
+        }
         if (HasHigherPrioritySearchPanel)
         {
             Volatile.Write(ref _explorerTransferIntentUntilTick, 0);
+            CancelPendingFileJumpInput();
             return;
         }
         if (_activeFileJumpPicker != null || _fileJumpPickerOpen.IsOpening)
         {
             ClipboardDiagnosticsLog.Write(
                 $"target folder picker suppressed active={_activeFileJumpPicker != null} opening={_fileJumpPickerOpen.IsOpening}");
+            Volatile.Write(ref _explorerTransferIntentUntilTick, 0);
+            CancelPendingFileJumpInput();
             return;
         }
 
@@ -203,7 +213,22 @@ public partial class PopupWindow
             if (ReferenceEquals(_activeFileJumpPicker, picker))
                 _activeFileJumpPicker = null;
         };
-        picker.Show();
+        try
+        {
+            picker.Show();
+            if (ReferenceEquals(_activeFileJumpPicker, picker))
+                CompletePendingFileJumpInput(picker);
+            else
+                CancelPendingFileJumpInput();
+        }
+        catch (Exception ex)
+        {
+            if (ReferenceEquals(_activeFileJumpPicker, picker))
+                _activeFileJumpPicker = null;
+            Volatile.Write(ref _explorerTransferIntentUntilTick, 0);
+            CancelPendingFileJumpInput();
+            ClipboardDiagnosticsLog.Write($"target folder picker show failed: {ex}");
+        }
     }
 
     internal void ArmExplorerTransferIntent(int milliseconds = 2500)

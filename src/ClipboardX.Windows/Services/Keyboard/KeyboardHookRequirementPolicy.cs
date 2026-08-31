@@ -7,7 +7,8 @@ internal readonly record struct KeyboardHookRequirements(
     bool AwaitingAltChordCleanup,
     bool AwaitingQueueCompletion,
     bool HasGlobalClipboardShortcutSounds,
-    bool ReplacesSystemWinV);
+    bool ReplacesSystemWinV,
+    bool HasPendingPanelInputOwner);
 
 internal static class KeyboardHookRequirementPolicy
 {
@@ -18,5 +19,6 @@ internal static class KeyboardHookRequirementPolicy
         || requirements.AwaitingAltChordCleanup
         || requirements.AwaitingQueueCompletion
         || requirements.HasGlobalClipboardShortcutSounds
-        || requirements.ReplacesSystemWinV;
+        || requirements.ReplacesSystemWinV
+        || requirements.HasPendingPanelInputOwner;
 }

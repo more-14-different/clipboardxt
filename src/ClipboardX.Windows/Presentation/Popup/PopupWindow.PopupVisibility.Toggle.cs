@@ -29,12 +29,35 @@ public partial class PopupWindow : Window
     public void TogglePopup()
     {
         var now = Environment.TickCount64;
-        if (!_popupToggleDebounce.TryAccept(now, 45)) return;
+        if (!_popupToggleDebounce.TryAccept(now, 45))
+        {
+            if (!_isPopupOpening && !_isPopupVisible)
+                _pendingPanelInput.Cancel(PendingPanelInputTarget.Clipboard);
+            return;
+        }
         if (_isPopupVisible) HidePopup(closingViaClipboardHotkey: true);
         else ShowPopup();
     }
 
     private void ShowPopup()
+    {
+        var pendingInputTicket = BeginPendingPanelInput(PendingPanelInputTarget.Clipboard);
+        try
+        {
+            ShowPopupCore(pendingInputTicket);
+        }
+        finally
+        {
+            if (!_isPopupVisible)
+            {
+                _isPopupOpening = false;
+                _pendingPanelInput.Cancel(pendingInputTicket);
+            }
+            SyncBatchPasteKeyboardHook();
+        }
+    }
+
+    private void ShowPopupCore(PendingPanelInputTicket pendingInputTicket)
     {
         _isPopupOpening = true;
         _targetWindow = Win32.GetForegroundWindow();
@@ -96,6 +119,10 @@ public partial class PopupWindow : Window
             _isPopupVisible = true;
             _isPopupOpening = false;
 
+            var pendingInput = _pendingPanelInput.Complete(pendingInputTicket);
+            if (pendingInput.Accepted && pendingInput.Text.Length > 0)
+                InsertPastedSearchText(pendingInput.Text);
+
             ApplyPendingPositionSetWindowPos();
             TryApplyPendingPositionAsWpfLeftTop();
             ReassertPopupTopmostZOrder();
@@ -121,7 +148,7 @@ public partial class PopupWindow : Window
 #if CLIPX_CLIPBOARD
         SyncBatchPasteKeyboardHook();
 #else
-        InstallKeyboardHook();
+        SyncBatchPasteKeyboardHook();
 #endif
         InstallMouseHook();
 
@@ -143,6 +170,7 @@ public partial class PopupWindow : Window
     private void HidePopup(bool closingViaClipboardHotkey = false)
     {
         if (_isResizing) return;
+        _pendingPanelInput.Cancel(PendingPanelInputTarget.Clipboard);
         CancelPendingSearchRefresh();
         EndFileJumpSearchPasteRouting();
         EndExplorerQuickFindSearchPasteRouting();
@@ -195,10 +223,7 @@ public partial class PopupWindow : Window
 #if CLIPX_CLIPBOARD
         SyncBatchPasteKeyboardHook();
 #else
-        if (_hotkeyChordCleanup.IsPending)
-            InstallKeyboardHook();
-        else
-            UninstallKeyboardHook();
+        SyncBatchPasteKeyboardHook();
 #endif
         SavePopupSize();
         Hide();

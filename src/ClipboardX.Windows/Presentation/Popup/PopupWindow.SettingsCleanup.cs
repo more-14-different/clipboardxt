@@ -39,6 +39,8 @@ public partial class PopupWindow : Window
         _fileJumpAutoOpenDelay.Cancel();
         _fileJumpPickerOpen.Stop();
 #endif
+        _pendingPanelInput.Clear();
+        _pendingFileJumpInputTicket = null;
         UninstallKeyboardHook();
         UninstallMouseHook();
 #if CLIPX_FILEJUMP

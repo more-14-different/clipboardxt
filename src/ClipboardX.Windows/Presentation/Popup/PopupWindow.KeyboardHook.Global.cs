@@ -30,6 +30,7 @@ public partial class PopupWindow : Window
             if (winDown && !ctrlDown)
             {
 #if CLIPX_CLIPBOARD
+                BeginPendingClipboardInputFromKeyboardHook();
                 // 触发剪贴板弹窗
                 Dispatcher.BeginInvoke(TogglePopup);
 #endif
@@ -108,7 +109,9 @@ public partial class PopupWindow : Window
 
         TryExpireHotkeyAltChordCleanupDeadline();
 
-        if (!_isPopupVisible && _hotkeyChordCleanup.IsPending)
+        if (!_isPopupVisible
+            && _hotkeyChordCleanup.IsPending
+            && !_pendingPanelInput.IsActive)
         {
             if (_activeFileJumpPicker != null)
             {
@@ -134,8 +137,7 @@ public partial class PopupWindow : Window
 #if CLIPX_CLIPBOARD
                 SyncBatchPasteKeyboardHook();
 #else
-                if (!_isPopupVisible)
-                    UninstallKeyboardHook();
+                SyncBatchPasteKeyboardHook();
 #endif
                 result = (IntPtr)1;
                 return true;

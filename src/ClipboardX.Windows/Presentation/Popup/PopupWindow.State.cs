@@ -142,6 +142,8 @@ public partial class PopupWindow : Window
     private bool _popupPinned;
     private uint _passthroughModifierLatch;
     private readonly ConsumedKeyReleaseTracker _consumedKeyReleases = new();
+    private readonly PendingPanelInputOwner _pendingPanelInput = new();
+    private PendingPanelInputTicket? _pendingFileJumpInputTicket;
     private string _panelModifierKey = "Ctrl";
     private bool _isDragging;
     private bool _userHasResized;
@@ -202,7 +204,8 @@ public partial class PopupWindow : Window
     /// 因此提供一个只读、无 WPF 跨线程访问的快速门控。
     /// </summary>
     internal bool HasActivePanelForExplorerQuickFind =>
-        _isPopupOpening
+        _pendingPanelInput.IsActive
+        || _isPopupOpening
         || _isPopupVisible
         || Volatile.Read(ref _activeFileJumpPicker) != null
         || _fileJumpPickerOpen.IsPending

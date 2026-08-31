@@ -14,18 +14,20 @@ public sealed class KeyboardHookRequirementPolicyTests
             AwaitingAltChordCleanup: false,
             AwaitingQueueCompletion: false,
             HasGlobalClipboardShortcutSounds: false,
-            ReplacesSystemWinV: false);
+            ReplacesSystemWinV: false,
+            HasPendingPanelInputOwner: false);
 
         Assert.False(KeyboardHookRequirementPolicy.IsRequired(requirements));
     }
 
     [Theory]
-    [InlineData(true, BatchPasteQueueMode.Off, 0, false, false, false, false)]
-    [InlineData(false, BatchPasteQueueMode.Fifo, 1, false, false, false, false)]
-    [InlineData(false, BatchPasteQueueMode.Off, 0, true, false, false, false)]
-    [InlineData(false, BatchPasteQueueMode.Off, 0, false, true, false, false)]
-    [InlineData(false, BatchPasteQueueMode.Off, 0, false, false, true, false)]
-    [InlineData(false, BatchPasteQueueMode.Off, 0, false, false, false, true)]
+    [InlineData(true, BatchPasteQueueMode.Off, 0, false, false, false, false, false)]
+    [InlineData(false, BatchPasteQueueMode.Fifo, 1, false, false, false, false, false)]
+    [InlineData(false, BatchPasteQueueMode.Off, 0, true, false, false, false, false)]
+    [InlineData(false, BatchPasteQueueMode.Off, 0, false, true, false, false, false)]
+    [InlineData(false, BatchPasteQueueMode.Off, 0, false, false, true, false, false)]
+    [InlineData(false, BatchPasteQueueMode.Off, 0, false, false, false, true, false)]
+    [InlineData(false, BatchPasteQueueMode.Off, 0, false, false, false, false, true)]
     public void IsRequired_ReturnsTrueForEachIndependentReason(
         bool popupVisible,
         BatchPasteQueueMode mode,
@@ -33,7 +35,8 @@ public sealed class KeyboardHookRequirementPolicyTests
         bool awaitingAltCleanup,
         bool awaitingQueueCompletion,
         bool hasSounds,
-        bool replacesWinV)
+        bool replacesWinV,
+        bool hasPendingOwner)
     {
         var requirements = new KeyboardHookRequirements(
             popupVisible,
@@ -42,7 +45,8 @@ public sealed class KeyboardHookRequirementPolicyTests
             awaitingAltCleanup,
             awaitingQueueCompletion,
             hasSounds,
-            replacesWinV);
+            replacesWinV,
+            hasPendingOwner);
 
         Assert.True(KeyboardHookRequirementPolicy.IsRequired(requirements));
     }
@@ -57,7 +61,8 @@ public sealed class KeyboardHookRequirementPolicyTests
             AwaitingAltChordCleanup: false,
             AwaitingQueueCompletion: false,
             HasGlobalClipboardShortcutSounds: false,
-            ReplacesSystemWinV: false);
+            ReplacesSystemWinV: false,
+            HasPendingPanelInputOwner: false);
 
         Assert.False(KeyboardHookRequirementPolicy.IsRequired(requirements));
     }

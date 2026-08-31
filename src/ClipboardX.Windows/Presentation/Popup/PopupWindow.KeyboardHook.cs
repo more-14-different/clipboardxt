@@ -38,12 +38,15 @@ public partial class PopupWindow : Window
         if (isKeyUp && !isInjected && _consumedKeyReleases.TryConsumeKeyUp(kb.vkCode))
             return (IntPtr)1;
 
-        if (!_isPopupVisible)
-            return Win32.CallNextHookEx(_keyboardHook, nCode, wParam, lParam);
-
         // 允许后弹出的外部 launcher 取得输入所有权；必须早于菜单/编辑器分支，
         // 否则 ClipboardX 的任一子面板都可能吞掉 launcher 的私有触发键。
         if (ExternalLauncherHotkeyHelper.IsTriggerKey(kb.vkCode))
+            return Win32.CallNextHookEx(_keyboardHook, nCode, wParam, lParam);
+
+        if (TryHandlePendingPanelInput(kb, isKeyDown, out result))
+            return TrackConsumedKeyDown(kb, isKeyDown, result);
+
+        if (!_isPopupVisible)
             return Win32.CallNextHookEx(_keyboardHook, nCode, wParam, lParam);
 
         if (Volatile.Read(ref _externalLauncherOverlayTarget)

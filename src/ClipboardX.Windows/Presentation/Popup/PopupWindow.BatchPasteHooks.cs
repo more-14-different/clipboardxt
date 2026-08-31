@@ -37,14 +37,21 @@ public partial class PopupWindow : Window
             AwaitingAltChordCleanup: _hotkeyChordCleanup.IsPending,
             AwaitingQueueCompletion: _batchPasteCompletion.IsAwaitingNextPasteToSwitchOff,
             HasGlobalClipboardShortcutSounds: HasGlobalClipboardShortcutSounds(),
-            ReplacesSystemWinV: _appSettings?.ReplaceSystemWinV ?? false));
+            ReplacesSystemWinV: _appSettings?.ReplaceSystemWinV ?? false,
+            HasPendingPanelInputOwner: _pendingPanelInput.IsActive));
         if (need)
             InstallKeyboardHook();
         else
             UninstallKeyboardHook();
     }
 #else
-    private void SyncBatchPasteKeyboardHook() { }
+    private void SyncBatchPasteKeyboardHook()
+    {
+        if (_isPopupVisible || _hotkeyChordCleanup.IsPending || _pendingPanelInput.IsActive)
+            InstallKeyboardHook();
+        else
+            UninstallKeyboardHook();
+    }
 #endif
 
     /// <summary>热键 Alt 收尾窗口超时后卸下钩子（若不再需要）。</summary>
@@ -55,8 +62,7 @@ public partial class PopupWindow : Window
 #if CLIPX_CLIPBOARD
         SyncBatchPasteKeyboardHook();
 #else
-        if (!_isPopupVisible)
-            UninstallKeyboardHook();
+        SyncBatchPasteKeyboardHook();
 #endif
     }
 }

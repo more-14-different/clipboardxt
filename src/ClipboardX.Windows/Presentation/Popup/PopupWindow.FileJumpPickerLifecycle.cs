@@ -51,7 +51,10 @@ public partial class PopupWindow : Window
             afterPickerAssigned);
 
         if (!accepted)
+        {
             _fileJumpDoubleTap.CancelWindow();
+            CancelPendingFileJumpInputIfIdle();
+        }
     }
 
     /// <summary>全局 Ctrl+G：非文件对话框界面打开收藏/常用文件夹快速选择窗口。</summary>
@@ -88,7 +91,7 @@ public partial class PopupWindow : Window
 
         Win32.GetCursorPos(out var cursor);
         var candidateSnapshot = candidates.ToList();
-        ScheduleFileJumpPickerOpenCore(
+        var accepted = ScheduleFileJumpPickerOpenCore(
             TimeSpan.Zero,
             collectionTicket: null,
             validate: static () => true,
@@ -103,6 +106,8 @@ public partial class PopupWindow : Window
                 standaloneTargetHwnd: standaloneTargetHwnd,
                 standalonePasteCallback: FileJumpStandalonePasteAsync),
             afterPickerAssigned: null);
+        if (!accepted)
+            CancelPendingFileJumpInputIfIdle();
     }
 
     private bool ScheduleFileJumpPickerOpenCore(
@@ -148,7 +153,12 @@ public partial class PopupWindow : Window
                 CompleteFileJumpPickerLifetime(picker);
             };
             picker.Show();
-            if (!ReferenceEquals(_activeFileJumpPicker, picker)) return false;
+            if (!ReferenceEquals(_activeFileJumpPicker, picker))
+            {
+                CancelPendingFileJumpInput();
+                return false;
+            }
+            CompletePendingFileJumpInput(picker);
         }
         catch (Exception ex)
         {
@@ -161,6 +171,7 @@ public partial class PopupWindow : Window
             InvalidateFileJumpCandidateCollection(collectionTicket);
             _fileJumpPickerOpen.Invalidate();
             _fileJumpDoubleTap.CancelWindow();
+            CancelPendingFileJumpInput();
             return false;
         }
 
@@ -231,6 +242,7 @@ public partial class PopupWindow : Window
         InvalidateFileJumpCandidateCollection(collectionTicket);
         StopExplorerPathMonitoring();
         _fileJumpDoubleTap.CancelWindow();
+        CancelPendingFileJumpInput();
     }
 
     private void InvalidateFileJumpCandidateCollection(

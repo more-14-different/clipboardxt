@@ -16,6 +16,7 @@ public partial class PopupWindow : Window
         catch (Exception ex)
         {
             _isFileJumpRequestPending = false;
+            CancelPendingFileJumpInput();
             ShellNavigateLog.Write("filejump", "TryJumpFileDialogToLastFolder: " + ex);
         }
     }
@@ -25,6 +26,7 @@ public partial class PopupWindow : Window
         if (_appSettings == null) return;
         if (HasHigherPrioritySearchPanel) return;
 
+        BeginPendingFileJumpInput();
         _isFileJumpRequestPending = true;
 
         var fgNow = Win32.GetForegroundWindow();
@@ -33,6 +35,7 @@ public partial class PopupWindow : Window
         {
             OpenGlobalFavoritesPicker(fgNow);
             _isFileJumpRequestPending = false;
+            CancelPendingFileJumpInputIfIdle();
             return;
         }
 
@@ -40,6 +43,7 @@ public partial class PopupWindow : Window
         if (_fileJumpPickerOpen.IsOpening && _activeFileJumpPicker == null)
         {
             _isFileJumpRequestPending = false;
+            CancelPendingFileJumpInputIfIdle();
             return;
         }
 
@@ -92,11 +96,13 @@ public partial class PopupWindow : Window
                 finally
                 {
                     _isFileJumpRequestPending = false;
+                    CancelPendingFileJumpInputIfIdle();
                 }
             },
             out _))
         {
             _isFileJumpRequestPending = false;
+            CancelPendingFileJumpInputIfIdle();
         }
     }
 
