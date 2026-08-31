@@ -26,6 +26,12 @@ public sealed class QuickFindResultItem
     public long LastUsedUtcTicks { get; private set; }
     public bool PathMatchesQuery { get; private set; } = true;
     public bool UseMutedPathText => !PathMatchesQuery;
+    public bool FileNameMatchesQuery { get; private set; } = true;
+    public bool LocationMatchesQuery { get; private set; }
+    public bool UseMutedFileNameText => !FileNameMatchesQuery;
+    public bool UseMutedLocationText => !LocationMatchesQuery;
+    public string? FileNameHighlightQuery { get; private set; }
+    public string? LocationHighlightQuery { get; private set; }
 
     /// <summary>文件名下方只显示位置；范围、收藏和常用状态由 metadata chips 表达。</summary>
     public string LocationLabel
@@ -74,6 +80,12 @@ public sealed class QuickFindResultItem
         PathMatchesQuery = spec.IsEmpty
             || spec.MatchesText(searchablePath)
             || spec.MatchesText(FullPath);
+        FileNameMatchesQuery = spec.IsEmpty || spec.MatchesText(FileName);
+        FileNameHighlightQuery = !spec.IsEmpty && FileNameMatchesQuery ? spec.Raw.Trim() : null;
+        LocationMatchesQuery = !spec.IsEmpty
+            && HasLocationLabel
+            && spec.MatchesText(LocationLabel);
+        LocationHighlightQuery = LocationMatchesQuery ? spec.Raw.Trim() : null;
     }
 
     /// <summary>

@@ -137,4 +137,27 @@ public sealed class QuickFindResultItemTests
             Directory.Delete(root, recursive: true);
         }
     }
+
+    [Fact]
+    public void ApplyPathMatch_TracksFileNameAndLocationMatchesIndependently()
+    {
+        const string root = @"C:\work";
+        var item = QuickFindResultItem.FromFullPaths(
+            [@"C:\work\docs\needle.txt"],
+            root).Single();
+
+        item.ApplyPathMatch(SearchQuerySpec.Parse("needle"), @"docs\needle.txt");
+
+        Assert.False(item.UseMutedFileNameText);
+        Assert.Equal("needle", item.FileNameHighlightQuery);
+        Assert.True(item.UseMutedLocationText);
+        Assert.Null(item.LocationHighlightQuery);
+
+        item.ApplyPathMatch(SearchQuerySpec.Parse("docs"), @"docs\needle.txt");
+
+        Assert.True(item.UseMutedFileNameText);
+        Assert.Null(item.FileNameHighlightQuery);
+        Assert.False(item.UseMutedLocationText);
+        Assert.Equal("docs", item.LocationHighlightQuery);
+    }
 }
