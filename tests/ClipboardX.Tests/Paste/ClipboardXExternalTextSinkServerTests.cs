@@ -63,6 +63,28 @@ public sealed class ClipboardXExternalTextSinkServerTests
         Assert.NotEqual(first.LeaseId, second.LeaseId);
     }
 
+    [Fact]
+    public void UnconfirmedBegin_RollsBackInputOwnershipImmediately()
+    {
+        var ended = new List<ClipboardXExternalTextTarget>();
+        using var server = new ClipboardXExternalTextSinkServer(
+            "ClipboardXExternalTextSinkServerTests-" + Guid.NewGuid().ToString("N"),
+            () => ClipboardXExternalTextTarget.InputGuard,
+            (_, _) => true,
+            ended.Add);
+
+        var begin = Parse(server.HandleRequestForTests(
+            """{"type":"begin_overlay","protocolVersion":1,"source":"disconnected-launcher"}"""));
+        Assert.True(begin.Accepted);
+
+        server.RollBackUnconfirmedLeaseForTests(begin.LeaseId);
+
+        Assert.Equal([ClipboardXExternalTextTarget.InputGuard], ended);
+        var staleInsert = Parse(server.HandleRequestForTests(
+            $$"""{"type":"insert_text","protocolVersion":1,"leaseId":"{{begin.LeaseId}}","text":"stale","replaceSelection":true}"""));
+        Assert.False(staleInsert.Accepted);
+    }
+
     private static ClipboardXExternalTextSinkServer.Response Parse(string json) =>
         ClipboardXExternalTextSinkServer.DeserializeResponse(json)
         ?? throw new JsonException("response did not parse");

@@ -84,7 +84,8 @@ public partial class FileDialogJumpPickerWindow : Window
             CanRequestFileTransfer
                 && !_suppressJumpHook
                 && !_suppressJumpHookForClipboardPopup
-                && !_suppressJumpHookForExternalLauncher);
+                && !_suppressJumpHookForExternalLauncher
+                && !_suppressJumpHookForTargetFolderPicker);
         if (panelAction == PanelFileTransferHotkeyAction.PassThrough)
             return Win32.CallNextHookEx(_jumpKeyboardHook, nCode, wParam, lParam);
         if (panelAction == PanelFileTransferHotkeyAction.RequestCopy)
@@ -104,7 +105,8 @@ public partial class FileDialogJumpPickerWindow : Window
 
         if (_suppressJumpHook
             || _suppressJumpHookForClipboardPopup
-            || _suppressJumpHookForExternalLauncher)
+            || _suppressJumpHookForExternalLauncher
+            || _suppressJumpHookForTargetFolderPicker)
             return Win32.CallNextHookEx(_jumpKeyboardHook, nCode, wParam, lParam);
         if (!KeyboardHookShouldObserveForeground())
             return Win32.CallNextHookEx(_jumpKeyboardHook, nCode, wParam, lParam);

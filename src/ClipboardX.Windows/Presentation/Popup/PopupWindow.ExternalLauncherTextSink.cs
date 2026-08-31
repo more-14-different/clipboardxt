@@ -25,7 +25,7 @@ public partial class PopupWindow
         ClipboardXExternalTextTarget target;
         if (_isPopupVisible)
             target = ClipboardXExternalTextTarget.Clipboard;
-        else if (_activeFileJumpPicker?.CanReceiveSearchPaste == true)
+        else if (ActiveInputFileJumpPicker?.CanReceiveSearchPaste == true)
             target = ClipboardXExternalTextTarget.FileJump;
         else if (_hasVisibleExplorerQuickFindForExternalSink?.Invoke() == true)
             target = ClipboardXExternalTextTarget.ExplorerQuickFind;
@@ -38,7 +38,7 @@ public partial class PopupWindow
         switch (target)
         {
             case ClipboardXExternalTextTarget.FileJump:
-                _activeFileJumpPicker?.SetExternalLauncherInteraction(true);
+                ActiveInputFileJumpPicker?.SetExternalLauncherInteraction(true);
                 break;
         }
         ClipboardDiagnosticsLog.Write($"external launcher overlay begin target={target}");
@@ -61,8 +61,8 @@ public partial class PopupWindow
                 InsertPastedSearchText(text);
                 return true;
             case ClipboardXExternalTextTarget.FileJump
-                when _activeFileJumpPicker?.CanReceiveSearchPaste == true:
-                _activeFileJumpPicker.InsertPastedSearchText(text);
+                when ActiveInputFileJumpPicker?.CanReceiveSearchPaste == true:
+                ActiveInputFileJumpPicker.InsertPastedSearchText(text);
                 return true;
             case ClipboardXExternalTextTarget.ExplorerQuickFind:
                 return _insertExternalTextIntoExplorerQuickFind?.Invoke(text) == true;
@@ -87,7 +87,7 @@ public partial class PopupWindow
         switch (target)
         {
             case ClipboardXExternalTextTarget.FileJump:
-                _activeFileJumpPicker?.SetExternalLauncherInteraction(false);
+                ActiveInputFileJumpPicker?.SetExternalLauncherInteraction(false);
                 break;
         }
         ClipboardDiagnosticsLog.Write($"external launcher overlay end target={target}");

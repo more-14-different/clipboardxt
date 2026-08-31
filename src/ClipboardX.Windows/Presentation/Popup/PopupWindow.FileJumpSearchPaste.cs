@@ -15,7 +15,7 @@ public partial class PopupWindow : Window
     private void BeginFileJumpSearchPasteRoutingIfAvailable()
     {
         EndFileJumpSearchPasteRouting();
-        var picker = _activeFileJumpPicker;
+        var picker = ActiveInputFileJumpPicker;
         if (picker?.CanReceiveSearchPaste != true) return;
 
         _fileJumpSearchPasteTarget = picker;
@@ -36,7 +36,11 @@ public partial class PopupWindow : Window
         if (!ReferenceEquals(_fileJumpSearchPasteTarget, picker)) return;
         EndFileJumpSearchPasteRouting();
         if (_isPopupVisible)
-            BeginExplorerQuickFindSearchPasteRoutingIfAvailable();
+        {
+            BeginFileJumpSearchPasteRoutingIfAvailable();
+            if (!_isFileJumpSearchPasteRoutingActive)
+                BeginExplorerQuickFindSearchPasteRoutingIfAvailable();
+        }
     }
 
     private Task<bool> TryPasteEntryIntoFileJumpSearchAsync(

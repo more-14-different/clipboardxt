@@ -123,6 +123,7 @@ internal sealed class ClipboardXExternalTextSinkServer : IDisposable
     {
         while (!_stop.IsCancellationRequested)
         {
+            string? unconfirmedLeaseId = null;
             try
             {
                 await using var server = CreateServer(_pipeName);
@@ -135,9 +136,15 @@ internal sealed class ClipboardXExternalTextSinkServer : IDisposable
                 };
                 var line = await reader.ReadLineAsync(_stop.Token).ConfigureAwait(false);
                 var response = HandleRequest(line);
+                // begin_overlay changes input ownership before the response is written.
+                // If the launcher disconnects before receiving that response, it cannot
+                // know the lease id and therefore cannot end the lease. Keep the id until
+                // the write succeeds so the catch path can roll the input guard back.
+                unconfirmedLeaseId = response.Accepted ? response.LeaseId : null;
                 await writer.WriteLineAsync(
                     JsonSerializer.Serialize(response).AsMemory(),
                     _stop.Token).ConfigureAwait(false);
+                unconfirmedLeaseId = null;
             }
             catch (OperationCanceledException) when (_stop.IsCancellationRequested)
             {
@@ -146,12 +153,33 @@ internal sealed class ClipboardXExternalTextSinkServer : IDisposable
             catch (Exception ex)
             {
                 if (_stop.IsCancellationRequested) break;
+                RollBackUnconfirmedLease(unconfirmedLeaseId);
                 ClipboardDiagnosticsLog.Write(
                     $"clipboard externalTextSink server recovered {ex.GetType().Name}: {ex.Message}");
                 await Task.Delay(80).ConfigureAwait(false);
             }
         }
     }
+
+    private void RollBackUnconfirmedLease(string? leaseId)
+    {
+        if (string.IsNullOrEmpty(leaseId)) return;
+
+        LeaseState? abandoned = null;
+        lock (_leaseGate)
+        {
+            if (_lease?.LeaseId != leaseId) return;
+            abandoned = _lease;
+            _lease = null;
+        }
+
+        _endOverlay(abandoned!.Target);
+        ClipboardDiagnosticsLog.Write(
+            $"clipboard externalTextSink rolled back unconfirmed begin lease={leaseId}");
+    }
+
+    internal void RollBackUnconfirmedLeaseForTests(string? leaseId) =>
+        RollBackUnconfirmedLease(leaseId);
 
     private Response HandleRequest(string? json)
     {

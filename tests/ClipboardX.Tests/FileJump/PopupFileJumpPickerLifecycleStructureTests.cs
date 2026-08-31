@@ -111,12 +111,21 @@ public sealed class PopupFileJumpPickerLifecycleStructureTests
     public void NestedTransfer_PreservesTheExternalInteractionTarget()
     {
         var lifecycle = ReadPopupSource("PopupWindow.FileJumpPickerLifecycle.cs");
+        var targetFolders = ReadPopupSource("PopupWindow.TargetFolderOperations.cs");
+        var pickerState = ReadFileJumpPickerSource("FileDialogJumpPickerWindow.State.cs");
         var foreground = ReadPopupSource("PopupWindow.ForegroundWatcher.cs");
 
         Assert.Contains("var sourceWindow = picker.InteractionTargetHwnd;", lifecycle);
         Assert.DoesNotContain(
             "var sourceWindow = Win32.GetForegroundWindow();\n        CloseOrAbandonFileJumpPicker(picker);",
             lifecycle);
+        Assert.DoesNotContain("CloseOrAbandonFileJumpPicker(picker);\n        BeginExplorerTransfer", lifecycle);
+        Assert.Contains("sourceFileJumpPicker: picker", lifecycle);
+        Assert.Contains("picker.SetTargetFolderPickerInteraction", lifecycle);
+        Assert.Contains("_activeTargetFolderPicker = picker;", targetFolders);
+        Assert.DoesNotContain("_activeFileJumpPicker = picker;", targetFolders);
+        Assert.Contains("UninstallKeyboardHook();", pickerState);
+        Assert.Contains("InstallKeyboardHook();", pickerState);
         Assert.Contains(
             "ownerHwnd != IntPtr.Zero && !Win32.IsWindow(ownerHwnd)",
             foreground);
@@ -129,6 +138,13 @@ public sealed class PopupFileJumpPickerLifecycleStructureTests
         FindRepositoryRoot(),
         "src", "ClipboardX.Windows", "Presentation", "Popup",
         fileName);
+
+    private static string ReadFileJumpPickerSource(string fileName) =>
+        File.ReadAllText(Path.Combine(
+                FindRepositoryRoot(),
+                "src", "ClipboardX.Windows", "Presentation", "FileDialogPicker",
+                fileName))
+            .ReplaceLineEndings("\n");
 
     private static string FindRepositoryRoot()
     {

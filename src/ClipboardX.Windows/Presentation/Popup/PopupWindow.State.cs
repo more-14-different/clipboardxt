@@ -199,6 +199,7 @@ public partial class PopupWindow : Window
 
     private readonly FileJumpDoubleTapTracker _fileJumpDoubleTap = new();
     private FileDialogJumpPickerWindow? _activeFileJumpPicker;
+    private FileDialogJumpPickerWindow? _activeTargetFolderPicker;
     private readonly FileJumpPickerLifetimeSession _fileJumpPickerLifetime = new();
     private readonly FileJumpPickerOpenCoordinator _fileJumpPickerOpen;
 
@@ -212,9 +213,13 @@ public partial class PopupWindow : Window
         || _isPopupOpening
         || _isPopupVisible
         || Volatile.Read(ref _activeFileJumpPicker) != null
+        || Volatile.Read(ref _activeTargetFolderPicker) != null
         || _fileJumpPickerOpen.IsPending
         || _isFileJumpRequestPending
         || Environment.TickCount64 < Volatile.Read(ref _explorerTransferIntentUntilTick);
+
+    private FileDialogJumpPickerWindow? ActiveInputFileJumpPicker =>
+        _activeTargetFolderPicker ?? _activeFileJumpPicker;
     private volatile bool _isFileJumpRequestPending;
     private long _explorerTransferIntentUntilTick;
     private readonly FileJumpOneShotTimer _fileJumpAutoOpenDelay = new();

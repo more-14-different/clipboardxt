@@ -12,6 +12,7 @@ public partial class PopupWindow
         IReadOnlyList<string>? capturedSources = null,
         IntPtr sourceWindow = default,
         bool allowExplorerQuickFindSource = false,
+        FileDialogJumpPickerWindow? sourceFileJumpPicker = null,
         Action<bool>? sourceOverlayChanged = null)
     {
         if (HasBlockingSearchPanel(allowExplorerQuickFindSource)) return;
@@ -52,7 +53,7 @@ public partial class PopupWindow
         {
             var result = await ShellFileTransferService.ExecuteAsync(sources, destination, operation, _hwnd);
             await Dispatcher.InvokeAsync(() => ShowTransferResultIfNeeded(result, purpose));
-        }, sourceWindow, allowExplorerQuickFindSource, sourceOverlayChanged);
+        }, sourceWindow, allowExplorerQuickFindSource, sourceFileJumpPicker, sourceOverlayChanged);
     }
 
     internal void BeginExplorerQuickFindTransfer(
@@ -162,6 +163,7 @@ public partial class PopupWindow
         Func<string, Task> onSelected,
         IntPtr interactionTargetWindow = default,
         bool allowExplorerQuickFindSource = false,
+        FileDialogJumpPickerWindow? sourceFileJumpPicker = null,
         Action<bool>? sourceOverlayChanged = null)
     {
         if (_appSettings == null)
@@ -177,11 +179,16 @@ public partial class PopupWindow
             CancelPendingFileJumpInput();
             return;
         }
-        if (_activeFileJumpPicker != null || _fileJumpPickerOpen.IsOpening)
+        if (_activeTargetFolderPicker != null
+            || (_activeFileJumpPicker != null
+                && !ReferenceEquals(_activeFileJumpPicker, sourceFileJumpPicker))
+            || _fileJumpPickerOpen.IsOpening)
         {
             sourceOverlayChanged?.Invoke(false);
             ClipboardDiagnosticsLog.Write(
-                $"target folder picker suppressed active={_activeFileJumpPicker != null} opening={_fileJumpPickerOpen.IsOpening}");
+                $"target folder picker suppressed targetActive={_activeTargetFolderPicker != null} " +
+                $"fileJumpConflict={_activeFileJumpPicker != null && !ReferenceEquals(_activeFileJumpPicker, sourceFileJumpPicker)} " +
+                $"opening={_fileJumpPickerOpen.IsOpening}");
             Volatile.Write(ref _explorerTransferIntentUntilTick, 0);
             CancelPendingFileJumpInput();
             return;
@@ -226,19 +233,19 @@ public partial class PopupWindow
                 standaloneTargetHwnd: interactionTargetWindow,
                 purpose: purpose,
                 targetFolderCallback: onSelected);
-            _activeFileJumpPicker = picker;
+            _activeTargetFolderPicker = picker;
             Volatile.Write(ref _explorerTransferIntentUntilTick, 0);
             ClipboardDiagnosticsLog.Write(
                 $"target folder picker show purpose={purpose} candidates={candidates.Count} sources={sourceHints.Count}");
             picker.Closed += (_, _) =>
             {
-                if (ReferenceEquals(_activeFileJumpPicker, picker))
-                    _activeFileJumpPicker = null;
+                if (ReferenceEquals(_activeTargetFolderPicker, picker))
+                    _activeTargetFolderPicker = null;
                 sourceOverlayChanged?.Invoke(false);
                 HandleFileJumpSearchPasteTargetClosed(picker);
             };
             picker.Show();
-            if (ReferenceEquals(_activeFileJumpPicker, picker))
+            if (ReferenceEquals(_activeTargetFolderPicker, picker))
                 CompletePendingFileJumpInput(picker);
             else
                 CancelPendingFileJumpInput();
@@ -246,8 +253,8 @@ public partial class PopupWindow
         catch (Exception ex)
         {
             sourceOverlayChanged?.Invoke(false);
-            if (picker != null && ReferenceEquals(_activeFileJumpPicker, picker))
-                _activeFileJumpPicker = null;
+            if (picker != null && ReferenceEquals(_activeTargetFolderPicker, picker))
+                _activeTargetFolderPicker = null;
             Volatile.Write(ref _explorerTransferIntentUntilTick, 0);
             CancelPendingFileJumpInput();
             ClipboardDiagnosticsLog.Write($"target folder picker show failed: {ex}");

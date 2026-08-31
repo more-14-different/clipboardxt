@@ -5,6 +5,8 @@ public partial class PopupWindow
     public void PrepareForStorageMigration(bool suspendDataWriters)
     {
         CancelPendingSearchRefresh();
+        if (_activeTargetFolderPicker != null)
+            _activeTargetFolderPicker.Close();
         if (_activeFileJumpPicker != null)
             CloseOrAbandonFileJumpPicker(_activeFileJumpPicker);
 #if CLIPX_CLIPBOARD

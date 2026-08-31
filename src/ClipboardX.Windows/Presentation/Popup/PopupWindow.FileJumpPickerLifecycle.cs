@@ -219,8 +219,12 @@ public partial class PopupWindow : Window
         // 被关闭的 picker HWND。第二级目标目录面板若拿它作为 standalone target，
         // 会在宿主有效性检查中立即自关。应沿用 Ctrl+G 捕获的真实外部交互目标。
         var sourceWindow = picker.InteractionTargetHwnd;
-        CloseOrAbandonFileJumpPicker(picker);
-        BeginExplorerTransfer(operation, paths, sourceWindow);
+        BeginExplorerTransfer(
+            operation,
+            paths,
+            sourceWindow,
+            sourceFileJumpPicker: picker,
+            sourceOverlayChanged: picker.SetTargetFolderPickerInteraction);
     }
 
     private void BeginFileJumpPickerQuickFind(

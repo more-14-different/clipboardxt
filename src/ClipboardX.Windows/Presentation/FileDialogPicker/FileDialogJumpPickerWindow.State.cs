@@ -49,6 +49,7 @@ public partial class FileDialogJumpPickerWindow
     private bool _suppressJumpHook;
     private volatile bool _suppressJumpHookForClipboardPopup;
     private volatile bool _suppressJumpHookForExternalLauncher;
+    private volatile bool _suppressJumpHookForTargetFolderPicker;
     private IntPtr _hwnd;
     private bool _isOurSetWindowPosForPicker;
     private bool _lockJumpPickerNomove;
@@ -57,6 +58,7 @@ public partial class FileDialogJumpPickerWindow
     private bool _suppressDismissForSubDialog;
     private volatile bool _suppressDismissForClipboardPopup;
     private volatile bool _suppressDismissForExternalLauncher;
+    private volatile bool _suppressDismissForTargetFolderPicker;
     private volatile bool _isPickerReadyForMouseHook;
     private IntPtr _jumpPickerWinEventHook;
     private IntPtr _ownerDestroyHook;
@@ -144,10 +146,31 @@ public partial class FileDialogJumpPickerWindow
         _suppressDismissForExternalLauncher = active;
     }
 
+    internal void SetTargetFolderPickerInteraction(bool active)
+    {
+        _suppressJumpHookForTargetFolderPicker = active;
+        _suppressDismissForTargetFolderPicker = active;
+        if (active)
+        {
+            // FileDialogJumpPickerWindow uses process-wide static native-hook owners.
+            // A nested target picker must own them exclusively while the Ctrl+G
+            // window remains visible underneath.
+            UninstallKeyboardHook();
+            UninstallJumpPickerOutsideHooks();
+            return;
+        }
+
+        if (!IsLoaded || !IsVisible) return;
+        InstallKeyboardHook();
+        if (!_autoForegroundStickyMode)
+            InstallJumpPickerOutsideHooks();
+    }
+
     private bool IsDismissSuppressed =>
         _suppressDismissForSubDialog
         || _suppressDismissForClipboardPopup
-        || _suppressDismissForExternalLauncher;
+        || _suppressDismissForExternalLauncher
+        || _suppressDismissForTargetFolderPicker;
 
     private static void PerfLog(string eventName, long elapsedMs, long thresholdMs, string detail = "")
     {
