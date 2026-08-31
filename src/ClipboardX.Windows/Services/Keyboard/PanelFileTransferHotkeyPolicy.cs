@@ -16,7 +16,8 @@ internal static class PanelFileTransferHotkeyPolicy
         bool canRequestTransfer) => trigger switch
         {
             ClipboardXPanelHotkeyKind.None => PanelFileTransferHotkeyAction.NotHandled,
-            ClipboardXPanelHotkeyKind.Clipboard => PanelFileTransferHotkeyAction.PassThrough,
+            ClipboardXPanelHotkeyKind.Clipboard or ClipboardXPanelHotkeyKind.ExplorerQuickFind =>
+                PanelFileTransferHotkeyAction.PassThrough,
             ClipboardXPanelHotkeyKind.ExplorerCopyTo when canRequestTransfer =>
                 PanelFileTransferHotkeyAction.RequestCopy,
             ClipboardXPanelHotkeyKind.ExplorerMoveTo when canRequestTransfer =>

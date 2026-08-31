@@ -114,6 +114,28 @@ public partial class PopupWindow : Window
             }
         }
 
+
+#if CLIPX_FILEJUMP
+        var requestedExplorerQuickFindHotkey = new HotkeyBinding(
+            settings.ExplorerQuickFindHotkeyModifiers,
+            settings.ExplorerQuickFindHotkeyKey);
+        if (requestedExplorerQuickFindHotkey != _explorerQuickFindHotkey
+            || settings.ExplorerEverythingQuickFindEnabled != _explorerQuickFindHotkeyRegistered)
+        {
+            if (!UpdateExplorerQuickFindHotkey(
+                    settings.ExplorerQuickFindHotkeyModifiers,
+                    settings.ExplorerQuickFindHotkeyKey,
+                    settings.ExplorerEverythingQuickFindEnabled))
+            {
+                LocalizedMessageBox.Show(
+                    $"当前文件夹筛选快捷键 {settings.ExplorerQuickFindHotkeyDisplayName} 注册失败，已恢复原快捷键",
+                    "提示", MessageBoxButton.OK, MessageBoxImage.Warning);
+                settings.ExplorerQuickFindHotkeyModifiers = _explorerQuickFindHotkey.Modifiers;
+                settings.ExplorerQuickFindHotkeyKey = _explorerQuickFindHotkey.Key;
+            }
+        }
+#endif
+
         UpdateFooterHints();
 
         if (clearOperationState)

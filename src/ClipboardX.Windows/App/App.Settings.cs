@@ -182,7 +182,9 @@ public partial class App
             () => _explorerQuickFind?.HasVisibleSession == true,
             text => _explorerQuickFind?.TryInsertClipboardText(text) == true,
             active => _explorerQuickFind?.SetClipboardOverlayActive(active),
-            active => _explorerQuickFind?.SetTargetFolderOverlayActive(active));
+            active => _explorerQuickFind?.SetTargetFolderOverlayActive(active),
+            (folder, interactionTarget) =>
+                _explorerQuickFind?.OpenScopedFolder(folder, interactionTarget));
         _popup?.ConfigureExplorerQuickFindExternalSinkInterop(
             () => _explorerQuickFind?.HasVisibleSession == true,
             text => _explorerQuickFind?.TryInsertExternalLauncherText(text) == true,

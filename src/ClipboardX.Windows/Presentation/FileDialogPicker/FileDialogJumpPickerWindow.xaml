@@ -142,6 +142,10 @@
                                       InputGestureText="Ctrl+Alt+D" Click="CtxCopyTo_Click"/>
                             <MenuItem x:Name="CtxMoveTo" Header="ClipboardX 移动到…"
                                       InputGestureText="Ctrl+Alt+M" Click="CtxMoveTo_Click"/>
+                            <MenuItem x:Name="CtxExplorerQuickFind" Header="在此文件夹中筛选…"
+                                      InputGestureText="Ctrl+Alt+F" Click="CtxExplorerQuickFind_Click">
+                                <MenuItem.Icon><Image Source="{local:SvgIcon Kind=Search}" Width="16" Height="16"/></MenuItem.Icon>
+                            </MenuItem>
                             <Separator/>
                             <MenuItem x:Name="CtxAddFavorite" Header="加入收藏" Click="CtxAddFavorite_Click">
                                 <MenuItem.Icon><Image Source="{local:SvgIcon Kind=Favorite}" Width="16" Height="16"/></MenuItem.Icon>

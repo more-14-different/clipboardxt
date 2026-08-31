@@ -170,6 +170,12 @@ public partial class PopupWindow : Window
                         BeginExplorerTransfer(Services.ShellFileTransferOperation.Move);
                         handled = true;
                         break;
+#if CLIPX_FILEJUMP
+                    case HotkeyExplorerQuickFindId:
+                        OpenExplorerQuickFindFromGlobalHotkey();
+                        handled = true;
+                        break;
+#endif
                 }
                 break;
         }

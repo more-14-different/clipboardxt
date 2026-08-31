@@ -4,6 +4,11 @@ public partial class AppSettings
 {
     public bool ExplorerEverythingQuickFindEnabled { get; set; } = true;
 
+    /// <summary>从任意窗口打开“指定文件夹筛选”的全局快捷键（默认 Ctrl+Alt+F）。</summary>
+    public uint ExplorerQuickFindHotkeyModifiers { get; set; } = Win32.MOD_CONTROL | Win32.MOD_ALT;
+
+    public uint ExplorerQuickFindHotkeyKey { get; set; } = 0x46; // F (find)
+
     /// <summary>Everything IPC 单次最大返回条数。</summary>
     public int ExplorerEverythingQuickFindMaxResults { get; set; } = 150;
 

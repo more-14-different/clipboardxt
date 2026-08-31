@@ -139,7 +139,11 @@ public partial class PopupWindow : Window
         if (picker != null && hwnd != new WindowInteropHelper(picker).Handle)
         {
             var ownerHwnd = picker.OwnerDialogHwnd;
-            if (ownerHwnd == IntPtr.Zero || !Win32.IsWindow(ownerHwnd))
+            // 独立 Ctrl+G 与“复制到/移动到”面板没有文件对话框 owner；它们的
+            // 外部点击/前台归属由 picker 自己的钩子判断。这里若把 owner=0 当成
+            // owner 已销毁，Ctrl+G 关闭产生的迟到 foreground 事件会误关刚弹出的
+            // 第二级目标目录面板。
+            if (ownerHwnd != IntPtr.Zero && !Win32.IsWindow(ownerHwnd))
                 CloseOrAbandonFileJumpPicker(picker);
         }
 

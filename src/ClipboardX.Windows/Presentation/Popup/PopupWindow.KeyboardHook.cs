@@ -65,6 +65,8 @@ public partial class PopupWindow : Window
                 (Win32.GetAsyncKeyState(Win32.VK_SHIFT) & 0x8000) != 0,
                 (Win32.GetAsyncKeyState(Win32.VK_LWIN) & 0x8000) != 0
                     || (Win32.GetAsyncKeyState(Win32.VK_RWIN) & 0x8000) != 0);
+            if (panelTrigger == ClipboardXPanelHotkeyKind.ExplorerQuickFind)
+                return Win32.CallNextHookEx(_keyboardHook, nCode, wParam, lParam);
             if (panelTrigger is ClipboardXPanelHotkeyKind.FileJump
                 or ClipboardXPanelHotkeyKind.ExplorerCopyTo
                 or ClipboardXPanelHotkeyKind.ExplorerMoveTo)

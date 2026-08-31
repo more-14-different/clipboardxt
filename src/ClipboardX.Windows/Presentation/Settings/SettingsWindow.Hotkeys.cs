@@ -102,6 +102,37 @@ public partial class SettingsWindow : Window
         CancelHotkeyRecording(ref _isRecordingFileJumpHotkey, FileJumpHotkeyText, _pendingFileJumpModifiers, _pendingFileJumpKey);
     }
 
+    private void ExplorerQuickFindHotkeyBox_Click(object sender, RoutedEventArgs e)
+    {
+        BeginHotkeyRecording(
+            ref _isRecordingExplorerQuickFindHotkey,
+            ExplorerQuickFindHotkeyText,
+            ExplorerQuickFindHotkeyBox,
+            "按下快捷键…");
+    }
+
+    private void ExplorerQuickFindHotkeyBox_KeyDown(object sender, KeyEventArgs e)
+    {
+        HandleHotkeyRecordingKeyDown(
+            ref _isRecordingExplorerQuickFindHotkey,
+            e,
+            (modifiers, key) =>
+            {
+                _pendingExplorerQuickFindHotkeyModifiers = modifiers;
+                _pendingExplorerQuickFindHotkeyKey = key;
+            },
+            ExplorerQuickFindHotkeyText);
+    }
+
+    private void ExplorerQuickFindHotkeyBox_LostFocus(object sender, RoutedEventArgs e)
+    {
+        CancelHotkeyRecording(
+            ref _isRecordingExplorerQuickFindHotkey,
+            ExplorerQuickFindHotkeyText,
+            _pendingExplorerQuickFindHotkeyModifiers,
+            _pendingExplorerQuickFindHotkeyKey);
+    }
+
     private void BatchModeCycleHotkeyBox_Click(object sender, RoutedEventArgs e)
     {
         BeginHotkeyRecording(ref _isRecordingBatchModeCycleHotkey, BatchModeCycleHotkeyText, BatchModeCycleHotkeyBox, "按下快捷键…");

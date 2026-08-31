@@ -60,6 +60,21 @@ public sealed class SettingsSaveValidatorTests
     }
 
     [Fact]
+    public void Validate_QuickFindHotkeyConflict_ReturnsMessage()
+    {
+        var input = ValidInput() with
+        {
+            ExplorerQuickFindHotkeyModifiers = Win32.MOD_CONTROL,
+            ExplorerQuickFindHotkeyKey = Win32.VK_G,
+        };
+
+        var result = SettingsSaveValidator.Validate(input);
+
+        Assert.False(result.IsValid);
+        Assert.Equal("文件对话框跳转键与当前文件夹筛选键不能相同。", result.Message);
+    }
+
+    [Fact]
     public void Validate_ExplorerMaxResultsWhenProvided_ReturnsMessage()
     {
         var result = SettingsSaveValidator.Validate(ValidInput(explorerEverythingMaxResultsText: "2001"));

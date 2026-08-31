@@ -151,10 +151,14 @@ public partial class PopupWindow : Window
                 ShellFileTransferOperation operation,
                 IReadOnlyList<string> paths) =>
                 BeginFileJumpPickerTransfer(picker, operation, paths);
+            void QuickFindRequested(string folder, IntPtr interactionTarget) =>
+                BeginFileJumpPickerQuickFind(picker, folder, interactionTarget);
             picker.FileTransferRequested += TransferRequested;
+            picker.ExplorerQuickFindRequested += QuickFindRequested;
             closedHandler = (_, _) =>
             {
                 picker.FileTransferRequested -= TransferRequested;
+                picker.ExplorerQuickFindRequested -= QuickFindRequested;
                 picker.Closed -= closedHandler;
             };
             picker.Closed += closedHandler;
@@ -211,9 +215,21 @@ public partial class PopupWindow : Window
         if (!ReferenceEquals(_activeFileJumpPicker, picker) || paths.Count == 0)
             return;
 
-        var sourceWindow = Win32.GetForegroundWindow();
+        // Ctrl+G picker 会短暂激活自身；此时 GetForegroundWindow() 得到的是即将
+        // 被关闭的 picker HWND。第二级目标目录面板若拿它作为 standalone target，
+        // 会在宿主有效性检查中立即自关。应沿用 Ctrl+G 捕获的真实外部交互目标。
+        var sourceWindow = picker.InteractionTargetHwnd;
         CloseOrAbandonFileJumpPicker(picker);
         BeginExplorerTransfer(operation, paths, sourceWindow);
+    }
+
+    private void BeginFileJumpPickerQuickFind(
+        FileDialogJumpPickerWindow picker,
+        string folder,
+        IntPtr interactionTarget)
+    {
+        if (!ReferenceEquals(_activeFileJumpPicker, picker)) return;
+        OpenExplorerQuickFindScoped(folder, interactionTarget);
     }
 
     private void CloseOrAbandonFileJumpPicker(FileDialogJumpPickerWindow picker)

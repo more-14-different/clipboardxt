@@ -44,6 +44,9 @@ public partial class PopupWindow : Window
         EnsurePinyinSearchIndexVersion(settings);
         _quickPastes = settings.QuickPastes;
         _fileJumpHotkey = new HotkeyBinding(settings.FileJumpHotkeyModifiers, settings.FileJumpHotkeyKey);
+        _explorerQuickFindHotkey = new HotkeyBinding(
+            settings.ExplorerQuickFindHotkeyModifiers,
+            settings.ExplorerQuickFindHotkeyKey);
         _explorerCopyToHotkey = new HotkeyBinding(
             settings.ExplorerCopyToHotkeyModifiers,
             settings.ExplorerCopyToHotkeyKey);
@@ -98,6 +101,24 @@ public partial class PopupWindow : Window
             LocalizedMessageBox.Show(
                 $"快捷键 {settings.FileJumpHotkeyDisplayName}（文件对话框跳转）注册失败，可能与其他软件冲突",
                 "提示", MessageBoxButton.OK, MessageBoxImage.Warning);
+        }
+#endif
+
+#if CLIPX_FILEJUMP
+        if (settings.ExplorerEverythingQuickFindEnabled
+            && !Win32.RegisterHotKey(
+                _hwnd,
+                HotkeyExplorerQuickFindId,
+                _explorerQuickFindHotkey.Modifiers | Win32.MOD_NOREPEAT,
+                _explorerQuickFindHotkey.Key))
+        {
+            LocalizedMessageBox.Show(
+                $"当前文件夹筛选快捷键 {settings.ExplorerQuickFindHotkeyDisplayName} 注册失败，可能与其他软件冲突",
+                "提示", MessageBoxButton.OK, MessageBoxImage.Warning);
+        }
+        else
+        {
+            _explorerQuickFindHotkeyRegistered = settings.ExplorerEverythingQuickFindEnabled;
         }
 #endif
 

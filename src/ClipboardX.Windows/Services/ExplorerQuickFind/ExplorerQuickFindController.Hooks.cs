@@ -54,6 +54,8 @@ public sealed partial class ExplorerQuickFindController : IDisposable
             return Win32.CallNextHookEx(_hook, nCode, wParam, lParam);
 
         UpdateModifierLatch(kb.vkCode, isKeyDown, isKeyUp);
+        if (!IsModifierKey(kb.vkCode))
+            _modifierLatch = KeyPassthroughHelper.ReconcileReleasedModifierLatch(_modifierLatch);
         if (isKeyUp && _consumedKeyReleases.TryConsumeKeyUp(kb.vkCode))
             return (IntPtr)1;
         if (!isKeyDown)

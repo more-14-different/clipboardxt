@@ -44,7 +44,9 @@ public partial class SettingsWindow : Window
             _pendingPageScrollUpKey,
             _pendingPageScrollDownModifiers,
             _pendingPageScrollDownKey,
-            explorerEverythingMaxResultsText));
+            explorerEverythingMaxResultsText,
+            _pendingExplorerQuickFindHotkeyModifiers,
+            _pendingExplorerQuickFindHotkeyKey));
 
         if (!validation.IsValid || validation.Values == null)
         {
@@ -70,6 +72,8 @@ public partial class SettingsWindow : Window
         _settings.HotkeyKey = _pendingKey;
         _settings.FileJumpHotkeyModifiers = _pendingFileJumpModifiers;
         _settings.FileJumpHotkeyKey = _pendingFileJumpKey;
+        _settings.ExplorerQuickFindHotkeyModifiers = _pendingExplorerQuickFindHotkeyModifiers;
+        _settings.ExplorerQuickFindHotkeyKey = _pendingExplorerQuickFindHotkeyKey;
         _settings.BatchModeCycleHotkeyModifiers = _pendingBatchModeCycleModifiers;
         _settings.BatchModeCycleHotkeyKey = _pendingBatchModeCycleKey;
         _settings.FileJumpPickerShowDelayMs = values.FileJumpDelayMs;

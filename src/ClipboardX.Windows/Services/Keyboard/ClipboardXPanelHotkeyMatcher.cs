@@ -5,6 +5,7 @@ internal enum ClipboardXPanelHotkeyKind
     None,
     Clipboard,
     FileJump,
+    ExplorerQuickFind,
     ExplorerCopyTo,
     ExplorerMoveTo,
 }
@@ -23,6 +24,8 @@ internal static class ClipboardXPanelHotkeyMatcher
             return ClipboardXPanelHotkeyKind.Clipboard;
         if (Matches(settings.FileJumpHotkeyModifiers, settings.FileJumpHotkeyKey))
             return ClipboardXPanelHotkeyKind.FileJump;
+        if (Matches(settings.ExplorerQuickFindHotkeyModifiers, settings.ExplorerQuickFindHotkeyKey))
+            return ClipboardXPanelHotkeyKind.ExplorerQuickFind;
         if (Matches(settings.ExplorerCopyToHotkeyModifiers, settings.ExplorerCopyToHotkeyKey))
             return ClipboardXPanelHotkeyKind.ExplorerCopyTo;
         if (Matches(settings.ExplorerMoveToHotkeyModifiers, settings.ExplorerMoveToHotkeyKey))

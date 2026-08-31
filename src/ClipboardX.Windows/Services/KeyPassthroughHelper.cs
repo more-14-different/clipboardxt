@@ -2,6 +2,15 @@ namespace ClipboardManager;
 
 internal static class KeyPassthroughHelper
 {
+    private static readonly uint[] ModifierBits =
+    [
+        Win32.MOD_CONTROL,
+        Win32.MOD_SHIFT,
+        Win32.MOD_ALT,
+        Win32.MOD_WIN,
+        Win32.MOD_CAPS,
+    ];
+
     public static string FormatRule(uint modifiers, uint key)
     {
         var parts = new List<string>();
@@ -114,6 +123,24 @@ internal static class KeyPassthroughHelper
         Win32.MOD_CAPS => (Win32.GetAsyncKeyState((int)Win32.VK_CAPITAL) & 0x8000) != 0,
         _ => false
     };
+
+    /// <summary>
+    /// 清除因其它低级键盘钩截走 KeyUp 而残留的修饰键锁存。
+    /// 锁存只用于弥补修饰键 KeyDown 当下 GetAsyncKeyState 尚未更新的窗口；
+    /// 处理后续普通键时，物理状态才是权威状态。
+    /// </summary>
+    public static uint ReconcileReleasedModifierLatch(
+        uint modifierLatch,
+        Func<uint, bool>? isPhysicallyDown = null)
+    {
+        isPhysicallyDown ??= IsModifierFamilyPhysicallyDown;
+        foreach (var bit in ModifierBits)
+        {
+            if ((modifierLatch & bit) != 0 && !isPhysicallyDown(bit))
+                modifierLatch &= ~bit;
+        }
+        return modifierLatch;
+    }
 
     public static bool ShouldPassthrough(
         AppSettings? settings,

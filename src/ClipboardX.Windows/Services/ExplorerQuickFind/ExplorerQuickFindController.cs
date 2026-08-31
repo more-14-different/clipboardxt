@@ -31,6 +31,7 @@ public sealed partial class ExplorerQuickFindController : IDisposable
     private ExplorerQuickFindWindow? _window;
     private bool _session;
     private IntPtr _sessionExplorerFrame;
+    private IntPtr _explicitSessionHostRoot;
     private string _sessionFolderPath = "";
     private string _sessionFolderDisplay = "";
     private ExplorerQuickFindFilterMode _itemFilter;

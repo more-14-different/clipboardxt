@@ -8,6 +8,10 @@ public partial class AppSettings
 
     public string FileJumpHotkeyDisplayName => FormatHotkey(FileJumpHotkeyModifiers, FileJumpHotkeyKey);
 
+    public string ExplorerQuickFindHotkeyDisplayName => FormatHotkey(
+        ExplorerQuickFindHotkeyModifiers,
+        ExplorerQuickFindHotkeyKey);
+
     public string BatchModeCycleHotkeyDisplayName => FormatHotkey(BatchModeCycleHotkeyModifiers, BatchModeCycleHotkeyKey);
 
     public string StarToggleHotkeyDisplayName => FormatHotkey(StarToggleHotkeyModifiers, StarToggleHotkeyKey);

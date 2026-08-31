@@ -12,7 +12,58 @@ using ClipboardManager.Services;
 namespace ClipboardManager;
 
 public sealed partial class ExplorerQuickFindController : IDisposable
-{    private async void BeginSessionAsync(IntPtr frame, char firstChar, bool isDesktop = false)
+{
+    internal void OpenScopedFolder(string folder, IntPtr interactionTarget)
+    {
+        if (!_dispatcher.CheckAccess())
+        {
+            _dispatcher.BeginInvoke(() => OpenScopedFolder(folder, interactionTarget));
+            return;
+        }
+        if (!_settings.ExplorerEverythingQuickFindEnabled) return;
+
+        string normalized;
+        try
+        {
+            normalized = Path.GetFullPath(folder.Trim());
+        }
+        catch
+        {
+            normalized = Environment.GetFolderPath(Environment.SpecialFolder.DesktopDirectory);
+        }
+        if (!Directory.Exists(normalized))
+            normalized = Environment.GetFolderPath(Environment.SpecialFolder.DesktopDirectory);
+        if (!Directory.Exists(normalized)) return;
+
+        ResetSessionState();
+        _sessionActive = true;
+        _session = true;
+        _sessionFolderPath = normalized;
+        _sessionFolderDisplay = normalized;
+        _explicitSessionHostRoot = interactionTarget != IntPtr.Zero && Win32.IsWindow(interactionTarget)
+            ? Win32.GetAncestor(interactionTarget, Win32.GA_ROOT)
+            : IntPtr.Zero;
+
+        var rememberedQuery = _settings.RememberPanelOperationState
+            ? _settings.PanelOperationStates.ExplorerQuickFindQuery
+            : "";
+        _itemFilter = _settings.RememberPanelOperationState
+            ? (ExplorerQuickFindFilterMode)Math.Clamp(
+                _settings.PanelOperationStates.ExplorerQuickFindFilterMode,
+                0,
+                2)
+            : ExplorerQuickFindFilterMode.All;
+        _searchEditor.Restore(rememberedQuery, rememberedQuery.Length, -1);
+
+        EnsureWindow();
+        _window!.SetFilterMode((int)_itemFilter);
+        _window.SetQueryText(_sessionFolderDisplay, _typing, TypingHighlightNeedle(_typing));
+        _window.PositionNearExplorer(_explicitSessionHostRoot);
+        ScheduleQuery();
+        LogDiag($"快捷键/文件夹面板启动会话 folder={_sessionFolderPath} host=0x{_explicitSessionHostRoot:X}");
+    }
+
+    private async void BeginSessionAsync(IntPtr frame, char firstChar, bool isDesktop = false)
     {
         string? folder = null;
 
@@ -41,6 +92,7 @@ public sealed partial class ExplorerQuickFindController : IDisposable
         }
 
         _session = true;
+        _explicitSessionHostRoot = IntPtr.Zero;
         _sessionExplorerFrame = frame;
         if (string.IsNullOrEmpty(folder))
         {
@@ -336,6 +388,7 @@ public sealed partial class ExplorerQuickFindController : IDisposable
         _session = false;
         _sessionActive = false;
         _sessionExplorerFrame = IntPtr.Zero;
+        _explicitSessionHostRoot = IntPtr.Zero;
         _sessionFolderPath = "";
         _sessionFolderDisplay = "";
         _searchEditor.Reset();

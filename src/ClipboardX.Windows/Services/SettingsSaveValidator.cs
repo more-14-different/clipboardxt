@@ -18,7 +18,9 @@ public sealed record SettingsSaveValidationInput(
     uint PageScrollUpKey,
     uint PageScrollDownModifiers,
     uint PageScrollDownKey,
-    string? ExplorerEverythingMaxResultsText = null);
+    string? ExplorerEverythingMaxResultsText = null,
+    uint ExplorerQuickFindHotkeyModifiers = 0,
+    uint ExplorerQuickFindHotkeyKey = 0);
 
 public sealed record SettingsSaveValidationValues(
     int MaxItems,
@@ -75,6 +77,28 @@ public static class SettingsSaveValidator
 
         if (SameHotkey(input.FileJumpHotkeyModifiers, input.FileJumpHotkeyKey, input.BatchModeCycleHotkeyModifiers, input.BatchModeCycleHotkeyKey))
             return SettingsSaveValidationResult.Failure("文件对话框跳转键与批量模式切换键不能相同。");
+
+        if (input.ExplorerQuickFindHotkeyKey != 0)
+        {
+            if (SameHotkey(
+                    input.HotkeyModifiers,
+                    input.HotkeyKey,
+                    input.ExplorerQuickFindHotkeyModifiers,
+                    input.ExplorerQuickFindHotkeyKey))
+                return SettingsSaveValidationResult.Failure("呼出快捷键与当前文件夹筛选键不能相同。");
+            if (SameHotkey(
+                    input.FileJumpHotkeyModifiers,
+                    input.FileJumpHotkeyKey,
+                    input.ExplorerQuickFindHotkeyModifiers,
+                    input.ExplorerQuickFindHotkeyKey))
+                return SettingsSaveValidationResult.Failure("文件对话框跳转键与当前文件夹筛选键不能相同。");
+            if (SameHotkey(
+                    input.BatchModeCycleHotkeyModifiers,
+                    input.BatchModeCycleHotkeyKey,
+                    input.ExplorerQuickFindHotkeyModifiers,
+                    input.ExplorerQuickFindHotkeyKey))
+                return SettingsSaveValidationResult.Failure("批量模式切换键与当前文件夹筛选键不能相同。");
+        }
 
         int? explorerEverythingMaxResults = null;
         if (input.ExplorerEverythingMaxResultsText != null)

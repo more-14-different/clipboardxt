@@ -35,6 +35,13 @@ public partial class FileDialogJumpPickerWindow : Window
         CtxMoveTo.IsEnabled = CtxCopyTo.IsEnabled;
         CtxCopyTo.InputGestureText = _settings.ExplorerCopyToHotkeyDisplayName;
         CtxMoveTo.InputGestureText = _settings.ExplorerMoveToHotkeyDisplayName;
+        var canQuickFind = !IsTargetFolderMode
+            && ItemsList.SelectedItems.Count == 1
+            && row != null
+            && Directory.Exists(row.Path);
+        CtxExplorerQuickFind.Visibility = IsTargetFolderMode ? Visibility.Collapsed : Visibility.Visible;
+        CtxExplorerQuickFind.IsEnabled = canQuickFind;
+        CtxExplorerQuickFind.InputGestureText = _settings.ExplorerQuickFindHotkeyDisplayName;
         CtxAddFavorite.Visibility = row is { IsFavorite: false } ? Visibility.Visible : Visibility.Collapsed;
         CtxRemoveFavorite.Visibility = row is { IsFavorite: true } ? Visibility.Visible : Visibility.Collapsed;
         CtxEditPhrase.Visibility = row is { IsFavorite: true } ? Visibility.Visible : Visibility.Collapsed;
@@ -64,6 +71,9 @@ public partial class FileDialogJumpPickerWindow : Window
 
     private void CtxMoveTo_Click(object sender, RoutedEventArgs e) =>
         RequestFileTransfer(ShellFileTransferOperation.Move);
+
+    private void CtxExplorerQuickFind_Click(object sender, RoutedEventArgs e) =>
+        RequestExplorerQuickFind();
 
     private void CtxAddFavorite_Click(object sender, RoutedEventArgs e)
     {

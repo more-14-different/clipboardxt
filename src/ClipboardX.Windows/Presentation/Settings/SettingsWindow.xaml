@@ -1165,32 +1165,48 @@
                                  Background="{DynamicResource SurfaceBrush}" Foreground="{DynamicResource PrimaryText}"
                                  BorderBrush="{DynamicResource ThemeBorder}" CaretBrush="{DynamicResource PrimaryText}" />
 
-                        <StackPanel x:Name="KeyPassthroughExperimentalSection" Grid.Row="10" Grid.ColumnSpan="2" Margin="0,8,0,0">
+                        <StackPanel Grid.Row="10" Grid.Column="0" Orientation="Horizontal" VerticalAlignment="Center">
+                            <TextBlock Text="随时打开筛选快捷键" Foreground="{DynamicResource PrimaryText}" FontSize="14"/>
+                        </StackPanel>
+                        <Border x:Name="ExplorerQuickFindHotkeyBox" Grid.Row="10" Grid.Column="1"
+                                HorizontalAlignment="Right" Width="140"
+                                Background="{DynamicResource SurfaceBrush}" CornerRadius="4" Padding="10,7"
+                                BorderThickness="1" BorderBrush="{DynamicResource ThemeBorder}"
+                                Cursor="Hand" Focusable="True"
+                                MouseLeftButtonUp="ExplorerQuickFindHotkeyBox_Click"
+                                PreviewKeyDown="ExplorerQuickFindHotkeyBox_KeyDown"
+                                LostFocus="ExplorerQuickFindHotkeyBox_LostFocus"
+                                ToolTip="Ctrl+G 中对单个文件夹使用时以该文件夹为范围；其它窗口中使用时以桌面为范围。">
+                            <TextBlock x:Name="ExplorerQuickFindHotkeyText" Foreground="{DynamicResource PrimaryText}"
+                                       FontSize="14" HorizontalAlignment="Center"/>
+                        </Border>
+
+                        <StackPanel x:Name="KeyPassthroughExperimentalSection" Grid.Row="12" Grid.ColumnSpan="2" Margin="0,8,0,0">
                             <TextBlock Text="面板按键穿透" FontSize="18" FontWeight="SemiBold" Foreground="{DynamicResource PrimaryText}"/>
                         </StackPanel>
-                        <StackPanel x:Name="KeyPassthroughExperimentalToggleRow" Grid.Row="12" Grid.Column="0" Orientation="Horizontal" VerticalAlignment="Center">
+                        <StackPanel x:Name="KeyPassthroughExperimentalToggleRow" Grid.Row="14" Grid.Column="0" Orientation="Horizontal" VerticalAlignment="Center">
                             <TextBlock Text="启用按键穿透" Foreground="{DynamicResource PrimaryText}" FontSize="14"/>
                         </StackPanel>
-                        <Border x:Name="KeyPassthroughExperimentalToggleBorder" Grid.Row="12" Grid.Column="1" HorizontalAlignment="Right" Width="140"
+                        <Border x:Name="KeyPassthroughExperimentalToggleBorder" Grid.Row="14" Grid.Column="1" HorizontalAlignment="Right" Width="140"
                                 Background="{DynamicResource SurfaceBrush}" CornerRadius="4" Padding="10,7"
                                 BorderThickness="1" BorderBrush="{DynamicResource ThemeBorder}"
                                 Cursor="Hand" MouseLeftButtonUp="KeyPassthroughEnabled_Click">
                             <TextBlock x:Name="KeyPassthroughEnabledText" Foreground="{DynamicResource PrimaryText}" FontSize="14" HorizontalAlignment="Center"/>
                         </Border>
-                        <TextBlock x:Name="KeyPassthroughExperimentalHint" Grid.Row="14" Grid.ColumnSpan="2"
+                        <TextBlock x:Name="KeyPassthroughExperimentalHint" Grid.Row="16" Grid.ColumnSpan="2"
                                    Text="按住下列修饰键时，非面板必要键可交给 AutoHotkey 等外部低级钩子。"
                                    Foreground="{DynamicResource SecondaryText}" FontSize="12" TextWrapping="Wrap"/>
-                        <StackPanel x:Name="KeyPassthroughExperimentalModifiersRow" Grid.Row="16" Grid.ColumnSpan="2" Orientation="Horizontal">
+                        <StackPanel x:Name="KeyPassthroughExperimentalModifiersRow" Grid.Row="18" Grid.ColumnSpan="2" Orientation="Horizontal">
                             <CheckBox x:Name="KeyPassthroughCapsCheck" Content="CapsLock" Margin="0,0,12,0" Checked="KeyPassthroughModifierCheck_Changed" Unchecked="KeyPassthroughModifierCheck_Changed"/>
                             <CheckBox x:Name="KeyPassthroughShiftCheck" Content="Shift" Margin="0,0,12,0" Checked="KeyPassthroughModifierCheck_Changed" Unchecked="KeyPassthroughModifierCheck_Changed"/>
                             <CheckBox x:Name="KeyPassthroughCtrlCheck" Content="Ctrl" Margin="0,0,12,0" Checked="KeyPassthroughModifierCheck_Changed" Unchecked="KeyPassthroughModifierCheck_Changed"/>
                             <CheckBox x:Name="KeyPassthroughAltCheck" Content="Alt" Margin="0,0,12,0" Checked="KeyPassthroughModifierCheck_Changed" Unchecked="KeyPassthroughModifierCheck_Changed"/>
                             <CheckBox x:Name="KeyPassthroughWinCheck" Content="Win" Checked="KeyPassthroughModifierCheck_Changed" Unchecked="KeyPassthroughModifierCheck_Changed"/>
                         </StackPanel>
-                        <ListBox x:Name="KeyPassthroughRulesList" Grid.Row="18" Grid.ColumnSpan="2" MinHeight="48" MaxHeight="110"
+                        <ListBox x:Name="KeyPassthroughRulesList" Grid.Row="20" Grid.ColumnSpan="2" MinHeight="48" MaxHeight="110"
                                  Background="{DynamicResource SurfaceBrush}" Foreground="{DynamicResource PrimaryText}"
                                  BorderBrush="{DynamicResource ThemeBorder}" DisplayMemberPath="DisplayName"/>
-                        <StackPanel x:Name="KeyPassthroughExperimentalActionsRow" Grid.Row="20" Grid.ColumnSpan="2" Orientation="Horizontal">
+                        <StackPanel x:Name="KeyPassthroughExperimentalActionsRow" Grid.Row="22" Grid.ColumnSpan="2" Orientation="Horizontal">
                             <Border x:Name="KeyPassthroughRecordBox" MinWidth="150" Padding="10,7" CornerRadius="4"
                                     Background="{DynamicResource SurfaceBrush}" BorderThickness="1" BorderBrush="{DynamicResource ThemeBorder}"
                                     Cursor="Hand" Focusable="True" MouseLeftButtonUp="KeyPassthroughRecordBox_Click"
@@ -1201,18 +1217,18 @@
                             <CheckBox x:Name="KeyPassthroughKeepPanelKeysCheck" Content="保留面板导航键" Margin="16,0,0,0" VerticalAlignment="Center"/>
                         </StackPanel>
 
-                        <StackPanel Grid.Row="30" Grid.ColumnSpan="2" Margin="0,8,0,0">
+                        <StackPanel Grid.Row="32" Grid.ColumnSpan="2" Margin="0,8,0,0">
                             <TextBlock Text="排除应用列表" FontSize="18" FontWeight="SemiBold"
                                        Foreground="{DynamicResource PrimaryText}" />
                         </StackPanel>
-                        <TextBlock Grid.Row="32" Grid.ColumnSpan="2" Text="前台属于列表中的应用时，ClipboardX 全局快捷键不触发，解决与游戏、专业软件等的快捷键冲突"
+                        <TextBlock Grid.Row="34" Grid.ColumnSpan="2" Text="前台属于列表中的应用时，ClipboardX 全局快捷键不触发，解决与游戏、专业软件等的快捷键冲突"
                                    Foreground="{DynamicResource PrimaryText}" FontSize="13" Opacity="0.85" TextWrapping="Wrap" />
-                        <ListBox x:Name="ExclusionAppsList" Grid.Row="34" Grid.ColumnSpan="2"
+                        <ListBox x:Name="ExclusionAppsList" Grid.Row="36" Grid.ColumnSpan="2"
                                  Foreground="{DynamicResource PrimaryText}"
                                  Background="{DynamicResource SurfaceBrush}"
                                  BorderBrush="{DynamicResource ThemeBorder}"
                                  MinHeight="60" MaxHeight="150" />
-                        <StackPanel Grid.Row="36" Grid.ColumnSpan="2" Orientation="Horizontal" Margin="0,4,0,0">
+                        <StackPanel Grid.Row="38" Grid.ColumnSpan="2" Orientation="Horizontal" Margin="0,4,0,0">
                             <Button Content="添加进程名…" Padding="12,6" MinWidth="100"
                                     Background="{DynamicResource SurfaceBrush}"
                                     Foreground="{DynamicResource PrimaryText}"

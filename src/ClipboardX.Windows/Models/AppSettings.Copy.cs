@@ -101,6 +101,8 @@ public partial class AppSettings
             ? new Dictionary<string, int>(FolderConfirmCounts, StringComparer.OrdinalIgnoreCase)
             : new Dictionary<string, int>(StringComparer.OrdinalIgnoreCase),
         ExplorerEverythingQuickFindEnabled = ExplorerEverythingQuickFindEnabled,
+        ExplorerQuickFindHotkeyModifiers = ExplorerQuickFindHotkeyModifiers,
+        ExplorerQuickFindHotkeyKey = ExplorerQuickFindHotkeyKey,
         ExplorerEverythingQuickFindMaxResults = ExplorerEverythingQuickFindMaxResults,
         FileJumpPickerEverythingFolderSearch = FileJumpPickerEverythingFolderSearch,
         UseFindXSearch = UseFindXSearch,
@@ -196,6 +198,8 @@ public partial class AppSettings
         RecentFolderMaxCount = source.RecentFolderMaxCount;
         RecentFolderAutoAddMinCount = source.RecentFolderAutoAddMinCount;
         ExplorerEverythingQuickFindEnabled = source.ExplorerEverythingQuickFindEnabled;
+        ExplorerQuickFindHotkeyModifiers = source.ExplorerQuickFindHotkeyModifiers;
+        ExplorerQuickFindHotkeyKey = source.ExplorerQuickFindHotkeyKey;
         ExplorerEverythingQuickFindMaxResults = source.ExplorerEverythingQuickFindMaxResults;
         FileJumpPickerEverythingFolderSearch = source.FileJumpPickerEverythingFolderSearch;
         UseFindXSearch = source.UseFindXSearch;

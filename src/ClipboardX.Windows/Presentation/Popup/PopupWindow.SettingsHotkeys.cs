@@ -60,6 +60,33 @@ public partial class PopupWindow : Window
         return true;
     }
 
+    public bool UpdateExplorerQuickFindHotkey(uint modifiers, uint key, bool enabled)
+    {
+        var oldHotkey = _explorerQuickFindHotkey;
+        Win32.UnregisterHotKey(_hwnd, HotkeyExplorerQuickFindId);
+        _explorerQuickFindHotkeyRegistered = false;
+        _explorerQuickFindHotkey = new HotkeyBinding(modifiers, key);
+        if (!enabled)
+            return true;
+
+        if (!Win32.RegisterHotKey(
+                _hwnd,
+                HotkeyExplorerQuickFindId,
+                modifiers | Win32.MOD_NOREPEAT,
+                key))
+        {
+            _explorerQuickFindHotkey = oldHotkey;
+            _explorerQuickFindHotkeyRegistered = Win32.RegisterHotKey(
+                _hwnd,
+                HotkeyExplorerQuickFindId,
+                oldHotkey.Modifiers | Win32.MOD_NOREPEAT,
+                oldHotkey.Key);
+            return false;
+        }
+        _explorerQuickFindHotkeyRegistered = true;
+        return true;
+    }
+
     private readonly record struct ExplorerTransferHotkeyRegistrationResult(
         bool CopyRegistered,
         bool MoveRegistered)

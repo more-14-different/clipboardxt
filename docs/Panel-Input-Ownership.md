@@ -12,6 +12,7 @@ Input ownership is therefore explicit and directional.
 | Explorer current-folder quick find | Clipboard history | Allowed; clipboard opens above it and selected text is inserted directly into the quick-find search editor. |
 | Explorer current-folder quick find | Copy To or Move To | Allowed; the selected quick-find paths become the transfer sources and the target-folder picker owns input above quick find. |
 | Ctrl+G file-jump picker | Copy To or Move To | Allowed for navigation pickers; the selected folder paths are retained, Ctrl+G closes, and the target-folder picker replaces it. Target-folder mode does not recursively open another transfer picker. |
+| Ctrl+G file-jump picker | Explorer current-folder quick find | Allowed for one selected folder; Ctrl+G closes and Quick Find opens with that folder as its scoped root. |
 | Clipboard history | Ctrl+G, Copy To, Move To, or quick find | Blocked; the clipboard panel keeps input ownership. |
 | Explorer current-folder quick find | Ctrl+G | Blocked; a peer navigation picker cannot replace the active quick-find session. |
 
@@ -38,7 +39,11 @@ Shift+list navigation form the selection; Copy To and Move To resolve selected
 paths in visible-list order and discard duplicates. Right-clicking an already
 selected row preserves the group. A Ctrl+G navigation picker closes before its
 target-folder replacement opens because both modes share one picker lifetime;
-Quick Find uses a separate lifetime and therefore remains underneath.
+Quick Find uses a separate lifetime and therefore remains underneath. The
+replacement inherits Ctrl+G's captured external interaction HWND rather than
+the briefly activated picker HWND, so closing the source cannot invalidate the
+new panel. Standalone pickers are not treated as destroyed file-dialog owners
+merely because their owner handle is intentionally zero.
 
 Every ClipboardX no-activate keyboard owner also pairs consumed physical
 key-down events with their key-up events. This applies to clipboard list

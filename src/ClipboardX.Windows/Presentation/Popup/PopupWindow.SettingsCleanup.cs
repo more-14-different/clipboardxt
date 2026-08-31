@@ -48,6 +48,10 @@ public partial class PopupWindow : Window
 #endif
         Win32.UnregisterHotKey(_hwnd, HotkeyExplorerCopyToId);
         Win32.UnregisterHotKey(_hwnd, HotkeyExplorerMoveToId);
+#if CLIPX_FILEJUMP
+        Win32.UnregisterHotKey(_hwnd, HotkeyExplorerQuickFindId);
+        _explorerQuickFindHotkeyRegistered = false;
+#endif
 #if CLIPX_CLIPBOARD
         Win32.UnregisterHotKey(_hwnd, HotkeyId);
 #endif

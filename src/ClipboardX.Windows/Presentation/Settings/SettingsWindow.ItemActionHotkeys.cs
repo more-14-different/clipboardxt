@@ -110,6 +110,7 @@ public partial class SettingsWindow : Window
 #endif
 #if CLIPX_FILEJUMP
         globalHotkeys.Add(("文件对话框跳转", _pendingFileJumpModifiers, _pendingFileJumpKey));
+        globalHotkeys.Add(("当前文件夹筛选", _pendingExplorerQuickFindHotkeyModifiers, _pendingExplorerQuickFindHotkeyKey));
 #endif
         foreach (var action in explorer)
         foreach (var global in globalHotkeys)

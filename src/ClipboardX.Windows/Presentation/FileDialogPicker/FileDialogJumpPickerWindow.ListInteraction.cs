@@ -250,6 +250,29 @@ public partial class FileDialogJumpPickerWindow : Window
             FileTransferRequested?.Invoke(operation, paths);
     }
 
+    internal void RequestExplorerQuickFind()
+    {
+        if (IsTargetFolderMode || ItemsList.SelectedItems.Count != 1
+            || ItemsList.SelectedItem is not FileJumpPickerRow row
+            || !Directory.Exists(row.Path))
+        {
+            return;
+        }
+
+        ExplorerQuickFindRequested?.Invoke(row.Path, InteractionTargetHwnd);
+    }
+
+    internal string? GetSingleFolderForExplorerQuickFind()
+    {
+        if (IsTargetFolderMode || ItemsList.SelectedItems.Count != 1
+            || ItemsList.SelectedItem is not FileJumpPickerRow row
+            || !Directory.Exists(row.Path))
+        {
+            return null;
+        }
+        return row.Path;
+    }
+
     private void ReplaceSelectedIndices(IEnumerable<int> indices)
     {
         ItemsList.SelectedItems.Clear();

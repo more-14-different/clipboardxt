@@ -107,6 +107,21 @@ public sealed class PopupFileJumpPickerLifecycleStructureTests
         Assert.DoesNotContain("() => _activeFileJumpPicker?.Close()", hotkey);
     }
 
+    [Fact]
+    public void NestedTransfer_PreservesTheExternalInteractionTarget()
+    {
+        var lifecycle = ReadPopupSource("PopupWindow.FileJumpPickerLifecycle.cs");
+        var foreground = ReadPopupSource("PopupWindow.ForegroundWatcher.cs");
+
+        Assert.Contains("var sourceWindow = picker.InteractionTargetHwnd;", lifecycle);
+        Assert.DoesNotContain(
+            "var sourceWindow = Win32.GetForegroundWindow();\n        CloseOrAbandonFileJumpPicker(picker);",
+            lifecycle);
+        Assert.Contains(
+            "ownerHwnd != IntPtr.Zero && !Win32.IsWindow(ownerHwnd)",
+            foreground);
+    }
+
     private static string ReadPopupSource(string fileName) =>
         File.ReadAllText(PopupPath(fileName)).ReplaceLineEndings("\n");
 

@@ -33,6 +33,13 @@ public sealed partial class ExplorerQuickFindController : IDisposable
     /// <summary>会话中快速判断前台是否仍是目标资源管理器。</summary>
     private bool IsStillTargetExplorer(IntPtr fg)
     {
+        if (_explicitSessionHostRoot != IntPtr.Zero)
+        {
+            var foregroundRoot = fg != IntPtr.Zero
+                ? Win32.GetAncestor(fg, Win32.GA_ROOT)
+                : IntPtr.Zero;
+            return foregroundRoot != IntPtr.Zero && foregroundRoot == _explicitSessionHostRoot;
+        }
         if (_sessionExplorerFrame == IntPtr.Zero) return false;
         if (fg == _sessionExplorerFrame) return true;
         var frame = FileManagerPathCollector.TryFindExplorerCabinetFrame(fg);

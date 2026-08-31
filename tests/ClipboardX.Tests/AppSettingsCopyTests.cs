@@ -65,6 +65,8 @@ public sealed class AppSettingsCopyTests
         nameof(AppSettings.RecentFolderMaxCount),
         nameof(AppSettings.RecentFolderAutoAddMinCount),
         nameof(AppSettings.ExplorerEverythingQuickFindEnabled),
+        nameof(AppSettings.ExplorerQuickFindHotkeyModifiers),
+        nameof(AppSettings.ExplorerQuickFindHotkeyKey),
         nameof(AppSettings.ExplorerEverythingQuickFindMaxResults),
         nameof(AppSettings.FileJumpPickerEverythingFolderSearch),
         nameof(AppSettings.UseFindXSearch),

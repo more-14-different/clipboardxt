@@ -19,6 +19,9 @@ public partial class SettingsWindow : Window
     private uint _pendingFileJumpModifiers;
     private uint _pendingFileJumpKey;
     private bool _isRecordingFileJumpHotkey;
+    private uint _pendingExplorerQuickFindHotkeyModifiers;
+    private uint _pendingExplorerQuickFindHotkeyKey;
+    private bool _isRecordingExplorerQuickFindHotkey;
     private uint _pendingBatchModeCycleModifiers;
     private uint _pendingBatchModeCycleKey;
     private bool _isRecordingBatchModeCycleHotkey;
@@ -103,6 +106,10 @@ public partial class SettingsWindow : Window
         _pendingFileJumpModifiers = settings.FileJumpHotkeyModifiers;
         _pendingFileJumpKey = settings.FileJumpHotkeyKey;
         FileJumpHotkeyText.Text = settings.FileJumpHotkeyDisplayName;
+
+        _pendingExplorerQuickFindHotkeyModifiers = settings.ExplorerQuickFindHotkeyModifiers;
+        _pendingExplorerQuickFindHotkeyKey = settings.ExplorerQuickFindHotkeyKey;
+        ExplorerQuickFindHotkeyText.Text = settings.ExplorerQuickFindHotkeyDisplayName;
 
         _pendingBatchModeCycleModifiers = settings.BatchModeCycleHotkeyModifiers;
         _pendingBatchModeCycleKey = settings.BatchModeCycleHotkeyKey;

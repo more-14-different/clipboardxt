@@ -22,7 +22,7 @@ Jump an Open/Save dialog to a folder collected from File Explorer, recent locati
 
 ### File Explorer Quick Find
 
-Start typing in File Explorer to search the current folder and its subfolders through [Everything](https://www.voidtools.com/). The panel filters results as you type and locates the selected file or folder directly in Explorer.
+Start typing in File Explorer to search the current folder and its subfolders through [Everything](https://www.voidtools.com/). The panel filters results as you type and locates the selected file or folder directly in Explorer. It can also be opened for the single folder selected in the Ctrl+G panel, or from any app with configurable `Ctrl+Alt+F` (Desktop scope by default).
 
 ### Radical departures from upstream
 
@@ -54,7 +54,7 @@ ClipboardXt 围绕三个键盘优先的面板构建；三个面板均支持中�
 
 ### 资源管理器 Quick Find 面板
 
-在资源管理器中直接键入，通过 [Everything](https://www.voidtools.com/) 检索当前文件夹及其子目录。结果随输入即时过滤，确认后直接定位；也可多选文件与文件夹，通过右键菜单或可配置快捷键统一「复制到 / 移动到」。
+在资源管理器中直接键入，通过 [Everything](https://www.voidtools.com/) 检索当前文件夹及其子目录。结果随输入即时过滤，确认后直接定位；也可多选文件与文件夹，通过右键菜单或可配置快捷键统一「复制到 / 移动到」。Ctrl+G 单选文件夹后可从右键菜单或 `Ctrl+Alt+F` 进入该文件夹筛选；在其它任意窗口按该可配置快捷键则默认从桌面目录开始。
 
 ### 与 upstream 的激进分歧
 

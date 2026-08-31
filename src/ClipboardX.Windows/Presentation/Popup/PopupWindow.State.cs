@@ -30,6 +30,7 @@ public partial class PopupWindow : Window
     private const int HotkeyJumpLastFolderId = 9002;
     private const int HotkeyExplorerCopyToId = 9003;
     private const int HotkeyExplorerMoveToId = 9004;
+    private const int HotkeyExplorerQuickFindId = 9005;
     private static readonly bool EnableExternalClipboardProviderForAltV = true;
 
     private readonly List<ClipboardEntry> _allItems = new();
@@ -217,6 +218,8 @@ public partial class PopupWindow : Window
     private readonly FileJumpCandidateCollectionCoordinator _fileJumpCandidateCollection;
     private readonly FileJumpAutoOpenRetryTracker _fileJumpAutoOpenRetry = new();
     private HotkeyBinding _fileJumpHotkey;
+    private HotkeyBinding _explorerQuickFindHotkey;
+    private bool _explorerQuickFindHotkeyRegistered;
     private HotkeyBinding _explorerCopyToHotkey;
     private HotkeyBinding _explorerMoveToHotkey;
 

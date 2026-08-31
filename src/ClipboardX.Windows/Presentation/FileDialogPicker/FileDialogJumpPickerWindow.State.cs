@@ -123,6 +123,14 @@ public partial class FileDialogJumpPickerWindow
     internal bool CanRequestFileTransfer => !IsTargetFolderMode;
     internal bool CanUseMultipleSelection => !IsTargetFolderMode;
     internal event Action<ShellFileTransferOperation, IReadOnlyList<string>>? FileTransferRequested;
+    internal event Action<string, IntPtr>? ExplorerQuickFindRequested;
+
+    internal IntPtr InteractionTargetHwnd =>
+        _standaloneTargetHwnd != IntPtr.Zero && Win32.IsWindow(_standaloneTargetHwnd)
+            ? _standaloneTargetHwnd
+            : _fileDialogOwnerHwnd != IntPtr.Zero && Win32.IsWindow(_fileDialogOwnerHwnd)
+                ? _fileDialogOwnerHwnd
+                : Win32.GetForegroundWindow();
 
     internal void SetClipboardPopupInteraction(bool active)
     {

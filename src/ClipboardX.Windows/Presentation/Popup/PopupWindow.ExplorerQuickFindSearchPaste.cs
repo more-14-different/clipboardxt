@@ -1,3 +1,4 @@
+using System.IO;
 using ClipboardManager.Models;
 
 namespace ClipboardManager;
@@ -8,6 +9,7 @@ public partial class PopupWindow
     private Func<string, bool>? _insertTextIntoExplorerQuickFind;
     private Action<bool>? _setExplorerQuickFindClipboardOverlay;
     private Action<bool>? _setExplorerQuickFindTargetFolderOverlay;
+    private Action<string, IntPtr>? _openExplorerQuickFind;
     private volatile bool _isExplorerQuickFindSearchPasteRoutingActive;
 
     private bool HasHigherPrioritySearchPanel =>
@@ -19,12 +21,55 @@ public partial class PopupWindow
         Func<bool> hasVisibleSession,
         Func<string, bool> insertText,
         Action<bool> setClipboardOverlay,
-        Action<bool> setTargetFolderOverlay)
+        Action<bool> setTargetFolderOverlay,
+        Action<string, IntPtr> openScopedFolder)
     {
         _hasVisibleExplorerQuickFind = hasVisibleSession;
         _insertTextIntoExplorerQuickFind = insertText;
         _setExplorerQuickFindClipboardOverlay = setClipboardOverlay;
         _setExplorerQuickFindTargetFolderOverlay = setTargetFolderOverlay;
+        _openExplorerQuickFind = openScopedFolder;
+    }
+
+    private void OpenExplorerQuickFindScoped(string? requestedFolder, IntPtr interactionTarget)
+    {
+        var folder = requestedFolder;
+        if (string.IsNullOrWhiteSpace(folder) || !Directory.Exists(folder))
+            folder = Environment.GetFolderPath(Environment.SpecialFolder.DesktopDirectory);
+        if (string.IsNullOrWhiteSpace(folder) || !Directory.Exists(folder))
+            return;
+
+        if (_isPopupVisible)
+            HidePopup();
+
+        var picker = _activeFileJumpPicker;
+        if (picker != null)
+            CloseOrAbandonFileJumpPicker(picker);
+
+        var normalizedFolder = Path.GetFullPath(folder);
+        Dispatcher.BeginInvoke(
+            () => _openExplorerQuickFind?.Invoke(normalizedFolder, interactionTarget),
+            System.Windows.Threading.DispatcherPriority.Input);
+    }
+
+    private void OpenExplorerQuickFindFromGlobalHotkey()
+    {
+        var picker = _activeFileJumpPicker;
+        var folder = ExplorerQuickFindLaunchPolicy.ResolveFolder(
+            picker != null,
+            picker?.GetSingleFolderForExplorerQuickFind(),
+            Environment.GetFolderPath(Environment.SpecialFolder.DesktopDirectory));
+        // Ctrl+G 只有“单选一个有效文件夹”才允许切换到 Quick Find。
+        // 多选和目标目录 picker 保持当前输入所有权；桌面回退只属于没有
+        // FileJump picker 的普通全局调用。
+        if (folder == null)
+            return;
+
+        var interactionTarget = picker?.InteractionTargetHwnd
+            ?? (_isPopupVisible && _targetWindow != IntPtr.Zero && Win32.IsWindow(_targetWindow)
+                ? _targetWindow
+                : Win32.GetForegroundWindow());
+        OpenExplorerQuickFindScoped(folder, interactionTarget);
     }
 
     private void BeginExplorerQuickFindSearchPasteRoutingIfAvailable()
