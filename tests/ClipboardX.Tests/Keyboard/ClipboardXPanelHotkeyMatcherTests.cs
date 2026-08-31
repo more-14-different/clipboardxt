@@ -11,7 +11,7 @@ public sealed class ClipboardXPanelHotkeyMatcherTests
         FileJumpHotkeyModifiers = Win32.MOD_CONTROL,
         FileJumpHotkeyKey = Win32.VK_G,
         ExplorerQuickFindHotkeyModifiers = Win32.MOD_CONTROL | Win32.MOD_ALT,
-        ExplorerQuickFindHotkeyKey = 0x46,
+        ExplorerQuickFindHotkeyKey = 0x4C,
         ExplorerCopyToHotkeyModifiers = Win32.MOD_CONTROL | Win32.MOD_ALT,
         ExplorerCopyToHotkeyKey = 0x44,
         ExplorerMoveToHotkeyModifiers = Win32.MOD_CONTROL | Win32.MOD_ALT,
@@ -29,7 +29,7 @@ public sealed class ClipboardXPanelHotkeyMatcherTests
             ClipboardXPanelHotkeyMatcher.Match(_settings, Win32.VK_G, true, false, false, false));
         Assert.Equal(
             ClipboardXPanelHotkeyKind.ExplorerQuickFind,
-            ClipboardXPanelHotkeyMatcher.Match(_settings, 0x46, true, true, false, false));
+            ClipboardXPanelHotkeyMatcher.Match(_settings, 0x4C, true, true, false, false));
         Assert.Equal(
             ClipboardXPanelHotkeyKind.ExplorerMoveTo,
             ClipboardXPanelHotkeyMatcher.Match(_settings, 0x4D, true, true, false, false));

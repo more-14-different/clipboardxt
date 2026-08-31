@@ -56,6 +56,7 @@ public partial class AppSettings
         if (s.ExplorerCopyToHotkeyKey == 0) s.ExplorerCopyToHotkeyKey = 0x44;
         if (s.ExplorerMoveToHotkeyKey == 0) s.ExplorerMoveToHotkeyKey = 0x4D;
         if (s.ExplorerTransferHotkeyDefaultsVersion < 2) s.ExplorerTransferHotkeyDefaultsVersion = 2;
+        if (s.ExplorerQuickFindHotkeyDefaultsVersion < 2) s.ExplorerQuickFindHotkeyDefaultsVersion = 2;
         if (s.PanelPageScrollUpModifiers == s.PanelPageScrollDownModifiers
             && s.PanelPageScrollUpKey == s.PanelPageScrollDownKey)
         {

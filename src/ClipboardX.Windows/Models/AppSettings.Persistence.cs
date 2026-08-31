@@ -76,6 +76,7 @@ public partial class AppSettings
     private static void ApplyCompatibilityDefaults(AppSettings settings, JsonElement root)
     {
         MigrateExplorerTransferHotkeyDefaults(settings, root);
+        MigrateExplorerQuickFindHotkeyDefaults(settings, root);
         settings.UiLanguage = ClipboardManager.UiLanguage.Normalize(settings.UiLanguage);
         if (!root.TryGetProperty(nameof(RememberPanelOperationState), out _))
             settings.RememberPanelOperationState = true;
@@ -204,5 +205,23 @@ public partial class AppSettings
             settings.ExplorerCopyToHotkeyKey = 0x44;
         }
         settings.ExplorerTransferHotkeyDefaultsVersion = 2;
+    }
+
+    internal static void MigrateExplorerQuickFindHotkeyDefaults(AppSettings settings, JsonElement root)
+    {
+        var hasCurrentVersion = root.TryGetProperty(
+                                    nameof(ExplorerQuickFindHotkeyDefaultsVersion),
+                                    out var versionElement)
+                                && versionElement.TryGetInt32(out var version)
+                                && version >= 2;
+        if (hasCurrentVersion) return;
+
+        var controlAlt = Win32.MOD_CONTROL | Win32.MOD_ALT;
+        if (settings.ExplorerQuickFindHotkeyModifiers == controlAlt
+            && settings.ExplorerQuickFindHotkeyKey == 0x46)
+        {
+            settings.ExplorerQuickFindHotkeyKey = 0x4C;
+        }
+        settings.ExplorerQuickFindHotkeyDefaultsVersion = 2;
     }
 }

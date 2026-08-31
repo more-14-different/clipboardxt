@@ -103,6 +103,7 @@ public partial class AppSettings
         ExplorerEverythingQuickFindEnabled = ExplorerEverythingQuickFindEnabled,
         ExplorerQuickFindHotkeyModifiers = ExplorerQuickFindHotkeyModifiers,
         ExplorerQuickFindHotkeyKey = ExplorerQuickFindHotkeyKey,
+        ExplorerQuickFindHotkeyDefaultsVersion = ExplorerQuickFindHotkeyDefaultsVersion,
         ExplorerEverythingQuickFindMaxResults = ExplorerEverythingQuickFindMaxResults,
         FileJumpPickerEverythingFolderSearch = FileJumpPickerEverythingFolderSearch,
         UseFindXSearch = UseFindXSearch,
