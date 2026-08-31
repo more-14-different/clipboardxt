@@ -7,6 +7,7 @@ using System.Text;
 using System.Threading;
 using System.Threading.Tasks;
 using System.Windows.Threading;
+using ClipboardManager.Services;
 
 namespace ClipboardManager;
 
@@ -93,32 +94,59 @@ public sealed partial class ExplorerQuickFindController : IDisposable
     public void Start()
     {
         if (!_settings.ExplorerEverythingQuickFindEnabled) return;
-        if (_hook != IntPtr.Zero) return;
-        s_owner = this;
-        _hook = Win32.SetWindowsHookEx(Win32.WH_KEYBOARD_LL, Thunk, Win32.GetModuleHandle(null), 0);
-        if (_hook == IntPtr.Zero)
+
+        var attempted = false;
+        var error = 0;
+        InvokeOnHookThread(() =>
         {
-            var err = Marshal.GetLastWin32Error();
-            LogDiag($"SetWindowsHookEx(WH_KEYBOARD_LL) 失败，Win32={err}");
-            TryAppendLog($"键盘钩安装失败 Win32={err}");
-            s_owner = null;
-        }
-        else
+            if (_hook != IntPtr.Zero) return;
+
+            attempted = true;
+            s_owner = this;
+            _hook = Win32.SetWindowsHookEx(
+                Win32.WH_KEYBOARD_LL,
+                Thunk,
+                Win32.GetModuleHandle(null),
+                0);
+            if (_hook == IntPtr.Zero)
+            {
+                error = Marshal.GetLastWin32Error();
+                if (s_owner == this) s_owner = null;
+            }
+        });
+
+        if (!attempted) return;
+        if (error != 0)
         {
-            LogDiag("SetWindowsHookEx(WH_KEYBOARD_LL) 成功");
-            TryAppendLog("键盘钩已安装");
+            LogDiag($"SetWindowsHookEx(WH_KEYBOARD_LL) 失败，Win32={error}");
+            TryAppendLog($"键盘钩安装失败 Win32={error}");
+            return;
         }
+
+        LogDiag("SetWindowsHookEx(WH_KEYBOARD_LL) 成功（专用钩子线程）");
+        TryAppendLog("键盘钩已安装（专用钩子线程）");
     }
 
     public void Dispose()
     {
-        _consumedKeyReleases.Clear();
-        if (_hook != IntPtr.Zero)
+        var unhookError = 0;
+        InvokeOnHookThread(() =>
         {
-            Win32.UnhookWindowsHookEx(_hook);
+            if (_hook != IntPtr.Zero
+                && !Win32.UnhookWindowsHookEx(_hook))
+            {
+                unhookError = Marshal.GetLastWin32Error();
+            }
             _hook = IntPtr.Zero;
+            if (s_owner == this) s_owner = null;
+        });
+        _consumedKeyReleases.Clear();
+
+        if (unhookError != 0)
+        {
+            LogDiag($"UnhookWindowsHookEx(WH_KEYBOARD_LL) 失败，Win32={unhookError}");
+            TryAppendLog($"键盘钩卸载失败 Win32={unhookError}");
         }
-        if (s_owner == this) s_owner = null;
 
         _queryCts?.Cancel();
 
@@ -143,6 +171,15 @@ public sealed partial class ExplorerQuickFindController : IDisposable
             Cleanup();
         else
             _dispatcher.Invoke(Cleanup);
+    }
+
+    private static void InvokeOnHookThread(Action action)
+    {
+        var dispatcher = GlobalHookDispatcher.Dispatcher;
+        if (dispatcher.CheckAccess())
+            action();
+        else
+            dispatcher.Invoke(action);
     }
 
 }
