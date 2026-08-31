@@ -12,13 +12,25 @@ public sealed class PendingPanelInputOwnerTests
 
         Assert.True(owner.TryCapture('a', 110));
         Assert.True(owner.TryCapture('B', 120));
-        Assert.True(owner.TryCapture(null, 130));
+        Assert.False(owner.TryCapture(null, 130));
 
         var completion = owner.Complete(ticket);
 
         Assert.True(completion.Accepted);
         Assert.Equal("aB", completion.Text);
         Assert.False(owner.IsActive);
+    }
+
+    [Fact]
+    public void UntranslatableKey_DoesNotBelongToPendingPanel()
+    {
+        var owner = new PendingPanelInputOwner();
+        var ticket = owner.BeginOrContinue(PendingPanelInputTarget.Clipboard, 100, 1000);
+
+        Assert.False(owner.TryCapture(null, 110));
+        Assert.False(owner.TryCapture('\u001b', 120));
+        Assert.True(owner.IsActive);
+        Assert.Equal("", owner.Complete(ticket).Text);
     }
 
     [Fact]

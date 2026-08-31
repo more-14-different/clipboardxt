@@ -145,6 +145,7 @@ public partial class PopupWindow : Window
     private readonly ConsumedKeyReleaseTracker _consumedKeyReleases = new();
     private readonly PendingPanelInputOwner _pendingPanelInput = new();
     private PendingPanelInputTicket? _pendingFileJumpInputTicket;
+    private long _pendingPanelInputForegroundHwnd;
     private string _panelModifierKey = "Ctrl";
     private bool _isDragging;
     private bool _userHasResized;
@@ -162,6 +163,7 @@ public partial class PopupWindow : Window
     private ImageOcrQueue? _imageOcrQueue = null;
     private AppSettings? _appSettings;
     private readonly ForegroundEventCoalescer _foregroundEvents = new();
+    private volatile bool _isSystemExplorerForeground;
     private readonly RecentFileDialogTracker _recentFileDialog = new();
     private const int FileDialogAliveWindowMs = 2000;
 

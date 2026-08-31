@@ -110,6 +110,9 @@ public partial class PopupWindow : Window
     {
         if (ForegroundOverlayPolicy.ShouldIgnoreForegroundWindow(hwnd)) return;
 
+        UpdateSystemExplorerForegroundSnapshot(hwnd);
+        CancelPendingPanelInputOnForegroundChange(hwnd);
+
         var dispatch = _foregroundEvents.Begin(hwnd);
         _sourceTracker.UpdateForeground(hwnd);
 

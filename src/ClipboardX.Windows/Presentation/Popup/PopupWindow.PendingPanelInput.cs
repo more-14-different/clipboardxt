@@ -4,10 +4,13 @@ namespace ClipboardManager;
 
 public partial class PopupWindow : Window
 {
-    private const int PendingPanelInputTimeoutMs = 20_000;
+    private const int PendingPanelInputTimeoutMs = 2_000;
 
     private PendingPanelInputTicket BeginPendingPanelInput(PendingPanelInputTarget target)
     {
+        Interlocked.Exchange(
+            ref _pendingPanelInputForegroundHwnd,
+            Win32.GetForegroundWindow().ToInt64());
         var ticket = _pendingPanelInput.BeginOrContinue(
             target,
             Environment.TickCount64,
@@ -21,6 +24,9 @@ public partial class PopupWindow : Window
     {
         // Win+V 已在本低级钩子内，因此这里只需同步发布 owner；UI 线程进入
         // ShowPopup 时会续租并确认钩子需求，不能在钩子回调内重装钩子。
+        Interlocked.Exchange(
+            ref _pendingPanelInputForegroundHwnd,
+            Win32.GetForegroundWindow().ToInt64());
         _pendingPanelInput.BeginOrContinue(
             PendingPanelInputTarget.Clipboard,
             Environment.TickCount64,
@@ -42,7 +48,10 @@ public partial class PopupWindow : Window
             await Dispatcher.InvokeAsync(() =>
             {
                 if (_pendingPanelInput.TryExpire(Environment.TickCount64))
+                {
                     _pendingFileJumpInputTicket = null;
+                    Interlocked.Exchange(ref _pendingPanelInputForegroundHwnd, 0);
+                }
                 if (!_pendingPanelInput.IsActive)
                     SyncBatchPasteKeyboardHook();
             });
@@ -62,6 +71,7 @@ public partial class PopupWindow : Window
         if (_pendingFileJumpInputTicket is not { } ticket) return;
         _pendingFileJumpInputTicket = null;
         var completion = _pendingPanelInput.Complete(ticket);
+        Interlocked.Exchange(ref _pendingPanelInputForegroundHwnd, 0);
         if (completion.Accepted && completion.Text.Length > 0)
             picker.InsertPastedSearchText(completion.Text);
         SyncBatchPasteKeyboardHook();
@@ -74,7 +84,23 @@ public partial class PopupWindow : Window
         else
             _pendingPanelInput.Cancel(PendingPanelInputTarget.FileJump);
         _pendingFileJumpInputTicket = null;
+        Interlocked.Exchange(ref _pendingPanelInputForegroundHwnd, 0);
         SyncBatchPasteKeyboardHook();
+    }
+
+    private void CancelPendingPanelInputOnForegroundChange(IntPtr foregroundHwnd)
+    {
+        if (!_pendingPanelInput.IsActive) return;
+        var ownerHwnd = new IntPtr(Interlocked.Read(ref _pendingPanelInputForegroundHwnd));
+        if (foregroundHwnd == IntPtr.Zero || foregroundHwnd == ownerHwnd) return;
+        if (!_pendingPanelInput.Cancel()) return;
+
+        Interlocked.Exchange(ref _pendingPanelInputForegroundHwnd, 0);
+        Dispatcher.BeginInvoke(() =>
+        {
+            _pendingFileJumpInputTicket = null;
+            SyncBatchPasteKeyboardHook();
+        });
     }
 
     private void CancelPendingFileJumpInputIfIdle()

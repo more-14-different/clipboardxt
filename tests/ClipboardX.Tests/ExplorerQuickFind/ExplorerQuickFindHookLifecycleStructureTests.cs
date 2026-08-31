@@ -16,8 +16,28 @@ public sealed class ExplorerQuickFindHookLifecycleStructureTests
         Assert.Contains("Win32.UnhookWindowsHookEx(_hook)", source);
     }
 
+    [Fact]
+    public void LowLevelKeyboardHook_ReadsEventDrivenForegroundSnapshot()
+    {
+        var hookSource = ReadControllerPartialSource("ExplorerQuickFindController.Hooks.cs");
+        var contextSource = ReadControllerPartialSource("ExplorerQuickFindController.ForegroundContext.cs");
+
+        Assert.Contains("ReadForegroundContext()", hookSource);
+        Assert.DoesNotContain("Win32.GetForegroundWindow", hookSource);
+        Assert.DoesNotContain("TryFindExplorerCabinetFrame", hookSource);
+        Assert.DoesNotContain("QuickCheckFocusNotEditBox", hookSource);
+        Assert.Contains("EVENT_SYSTEM_FOREGROUND", ReadControllerSource());
+        Assert.Contains("EVENT_OBJECT_FOCUS", ReadControllerSource());
+        Assert.Contains("TryFindExplorerCabinetFrame", contextSource);
+        Assert.Contains("QuickCheckFocusNotEditBox", contextSource);
+    }
+
     private static string ReadControllerSource() =>
         File.ReadAllText(ControllerPath()).ReplaceLineEndings("\n");
+
+    private static string ReadControllerPartialSource(string fileName) =>
+        File.ReadAllText(Path.Combine(Path.GetDirectoryName(ControllerPath())!, fileName))
+            .ReplaceLineEndings("\n");
 
     private static string ControllerPath() => Path.Combine(
         FindRepositoryRoot(),

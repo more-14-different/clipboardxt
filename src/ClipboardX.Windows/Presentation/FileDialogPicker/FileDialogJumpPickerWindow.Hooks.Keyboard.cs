@@ -65,13 +65,12 @@ public partial class FileDialogJumpPickerWindow : Window
         var kb = Marshal.PtrToStructure<Win32.KBDLLHOOKSTRUCT>(lParam);
         if ((kb.flags & (Win32.LLKHF_INJECTED | Win32.LLKHF_LOWER_IL_INJECTED)) != 0)
             return Win32.CallNextHookEx(_jumpKeyboardHook, nCode, wParam, lParam);
+        if (ExternalLauncherHotkeyHelper.IsTriggerKey(kb.vkCode))
+            return Win32.CallNextHookEx(_jumpKeyboardHook, nCode, wParam, lParam);
         if (isKeyUp && _consumedKeyReleases.TryConsumeKeyUp(kb.vkCode))
             return (IntPtr)1;
         if (!isKeyDown)
             return Win32.CallNextHookEx(_jumpKeyboardHook, nCode, wParam, lParam);
-        if (ExternalLauncherHotkeyHelper.IsTriggerKey(kb.vkCode))
-            return Win32.CallNextHookEx(_jumpKeyboardHook, nCode, wParam, lParam);
-
         var panelTrigger = ClipboardXPanelHotkeyMatcher.Match(
             _settings,
             kb.vkCode,

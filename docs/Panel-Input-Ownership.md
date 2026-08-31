@@ -16,14 +16,17 @@ Input ownership is therefore explicit and directional.
 | Clipboard history | Ctrl+G, Copy To, Move To, or quick find | Blocked; the clipboard panel keeps input ownership. |
 | Explorer current-folder quick find | Ctrl+G | Blocked; a peer navigation picker cannot replace the active quick-find session. |
 
-Hotkey-driven panels publish a process-wide pending input owner before doing
-filter refresh, candidate collection, picker delay, layout, or `Show()`. The
-shared low-level hook consumes ordinary physical typing throughout that gap,
-buffers characters that can already be translated, and consumes matching key
-releases. Once the clipboard or file-jump/target-folder panel has installed its
-formal keyboard owner, the pending buffer is transferred to that panel's
-search editor. Failed, rejected, closed, and timed-out opens revoke the pending
-owner instead of leaving a stale input guard.
+Hotkey-driven panels publish a short process-wide pending input owner before
+doing filter refresh, candidate collection, picker delay, layout, or `Show()`.
+The lease is bounded to two seconds and to the foreground window that initiated
+the panel request. The shared low-level hook consumes only ordinary physical
+typing that translates to printable text, buffers those characters, and
+consumes their matching key releases. Function keys, private launcher carriers,
+untranslatable input, modified chords, and input after a foreground change pass
+through. Once the clipboard or file-jump/target-folder panel has installed its
+formal keyboard owner, the pending buffer is transferred to that panel's search
+editor. Failed, rejected, closed, foreground-switched, and timed-out opens
+revoke the pending owner instead of leaving a stale input guard.
 
 The quick-find low-level hook recognizes configured panel hotkeys before
 ordinary character translation. It also observes popup-opening, candidate
@@ -67,7 +70,8 @@ topmost band and owns keyboard input.
   its previous fallback behavior. Leases are bound to the panel session and
   cannot target a later invocation accidentally.
 
-External launcher trigger keys are passed by all ClipboardX keyboard hooks.
+External launcher trigger keys F10-F18 and F24 are passed by all ClipboardX
+keyboard hooks before consumed-key-release tracking.
 While komorebi owns a reverse overlay lease, the selected ClipboardX panel's
 hook passes keyboard input until the lease ends. If no ClipboardX editor is
 visible, the lease captures an input-only guard: text output falls back as

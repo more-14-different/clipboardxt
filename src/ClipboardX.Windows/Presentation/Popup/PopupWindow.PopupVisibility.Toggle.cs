@@ -32,7 +32,10 @@ public partial class PopupWindow : Window
         if (!_popupToggleDebounce.TryAccept(now, 45))
         {
             if (!_isPopupOpening && !_isPopupVisible)
+            {
                 _pendingPanelInput.Cancel(PendingPanelInputTarget.Clipboard);
+                Interlocked.Exchange(ref _pendingPanelInputForegroundHwnd, 0);
+            }
             return;
         }
         if (_isPopupVisible) HidePopup(closingViaClipboardHotkey: true);
@@ -52,6 +55,7 @@ public partial class PopupWindow : Window
             {
                 _isPopupOpening = false;
                 _pendingPanelInput.Cancel(pendingInputTicket);
+                Interlocked.Exchange(ref _pendingPanelInputForegroundHwnd, 0);
             }
             SyncBatchPasteKeyboardHook();
         }
@@ -120,6 +124,7 @@ public partial class PopupWindow : Window
             _isPopupOpening = false;
 
             var pendingInput = _pendingPanelInput.Complete(pendingInputTicket);
+            Interlocked.Exchange(ref _pendingPanelInputForegroundHwnd, 0);
             if (pendingInput.Accepted && pendingInput.Text.Length > 0)
                 InsertPastedSearchText(pendingInput.Text);
 

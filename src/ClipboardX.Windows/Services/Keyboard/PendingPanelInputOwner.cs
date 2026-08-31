@@ -66,8 +66,9 @@ internal sealed class PendingPanelInputOwner
     }
 
     /// <summary>
-    /// Returns true while the ticket still owns typing. A null character is
-    /// intentionally still owned so an untranslatable key cannot leak below.
+    /// Returns true only for printable text captured by the current ticket.
+    /// Function keys and other untranslatable keys are outside panel input
+    /// ownership and must continue through the global hook chain.
     /// </summary>
     public bool TryCapture(char? character, long now)
     {
@@ -81,12 +82,11 @@ internal sealed class PendingPanelInputOwner
                 return false;
             }
 
-            if (character is { } value
-                && !char.IsControl(value)
-                && _characters.Count < _maxBufferedCharacters)
-            {
+            if (character is not { } value || char.IsControl(value))
+                return false;
+
+            if (_characters.Count < _maxBufferedCharacters)
                 _characters.Add(value);
-            }
 
             return true;
         }
@@ -131,6 +131,16 @@ internal sealed class PendingPanelInputOwner
         lock (_gate)
         {
             if (_target != target) return false;
+            ClearCore();
+            return true;
+        }
+    }
+
+    public bool Cancel()
+    {
+        lock (_gate)
+        {
+            if (_target == PendingPanelInputTarget.None) return false;
             ClearCore();
             return true;
         }

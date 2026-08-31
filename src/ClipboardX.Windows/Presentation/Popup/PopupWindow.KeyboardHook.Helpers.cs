@@ -129,11 +129,13 @@ public partial class PopupWindow : Window
     }
 
 #if CLIPX_FILEJUMP
-    private static bool IsSystemExplorerForeground()
+    private void UpdateSystemExplorerForegroundSnapshot(IntPtr foregroundHwnd)
     {
-        var fg = Win32.GetForegroundWindow();
-        return FileManagerPathCollector.TryFindExplorerCabinetFrame(fg) != IntPtr.Zero;
+        _isSystemExplorerForeground =
+            FileManagerPathCollector.TryFindExplorerCabinetFrame(foregroundHwnd) != IntPtr.Zero;
     }
+
+    private bool IsSystemExplorerForeground() => _isSystemExplorerForeground;
 #endif
 
     private static bool IsPhysicalCtrlDown() =>

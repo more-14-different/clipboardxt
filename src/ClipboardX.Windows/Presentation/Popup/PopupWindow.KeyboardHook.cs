@@ -16,6 +16,11 @@ public partial class PopupWindow : Window
         var isKeyUp = msg is Win32.WM_KEYUP or Win32.WM_SYSKEYUP;
         var isInjected = (kb.flags & (Win32.LLKHF_INJECTED | Win32.LLKHF_LOWER_IL_INJECTED)) != 0;
 
+        // 私有载波是 ClipboardX 与外部 launcher/AHK 的协议边界。
+        // 必须早于 consumed-release 判断，确保 Down/Up 始终成对透传。
+        if (ExternalLauncherHotkeyHelper.IsTriggerKey(kb.vkCode))
+            return Win32.CallNextHookEx(_keyboardHook, nCode, wParam, lParam);
+
         if (isKeyDown
             && kb.vkCode == Win32.VK_C
             && (Win32.GetAsyncKeyState(Win32.VK_CONTROL) & 0x8000) != 0
@@ -37,11 +42,6 @@ public partial class PopupWindow : Window
         // 全局声音/队列状态先观察 KeyUp，再在它进入下一个钩子前截止。
         if (isKeyUp && !isInjected && _consumedKeyReleases.TryConsumeKeyUp(kb.vkCode))
             return (IntPtr)1;
-
-        // 允许后弹出的外部 launcher 取得输入所有权；必须早于菜单/编辑器分支，
-        // 否则 ClipboardX 的任一子面板都可能吞掉 launcher 的私有触发键。
-        if (ExternalLauncherHotkeyHelper.IsTriggerKey(kb.vkCode))
-            return Win32.CallNextHookEx(_keyboardHook, nCode, wParam, lParam);
 
         if (TryHandlePendingPanelInput(kb, isKeyDown, out result))
             return TrackConsumedKeyDown(kb, isKeyDown, result);

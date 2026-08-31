@@ -53,15 +53,16 @@ public sealed partial class ExplorerQuickFindController : IDisposable
         if ((kb.flags & 0x10) != 0) // LLKHF_INJECTED (0x10, not 0x01 which is LLKHF_EXTENDED)
             return Win32.CallNextHookEx(_hook, nCode, wParam, lParam);
 
+        // 无条件放行完整私有载波，并且必须早于配对 KeyUp 吞键。
+        if (ExternalLauncherHotkeyHelper.IsTriggerKey(kb.vkCode))
+            return Win32.CallNextHookEx(_hook, nCode, wParam, lParam);
+
         UpdateModifierLatch(kb.vkCode, isKeyDown, isKeyUp);
         if (!IsModifierKey(kb.vkCode))
             _modifierLatch = KeyPassthroughHelper.ReconcileReleasedModifierLatch(_modifierLatch);
         if (isKeyUp && _consumedKeyReleases.TryConsumeKeyUp(kb.vkCode))
             return (IntPtr)1;
         if (!isKeyDown)
-            return Win32.CallNextHookEx(_hook, nCode, wParam, lParam);
-
-        if (ExternalLauncherHotkeyHelper.IsTriggerKey(kb.vkCode))
             return Win32.CallNextHookEx(_hook, nCode, wParam, lParam);
 
         if (_externalLauncherOverlayActive)
@@ -127,9 +128,8 @@ public sealed partial class ExplorerQuickFindController : IDisposable
             return Win32.CallNextHookEx(_hook, nCode, wParam, lParam);
         }
 
-        var fg = Win32.GetForegroundWindow();
-        Win32.GetWindowThreadProcessId(fg, out var fgPid);
-        if ((int)fgPid == Environment.ProcessId)
+        var foreground = ReadForegroundContext();
+        if (foreground.IsOwnProcess)
         {
             // 弹窗自身获得前台时，仍需拦截 Escape 关闭会话
             if (_sessionActive && kb.vkCode == Win32.VK_ESCAPE)
@@ -145,9 +145,9 @@ public sealed partial class ExplorerQuickFindController : IDisposable
         _hookLParam = lParam;
 
         if (_sessionActive)
-            return TrackConsumedKeyDown(kb.vkCode, HandleSessionKeyInHook(fg, kb));
+            return TrackConsumedKeyDown(kb.vkCode, HandleSessionKeyInHook(foreground, kb));
 
-        return TrackConsumedKeyDown(kb.vkCode, TryStartSessionInHook(fg, kb));
+        return TrackConsumedKeyDown(kb.vkCode, TryStartSessionInHook(foreground, kb));
     }
 
     private IntPtr TrackConsumedKeyDown(uint virtualKey, IntPtr result)
@@ -165,9 +165,11 @@ public sealed partial class ExplorerQuickFindController : IDisposable
     }
 
     /// <summary>已在会话中：快速决策是否吞键。会话期间全面接管键盘，防止 Explorer 处理任何按键。</summary>
-    private IntPtr HandleSessionKeyInHook(IntPtr fg, Win32.KBDLLHOOKSTRUCT kb)
+    private IntPtr HandleSessionKeyInHook(
+        ExplorerQuickFindForegroundContext foreground,
+        Win32.KBDLLHOOKSTRUCT kb)
     {
-        if (!IsStillTargetExplorer(fg))
+        if (!IsStillTargetExplorer(foreground))
         {
             _dispatcher.BeginInvoke(EndSession);
             return PassThrough();
@@ -282,7 +284,9 @@ public sealed partial class ExplorerQuickFindController : IDisposable
         => Win32.CallNextHookEx(_hook, _hookNCode, _hookWParam, _hookLParam);
 
     /// <summary>尝试开始新会话：快速判断是否在资源管理器文件列表上下文。</summary>
-    private IntPtr TryStartSessionInHook(IntPtr fg, Win32.KBDLLHOOKSTRUCT kb)
+    private IntPtr TryStartSessionInHook(
+        ExplorerQuickFindForegroundContext foreground,
+        Win32.KBDLLHOOKSTRUCT kb)
     {
         // 修饰键、导航键、功能键等不触发会话
         if (kb.vkCode is Win32.VK_ESCAPE or Win32.VK_RETURN or Win32.VK_BACK
@@ -304,24 +308,11 @@ public sealed partial class ExplorerQuickFindController : IDisposable
         if (ctrl || alt || win)
             return PassThrough();
 
-        var cls = Win32.GetWindowClassName(fg);
-        var isDesktop = cls.Equals("Progman", StringComparison.OrdinalIgnoreCase)
-                     || cls.Equals("WorkerW", StringComparison.OrdinalIgnoreCase);
+        if (!foreground.CanStartSession)
+            return PassThrough();
 
-        IntPtr frame;
-        if (isDesktop)
-        {
-            frame = fg;
-        }
-        else
-        {
-            frame = FileManagerPathCollector.TryFindExplorerCabinetFrame(fg);
-            if (frame == IntPtr.Zero)
-                return PassThrough();
-
-            if (!QuickCheckFocusNotEditBox(frame))
-                return PassThrough();
-        }
+        var isDesktop = foreground.IsDesktop;
+        var frame = isDesktop ? foreground.ForegroundHwnd : foreground.ExplorerFrame;
 
         CaptureKeyState(kb, out var keyState);
         if (!TryGetChar(kb.vkCode, kb.scanCode, keyState, out var ch) || ch < ' ')

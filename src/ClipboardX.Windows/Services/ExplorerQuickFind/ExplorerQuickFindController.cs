@@ -23,8 +23,12 @@ public sealed partial class ExplorerQuickFindController : IDisposable
     private readonly Action<ShellFileTransferOperation, IReadOnlyList<string>>? _fileTransferRequested;
     private readonly ExplorerQuickFindDataStore _itemData;
     private readonly ConsumedKeyReleaseTracker _consumedKeyReleases = new();
+    private ExplorerQuickFindForegroundContext _foregroundContext = ExplorerQuickFindForegroundContext.Empty;
     private IntPtr _hook;
+    private IntPtr _foregroundWinEventHook;
+    private IntPtr _focusWinEventHook;
     private static readonly Win32.LowLevelKeyboardProc Thunk = StaticHookProc;
+    private static readonly Win32.WinEventDelegate ForegroundWinEventThunk = StaticForegroundWinEventProc;
     private static ExplorerQuickFindController? s_owner;
 
     // ---- 会话状态（仅 Dispatcher 线程读写） ----
@@ -121,6 +125,35 @@ public sealed partial class ExplorerQuickFindController : IDisposable
 
             attempted = true;
             s_owner = this;
+            RefreshForegroundContext(Win32.GetForegroundWindow());
+            _foregroundWinEventHook = Win32.SetWinEventHook(
+                Win32.EVENT_SYSTEM_FOREGROUND,
+                Win32.EVENT_SYSTEM_FOREGROUND,
+                IntPtr.Zero,
+                ForegroundWinEventThunk,
+                0,
+                0,
+                Win32.WINEVENT_OUTOFCONTEXT);
+            _focusWinEventHook = Win32.SetWinEventHook(
+                Win32.EVENT_OBJECT_FOCUS,
+                Win32.EVENT_OBJECT_FOCUS,
+                IntPtr.Zero,
+                ForegroundWinEventThunk,
+                0,
+                0,
+                Win32.WINEVENT_OUTOFCONTEXT);
+            if (_foregroundWinEventHook == IntPtr.Zero || _focusWinEventHook == IntPtr.Zero)
+            {
+                error = Marshal.GetLastWin32Error();
+                if (_focusWinEventHook != IntPtr.Zero)
+                    Win32.UnhookWinEvent(_focusWinEventHook);
+                if (_foregroundWinEventHook != IntPtr.Zero)
+                    Win32.UnhookWinEvent(_foregroundWinEventHook);
+                _focusWinEventHook = IntPtr.Zero;
+                _foregroundWinEventHook = IntPtr.Zero;
+                if (s_owner == this) s_owner = null;
+                return;
+            }
             _hook = Win32.SetWindowsHookEx(
                 Win32.WH_KEYBOARD_LL,
                 Thunk,
@@ -129,6 +162,12 @@ public sealed partial class ExplorerQuickFindController : IDisposable
             if (_hook == IntPtr.Zero)
             {
                 error = Marshal.GetLastWin32Error();
+                if (_focusWinEventHook != IntPtr.Zero)
+                    Win32.UnhookWinEvent(_focusWinEventHook);
+                if (_foregroundWinEventHook != IntPtr.Zero)
+                    Win32.UnhookWinEvent(_foregroundWinEventHook);
+                _focusWinEventHook = IntPtr.Zero;
+                _foregroundWinEventHook = IntPtr.Zero;
                 if (s_owner == this) s_owner = null;
             }
         });
@@ -155,10 +194,17 @@ public sealed partial class ExplorerQuickFindController : IDisposable
             {
                 unhookError = Marshal.GetLastWin32Error();
             }
+            if (_focusWinEventHook != IntPtr.Zero)
+                Win32.UnhookWinEvent(_focusWinEventHook);
+            if (_foregroundWinEventHook != IntPtr.Zero)
+                Win32.UnhookWinEvent(_foregroundWinEventHook);
             _hook = IntPtr.Zero;
+            _focusWinEventHook = IntPtr.Zero;
+            _foregroundWinEventHook = IntPtr.Zero;
             if (s_owner == this) s_owner = null;
         });
         _consumedKeyReleases.Clear();
+        Volatile.Write(ref _foregroundContext, ExplorerQuickFindForegroundContext.Empty);
 
         if (unhookError != 0)
         {

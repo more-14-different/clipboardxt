@@ -30,7 +30,9 @@ public partial class PopupWindow : Window
     {
         _appSettings = settings;
         _batchPasteMode.Load(settings.BatchPasteMode);
-        _foregroundEvents.Initialize(Win32.GetForegroundWindow());
+        var initialForeground = Win32.GetForegroundWindow();
+        _foregroundEvents.Initialize(initialForeground);
+        UpdateSystemExplorerForegroundSnapshot(initialForeground);
         _maxItems = settings.MaxItems;
         _searchColdArchives = settings.SearchColdArchives;
         _clipboardPopupHotkey = new HotkeyBinding(settings.HotkeyModifiers, settings.HotkeyKey);

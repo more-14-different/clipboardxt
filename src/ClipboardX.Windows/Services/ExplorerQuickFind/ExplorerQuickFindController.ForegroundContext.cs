@@ -1,0 +1,104 @@
+using System.Threading;
+
+namespace ClipboardManager;
+
+internal sealed record ExplorerQuickFindForegroundContext(
+    IntPtr ForegroundHwnd,
+    IntPtr ForegroundRoot,
+    IntPtr ExplorerFrame,
+    bool IsDesktop,
+    bool IsOwnProcess,
+    bool AcceptsTyping)
+{
+    internal static readonly ExplorerQuickFindForegroundContext Empty = new(
+        IntPtr.Zero,
+        IntPtr.Zero,
+        IntPtr.Zero,
+        IsDesktop: false,
+        IsOwnProcess: false,
+        AcceptsTyping: false);
+
+    internal bool CanStartSession =>
+        !IsOwnProcess
+        && (IsDesktop || ExplorerFrame != IntPtr.Zero)
+        && AcceptsTyping;
+}
+
+public sealed partial class ExplorerQuickFindController
+{
+    private ExplorerQuickFindForegroundContext ReadForegroundContext() =>
+        Volatile.Read(ref _foregroundContext);
+
+    private void RefreshForegroundContext(IntPtr foregroundHwnd)
+    {
+        if (foregroundHwnd == IntPtr.Zero || !Win32.IsWindow(foregroundHwnd))
+        {
+            Volatile.Write(ref _foregroundContext, ExplorerQuickFindForegroundContext.Empty);
+            return;
+        }
+
+        Win32.GetWindowThreadProcessId(foregroundHwnd, out var processId);
+        var isOwnProcess = processId == Environment.ProcessId;
+        var windowClass = Win32.GetWindowClassName(foregroundHwnd);
+        var isDesktop = windowClass.Equals("Progman", StringComparison.OrdinalIgnoreCase)
+            || windowClass.Equals("WorkerW", StringComparison.OrdinalIgnoreCase);
+        var frame = isDesktop || isOwnProcess
+            ? IntPtr.Zero
+            : FileManagerPathCollector.TryFindExplorerCabinetFrame(foregroundHwnd);
+        var root = Win32.GetAncestor(foregroundHwnd, Win32.GA_ROOT);
+        var acceptsTyping = isDesktop
+            || (frame != IntPtr.Zero && QuickCheckFocusNotEditBox(frame));
+
+        Volatile.Write(
+            ref _foregroundContext,
+            new ExplorerQuickFindForegroundContext(
+                foregroundHwnd,
+                root,
+                frame,
+                isDesktop,
+                isOwnProcess,
+                acceptsTyping));
+    }
+
+    private void RefreshForegroundFocus(IntPtr focusedHwnd)
+    {
+        var current = ReadForegroundContext();
+        if (current.ExplorerFrame == IntPtr.Zero || focusedHwnd == IntPtr.Zero)
+            return;
+
+        // Focus HWNDs inside Explorer share the frame's root. Avoid the
+        // EnumWindows fallback here; foreground classification already found
+        // the frame, and focus events only need to refresh editability.
+        var focusedRoot = Win32.GetAncestor(focusedHwnd, Win32.GA_ROOT);
+        if (focusedRoot != current.ExplorerFrame)
+            return;
+
+        Volatile.Write(
+            ref _foregroundContext,
+            current with { AcceptsTyping = QuickCheckFocusNotEditBox(current.ExplorerFrame) });
+    }
+
+    private static void StaticForegroundWinEventProc(
+        IntPtr hWinEventHook,
+        uint eventType,
+        IntPtr hwnd,
+        int idObject,
+        int idChild,
+        uint eventThread,
+        uint eventTime)
+    {
+        var owner = s_owner;
+        if (owner == null) return;
+        try
+        {
+            if (eventType == Win32.EVENT_SYSTEM_FOREGROUND)
+                owner.RefreshForegroundContext(hwnd);
+            else if (eventType == Win32.EVENT_OBJECT_FOCUS)
+                owner.RefreshForegroundFocus(hwnd);
+        }
+        catch (Exception ex)
+        {
+            LogDiag($"foreground context event failed: {ex.Message}");
+        }
+    }
+}

@@ -31,19 +31,16 @@ public sealed partial class ExplorerQuickFindController : IDisposable
     }
 
     /// <summary>会话中快速判断前台是否仍是目标资源管理器。</summary>
-    private bool IsStillTargetExplorer(IntPtr fg)
+    private bool IsStillTargetExplorer(ExplorerQuickFindForegroundContext foreground)
     {
         if (_explicitSessionHostRoot != IntPtr.Zero)
         {
-            var foregroundRoot = fg != IntPtr.Zero
-                ? Win32.GetAncestor(fg, Win32.GA_ROOT)
-                : IntPtr.Zero;
-            return foregroundRoot != IntPtr.Zero && foregroundRoot == _explicitSessionHostRoot;
+            return foreground.ForegroundRoot != IntPtr.Zero
+                && foreground.ForegroundRoot == _explicitSessionHostRoot;
         }
         if (_sessionExplorerFrame == IntPtr.Zero) return false;
-        if (fg == _sessionExplorerFrame) return true;
-        var frame = FileManagerPathCollector.TryFindExplorerCabinetFrame(fg);
-        return frame == _sessionExplorerFrame;
+        return foreground.ExplorerFrame == _sessionExplorerFrame
+            || (foreground.IsDesktop && foreground.ForegroundHwnd == _sessionExplorerFrame);
     }
 
     // ===================== 键盘状态工具 =====================
