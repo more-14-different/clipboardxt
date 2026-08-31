@@ -43,6 +43,24 @@ public sealed class ExplorerQuickFindHookLifecycleStructureTests
         Assert.Contains("forwardKeyUpToNextHook: true", hookSource);
     }
 
+    [Fact]
+    public void ActiveSession_ClaimsVerticalNavigationBeforeDownstreamHooks()
+    {
+        var hookSource = ReadControllerPartialSource("ExplorerQuickFindController.Hooks.cs");
+        var exclusiveNavigation = hookSource.IndexOf(
+            "&& kb.vkCode is Win32.VK_UP or Win32.VK_DOWN)",
+            StringComparison.Ordinal);
+        var downstreamFirstRefusal = hookSource.IndexOf(
+            "var downstreamResult = PassThrough();",
+            StringComparison.Ordinal);
+
+        Assert.True(exclusiveNavigation >= 0);
+        Assert.True(downstreamFirstRefusal > exclusiveNavigation);
+        Assert.Contains(
+            "ProcessSessionKey(kb.vkCode, shift));\n            return SuppressPhysicalKeyDown(kb.vkCode);",
+            hookSource);
+    }
+
     private static string ReadControllerSource() =>
         File.ReadAllText(ControllerPath()).ReplaceLineEndings("\n");
 

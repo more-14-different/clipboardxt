@@ -192,6 +192,22 @@ public sealed partial class ExplorerQuickFindController : IDisposable
         if (IsModifierKey(kb.vkCode))
             return PassThrough();
 
+        var ctrl = IsModifierDown(Win32.MOD_CONTROL);
+        var alt = IsModifierDown(Win32.MOD_ALT);
+        var shift = IsModifierDown(Win32.MOD_SHIFT);
+        var win = IsModifierDown(Win32.MOD_WIN);
+
+        // Match Ctrl+G's list ownership: once Quick Find is active, vertical
+        // navigation belongs to this panel even when a lower AHK/Quicker hook
+        // also observes arrow keys. Swallow the complete Down/Up pair so the
+        // Explorer list underneath cannot react to the release either.
+        if (!ctrl && !alt && !win
+            && kb.vkCode is Win32.VK_UP or Win32.VK_DOWN)
+        {
+            _dispatcher.BeginInvoke(() => ProcessSessionKey(kb.vkCode, shift));
+            return SuppressPhysicalKeyDown(kb.vkCode);
+        }
+
         // Give lower hooks (AHK/Quicker) first refusal. A non-zero result means
         // an external keyboard owner consumed this key. Do not infer that the
         // result belongs to ClipboardX and do not steal its matching KeyUp.
@@ -201,11 +217,6 @@ public sealed partial class ExplorerQuickFindController : IDisposable
             _dispatcher.BeginInvoke(EndSession);
             return downstreamResult;
         }
-
-        var ctrl = IsModifierDown(Win32.MOD_CONTROL);
-        var alt = IsModifierDown(Win32.MOD_ALT);
-        var shift = IsModifierDown(Win32.MOD_SHIFT);
-        var win = IsModifierDown(Win32.MOD_WIN);
 
         if (ctrl && !alt && !win && kb.vkCode == Win32.VK_RETURN)
         {
