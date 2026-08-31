@@ -32,6 +32,17 @@ public sealed class ExplorerQuickFindHookLifecycleStructureTests
         Assert.Contains("QuickCheckFocusNotEditBox", contextSource);
     }
 
+    [Fact]
+    public void LowLevelKeyboardHook_DoesNotInferOwnershipFromDownstreamResult()
+    {
+        var hookSource = ReadControllerPartialSource("ExplorerQuickFindController.Hooks.cs");
+
+        Assert.DoesNotContain("TrackConsumedKeyDown", hookSource);
+        Assert.Contains("var downstreamResult = PassThrough();", hookSource);
+        Assert.Contains("if (downstreamResult != IntPtr.Zero)", hookSource);
+        Assert.Contains("forwardKeyUpToNextHook: true", hookSource);
+    }
+
     private static string ReadControllerSource() =>
         File.ReadAllText(ControllerPath()).ReplaceLineEndings("\n");
 

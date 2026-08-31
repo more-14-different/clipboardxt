@@ -53,6 +53,7 @@ public partial class PopupWindow : Window
     private IntPtr _hwnd;
     private IntPtr _targetWindow;
     private IntPtr _keyboardHook;
+    private long _keyboardHookForwardCount;
     private IntPtr _mouseHook;
     private IntPtr _winEventHook;
     private IntPtr _winEventHookFocus;

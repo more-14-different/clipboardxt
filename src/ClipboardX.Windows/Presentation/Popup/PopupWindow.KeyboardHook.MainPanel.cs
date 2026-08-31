@@ -27,7 +27,7 @@ public partial class PopupWindow : Window
         if (kb.vkCode is 0x10 or 0x11 or 0x14
             or 0xA0 or 0xA1 or 0xA2 or 0xA3
             or 0x5B or 0x5C)
-            return Win32.CallNextHookEx(_keyboardHook, nCode, wParam, lParam);
+            return ForwardKeyboardEvent(nCode, wParam, lParam);
 
         bool ctrlHeld = IsPhysicalCtrlDown();
         bool altHeld = AltEffectiveForRegisteredChord();
@@ -74,7 +74,7 @@ public partial class PopupWindow : Window
             return (IntPtr)1;
 
         if (KeyPassthroughHelper.ShouldPassthrough(_appSettings, kb.vkCode, true, _passthroughModifierLatch))
-            return Win32.CallNextHookEx(_keyboardHook, nCode, wParam, lParam);
+            return ForwardKeyboardEvent(nCode, wParam, lParam);
 
         // WH_KEYBOARD_LL 在 GlobalHookDispatcher 后台线程执行，不能读取 WPF Popup.IsOpen；
         // 导航器通过不可变快照提供线程安全的可导航状态。
@@ -102,7 +102,7 @@ public partial class PopupWindow : Window
         }
 
         if (command.IsPassThrough)
-            return Win32.CallNextHookEx(_keyboardHook, nCode, wParam, lParam);
+            return ForwardKeyboardEvent(nCode, wParam, lParam);
         if (command.IsSwallowedOnly)
             return (IntPtr)1;
 

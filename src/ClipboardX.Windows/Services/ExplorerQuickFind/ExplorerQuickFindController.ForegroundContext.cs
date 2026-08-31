@@ -63,7 +63,25 @@ public sealed partial class ExplorerQuickFindController
     private void RefreshForegroundFocus(IntPtr focusedHwnd)
     {
         var current = ReadForegroundContext();
-        if (current.ExplorerFrame == IntPtr.Zero || focusedHwnd == IntPtr.Zero)
+        if (focusedHwnd == IntPtr.Zero)
+            return;
+
+        // Foreground classification can precede Explorer's final child-focus
+        // setup, and some shell surfaces omit a later foreground event. A
+        // focus event is therefore also a recovery signal for an empty/stale
+        // snapshot; this work stays on the WinEvent hook thread, never in the
+        // low-level keyboard callback.
+        var liveForeground = Win32.GetForegroundWindow();
+        if (liveForeground != current.ForegroundHwnd
+            || (!current.IsDesktop
+                && !current.IsOwnProcess
+                && current.ExplorerFrame == IntPtr.Zero))
+        {
+            RefreshForegroundContext(liveForeground);
+            current = ReadForegroundContext();
+        }
+
+        if (current.ExplorerFrame == IntPtr.Zero)
             return;
 
         // Focus HWNDs inside Explorer share the frame's root. Avoid the
@@ -71,7 +89,10 @@ public sealed partial class ExplorerQuickFindController
         // the frame, and focus events only need to refresh editability.
         var focusedRoot = Win32.GetAncestor(focusedHwnd, Win32.GA_ROOT);
         if (focusedRoot != current.ExplorerFrame)
+        {
+            RefreshForegroundContext(liveForeground);
             return;
+        }
 
         Volatile.Write(
             ref _foregroundContext,

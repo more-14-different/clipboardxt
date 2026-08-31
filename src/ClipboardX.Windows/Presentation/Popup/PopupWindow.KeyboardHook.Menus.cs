@@ -21,7 +21,7 @@ public partial class PopupWindow : Window
         _menuAltGesture.ReleaseSwallowedAlt();
         if (_isPhraseEditPopupOpen)
         {
-            result = Win32.CallNextHookEx(_keyboardHook, nCode, wParam, lParam);
+            result = ForwardKeyboardEvent(nCode, wParam, lParam);
             return true;
         }
 
@@ -29,7 +29,7 @@ public partial class PopupWindow : Window
         {
             _hotkeyChordCleanup.Clear();
             _menuAltGesture.CancelOpenGesture();
-            InjectSyntheticHotkeyAltChordCleanup(kb);
+            InjectHotkeyAltKeyUpCleanup(kb);
             result = (IntPtr)1;
             return true;
         }

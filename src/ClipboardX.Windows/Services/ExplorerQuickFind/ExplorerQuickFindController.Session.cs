@@ -38,6 +38,7 @@ public sealed partial class ExplorerQuickFindController : IDisposable
         ResetSessionState();
         _sessionActive = true;
         _session = true;
+        Volatile.Write(ref _sessionInitializationDeadlineTick, 0);
         _sessionFolderPath = normalized;
         _sessionFolderDisplay = normalized;
         _explicitSessionHostRoot = interactionTarget != IntPtr.Zero && Win32.IsWindow(interactionTarget)
@@ -63,7 +64,11 @@ public sealed partial class ExplorerQuickFindController : IDisposable
         LogDiag($"快捷键/文件夹面板启动会话 folder={_sessionFolderPath} host=0x{_explicitSessionHostRoot:X}");
     }
 
-    private async void BeginSessionAsync(IntPtr frame, char firstChar, bool isDesktop = false)
+    private async void BeginSessionAsync(
+        IntPtr frame,
+        char firstChar,
+        bool isDesktop,
+        long sessionGeneration)
     {
         string? folder = null;
 
@@ -76,13 +81,23 @@ public sealed partial class ExplorerQuickFindController : IDisposable
         {
             try
             {
-                folder = await Task.Run(() => FileManagerPathCollector.TryGetExplorerFolderIfForeground(frame));
+                folder = await Task.Run(
+                        () => FileManagerPathCollector.TryGetExplorerFolderIfForeground(frame))
+                    .WaitAsync(TimeSpan.FromMilliseconds(1_500));
             }
-            catch { /* ignore */ }
+            catch (TimeoutException)
+            {
+                // Do not leave the keyboard owned by an initialization task
+                // that can be delayed by a busy or hung Explorer COM server.
+                LogDiag($"解析 Explorer 路径超时，回退全盘搜索 frame=0x{frame:X}");
+            }
+            catch { /* fall back to whole-disk search */ }
         }
 
         // 路径解析期间可能已经打开了 ClipboardX 的其他 NOACTIVATE 面板，或本会话已被取消。
         // 不能让较晚返回的异步初始化把已结束的键入筛选重新弹出来。
+        if (sessionGeneration != Volatile.Read(ref _sessionRequestGeneration))
+            return;
         if (!_sessionActive
             || _sessionExplorerFrame != frame
             || _hasOtherClipboardXPanel?.Invoke() == true)
@@ -92,6 +107,7 @@ public sealed partial class ExplorerQuickFindController : IDisposable
         }
 
         _session = true;
+        Volatile.Write(ref _sessionInitializationDeadlineTick, 0);
         _explicitSessionHostRoot = IntPtr.Zero;
         _sessionExplorerFrame = frame;
         if (string.IsNullOrEmpty(folder))
@@ -383,10 +399,12 @@ public sealed partial class ExplorerQuickFindController : IDisposable
 
     private void ResetSessionState()
     {
+        Interlocked.Increment(ref _sessionRequestGeneration);
         _clipboardOverlayActive = false;
         _targetFolderOverlayActive = false;
         _session = false;
         _sessionActive = false;
+        Volatile.Write(ref _sessionInitializationDeadlineTick, 0);
         _sessionExplorerFrame = IntPtr.Zero;
         _explicitSessionHostRoot = IntPtr.Zero;
         _sessionFolderPath = "";
@@ -397,6 +415,17 @@ public sealed partial class ExplorerQuickFindController : IDisposable
         _queryGen++;
         _queryCts?.Cancel();
         _queryCts = null;
+    }
+
+    private void ResetExpiredSessionInitialization(long expiredGeneration)
+    {
+        if (expiredGeneration != Volatile.Read(ref _sessionRequestGeneration)
+            || _sessionActive)
+        {
+            return;
+        }
+
+        ResetSessionState();
     }
 
     // ===================== Everything 查询 =====================

@@ -50,6 +50,8 @@ public sealed partial class ExplorerQuickFindController : IDisposable
     private volatile bool _targetFolderOverlayActive;
     private volatile bool _externalLauncherOverlayActive;
     private long _panelTriggerSuppressionUntilTick;
+    private long _sessionInitializationDeadlineTick;
+    private long _sessionRequestGeneration;
     private volatile uint _modifierLatch;
 
     // ---- 异步初始化期间缓冲（BeginSessionAsync 完成前到达的字符） ----

@@ -60,10 +60,29 @@ public sealed partial class ExplorerQuickFindController : IDisposable
         UpdateModifierLatch(kb.vkCode, isKeyDown, isKeyUp);
         if (!IsModifierKey(kb.vkCode))
             _modifierLatch = KeyPassthroughHelper.ReconcileReleasedModifierLatch(_modifierLatch);
-        if (isKeyUp && _consumedKeyReleases.TryConsumeKeyUp(kb.vkCode))
+        if (isKeyUp && _consumedKeyReleases.TryConsumeKeyUp(
+                kb.vkCode,
+                out var forwardKeyUpToNextHook))
+        {
+            if (forwardKeyUpToNextHook)
+                Win32.CallNextHookEx(_hook, nCode, wParam, lParam);
             return (IntPtr)1;
+        }
         if (!isKeyDown)
             return Win32.CallNextHookEx(_hook, nCode, wParam, lParam);
+
+        var initializationDeadline = Volatile.Read(ref _sessionInitializationDeadlineTick);
+        if (_sessionActive
+            && initializationDeadline != 0
+            && Environment.TickCount64 >= initializationDeadline)
+        {
+            var expiredGeneration = Volatile.Read(ref _sessionRequestGeneration);
+            _sessionActive = false;
+            _sessionExplorerFrame = IntPtr.Zero;
+            Volatile.Write(ref _sessionInitializationDeadlineTick, 0);
+            _dispatcher.BeginInvoke(() => ResetExpiredSessionInitialization(expiredGeneration));
+            return Win32.CallNextHookEx(_hook, nCode, wParam, lParam);
+        }
 
         if (_externalLauncherOverlayActive)
             return Win32.CallNextHookEx(_hook, nCode, wParam, lParam);
@@ -145,22 +164,17 @@ public sealed partial class ExplorerQuickFindController : IDisposable
         _hookLParam = lParam;
 
         if (_sessionActive)
-            return TrackConsumedKeyDown(kb.vkCode, HandleSessionKeyInHook(foreground, kb));
+            return HandleSessionKeyInHook(foreground, kb);
 
-        return TrackConsumedKeyDown(kb.vkCode, TryStartSessionInHook(foreground, kb));
+        return TryStartSessionInHook(foreground, kb);
     }
 
-    private IntPtr TrackConsumedKeyDown(uint virtualKey, IntPtr result)
-    {
-        if (result == (IntPtr)1 && !IsModifierKey(virtualKey))
-            _consumedKeyReleases.NoteKeyDown(virtualKey);
-        return result;
-    }
-
-    private IntPtr SuppressPhysicalKeyDown(uint virtualKey)
+    private IntPtr SuppressPhysicalKeyDown(
+        uint virtualKey,
+        bool forwardKeyUpToNextHook = false)
     {
         if (!IsModifierKey(virtualKey))
-            _consumedKeyReleases.NoteKeyDown(virtualKey);
+            _consumedKeyReleases.NoteKeyDown(virtualKey, forwardKeyUpToNextHook);
         return (IntPtr)1;
     }
 
@@ -178,6 +192,16 @@ public sealed partial class ExplorerQuickFindController : IDisposable
         if (IsModifierKey(kb.vkCode))
             return PassThrough();
 
+        // Give lower hooks (AHK/Quicker) first refusal. A non-zero result means
+        // an external keyboard owner consumed this key. Do not infer that the
+        // result belongs to ClipboardX and do not steal its matching KeyUp.
+        var downstreamResult = PassThrough();
+        if (downstreamResult != IntPtr.Zero)
+        {
+            _dispatcher.BeginInvoke(EndSession);
+            return downstreamResult;
+        }
+
         var ctrl = IsModifierDown(Win32.MOD_CONTROL);
         var alt = IsModifierDown(Win32.MOD_ALT);
         var shift = IsModifierDown(Win32.MOD_SHIFT);
@@ -186,45 +210,45 @@ public sealed partial class ExplorerQuickFindController : IDisposable
         if (ctrl && !alt && !win && kb.vkCode == Win32.VK_RETURN)
         {
             _dispatcher.BeginInvoke(OpenSelectedWithDefaultApp);
-            return (IntPtr)1;
+            return SuppressPhysicalKeyDown(kb.vkCode, forwardKeyUpToNextHook: true);
         }
 
         if (ctrl && !alt && !win && kb.vkCode >= 0x31 && kb.vkCode <= 0x39)
         {
             int idx = (int)(kb.vkCode - 0x31);
             _dispatcher.BeginInvoke(() => QuickSelectAndActivate(idx));
-            return (IntPtr)1;
+            return SuppressPhysicalKeyDown(kb.vkCode, forwardKeyUpToNextHook: true);
         }
 
         if (!ctrl && alt && !win && kb.vkCode is >= 0x31 and <= 0x33)
         {
             var mode = (int)(kb.vkCode - 0x31);
             _dispatcher.BeginInvoke(() => SetFilterModeFromKeyboard(mode));
-            return (IntPtr)1;
+            return SuppressPhysicalKeyDown(kb.vkCode, forwardKeyUpToNextHook: true);
         }
 
         if (!ctrl && !alt && !win && kb.vkCode == 0x09)
         {
             _dispatcher.BeginInvoke(() => CycleFilterMode(shift ? -1 : 1));
-            return (IntPtr)1;
+            return SuppressPhysicalKeyDown(kb.vkCode, forwardKeyUpToNextHook: true);
         }
 
         if (ctrl && !alt && !win && kb.vkCode == 0x44) // Ctrl+D
         {
             _dispatcher.BeginInvoke(ToggleSelectedFavorite);
-            return (IntPtr)1;
+            return SuppressPhysicalKeyDown(kb.vkCode, forwardKeyUpToNextHook: true);
         }
 
         if (!ctrl && !alt && !win && shift && kb.vkCode == Win32.VK_INSERT)
         {
             _dispatcher.BeginInvoke(() => _ = PasteSystemClipboardIntoSearchAsync());
-            return (IntPtr)1;
+            return SuppressPhysicalKeyDown(kb.vkCode, forwardKeyUpToNextHook: true);
         }
 
         if (!ctrl && !alt && !win && shift && kb.vkCode == Win32.VK_DELETE)
         {
             _dispatcher.BeginInvoke(() => _ = CutSearchSelectionAsync());
-            return (IntPtr)1;
+            return SuppressPhysicalKeyDown(kb.vkCode, forwardKeyUpToNextHook: true);
         }
 
         if (ctrl && !alt && !win)
@@ -233,7 +257,7 @@ public sealed partial class ExplorerQuickFindController : IDisposable
             if (editCommand.IsHandled)
             {
                 _dispatcher.BeginInvoke(() => ApplySearchEditCommand(editCommand));
-                return (IntPtr)1;
+                return SuppressPhysicalKeyDown(kb.vkCode, forwardKeyUpToNextHook: true);
             }
 
             var navigationDelta = KeyboardNavigationKeyResolver.ResolveHjklDelta(kb.vkCode);
@@ -242,14 +266,14 @@ public sealed partial class ExplorerQuickFindController : IDisposable
                 _dispatcher.BeginInvoke(() => _window?.MoveSelection(
                     navigationDelta.Value,
                     extendSelection: shift));
-                return (IntPtr)1;
+                return SuppressPhysicalKeyDown(kb.vkCode, forwardKeyUpToNextHook: true);
             }
         }
 
         if (ctrl || alt || win)
         {
             _dispatcher.BeginInvoke(EndSession);
-            return PassThrough();
+            return downstreamResult;
         }
 
         switch (kb.vkCode)
@@ -267,17 +291,17 @@ public sealed partial class ExplorerQuickFindController : IDisposable
             case 0x24: // Home
             case 0x23: // End
                 _dispatcher.BeginInvoke(() => ProcessSessionKey(kb.vkCode, shift));
-                return (IntPtr)1;
+                return SuppressPhysicalKeyDown(kb.vkCode, forwardKeyUpToNextHook: true);
         }
 
         CaptureKeyState(kb, out var keyState);
         if (TryGetChar(kb.vkCode, kb.scanCode, keyState, out var ch) && ch >= ' ')
         {
             _dispatcher.BeginInvoke(() => AppendChar(ch));
-            return (IntPtr)1;
+            return SuppressPhysicalKeyDown(kb.vkCode, forwardKeyUpToNextHook: true);
         }
 
-        return (IntPtr)1;
+        return SuppressPhysicalKeyDown(kb.vkCode, forwardKeyUpToNextHook: true);
     }
 
     private IntPtr PassThrough()
@@ -318,11 +342,23 @@ public sealed partial class ExplorerQuickFindController : IDisposable
         if (!TryGetChar(kb.vkCode, kb.scanCode, keyState, out var ch) || ch < ' ')
             return PassThrough();
 
+        // AHK command modes and external NOACTIVATE launchers sit lower in the
+        // hook chain on some startup orders. Let them claim the first printable
+        // key before ClipboardX starts an Explorer quick-find session.
+        var downstreamResult = PassThrough();
+        if (downstreamResult != IntPtr.Zero)
+            return downstreamResult;
+
         // 通过快速检测：吞键，异步启动会话
+        var sessionGeneration = Interlocked.Increment(ref _sessionRequestGeneration);
         _sessionActive = true;
         _sessionExplorerFrame = frame;
-        _dispatcher.BeginInvoke(() => BeginSessionAsync(frame, ch, isDesktop));
-        return (IntPtr)1;
+        Volatile.Write(
+            ref _sessionInitializationDeadlineTick,
+            Environment.TickCount64 + 2_000);
+        _dispatcher.BeginInvoke(
+            () => BeginSessionAsync(frame, ch, isDesktop, sessionGeneration));
+        return SuppressPhysicalKeyDown(kb.vkCode, forwardKeyUpToNextHook: true);
     }
 
     private static bool IsModifierKey(uint vk) => vk is

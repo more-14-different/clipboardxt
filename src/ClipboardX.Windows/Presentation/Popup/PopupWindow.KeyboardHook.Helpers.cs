@@ -78,54 +78,24 @@ public partial class PopupWindow : Window
         Win32.SendInput(3, inputs, Marshal.SizeOf<Win32.INPUT>());
     }
 
-    private static void InjectSyntheticHotkeyAltChordCleanup(Win32.KBDLLHOOKSTRUCT kb)
+    private static void InjectHotkeyAltKeyUpCleanup(Win32.KBDLLHOOKSTRUCT kb)
     {
         uint ext = (kb.flags & 0x01) != 0 ? Win32.KEYEVENTF_EXTENDEDKEY : 0u;
 
-        // 呼出热键中的 Ctrl 可能仍被用户物理按住。此时合成 Ctrl Up 会让
-        // GetAsyncKeyState(Ctrl) 在下一次物理 Ctrl 事件前错误地报告为松开，
-        // 导致面板内紧接着的 Ctrl+H/J/K/L 被当成普通输入。
-        // 物理 Ctrl 本身已足以避免 Alt KeyUp 激活宿主菜单，因此只需补 Alt KeyUp。
-        if (IsPhysicalCtrlDown())
+        // The physical Alt-down was swallowed by ClipboardX, so only the
+        // matching synthetic Alt-up is needed. Never manufacture a Ctrl tap:
+        // Kanata/AHK setups legitimately use bare Ctrl as a modal trigger.
+        var altUp = new Win32.INPUT
         {
-            var altUp = new Win32.INPUT
-            {
-                type = Win32.INPUT_KEYBOARD
-            };
-            altUp.u.ki.wVk = (ushort)kb.vkCode;
-            altUp.u.ki.wScan = 0;
-            altUp.u.ki.dwFlags = Win32.KEYEVENTF_KEYUP | ext;
-            altUp.u.ki.time = 0;
-            altUp.u.ki.dwExtraInfo = IntPtr.Zero;
+            type = Win32.INPUT_KEYBOARD
+        };
+        altUp.u.ki.wVk = (ushort)kb.vkCode;
+        altUp.u.ki.wScan = 0;
+        altUp.u.ki.dwFlags = Win32.KEYEVENTF_KEYUP | ext;
+        altUp.u.ki.time = 0;
+        altUp.u.ki.dwExtraInfo = IntPtr.Zero;
 
-            Win32.SendInput(1, [altUp], Marshal.SizeOf<Win32.INPUT>());
-            return;
-        }
-
-        var inputs = new Win32.INPUT[3];
-
-        inputs[0].type = Win32.INPUT_KEYBOARD;
-        inputs[0].u.ki.wVk = Win32.VK_CONTROL;
-        inputs[0].u.ki.wScan = 0;
-        inputs[0].u.ki.dwFlags = 0;
-        inputs[0].u.ki.time = 0;
-        inputs[0].u.ki.dwExtraInfo = IntPtr.Zero;
-
-        inputs[1].type = Win32.INPUT_KEYBOARD;
-        inputs[1].u.ki.wVk = Win32.VK_CONTROL;
-        inputs[1].u.ki.wScan = 0;
-        inputs[1].u.ki.dwFlags = Win32.KEYEVENTF_KEYUP;
-        inputs[1].u.ki.time = 0;
-        inputs[1].u.ki.dwExtraInfo = IntPtr.Zero;
-
-        inputs[2].type = Win32.INPUT_KEYBOARD;
-        inputs[2].u.ki.wVk = (ushort)kb.vkCode;
-        inputs[2].u.ki.wScan = 0;
-        inputs[2].u.ki.dwFlags = Win32.KEYEVENTF_KEYUP | ext;
-        inputs[2].u.ki.time = 0;
-        inputs[2].u.ki.dwExtraInfo = IntPtr.Zero;
-
-        Win32.SendInput(3, inputs, Marshal.SizeOf<Win32.INPUT>());
+        Win32.SendInput(1, [altUp], Marshal.SizeOf<Win32.INPUT>());
     }
 
 #if CLIPX_FILEJUMP

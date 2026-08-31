@@ -7,18 +7,34 @@ namespace ClipboardManager;
 internal sealed class ConsumedKeyReleaseTracker
 {
     private readonly object _gate = new();
-    private readonly HashSet<uint> _keys = [];
+    private readonly Dictionary<uint, bool> _keys = [];
 
-    public void NoteKeyDown(uint virtualKey)
+    public void NoteKeyDown(uint virtualKey, bool forwardKeyUpToNextHook = false)
     {
         lock (_gate)
-            _keys.Add(virtualKey);
+        {
+            if (_keys.TryGetValue(virtualKey, out var existing))
+                _keys[virtualKey] = existing || forwardKeyUpToNextHook;
+            else
+                _keys.Add(virtualKey, forwardKeyUpToNextHook);
+        }
     }
 
-    public bool TryConsumeKeyUp(uint virtualKey)
+    public bool TryConsumeKeyUp(uint virtualKey) =>
+        TryConsumeKeyUp(virtualKey, out _);
+
+    public bool TryConsumeKeyUp(uint virtualKey, out bool forwardToNextHook)
     {
         lock (_gate)
-            return _keys.Remove(virtualKey);
+        {
+            if (!_keys.Remove(virtualKey, out forwardToNextHook))
+            {
+                forwardToNextHook = false;
+                return false;
+            }
+
+            return true;
+        }
     }
 
     public void Clear()

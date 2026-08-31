@@ -103,7 +103,7 @@ public partial class PopupWindow : Window
         // 面板未关闭时钩子仍会吃掉未识别的键；多段粘贴中间几次不走 HidePopup，SendInput 的 Shift+Insert 必须放行。
         if ((kb.flags & (Win32.LLKHF_INJECTED | Win32.LLKHF_LOWER_IL_INJECTED)) != 0)
         {
-            result = Win32.CallNextHookEx(_keyboardHook, nCode, wParam, lParam);
+            result = ForwardKeyboardEvent(nCode, wParam, lParam);
             return true;
         }
 
@@ -115,7 +115,7 @@ public partial class PopupWindow : Window
         {
             if (_activeFileJumpPicker != null)
             {
-                result = Win32.CallNextHookEx(_keyboardHook, nCode, wParam, lParam);
+                result = ForwardKeyboardEvent(nCode, wParam, lParam);
                 return true;
             }
 
@@ -124,7 +124,7 @@ public partial class PopupWindow : Window
             // 否则后装的钩子无法收到按键（资源管理器内 Everything 筛选等）。
             if (IsSystemExplorerForeground())
             {
-                result = Win32.CallNextHookEx(_keyboardHook, nCode, wParam, lParam);
+                result = ForwardKeyboardEvent(nCode, wParam, lParam);
                 return true;
             }
 #endif
@@ -133,7 +133,7 @@ public partial class PopupWindow : Window
             {
                 _hotkeyChordCleanup.Clear();
                 _menuAltGesture.CancelOpenGesture();
-                InjectSyntheticHotkeyAltChordCleanup(kb);
+                InjectHotkeyAltKeyUpCleanup(kb);
 #if CLIPX_CLIPBOARD
                 SyncBatchPasteKeyboardHook();
 #else
@@ -143,7 +143,7 @@ public partial class PopupWindow : Window
                 return true;
             }
 
-            result = Win32.CallNextHookEx(_keyboardHook, nCode, wParam, lParam);
+            result = ForwardKeyboardEvent(nCode, wParam, lParam);
             return true;
         }
 

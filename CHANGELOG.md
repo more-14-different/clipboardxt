@@ -6,6 +6,12 @@
 
 ## [Unreleased]
 
+### 全局输入 · AHK / Quicker 兼容性
+
+- **修复下游吞键归属误判**：ClipboardX 不再把 `CallNextHookEx` 返回的非零结果误当成自身消费，避免截断 AHK/Quicker 已接管按键的 KeyUp；Explorer Quick Find 在启动及会话中先让下游键盘 owner 接管，`LCtrl` 命令面板的字母、Backspace 与私有 F10–F18/F24 载波保持完整 Down/Up
+- **移除合成 Ctrl 单击**：Alt 热键收尾只补发 Alt KeyUp，不再注入 `Ctrl Down → Ctrl Up`，避免误触发以单击 Ctrl 为入口的外部面板
+- **Quick Find 启动恢复**：焦点事件可修复过期的 Explorer 前台快照；路径解析超时回退全盘，并以会话代数隔离迟到初始化，避免旧请求清掉新一轮键入筛选
+
 ### 文件操作 · 导出到 / 复制到 / 移动到
 
 - **剪贴板多选直接导出**：右键菜单与可配置条目快捷键新增「导出到…」，复用文件夹跳转面板选择目标目录，直接写入或复制所选文本、图片和文件，不再要求先切换到资源管理器再粘贴

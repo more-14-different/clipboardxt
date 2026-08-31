@@ -37,7 +37,7 @@ public partial class PopupWindow : Window
             }
         }
 
-        result = Win32.CallNextHookEx(_keyboardHook, nCode, wParam, lParam);
+        result = ForwardKeyboardEvent(nCode, wParam, lParam);
         return true;
     }
 
@@ -71,7 +71,7 @@ public partial class PopupWindow : Window
             or 0xA0 or 0xA1 or 0xA2 or 0xA3
             or 0x5B or 0x5C)
         {
-            result = Win32.CallNextHookEx(_keyboardHook, nCode, wParam, lParam);
+            result = ForwardKeyboardEvent(nCode, wParam, lParam);
             return true;
         }
 
@@ -111,7 +111,7 @@ public partial class PopupWindow : Window
 
         if (phraseAltDown || phraseWinDown || phraseCtrlDown)
         {
-            result = Win32.CallNextHookEx(_keyboardHook, nCode, wParam, lParam);
+            result = ForwardKeyboardEvent(nCode, wParam, lParam);
             return true;
         }
 
