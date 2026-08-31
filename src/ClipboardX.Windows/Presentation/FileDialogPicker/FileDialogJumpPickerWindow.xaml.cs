@@ -59,6 +59,9 @@ public partial class FileDialogJumpPickerWindow : Window
             request => ApplyExternalRefreshNow(request.Candidates, request.PreferredPath));
 
         InitializeComponent();
+        ItemsList.SelectionMode = CanUseMultipleSelection
+            ? System.Windows.Controls.SelectionMode.Extended
+            : System.Windows.Controls.SelectionMode.Single;
         if (IsTargetFolderMode)
         {
             Title = purpose.WindowTitle();

@@ -85,6 +85,7 @@ public partial class FileDialogJumpPickerWindow
     private bool _snappedPhysicalOnce;
 
     private readonly SearchEditorState _searchEditor = new();
+    private readonly SelectionCursorController _selectionCursor = new();
     private string _searchText => _searchEditor.Text;
     private int _searchCaretIndex => _searchEditor.CaretIndex;
     private int _searchSelectionAnchor => _searchEditor.SelectionAnchor;
@@ -119,6 +120,9 @@ public partial class FileDialogJumpPickerWindow
     public bool IsAutoForegroundStickyMode => _autoForegroundStickyMode;
     internal bool IsTargetFolderMode => _purpose != TargetFolderPickerPurpose.Navigate;
     internal bool CanReceiveSearchPaste => IsLoaded && IsVisible;
+    internal bool CanRequestFileTransfer => !IsTargetFolderMode;
+    internal bool CanUseMultipleSelection => !IsTargetFolderMode;
+    internal event Action<ShellFileTransferOperation, IReadOnlyList<string>>? FileTransferRequested;
 
     internal void SetClipboardPopupInteraction(bool active)
     {

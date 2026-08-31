@@ -93,7 +93,7 @@ internal static class FileJumpPickerKeyCommandResolver
 
             var navigationDelta = KeyboardNavigationKeyResolver.ResolveHjklDelta(key);
             if (navigationDelta.HasValue)
-                return new Command(CommandKind.MoveSelection, navigationDelta.Value);
+                return new Command(CommandKind.MoveSelection, navigationDelta.Value, Shift: context.Shift);
             if (key == Win32.VK_RETURN)
                 return new Command(CommandKind.CommitSelection, PasteText: true);
         }
@@ -103,8 +103,8 @@ internal static class FileJumpPickerKeyCommandResolver
 
         return key switch
         {
-            Win32.VK_UP => new Command(CommandKind.MoveSelection, -1),
-            Win32.VK_DOWN => new Command(CommandKind.MoveSelection, 1),
+            Win32.VK_UP => new Command(CommandKind.MoveSelection, -1, Shift: context.Shift),
+            Win32.VK_DOWN => new Command(CommandKind.MoveSelection, 1, Shift: context.Shift),
             Win32.VK_LEFT => new Command(CommandKind.MoveSearchCaret, -1, Shift: context.Shift),
             Win32.VK_RIGHT => new Command(CommandKind.MoveSearchCaret, 1, Shift: context.Shift),
             Win32.VK_HOME => new Command(CommandKind.MoveBoundary, 0, Shift: context.Shift),

@@ -7,6 +7,7 @@ using System.Text;
 using System.Threading;
 using System.Threading.Tasks;
 using System.Windows.Threading;
+using ClipboardManager.Services;
 
 namespace ClipboardManager;
 
@@ -79,10 +80,25 @@ public sealed partial class ExplorerQuickFindController : IDisposable
         {
             if (_sessionActive)
             {
-                // 只有剪贴板面板可以覆盖当前 Explorer 筛选；同级的 Ctrl+G、移动到和复制到
-                // 不得反向叠加，因此在低级钩处直接消费它们的触发键。
-                if (panelTrigger != ClipboardXPanelHotkeyKind.Clipboard)
-                    return SuppressPhysicalKeyDown(kb.vkCode);
+                var action = PanelFileTransferHotkeyPolicy.Resolve(
+                    panelTrigger,
+                    canRequestTransfer: _sessionActive
+                        && !_clipboardOverlayActive
+                        && !_targetFolderOverlayActive
+                        && _hasOtherClipboardXPanel?.Invoke() != true);
+                switch (action)
+                {
+                    case PanelFileTransferHotkeyAction.RequestCopy:
+                        _dispatcher.BeginInvoke(() => RequestSelectedFileTransfer(ShellFileTransferOperation.Copy));
+                        return SuppressPhysicalKeyDown(kb.vkCode);
+                    case PanelFileTransferHotkeyAction.RequestMove:
+                        _dispatcher.BeginInvoke(() => RequestSelectedFileTransfer(ShellFileTransferOperation.Move));
+                        return SuppressPhysicalKeyDown(kb.vkCode);
+                    case PanelFileTransferHotkeyAction.Suppress:
+                        return SuppressPhysicalKeyDown(kb.vkCode);
+                    case PanelFileTransferHotkeyAction.PassThrough:
+                        break;
+                }
             }
             else
             {
@@ -104,7 +120,7 @@ public sealed partial class ExplorerQuickFindController : IDisposable
         // 先做进程内互斥，否则本钩会抢走这些面板中的键入。
         if (_hasOtherClipboardXPanel?.Invoke() == true)
         {
-            if (_sessionActive && !_clipboardOverlayActive)
+            if (_sessionActive && !_clipboardOverlayActive && !_targetFolderOverlayActive)
                 _dispatcher.BeginInvoke(EndSession);
             return Win32.CallNextHookEx(_hook, nCode, wParam, lParam);
         }
@@ -219,7 +235,9 @@ public sealed partial class ExplorerQuickFindController : IDisposable
             var navigationDelta = KeyboardNavigationKeyResolver.ResolveHjklDelta(kb.vkCode);
             if (navigationDelta.HasValue)
             {
-                _dispatcher.BeginInvoke(() => _window?.MoveSelection(navigationDelta.Value));
+                _dispatcher.BeginInvoke(() => _window?.MoveSelection(
+                    navigationDelta.Value,
+                    extendSelection: shift));
                 return (IntPtr)1;
             }
         }

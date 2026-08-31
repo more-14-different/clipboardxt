@@ -8,6 +8,7 @@ using System.Windows.Documents;
 using System.Windows.Input;
 using System.Windows.Interop;
 using System.Windows.Media;
+using ClipboardManager.Services;
 using ClipboardManager.Models;
 using Brush = System.Windows.Media.Brush;
 
@@ -29,8 +30,9 @@ public partial class ExplorerQuickFindWindow : Window
     private AppSettings? _settings;
     private readonly SearchEditorState _searchEditor;
     private SearchEditorMouseController? _searchMouseController;
+    private readonly SelectionCursorController _selectionCursor = new();
 
-    private const string DefaultHint = "↑↓ / Ctrl+HJKL 选择 · PgUp/PgDn 翻页";
+    private const string DefaultHint = "↑↓ / Ctrl+HJKL 选择 · Shift 扩展多选 · PgUp/PgDn 翻页";
 
     public static readonly DependencyProperty HighlightSearchQueryProperty = DependencyProperty.Register(
         nameof(HighlightSearchQuery),
@@ -59,6 +61,8 @@ public partial class ExplorerQuickFindWindow : Window
             new PanelHintItem("输入", "筛选", "筛选当前路径，并按需补充全盘结果。", PanelHintTone.Search),
             new PanelHintItem("Enter / Click", "定位", "在资源管理器中定位当前项。", PanelHintTone.Action),
             new PanelHintItem("Ctrl+Enter", "打开", "使用系统默认方式直接打开当前项。", PanelHintTone.Action),
+            new PanelHintItem("Ctrl/Shift+Click", "多选", "切换单项或连续选择多个文件与文件夹。", PanelHintTone.Navigation),
+            new PanelHintItem("Ctrl+Alt+D / M", "复制 / 移动", "将完整选区送入目标目录面板。", PanelHintTone.Transfer),
             new PanelHintItem("Ctrl+1～9", "直达", "直接定位列表前九项。", PanelHintTone.Navigation),
         };
         Loaded += (_, _) => CacheBrushes();
@@ -92,6 +96,7 @@ public partial class ExplorerQuickFindWindow : Window
     public event Action<string>? ItemDefaultOpenRequested;
     public event Action<string>? FavoriteToggleRequested;
     public event Action<string>? RecentRemoveRequested;
+    internal event Action<ShellFileTransferOperation, IReadOnlyList<string>>? FileTransferRequested;
     public event Action<int>? FilterModeChanged;
 
     internal void DismissTransientPopups()

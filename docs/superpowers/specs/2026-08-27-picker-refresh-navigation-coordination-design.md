@@ -16,7 +16,7 @@ lifetime rules cannot be tested without WPF.
 dialog presence, requested path and normalized path to exactly one intent:
 
 - `TargetFolderOperation` takes precedence for Export/Copy/Move modes;
-- `TransferText` handles Ctrl+Enter/Ctrl+Click in Navigate mode;
+- `TransferText` handles Ctrl+Enter in Navigate mode; Ctrl/Shift+click is reserved for multi-selection;
 - `OpenFolder` handles a primary commit without a dialog;
 - `NavigateDialog` handles a primary commit with a dialog.
 

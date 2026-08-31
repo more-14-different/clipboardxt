@@ -93,6 +93,7 @@ public partial class FileDialogJumpPickerWindow : Window
     private void RefreshFilter(int? preferListIndex = null, string? preferPath = null, bool scrollSelection = true)
     {
         var sw = Stopwatch.StartNew();
+        _selectionCursor.Reset();
         CloseJumpPreviewBubble();
         var keepPath = preferPath ?? (ItemsList.SelectedItem as FileJumpPickerRow)?.Path;
         _firstVisibleIndex = 0;

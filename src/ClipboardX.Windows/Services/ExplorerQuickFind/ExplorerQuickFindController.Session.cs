@@ -7,6 +7,7 @@ using System.Text;
 using System.Threading;
 using System.Threading.Tasks;
 using System.Windows.Threading;
+using ClipboardManager.Services;
 
 namespace ClipboardManager;
 
@@ -110,11 +111,11 @@ public sealed partial class ExplorerQuickFindController : IDisposable
                 return;
 
             case Win32.VK_UP:
-                _window?.MoveSelection(-1);
+                _window?.MoveSelection(-1, extendSelection: shift);
                 return;
 
             case Win32.VK_DOWN:
-                _window?.MoveSelection(1);
+                _window?.MoveSelection(1, extendSelection: shift);
                 return;
 
             case Win32.VK_LEFT:
@@ -191,6 +192,7 @@ public sealed partial class ExplorerQuickFindController : IDisposable
         _window.ItemDefaultOpenRequested += OnItemDefaultOpenRequested;
         _window.FavoriteToggleRequested += OnFavoriteToggleRequested;
         _window.RecentRemoveRequested += OnRecentRemoveRequested;
+        _window.FileTransferRequested += OnFileTransferRequested;
         _window.FilterModeChanged += OnFilterModeChanged;
         _window.Show();
     }
@@ -204,6 +206,7 @@ public sealed partial class ExplorerQuickFindController : IDisposable
             w.ItemDefaultOpenRequested -= OnItemDefaultOpenRequested;
             w.FavoriteToggleRequested -= OnFavoriteToggleRequested;
             w.RecentRemoveRequested -= OnRecentRemoveRequested;
+            w.FileTransferRequested -= OnFileTransferRequested;
             w.FilterModeChanged -= OnFilterModeChanged;
             if (_window == w)
                 _window = null;
@@ -249,6 +252,17 @@ public sealed partial class ExplorerQuickFindController : IDisposable
         if (_itemData.RemoveRecent(fullPath))
             ScheduleQuery();
     }
+
+    private void OnFileTransferRequested(
+        ShellFileTransferOperation operation,
+        IReadOnlyList<string> paths)
+    {
+        if (!HasVisibleSession || paths.Count == 0) return;
+        _fileTransferRequested?.Invoke(operation, paths);
+    }
+
+    private void RequestSelectedFileTransfer(ShellFileTransferOperation operation) =>
+        _window?.RequestFileTransfer(operation);
 
     private void OnFilterModeChanged(int mode)
     {
@@ -318,6 +332,7 @@ public sealed partial class ExplorerQuickFindController : IDisposable
     private void ResetSessionState()
     {
         _clipboardOverlayActive = false;
+        _targetFolderOverlayActive = false;
         _session = false;
         _sessionActive = false;
         _sessionExplorerFrame = IntPtr.Zero;

@@ -15,21 +15,67 @@ using System.Windows.Interop;
 using System.Windows.Media;
 using System.Windows.Threading;
 using ClipboardManager.Models;
+using ClipboardManager.Services;
 using Media = System.Windows.Media;
 using Orientation = System.Windows.Controls.Orientation;
 
 namespace ClipboardManager;
 
 public partial class FileDialogJumpPickerWindow : Window
-{    private void ItemsList_OnPreviewMouseLeftButtonUp(object sender, MouseButtonEventArgs e)
+{
+    private void ItemsList_OnPreviewMouseLeftButtonDown(object sender, MouseButtonEventArgs e)
     {
-        if (e.ChangedButton != MouseButton.Left) return;
+        if (e.ChangedButton != MouseButton.Left
+            || FindAncestorListBoxItem(e.OriginalSource as DependencyObject) is not { } lbi
+            || lbi.DataContext is not FileJumpPickerRow row)
+        {
+            return;
+        }
+
+        var index = _displayRows.IndexOf(row);
+        if (index < 0) return;
+        var shift = (Keyboard.Modifiers & ModifierKeys.Shift) != 0;
+        var ctrl = (Keyboard.Modifiers & ModifierKeys.Control) != 0;
+        if (shift && CanUseMultipleSelection)
+        {
+            var range = _selectionCursor.SelectMouseRange(
+                _displayRows.Count,
+                index,
+                ItemsList.SelectedIndex);
+            ReplaceSelectedIndices(range.Indices);
+        }
+        else if (ctrl && CanUseMultipleSelection)
+        {
+            if (ItemsList.SelectedItems.Contains(row))
+                ItemsList.SelectedItems.Remove(row);
+            else
+                ItemsList.SelectedItems.Add(row);
+            _selectionCursor.SetMouseAnchor(_displayRows.Count, index);
+        }
+        else
+        {
+            ItemsList.SelectedItems.Clear();
+            ItemsList.SelectedItems.Add(row);
+            _selectionCursor.SetMouseAnchor(_displayRows.Count, index);
+        }
+        ItemsList.ScrollIntoView(row);
+        SyncJumpPreviewWithSelection();
+        e.Handled = true;
+    }
+
+    private void ItemsList_OnPreviewMouseLeftButtonUp(object sender, MouseButtonEventArgs e)
+    {
+        if (e.ChangedButton != MouseButton.Left
+            || (Keyboard.Modifiers & (ModifierKeys.Control | ModifierKeys.Shift)) != 0
+            || ItemsList.SelectedItems.Count != 1)
+        {
+            return;
+        }
         if (FindAncestorListBoxItem(e.OriginalSource as DependencyObject) is { } lbi
             && lbi.DataContext is FileJumpPickerRow row)
         {
             ItemsList.SelectedItem = row;
-            bool ctrl = (Keyboard.Modifiers & ModifierKeys.Control) != 0;
-            CommitSelection(row.Path, pasteText: ctrl);
+            CommitSelection(row.Path);
         }
     }
 
@@ -37,7 +83,14 @@ public partial class FileDialogJumpPickerWindow : Window
     {
         if (FindAncestorListBoxItem(e.OriginalSource as DependencyObject) is { } lbi
             && lbi.DataContext is FileJumpPickerRow row)
-            ItemsList.SelectedItem = row;
+        {
+            if (!ItemsList.SelectedItems.Contains(row))
+            {
+                ItemsList.SelectedItems.Clear();
+                ItemsList.SelectedItems.Add(row);
+                _selectionCursor.SetMouseAnchor(_displayRows.Count, _displayRows.IndexOf(row));
+            }
+        }
     }
 
     /// <summary>
@@ -82,21 +135,49 @@ public partial class FileDialogJumpPickerWindow : Window
             CommitSelection(row.Path);
     }
 
-    private void MoveSelection(int delta)
+    private void MoveSelection(int delta, bool extendSelection = false)
     {
         if (_displayRows.Count == 0) return;
-        var idx = ItemsList.SelectedIndex + delta;
-        if (idx < 0) idx = 0;
-        if (idx >= _displayRows.Count) idx = _displayRows.Count - 1;
-        ItemsList.SelectedIndex = idx;
+        if (extendSelection && CanUseMultipleSelection)
+        {
+            var range = _selectionCursor.ExtendRange(
+                _displayRows.Count,
+                ItemsList.SelectedIndex,
+                delta);
+            ReplaceSelectedIndices(range.Indices);
+            if (range.FocusIndex >= 0 && range.FocusIndex < _displayRows.Count)
+                ItemsList.ScrollIntoView(_displayRows[range.FocusIndex]);
+            SyncJumpPreviewWithSelection();
+            return;
+        }
+
+        var index = _selectionCursor.MoveSingle(
+            _displayRows.Count,
+            ItemsList.SelectedIndex < 0 ? 0 : ItemsList.SelectedIndex,
+            delta);
+        ItemsList.SelectedIndex = index;
         ItemsList.ScrollIntoView(ItemsList.SelectedItem);
         SyncJumpPreviewWithSelection();
     }
 
-    private void MoveSelectionToBoundary(bool moveToEnd)
+    private void MoveSelectionToBoundary(bool moveToEnd, bool extendSelection = false)
     {
         if (_displayRows.Count == 0) return;
-        ItemsList.SelectedIndex = moveToEnd ? _displayRows.Count - 1 : 0;
+        if (extendSelection && CanUseMultipleSelection)
+        {
+            var range = _selectionCursor.ExtendRange(
+                _displayRows.Count,
+                ItemsList.SelectedIndex,
+                moveToEnd ? _displayRows.Count : -_displayRows.Count);
+            ReplaceSelectedIndices(range.Indices);
+            if (range.FocusIndex >= 0 && range.FocusIndex < _displayRows.Count)
+                ItemsList.ScrollIntoView(_displayRows[range.FocusIndex]);
+            SyncJumpPreviewWithSelection();
+            return;
+        }
+        ItemsList.SelectedIndex = _selectionCursor.MoveSingleTo(
+            _displayRows.Count,
+            moveToEnd ? _displayRows.Count - 1 : 0);
         ItemsList.ScrollIntoView(ItemsList.SelectedItem);
         SyncJumpPreviewWithSelection();
     }
@@ -153,6 +234,30 @@ public partial class FileDialogJumpPickerWindow : Window
 
         AssignVisibleQuickIndices(newFirstVisible);
         SyncJumpPreviewWithSelection();
+    }
+
+    internal IReadOnlyList<string> GetSelectedPaths() =>
+        PanelPathSelectionResolver.Resolve(
+            _displayRows.Select(row => row.Path),
+            ItemsList.SelectedItems.Cast<FileJumpPickerRow>().Select(row => row.Path),
+            (ItemsList.SelectedItem as FileJumpPickerRow)?.Path);
+
+    internal void RequestFileTransfer(ShellFileTransferOperation operation)
+    {
+        if (!CanRequestFileTransfer) return;
+        var paths = GetSelectedPaths();
+        if (paths.Count > 0)
+            FileTransferRequested?.Invoke(operation, paths);
+    }
+
+    private void ReplaceSelectedIndices(IEnumerable<int> indices)
+    {
+        ItemsList.SelectedItems.Clear();
+        foreach (var index in indices)
+        {
+            if (index >= 0 && index < _displayRows.Count)
+                ItemsList.SelectedItems.Add(_displayRows[index]);
+        }
     }
 }
 

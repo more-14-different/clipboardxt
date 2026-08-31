@@ -8,19 +8,33 @@ using System.Windows.Documents;
 using System.Windows.Input;
 using System.Windows.Interop;
 using System.Windows.Media;
+using ClipboardManager.Services;
 using Brush = System.Windows.Media.Brush;
 
 namespace ClipboardManager;
 
 public partial class ExplorerQuickFindWindow : Window
 {
-    public void MoveSelection(int delta)
+    public void MoveSelection(int delta, bool extendSelection = false)
     {
         if (ResultsList.Items.Count == 0) return;
-        var i = ResultsList.SelectedIndex;
-        if (i < 0) i = 0;
-        i = Math.Clamp(i + delta, 0, ResultsList.Items.Count - 1);
-        ResultsList.SelectedIndex = i;
+        if (extendSelection)
+        {
+            var range = _selectionCursor.ExtendRange(
+                ResultsList.Items.Count,
+                ResultsList.SelectedIndex,
+                delta);
+            ReplaceSelectedIndices(range.Indices);
+            if (range.FocusIndex >= 0 && range.FocusIndex < ResultsList.Items.Count)
+                ResultsList.ScrollIntoView(ResultsList.Items[range.FocusIndex]);
+            return;
+        }
+
+        var index = _selectionCursor.MoveSingle(
+            ResultsList.Items.Count,
+            ResultsList.SelectedIndex < 0 ? 0 : ResultsList.SelectedIndex,
+            delta);
+        ResultsList.SelectedIndex = index;
         ResultsList.ScrollIntoView(ResultsList.SelectedItem);
     }
 
@@ -45,6 +59,12 @@ public partial class ExplorerQuickFindWindow : Window
         return null;
     }
 
+    public IReadOnlyList<string> GetSelectedFullPaths() =>
+        PanelPathSelectionResolver.Resolve(
+            ResultsList.Items.Cast<QuickFindResultItem>().Select(item => item.FullPath),
+            ResultsList.SelectedItems.Cast<QuickFindResultItem>().Select(item => item.FullPath),
+            GetSelectedFullPath());
+
     public string? GetFullPathByIndex(int index)
     {
         if (index < 0 || index >= ResultsList.Items.Count) return null;
@@ -53,8 +73,53 @@ public partial class ExplorerQuickFindWindow : Window
         return null;
     }
 
+    private void ResultsList_OnPreviewMouseLeftButtonDown(object sender, MouseButtonEventArgs e)
+    {
+        if (e.ChangedButton != MouseButton.Left
+            || FindResultListBoxItem(e.OriginalSource as DependencyObject) is not { } item
+            || item.DataContext is not QuickFindResultItem result)
+        {
+            return;
+        }
+
+        var index = ResultsList.Items.IndexOf(result);
+        if (index < 0) return;
+        var shift = (Keyboard.Modifiers & ModifierKeys.Shift) != 0;
+        var ctrl = (Keyboard.Modifiers & ModifierKeys.Control) != 0;
+        if (shift)
+        {
+            var range = _selectionCursor.SelectMouseRange(
+                ResultsList.Items.Count,
+                index,
+                ResultsList.SelectedIndex);
+            ReplaceSelectedIndices(range.Indices);
+        }
+        else if (ctrl)
+        {
+            if (ResultsList.SelectedItems.Contains(result))
+                ResultsList.SelectedItems.Remove(result);
+            else
+                ResultsList.SelectedItems.Add(result);
+            _selectionCursor.SetMouseAnchor(ResultsList.Items.Count, index);
+        }
+        else
+        {
+            ResultsList.SelectedItems.Clear();
+            ResultsList.SelectedItems.Add(result);
+            _selectionCursor.SetMouseAnchor(ResultsList.Items.Count, index);
+        }
+        ResultsList.ScrollIntoView(result);
+        e.Handled = true;
+    }
+
     private void ResultsList_OnPreviewMouseLeftButtonUp(object sender, MouseButtonEventArgs e)
     {
+        if (e.ChangedButton != MouseButton.Left
+            || (Keyboard.Modifiers & (ModifierKeys.Control | ModifierKeys.Shift)) != 0
+            || ResultsList.SelectedItems.Count != 1)
+        {
+            return;
+        }
         var path = GetSelectedFullPath();
         if (!string.IsNullOrEmpty(path))
             ItemActivated?.Invoke(path!);
@@ -64,7 +129,12 @@ public partial class ExplorerQuickFindWindow : Window
     {
         if (FindResultListBoxItem(e.OriginalSource as DependencyObject) is { } item)
         {
-            ResultsList.SelectedItem = item.DataContext;
+            if (!ResultsList.SelectedItems.Contains(item.DataContext))
+            {
+                ResultsList.SelectedItems.Clear();
+                ResultsList.SelectedItems.Add(item.DataContext);
+                _selectionCursor.SetMouseAnchor(ResultsList.Items.Count, ResultsList.Items.IndexOf(item.DataContext));
+            }
             e.Handled = true;
             ResultContextMenu.PlacementTarget = item;
             ResultContextMenu.IsOpen = true;
@@ -95,6 +165,10 @@ public partial class ExplorerQuickFindWindow : Window
         var selected = ResultsList.SelectedItem as QuickFindResultItem;
         CtxActivateResult.IsEnabled = selected != null;
         CtxOpenResult.IsEnabled = selected != null;
+        CtxCopyTo.IsEnabled = GetSelectedFullPaths().Count > 0;
+        CtxMoveTo.IsEnabled = CtxCopyTo.IsEnabled;
+        CtxCopyTo.InputGestureText = _settings?.ExplorerCopyToHotkeyDisplayName ?? "Ctrl+Alt+D";
+        CtxMoveTo.InputGestureText = _settings?.ExplorerMoveToHotkeyDisplayName ?? "Ctrl+Alt+M";
         CtxActivateResult.Header = UiLanguage.T(
             _settings?.ExplorerQuickFindOpenMode == "DirectOpen"
                 ? "↗ 直接打开"
@@ -132,5 +206,28 @@ public partial class ExplorerQuickFindWindow : Window
         var path = GetSelectedFullPath();
         if (!string.IsNullOrEmpty(path))
             ItemDefaultOpenRequested?.Invoke(path);
+    }
+
+    private void CtxCopyTo_Click(object sender, RoutedEventArgs e) =>
+        RequestFileTransfer(ShellFileTransferOperation.Copy);
+
+    private void CtxMoveTo_Click(object sender, RoutedEventArgs e) =>
+        RequestFileTransfer(ShellFileTransferOperation.Move);
+
+    internal void RequestFileTransfer(ShellFileTransferOperation operation)
+    {
+        var paths = GetSelectedFullPaths();
+        if (paths.Count > 0)
+            FileTransferRequested?.Invoke(operation, paths);
+    }
+
+    private void ReplaceSelectedIndices(IEnumerable<int> indices)
+    {
+        ResultsList.SelectedItems.Clear();
+        foreach (var index in indices)
+        {
+            if (index >= 0 && index < ResultsList.Items.Count)
+                ResultsList.SelectedItems.Add(ResultsList.Items[index]);
+        }
     }
 }

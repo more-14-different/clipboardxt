@@ -176,11 +176,13 @@ public partial class App
         _explorerQuickFind ??= new ExplorerQuickFindController(
             Dispatcher,
             _settings,
-            () => _popup?.HasActivePanelForExplorerQuickFind == true);
+            () => _popup?.HasActivePanelForExplorerQuickFind == true,
+            (operation, paths) => _popup?.BeginExplorerQuickFindTransfer(operation, paths));
         _popup?.ConfigureExplorerQuickFindInterop(
             () => _explorerQuickFind?.HasVisibleSession == true,
             text => _explorerQuickFind?.TryInsertClipboardText(text) == true,
-            active => _explorerQuickFind?.SetClipboardOverlayActive(active));
+            active => _explorerQuickFind?.SetClipboardOverlayActive(active),
+            active => _explorerQuickFind?.SetTargetFolderOverlayActive(active));
         _popup?.ConfigureExplorerQuickFindExternalSinkInterop(
             () => _explorerQuickFind?.HasVisibleSession == true,
             text => _explorerQuickFind?.TryInsertExternalLauncherText(text) == true,

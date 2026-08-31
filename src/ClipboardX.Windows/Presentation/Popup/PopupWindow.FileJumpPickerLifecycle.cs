@@ -1,5 +1,6 @@
 using System.IO;
 using System.Windows;
+using ClipboardManager.Services;
 
 namespace ClipboardManager;
 
@@ -145,6 +146,18 @@ public partial class PopupWindow : Window
         try
         {
             picker = createPicker();
+            EventHandler? closedHandler = null;
+            void TransferRequested(
+                ShellFileTransferOperation operation,
+                IReadOnlyList<string> paths) =>
+                BeginFileJumpPickerTransfer(picker, operation, paths);
+            picker.FileTransferRequested += TransferRequested;
+            closedHandler = (_, _) =>
+            {
+                picker.FileTransferRequested -= TransferRequested;
+                picker.Closed -= closedHandler;
+            };
+            picker.Closed += closedHandler;
             if (!_fileJumpPickerLifetime.TryBegin(picker, ticket, collectionTicket))
                 throw new InvalidOperationException("A FileJump picker lifetime is already active.");
             _activeFileJumpPicker = picker;
@@ -190,6 +203,19 @@ public partial class PopupWindow : Window
         return true;
     }
 
+    private void BeginFileJumpPickerTransfer(
+        FileDialogJumpPickerWindow picker,
+        ShellFileTransferOperation operation,
+        IReadOnlyList<string> paths)
+    {
+        if (!ReferenceEquals(_activeFileJumpPicker, picker) || paths.Count == 0)
+            return;
+
+        var sourceWindow = Win32.GetForegroundWindow();
+        CloseOrAbandonFileJumpPicker(picker);
+        BeginExplorerTransfer(operation, paths, sourceWindow);
+    }
+
     private void CloseOrAbandonFileJumpPicker(FileDialogJumpPickerWindow picker)
     {
         try
@@ -214,6 +240,7 @@ public partial class PopupWindow : Window
 
     private bool CompleteFileJumpPickerLifetime(FileDialogJumpPickerWindow picker)
     {
+        HandleFileJumpSearchPasteTargetClosed(picker);
         if (!ReferenceEquals(_activeFileJumpPicker, picker)
             || !_fileJumpPickerLifetime.TryEnd(picker, out var lifetime))
         {

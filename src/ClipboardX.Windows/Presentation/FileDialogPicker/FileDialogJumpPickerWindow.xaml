@@ -119,10 +119,12 @@
                          Background="Transparent"
                          BorderThickness="0"
                          FocusVisualStyle="{x:Null}"
+                         SelectionMode="Extended"
                          Padding="4"
                          MaxHeight="440"
                          ScrollViewer.HorizontalScrollBarVisibility="Disabled"
                          ScrollViewer.ScrollChanged="ItemsList_ScrollChanged"
+                         PreviewMouseLeftButtonDown="ItemsList_OnPreviewMouseLeftButtonDown"
                          PreviewMouseLeftButtonUp="ItemsList_OnPreviewMouseLeftButtonUp"
                          PreviewMouseRightButtonUp="ItemsList_PreviewMouseRightButtonUp">
                     <ListBox.ContextMenu>
@@ -135,6 +137,11 @@
                                       Click="CtxTransferPath_Click">
                                 <MenuItem.Icon><Image Source="{local:SvgIcon Kind=Paste}" Width="16" Height="16"/></MenuItem.Icon>
                             </MenuItem>
+                            <Separator/>
+                            <MenuItem x:Name="CtxCopyTo" Header="ClipboardX 复制到…"
+                                      InputGestureText="Ctrl+Alt+D" Click="CtxCopyTo_Click"/>
+                            <MenuItem x:Name="CtxMoveTo" Header="ClipboardX 移动到…"
+                                      InputGestureText="Ctrl+Alt+M" Click="CtxMoveTo_Click"/>
                             <Separator/>
                             <MenuItem x:Name="CtxAddFavorite" Header="加入收藏" Click="CtxAddFavorite_Click">
                                 <MenuItem.Icon><Image Source="{local:SvgIcon Kind=Favorite}" Width="16" Height="16"/></MenuItem.Icon>

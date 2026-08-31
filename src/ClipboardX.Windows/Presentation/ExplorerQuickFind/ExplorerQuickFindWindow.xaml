@@ -125,7 +125,8 @@
 
                 <ListBox x:Name="ResultsList" Grid.Row="5" Margin="4,2,4,0"
                          Background="Transparent" BorderThickness="0" FocusVisualStyle="{x:Null}"
-                         Padding="4" MaxHeight="340"
+                         Padding="4" MaxHeight="340" SelectionMode="Extended"
+                         PreviewMouseLeftButtonDown="ResultsList_OnPreviewMouseLeftButtonDown"
                          PreviewMouseLeftButtonUp="ResultsList_OnPreviewMouseLeftButtonUp"
                          PreviewMouseRightButtonUp="ResultsList_OnPreviewMouseRightButtonUp"
                          ScrollViewer.HorizontalScrollBarVisibility="Disabled">
@@ -144,6 +145,11 @@
                                     <Image Source="{local:SvgIcon Kind=File}" Width="16" Height="16"/>
                                 </MenuItem.Icon>
                             </MenuItem>
+                            <Separator/>
+                            <MenuItem x:Name="CtxCopyTo" Header="ClipboardX 复制到…"
+                                      InputGestureText="Ctrl+Alt+D" Click="CtxCopyTo_Click"/>
+                            <MenuItem x:Name="CtxMoveTo" Header="ClipboardX 移动到…"
+                                      InputGestureText="Ctrl+Alt+M" Click="CtxMoveTo_Click"/>
                             <Separator/>
                             <MenuItem x:Name="CtxToggleFavorite" Header="加入收藏"
                                       Click="CtxToggleFavorite_Click">

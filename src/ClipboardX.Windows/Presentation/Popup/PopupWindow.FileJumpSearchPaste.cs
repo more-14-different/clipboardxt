@@ -31,6 +31,14 @@ public partial class PopupWindow : Window
         picker?.SetClipboardPopupInteraction(false);
     }
 
+    private void HandleFileJumpSearchPasteTargetClosed(FileDialogJumpPickerWindow picker)
+    {
+        if (!ReferenceEquals(_fileJumpSearchPasteTarget, picker)) return;
+        EndFileJumpSearchPasteRouting();
+        if (_isPopupVisible)
+            BeginExplorerQuickFindSearchPasteRoutingIfAvailable();
+    }
+
     private Task<bool> TryPasteEntryIntoFileJumpSearchAsync(
         ClipboardEntry item,
         bool hidePopupAfter)

@@ -110,7 +110,7 @@ public partial class FileDialogJumpPickerWindow : Window
                 break;
             case KeyCommandKind.MoveSelection:
                 FlushPendingSearchRefresh();
-                MoveSelection(command.Value);
+                MoveSelection(command.Value, command.Shift);
                 break;
             case KeyCommandKind.CommitSelection:
                 FlushPendingSearchRefresh();
@@ -186,7 +186,7 @@ public partial class FileDialogJumpPickerWindow : Window
         }
 
         FlushPendingSearchRefresh();
-        MoveSelectionToBoundary(moveToEnd);
+        MoveSelectionToBoundary(moveToEnd, extendSelection);
     }
 }
 

@@ -7,6 +7,7 @@ public partial class PopupWindow
     private Func<bool>? _hasVisibleExplorerQuickFind;
     private Func<string, bool>? _insertTextIntoExplorerQuickFind;
     private Action<bool>? _setExplorerQuickFindClipboardOverlay;
+    private Action<bool>? _setExplorerQuickFindTargetFolderOverlay;
     private volatile bool _isExplorerQuickFindSearchPasteRoutingActive;
 
     private bool HasHigherPrioritySearchPanel =>
@@ -17,11 +18,13 @@ public partial class PopupWindow
     internal void ConfigureExplorerQuickFindInterop(
         Func<bool> hasVisibleSession,
         Func<string, bool> insertText,
-        Action<bool> setClipboardOverlay)
+        Action<bool> setClipboardOverlay,
+        Action<bool> setTargetFolderOverlay)
     {
         _hasVisibleExplorerQuickFind = hasVisibleSession;
         _insertTextIntoExplorerQuickFind = insertText;
         _setExplorerQuickFindClipboardOverlay = setClipboardOverlay;
+        _setExplorerQuickFindTargetFolderOverlay = setTargetFolderOverlay;
     }
 
     private void BeginExplorerQuickFindSearchPasteRoutingIfAvailable()

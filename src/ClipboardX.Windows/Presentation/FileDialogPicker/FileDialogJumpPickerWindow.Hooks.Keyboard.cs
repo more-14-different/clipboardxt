@@ -2,6 +2,7 @@ using System;
 using System.Runtime.InteropServices;
 using System.Windows;
 using System.Windows.Threading;
+using ClipboardManager.Services;
 
 namespace ClipboardManager;
 
@@ -79,11 +80,25 @@ public partial class FileDialogJumpPickerWindow : Window
             (Win32.GetAsyncKeyState(Win32.VK_SHIFT) & 0x8000) != 0,
             (Win32.GetAsyncKeyState(Win32.VK_LWIN) & 0x8000) != 0
                 || (Win32.GetAsyncKeyState(Win32.VK_RWIN) & 0x8000) != 0);
-        if (panelTrigger == ClipboardXPanelHotkeyKind.Clipboard)
+        var panelAction = PanelFileTransferHotkeyPolicy.Resolve(
+            panelTrigger,
+            CanRequestFileTransfer
+                && !_suppressJumpHook
+                && !_suppressJumpHookForClipboardPopup
+                && !_suppressJumpHookForExternalLauncher);
+        if (panelAction == PanelFileTransferHotkeyAction.PassThrough)
             return Win32.CallNextHookEx(_jumpKeyboardHook, nCode, wParam, lParam);
-        if (panelTrigger is ClipboardXPanelHotkeyKind.FileJump
-            or ClipboardXPanelHotkeyKind.ExplorerCopyTo
-            or ClipboardXPanelHotkeyKind.ExplorerMoveTo)
+        if (panelAction == PanelFileTransferHotkeyAction.RequestCopy)
+        {
+            Dispatcher.BeginInvoke(() => RequestFileTransfer(ShellFileTransferOperation.Copy));
+            return SuppressPhysicalKeyDown(kb.vkCode);
+        }
+        if (panelAction == PanelFileTransferHotkeyAction.RequestMove)
+        {
+            Dispatcher.BeginInvoke(() => RequestFileTransfer(ShellFileTransferOperation.Move));
+            return SuppressPhysicalKeyDown(kb.vkCode);
+        }
+        if (panelAction == PanelFileTransferHotkeyAction.Suppress)
         {
             return SuppressPhysicalKeyDown(kb.vkCode);
         }

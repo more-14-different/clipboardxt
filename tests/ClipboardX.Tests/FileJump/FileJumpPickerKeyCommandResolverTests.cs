@@ -62,6 +62,18 @@ public sealed class FileJumpPickerKeyCommandResolverTests
     }
 
     [Theory]
+    [InlineData(Win32.VK_UP, false)]
+    [InlineData(Win32.VK_DOWN, false)]
+    [InlineData(0x4Au, true)]
+    public void Resolve_ListMovementPreservesShiftForRangeSelection(uint key, bool ctrl)
+    {
+        var command = Resolve(CreateContext(key, ctrl: ctrl, shift: true));
+
+        Assert.Equal(CommandKind.MoveSelection, command.Kind);
+        Assert.True(command.Shift);
+    }
+
+    [Theory]
     [InlineData(Win32.VK_HOME, false, 0)]
     [InlineData(Win32.VK_END, true, 1)]
     public void Resolve_CtrlBoundaryPreservesShift(uint key, bool shift, int endMarker)

@@ -51,7 +51,7 @@ internal static class FileJumpPickerHintCatalog
                 "在资源管理器中打开当前选中的文件夹。",
                 PanelHintTone.Action);
             transferHint = new(
-                "Ctrl+Enter / Ctrl+Click",
+                "Ctrl+Enter",
                 "粘贴路径",
                 "把所选文件夹的完整路径粘贴回打开面板前的原窗口。",
                 PanelHintTone.Transfer);
@@ -66,7 +66,7 @@ internal static class FileJumpPickerHintCatalog
                     : "让当前文件对话框跳转到所选文件夹。",
                 PanelHintTone.Action);
             transferHint = new(
-                "Ctrl+Enter / Ctrl+Click",
+                "Ctrl+Enter",
                 "复制路径",
                 "复制所选文件夹的完整路径，不改变文件对话框目录。",
                 PanelHintTone.Transfer);
@@ -94,9 +94,9 @@ internal static class FileJumpPickerHintCatalog
         primaryHints.Add(searchHint);
 
         var moveHint = new PanelHintItem(
-            "↑↓ / Ctrl+HJKL",
+            "↑↓ / Ctrl+HJKL / Shift",
             "选择",
-            "向上或向下移动当前选择。",
+            "向上或向下移动当前选择；按住 Shift 扩展多选。",
             PanelHintTone.Navigation);
         var edgeHint = new PanelHintItem(
             "Home / End",

@@ -20,6 +20,7 @@ public sealed partial class ExplorerQuickFindController : IDisposable
     private readonly Dispatcher _dispatcher;
     private readonly AppSettings _settings;
     private readonly Func<bool>? _hasOtherClipboardXPanel;
+    private readonly Action<ShellFileTransferOperation, IReadOnlyList<string>>? _fileTransferRequested;
     private readonly ExplorerQuickFindDataStore _itemData;
     private readonly ConsumedKeyReleaseTracker _consumedKeyReleases = new();
     private IntPtr _hook;
@@ -41,6 +42,7 @@ public sealed partial class ExplorerQuickFindController : IDisposable
     // ---- 钩回调线程快速判断用（原子读写） ----
     private volatile bool _sessionActive;
     private volatile bool _clipboardOverlayActive;
+    private volatile bool _targetFolderOverlayActive;
     private volatile bool _externalLauncherOverlayActive;
     private long _panelTriggerSuppressionUntilTick;
     private volatile uint _modifierLatch;
@@ -52,10 +54,20 @@ public sealed partial class ExplorerQuickFindController : IDisposable
         Dispatcher dispatcher,
         AppSettings settings,
         Func<bool>? hasOtherClipboardXPanel = null)
+        : this(dispatcher, settings, hasOtherClipboardXPanel, null)
+    {
+    }
+
+    internal ExplorerQuickFindController(
+        Dispatcher dispatcher,
+        AppSettings settings,
+        Func<bool>? hasOtherClipboardXPanel,
+        Action<ShellFileTransferOperation, IReadOnlyList<string>>? fileTransferRequested = null)
     {
         _dispatcher = dispatcher;
         _settings = settings;
         _hasOtherClipboardXPanel = hasOtherClipboardXPanel;
+        _fileTransferRequested = fileTransferRequested;
         _itemData = new ExplorerQuickFindDataStore();
     }
 
@@ -64,6 +76,11 @@ public sealed partial class ExplorerQuickFindController : IDisposable
     internal void SetClipboardOverlayActive(bool active)
     {
         _clipboardOverlayActive = active && HasVisibleSession;
+    }
+
+    internal void SetTargetFolderOverlayActive(bool active)
+    {
+        _targetFolderOverlayActive = active && HasVisibleSession;
     }
 
     internal void SetExternalLauncherOverlayActive(bool active)
@@ -162,6 +179,7 @@ public sealed partial class ExplorerQuickFindController : IDisposable
                 w.ItemDefaultOpenRequested -= OnItemDefaultOpenRequested;
                 w.FavoriteToggleRequested -= OnFavoriteToggleRequested;
                 w.RecentRemoveRequested -= OnRecentRemoveRequested;
+                w.FileTransferRequested -= OnFileTransferRequested;
                 w.FilterModeChanged -= OnFilterModeChanged;
                 try { w.Close(); } catch { }
             }

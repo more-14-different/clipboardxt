@@ -10,9 +10,12 @@ public partial class PopupWindow
     internal void BeginExplorerTransfer(
         ShellFileTransferOperation operation,
         IReadOnlyList<string>? capturedSources = null,
-        IntPtr sourceWindow = default)
+        IntPtr sourceWindow = default,
+        bool allowExplorerQuickFindSource = false,
+        Action<bool>? sourceOverlayChanged = null)
     {
-        if (HasHigherPrioritySearchPanel) return;
+        if (HasBlockingSearchPanel(allowExplorerQuickFindSource)) return;
+        sourceOverlayChanged?.Invoke(true);
         BeginPendingFileJumpInput();
         ArmExplorerTransferIntent();
         sourceWindow = sourceWindow == IntPtr.Zero ? Win32.GetForegroundWindow() : sourceWindow;
@@ -20,6 +23,7 @@ public partial class PopupWindow
             && ProcessElevation.IsCurrentProcessElevated()
             && FileTransferCommand.TryCaptureThroughUnelevatedExplorer(operation, sourceWindow))
         {
+            sourceOverlayChanged?.Invoke(false);
             return;
         }
 
@@ -30,6 +34,7 @@ public partial class PopupWindow
             $"explorer transfer begin operation={operation} brokered={capturedSources != null} sources={sources.Count}");
         if (sources.Count == 0)
         {
+            sourceOverlayChanged?.Invoke(false);
             Volatile.Write(ref _explorerTransferIntentUntilTick, 0);
             CancelPendingFileJumpInput();
             LocalizedMessageBox.Show(
@@ -47,8 +52,17 @@ public partial class PopupWindow
         {
             var result = await ShellFileTransferService.ExecuteAsync(sources, destination, operation, _hwnd);
             await Dispatcher.InvokeAsync(() => ShowTransferResultIfNeeded(result, purpose));
-        }, sourceWindow);
+        }, sourceWindow, allowExplorerQuickFindSource, sourceOverlayChanged);
     }
+
+    internal void BeginExplorerQuickFindTransfer(
+        ShellFileTransferOperation operation,
+        IReadOnlyList<string> paths) =>
+        BeginExplorerTransfer(
+            operation,
+            paths,
+            allowExplorerQuickFindSource: true,
+            sourceOverlayChanged: _setExplorerQuickFindTargetFolderOverlay);
 
     private void BeginExportSelectedToFolder(ClipboardEntry? contextEntry = null)
     {
@@ -146,21 +160,26 @@ public partial class PopupWindow
         TargetFolderPickerPurpose purpose,
         IReadOnlyList<string> sourceHints,
         Func<string, Task> onSelected,
-        IntPtr interactionTargetWindow = default)
+        IntPtr interactionTargetWindow = default,
+        bool allowExplorerQuickFindSource = false,
+        Action<bool>? sourceOverlayChanged = null)
     {
         if (_appSettings == null)
         {
+            sourceOverlayChanged?.Invoke(false);
             CancelPendingFileJumpInput();
             return;
         }
-        if (HasHigherPrioritySearchPanel)
+        if (HasBlockingSearchPanel(allowExplorerQuickFindSource))
         {
+            sourceOverlayChanged?.Invoke(false);
             Volatile.Write(ref _explorerTransferIntentUntilTick, 0);
             CancelPendingFileJumpInput();
             return;
         }
         if (_activeFileJumpPicker != null || _fileJumpPickerOpen.IsOpening)
         {
+            sourceOverlayChanged?.Invoke(false);
             ClipboardDiagnosticsLog.Write(
                 $"target folder picker suppressed active={_activeFileJumpPicker != null} opening={_fileJumpPickerOpen.IsOpening}");
             Volatile.Write(ref _explorerTransferIntentUntilTick, 0);
@@ -194,27 +213,30 @@ public partial class PopupWindow
             interactionTargetWindow = Win32.GetForegroundWindow();
 
         Win32.GetCursorPos(out var cursor);
-        var picker = new FileDialogJumpPickerWindow(
-            candidates,
-            0,
-            cursor.X,
-            cursor.Y,
-            _appSettings,
-            IntPtr.Zero,
-            standaloneTargetHwnd: interactionTargetWindow,
-            purpose: purpose,
-            targetFolderCallback: onSelected);
-        _activeFileJumpPicker = picker;
-        Volatile.Write(ref _explorerTransferIntentUntilTick, 0);
-        ClipboardDiagnosticsLog.Write(
-            $"target folder picker show purpose={purpose} candidates={candidates.Count} sources={sourceHints.Count}");
-        picker.Closed += (_, _) =>
-        {
-            if (ReferenceEquals(_activeFileJumpPicker, picker))
-                _activeFileJumpPicker = null;
-        };
+        FileDialogJumpPickerWindow? picker = null;
         try
         {
+            picker = new FileDialogJumpPickerWindow(
+                candidates,
+                0,
+                cursor.X,
+                cursor.Y,
+                _appSettings,
+                IntPtr.Zero,
+                standaloneTargetHwnd: interactionTargetWindow,
+                purpose: purpose,
+                targetFolderCallback: onSelected);
+            _activeFileJumpPicker = picker;
+            Volatile.Write(ref _explorerTransferIntentUntilTick, 0);
+            ClipboardDiagnosticsLog.Write(
+                $"target folder picker show purpose={purpose} candidates={candidates.Count} sources={sourceHints.Count}");
+            picker.Closed += (_, _) =>
+            {
+                if (ReferenceEquals(_activeFileJumpPicker, picker))
+                    _activeFileJumpPicker = null;
+                sourceOverlayChanged?.Invoke(false);
+                HandleFileJumpSearchPasteTargetClosed(picker);
+            };
             picker.Show();
             if (ReferenceEquals(_activeFileJumpPicker, picker))
                 CompletePendingFileJumpInput(picker);
@@ -223,13 +245,19 @@ public partial class PopupWindow
         }
         catch (Exception ex)
         {
-            if (ReferenceEquals(_activeFileJumpPicker, picker))
+            sourceOverlayChanged?.Invoke(false);
+            if (picker != null && ReferenceEquals(_activeFileJumpPicker, picker))
                 _activeFileJumpPicker = null;
             Volatile.Write(ref _explorerTransferIntentUntilTick, 0);
             CancelPendingFileJumpInput();
             ClipboardDiagnosticsLog.Write($"target folder picker show failed: {ex}");
         }
     }
+
+    private bool HasBlockingSearchPanel(bool allowExplorerQuickFindSource) =>
+        _isPopupOpening
+        || _isPopupVisible
+        || (!allowExplorerQuickFindSource && _hasVisibleExplorerQuickFind?.Invoke() == true);
 
     internal void ArmExplorerTransferIntent(int milliseconds = 2500)
     {

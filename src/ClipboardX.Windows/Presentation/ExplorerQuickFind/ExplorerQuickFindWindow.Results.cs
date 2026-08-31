@@ -60,6 +60,7 @@ public partial class ExplorerQuickFindWindow : Window
             items[idx].QuickIndexLabel = idx < 9 ? (idx + 1).ToString() : "";
 
         ResultsList.ItemsSource = items;
+        _selectionCursor.Reset();
         SetCurrentValue(HighlightSearchQueryProperty, highlightNeedle ?? "");
 
         if (ResultsList.Items.Count > 0)

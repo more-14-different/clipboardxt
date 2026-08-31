@@ -29,6 +29,12 @@ public partial class FileDialogJumpPickerWindow : Window
         CtxTransferPath.Visibility = IsTargetFolderMode ? Visibility.Collapsed : Visibility.Visible;
         CtxTransferPath.Header = UiLanguage.T(
             _isStandaloneMode ? "粘贴路径" : "复制路径");
+        CtxCopyTo.Visibility = CanRequestFileTransfer ? Visibility.Visible : Visibility.Collapsed;
+        CtxMoveTo.Visibility = CtxCopyTo.Visibility;
+        CtxCopyTo.IsEnabled = GetSelectedPaths().Count > 0;
+        CtxMoveTo.IsEnabled = CtxCopyTo.IsEnabled;
+        CtxCopyTo.InputGestureText = _settings.ExplorerCopyToHotkeyDisplayName;
+        CtxMoveTo.InputGestureText = _settings.ExplorerMoveToHotkeyDisplayName;
         CtxAddFavorite.Visibility = row is { IsFavorite: false } ? Visibility.Visible : Visibility.Collapsed;
         CtxRemoveFavorite.Visibility = row is { IsFavorite: true } ? Visibility.Visible : Visibility.Collapsed;
         CtxEditPhrase.Visibility = row is { IsFavorite: true } ? Visibility.Visible : Visibility.Collapsed;
@@ -52,6 +58,12 @@ public partial class FileDialogJumpPickerWindow : Window
         if (ItemsList.SelectedItem is FileJumpPickerRow row)
             CommitSelection(row.Path, pasteText: true);
     }
+
+    private void CtxCopyTo_Click(object sender, RoutedEventArgs e) =>
+        RequestFileTransfer(ShellFileTransferOperation.Copy);
+
+    private void CtxMoveTo_Click(object sender, RoutedEventArgs e) =>
+        RequestFileTransfer(ShellFileTransferOperation.Move);
 
     private void CtxAddFavorite_Click(object sender, RoutedEventArgs e)
     {
