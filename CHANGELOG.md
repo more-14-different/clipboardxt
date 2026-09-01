@@ -12,6 +12,7 @@
 - **修复下游吞键归属误判**：ClipboardX 不再把 `CallNextHookEx` 返回的非零结果误当成自身消费，避免截断 AHK/Quicker 已接管按键的 KeyUp；Explorer Quick Find 在启动及会话中先让下游键盘 owner 接管，`LCtrl` 命令面板的字母、Backspace 与私有 F10–F18/F24 载波保持完整 Down/Up
 - **移除合成 Ctrl 单击**：Alt 热键收尾只补发 Alt KeyUp，不再注入 `Ctrl Down → Ctrl Up`，避免误触发以单击 Ctrl 为入口的外部面板
 - **Quick Find 启动恢复**：焦点事件可修复过期的 Explorer 前台快照；路径解析超时回退全盘，并以会话代数隔离迟到初始化，避免旧请求清掉新一轮键入筛选
+- **Quick Find 路径即时同步**：同一 Explorer 窗口就地导航后，键入筛选启动时绕过旧的 Shell 窗口路径缓存，立即以当前文件夹作为搜索范围
 
 ### 文件操作 · 导出到 / 复制到 / 移动到
 

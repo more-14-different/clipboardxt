@@ -130,6 +130,24 @@ public sealed class ExplorerQuickFindHookLifecycleStructureTests
         Assert.True(translate > reconcile);
     }
 
+    [Fact]
+    public void SessionStartup_BypassesSharedExplorerPathCache()
+    {
+        var collectorSource = File.ReadAllText(Path.Combine(
+                FindRepositoryRoot(),
+                "src", "ClipboardX.Windows", "Features", "FileJump",
+                "FileManagerPathCollector.WindowResolution.cs"))
+            .ReplaceLineEndings("\n");
+        var methodStart = collectorSource.IndexOf(
+            "public static string? TryGetExplorerFolderIfForeground(",
+            StringComparison.Ordinal);
+        Assert.True(methodStart >= 0);
+        var method = collectorSource[methodStart..];
+
+        Assert.Contains("ExplorerPathResolveOptions.FreshRead", method);
+        Assert.DoesNotContain("ExplorerPathResolveOptions.CachedRead", method);
+    }
+
     private static string ReadControllerSource() =>
         File.ReadAllText(ControllerPath()).ReplaceLineEndings("\n");
 

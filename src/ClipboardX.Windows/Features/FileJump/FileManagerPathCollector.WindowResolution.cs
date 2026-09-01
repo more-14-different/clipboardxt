@@ -221,8 +221,14 @@ internal static partial class FileManagerPathCollector
         if (foregroundHwnd == IntPtr.Zero || !Win32.IsWindow(foregroundHwnd)) return null;
         var frame = TryFindExplorerCabinetFrame(foregroundHwnd);
         if (frame == IntPtr.Zero) return null;
+
+        // The same Explorer frame survives in-place navigation. A cached Shell
+        // snapshot can therefore still match the HWND perfectly while carrying
+        // the folder from the previous location. Quick Find starts on a worker
+        // thread and needs the location at the typing instant, so bypass the
+        // shared catalog cache here.
         return s_explorerWindowPathResolver.Resolve(
             frame,
-            ExplorerPathResolveOptions.CachedRead);
+            ExplorerPathResolveOptions.FreshRead);
     }
 }
