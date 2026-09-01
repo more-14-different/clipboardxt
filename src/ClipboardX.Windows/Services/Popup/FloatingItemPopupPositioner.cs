@@ -22,6 +22,7 @@ internal static class FloatingItemPopupPositioner
 
         var source = PresentationSource.FromVisual(anchor);
         var fromDevice = source?.CompositionTarget?.TransformFromDevice ?? Matrix.Identity;
+        var toDevice = source?.CompositionTarget?.TransformToDevice ?? Matrix.Identity;
         var anchorTopLeft = fromDevice.Transform(anchor.PointToScreen(new Point(0, 0)));
         var anchorBottomRight = fromDevice.Transform(
             anchor.PointToScreen(new Point(anchor.ActualWidth, anchor.ActualHeight)));
@@ -64,9 +65,9 @@ internal static class FloatingItemPopupPositioner
             detailsVisible && detailsPopup != null,
             gap);
 
-        Apply(actionsPopup, anchor, anchorTopLeft, layout.Actions.Bounds);
+        Apply(actionsPopup, anchor, anchorTopLeft, layout.Actions.Bounds, toDevice);
         if (detailsVisible && detailsPopup != null && layout.Details is { } details)
-            Apply(detailsPopup, anchor, anchorTopLeft, details.Bounds);
+            Apply(detailsPopup, anchor, anchorTopLeft, details.Bounds, toDevice);
     }
 
     private static FloatingItemPopupPlacementCalculator.SizeD Measure(
@@ -87,7 +88,8 @@ internal static class FloatingItemPopupPositioner
         Popup popup,
         FrameworkElement anchor,
         Point anchorScreenTopLeft,
-        FloatingItemPopupPlacementCalculator.RectD bounds)
+        FloatingItemPopupPlacementCalculator.RectD bounds,
+        Matrix toDevice)
     {
         var offset = new Point(
             bounds.Left - anchorScreenTopLeft.X,
@@ -105,20 +107,26 @@ internal static class FloatingItemPopupPositioner
         popup.HorizontalOffset = original;
         anchor.Dispatcher.BeginInvoke(
             DispatcherPriority.ApplicationIdle,
-            () => RaiseAboveTopmostOwner(popup));
+            () => ApplyNativePositionAndZOrder(popup, bounds, toDevice));
     }
 
-    private static void RaiseAboveTopmostOwner(Popup popup)
+    private static void ApplyNativePositionAndZOrder(
+        Popup popup,
+        FloatingItemPopupPlacementCalculator.RectD bounds,
+        Matrix toDevice)
     {
         if (!popup.IsOpen || popup.Child is not Visual child) return;
         var popupHwnd = (PresentationSource.FromVisual(child) as System.Windows.Interop.HwndSource)?.Handle
                         ?? IntPtr.Zero;
         if (popupHwnd == IntPtr.Zero) return;
+        var physicalTopLeft = toDevice.Transform(new Point(bounds.Left, bounds.Top));
 
         Win32.SetWindowPos(
             popupHwnd,
             Win32.HWND_TOPMOST,
-            0, 0, 0, 0,
-            Win32.SWP_NOMOVE | Win32.SWP_NOSIZE | Win32.SWP_NOACTIVATE);
+            (int)Math.Round(physicalTopLeft.X),
+            (int)Math.Round(physicalTopLeft.Y),
+            0, 0,
+            Win32.SWP_NOSIZE | Win32.SWP_NOACTIVATE);
     }
 }
