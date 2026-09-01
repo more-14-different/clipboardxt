@@ -16,7 +16,7 @@ public sealed partial class ExplorerQuickFindController : IDisposable
     internal void OpenScopedFolder(
         string folder,
         IntPtr interactionTarget,
-        IDisposable? sequentialParentLease = null,
+        SequentialPanelInputLease? sequentialParentLease = null,
         IntPtr sequentialParentWindow = default)
     {
         if (!_dispatcher.CheckAccess())

@@ -62,20 +62,26 @@ public sealed class ExplorerQuickFindHookLifecycleStructureTests
     }
 
     [Fact]
-    public void SequentialParentForeground_RoutesTypingBeforeOwnProcessPassthrough()
+    public void SequentialParentLease_RoutesTypingBeforeForegroundSnapshotFallback()
     {
         var hookSource = ReadControllerPartialSource("ExplorerQuickFindController.Hooks.cs");
         var sequentialRoute = hookSource.IndexOf(
-            "if (_sessionActive && IsSequentialParentForeground(foreground))\n                return HandleSessionKeyInHook(foreground, kb);",
+            "if (_sessionActive && sequentialParentLease != null)",
             StringComparison.Ordinal);
-        var genericOwnProcessEscape = hookSource.IndexOf(
-            "if (_sessionActive && kb.vkCode == Win32.VK_ESCAPE)",
+        var foregroundFallback = hookSource.IndexOf(
+            "if (foreground.IsOwnProcess)",
             StringComparison.Ordinal);
 
         Assert.True(sequentialRoute >= 0);
-        Assert.True(genericOwnProcessEscape > sequentialRoute);
+        Assert.True(foregroundFallback > sequentialRoute);
         Assert.Contains(
-            "_hookLParam = lParam;\n\n        if (foreground.IsOwnProcess)",
+            "if (sequentialParentLease.OwnsInput)\n                return HandleSessionKeyInHook(",
+            hookSource);
+        Assert.Contains(
+            "sequentialInputOwnerConfirmed: true",
+            hookSource);
+        Assert.Contains(
+            "if (!sequentialInputOwnerConfirmed && !IsStillTargetExplorer(foreground))",
             hookSource);
     }
 

@@ -144,16 +144,17 @@ public sealed class PopupFileJumpPickerLifecycleStructureTests
             .ReplaceLineEndings("\n");
 
         Assert.DoesNotContain("CloseOrAbandonFileJumpPicker(picker)", quickFind);
-        Assert.Contains("SequentialPanelInputLease.Begin", quickFind);
+        Assert.Contains("_sequentialPanelInputStack.Begin", quickFind);
         Assert.Contains("picker.SetExplorerQuickFindInteraction(true)", quickFind);
         Assert.Contains("picker.SetExplorerQuickFindInteraction(false)", quickFind);
         Assert.Contains("SetExplorerQuickFindInteraction", pickerState);
+        Assert.Contains("CanOwnSequentialChildInput", pickerState);
         Assert.Contains("HasBlockingFileJumpPanelForExplorerQuickFind", popupState);
         Assert.Contains(
-            "!_isFileJumpCoveredByExplorerQuickFind\n        && (Volatile.Read(ref _activeFileJumpPicker) != null\n            || _fileJumpPickerOpen.IsPending)",
+            "!_isFileJumpCoveredByExplorerQuickFind\n        && (_pendingPanelInput.CurrentTarget == PendingPanelInputTarget.FileJump\n            || Volatile.Read(ref _activeFileJumpPicker) != null\n            || _isFileJumpRequestPending\n            || _fileJumpPickerOpen.IsPending)",
             popupState);
-        Assert.DoesNotContain(
-            "|| _fileJumpPickerOpen.IsPending\n        || _isFileJumpRequestPending",
+        Assert.Contains(
+            "_pendingPanelInput.CurrentTarget != PendingPanelInputTarget.FileJump",
             popupState);
 
         var hideChild = controller.IndexOf("_window.Hide();", StringComparison.Ordinal);

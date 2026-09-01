@@ -152,6 +152,22 @@ public sealed partial class ExplorerQuickFindController : IDisposable
         _hookWParam = wParam;
         _hookLParam = lParam;
 
+        // A sequential lease is the authoritative top-of-stack input owner.
+        // Its parent-context predicate reads the live foreground relationship,
+        // so nested Quick Find does not depend on a possibly stale WinEvent snapshot.
+        var sequentialParentLease = Volatile.Read(ref _sequentialParentLease);
+        if (_sessionActive && sequentialParentLease != null)
+        {
+            if (sequentialParentLease.OwnsInput)
+                return HandleSessionKeyInHook(
+                    foreground,
+                    kb,
+                    sequentialInputOwnerConfirmed: true);
+
+            _dispatcher.BeginInvoke(EndSession);
+            return Win32.CallNextHookEx(_hook, nCode, wParam, lParam);
+        }
+
         if (foreground.IsOwnProcess)
         {
             // A NOACTIVATE Quick Find opened above Ctrl+G can leave the Ctrl+G
@@ -187,9 +203,10 @@ public sealed partial class ExplorerQuickFindController : IDisposable
     /// <summary>已在会话中：快速决策是否吞键。会话期间全面接管键盘，防止 Explorer 处理任何按键。</summary>
     private IntPtr HandleSessionKeyInHook(
         ExplorerQuickFindForegroundContext foreground,
-        Win32.KBDLLHOOKSTRUCT kb)
+        Win32.KBDLLHOOKSTRUCT kb,
+        bool sequentialInputOwnerConfirmed = false)
     {
-        if (!IsStillTargetExplorer(foreground))
+        if (!sequentialInputOwnerConfirmed && !IsStillTargetExplorer(foreground))
         {
             _dispatcher.BeginInvoke(EndSession);
             return PassThrough();

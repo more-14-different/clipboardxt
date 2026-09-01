@@ -21,6 +21,7 @@ using Orientation = System.Windows.Controls.Orientation;
 using TextBox = System.Windows.Controls.TextBox;
 using HorizontalAlignment = System.Windows.HorizontalAlignment;
 using ClipboardManager.Models;
+using ClipboardManager.Services;
 
 namespace ClipboardManager;
 
@@ -201,6 +202,7 @@ public partial class PopupWindow : Window
     private FileDialogJumpPickerWindow? _activeFileJumpPicker;
     private FileDialogJumpPickerWindow? _activeTargetFolderPicker;
     private volatile bool _isFileJumpCoveredByExplorerQuickFind;
+    private readonly SequentialPanelInputStack _sequentialPanelInputStack = new();
     private readonly FileJumpPickerLifetimeSession _fileJumpPickerLifetime = new();
     private readonly FileJumpPickerOpenCoordinator _fileJumpPickerOpen;
 
@@ -214,16 +216,18 @@ public partial class PopupWindow : Window
     // signals must be suppressed together while Quick Find owns the next stack level.
     private bool HasBlockingFileJumpPanelForExplorerQuickFind =>
         !_isFileJumpCoveredByExplorerQuickFind
-        && (Volatile.Read(ref _activeFileJumpPicker) != null
+        && (_pendingPanelInput.CurrentTarget == PendingPanelInputTarget.FileJump
+            || Volatile.Read(ref _activeFileJumpPicker) != null
+            || _isFileJumpRequestPending
             || _fileJumpPickerOpen.IsPending);
 
     internal bool HasActivePanelForExplorerQuickFind =>
-        _pendingPanelInput.IsActive
+        (_pendingPanelInput.IsActive
+            && _pendingPanelInput.CurrentTarget != PendingPanelInputTarget.FileJump)
         || _isPopupOpening
         || _isPopupVisible
         || HasBlockingFileJumpPanelForExplorerQuickFind
         || Volatile.Read(ref _activeTargetFolderPicker) != null
-        || _isFileJumpRequestPending
         || Environment.TickCount64 < Volatile.Read(ref _explorerTransferIntentUntilTick);
 
     private FileDialogJumpPickerWindow? ActiveInputFileJumpPicker =>

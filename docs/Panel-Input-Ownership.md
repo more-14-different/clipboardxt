@@ -50,13 +50,17 @@ owner handle is intentionally zero.
 
 Sequential child panels hold an input lease over their immediate parent. Each
 lease keeps the parent visible but dormant and is released only after the child
-is hidden or closed. Chained children therefore restore ownership in last-in,
-first-out order: closing a target-folder picker restores Quick Find, and closing
-Quick Find then restores the original Ctrl+G picker.
+is hidden or closed. The leases are coordinated by an explicit stack: only its
+top lease may route input, and an out-of-order release cannot wake a covered
+parent. Chained children therefore restore ownership in last-in, first-out
+order: closing a target-folder picker restores Quick Find, and closing Quick
+Find then restores the original Ctrl+G picker.
 Because these overlays use `WS_EX_NOACTIVATE`, Windows may still report the
 dormant parent as the real foreground window. The child therefore records its
-immediate parent's exact HWND and continues consuming input only while that
-specific root is foreground; unrelated ClipboardX windows retain normal input.
+lease and asks the parent to validate its live external interaction context.
+The WinEvent foreground snapshot remains a fallback for standalone Quick Find,
+not the authority for a sequential child. Switching to an unrelated window
+invalidates the lease's input claim instead of letting the child steal typing.
 
 Every ClipboardX no-activate keyboard owner also pairs consumed physical
 key-down events with their key-up events. This applies to clipboard list

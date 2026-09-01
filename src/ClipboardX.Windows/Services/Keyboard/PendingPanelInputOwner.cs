@@ -43,6 +43,15 @@ internal sealed class PendingPanelInputOwner
         }
     }
 
+    public PendingPanelInputTarget CurrentTarget
+    {
+        get
+        {
+            lock (_gate)
+                return _target;
+        }
+    }
+
     public PendingPanelInputTicket BeginOrContinue(
         PendingPanelInputTarget target,
         long now,

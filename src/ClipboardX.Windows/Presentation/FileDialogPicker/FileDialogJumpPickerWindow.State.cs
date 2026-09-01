@@ -155,6 +155,8 @@ public partial class FileDialogJumpPickerWindow
         _suppressDismissForExplorerQuickFind = active;
     }
 
+    internal bool CanOwnSequentialChildInput() => KeyboardHookShouldObserveForeground();
+
     internal void SetTargetFolderPickerInteraction(bool active)
     {
         _suppressJumpHookForTargetFolderPicker = active;
