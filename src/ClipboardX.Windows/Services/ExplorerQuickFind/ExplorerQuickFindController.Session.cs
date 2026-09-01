@@ -13,14 +13,22 @@ namespace ClipboardManager;
 
 public sealed partial class ExplorerQuickFindController : IDisposable
 {
-    internal void OpenScopedFolder(string folder, IntPtr interactionTarget)
+    internal void OpenScopedFolder(
+        string folder,
+        IntPtr interactionTarget,
+        IDisposable? sequentialParentLease = null)
     {
         if (!_dispatcher.CheckAccess())
         {
-            _dispatcher.BeginInvoke(() => OpenScopedFolder(folder, interactionTarget));
+            _dispatcher.BeginInvoke(
+                () => OpenScopedFolder(folder, interactionTarget, sequentialParentLease));
             return;
         }
-        if (!_settings.ExplorerEverythingQuickFindEnabled) return;
+        if (!_settings.ExplorerEverythingQuickFindEnabled)
+        {
+            sequentialParentLease?.Dispose();
+            return;
+        }
 
         string normalized;
         try
@@ -33,9 +41,14 @@ public sealed partial class ExplorerQuickFindController : IDisposable
         }
         if (!Directory.Exists(normalized))
             normalized = Environment.GetFolderPath(Environment.SpecialFolder.DesktopDirectory);
-        if (!Directory.Exists(normalized)) return;
+        if (!Directory.Exists(normalized))
+        {
+            sequentialParentLease?.Dispose();
+            return;
+        }
 
         ResetSessionState();
+        _sequentialParentLease = sequentialParentLease;
         _sessionActive = true;
         _session = true;
         Volatile.Write(ref _sessionInitializationDeadlineTick, 0);
@@ -381,12 +394,13 @@ public sealed partial class ExplorerQuickFindController : IDisposable
             RememberCurrentOperationState();
         else
             _settings.PanelOperationStates.ExplorerQuickFindQuery = "";
-        ResetSessionState();
+        ResetSessionState(releaseSequentialParent: false);
         if (_window != null)
         {
             _window.DismissTransientPopups();
             _window.Hide();
         }
+        ReleaseSequentialParent();
     }
 
     private void RememberCurrentOperationState()
@@ -397,7 +411,7 @@ public sealed partial class ExplorerQuickFindController : IDisposable
             _settings.RememberPanelOperationState ? (int)_itemFilter : 0;
     }
 
-    private void ResetSessionState()
+    private void ResetSessionState(bool releaseSequentialParent = true)
     {
         Interlocked.Increment(ref _sessionRequestGeneration);
         _clipboardOverlayActive = false;
@@ -415,7 +429,12 @@ public sealed partial class ExplorerQuickFindController : IDisposable
         _queryGen++;
         _queryCts?.Cancel();
         _queryCts = null;
+        if (releaseSequentialParent)
+            ReleaseSequentialParent();
     }
+
+    private void ReleaseSequentialParent() =>
+        Interlocked.Exchange(ref _sequentialParentLease, null)?.Dispose();
 
     private void ResetExpiredSessionInitialization(long expiredGeneration)
     {

@@ -85,6 +85,7 @@ public partial class FileDialogJumpPickerWindow : Window
                 && !_suppressJumpHook
                 && !_suppressJumpHookForClipboardPopup
                 && !_suppressJumpHookForExternalLauncher
+                && !_suppressJumpHookForExplorerQuickFind
                 && !_suppressJumpHookForTargetFolderPicker);
         if (panelAction == PanelFileTransferHotkeyAction.PassThrough)
             return Win32.CallNextHookEx(_jumpKeyboardHook, nCode, wParam, lParam);
@@ -106,6 +107,7 @@ public partial class FileDialogJumpPickerWindow : Window
         if (_suppressJumpHook
             || _suppressJumpHookForClipboardPopup
             || _suppressJumpHookForExternalLauncher
+            || _suppressJumpHookForExplorerQuickFind
             || _suppressJumpHookForTargetFolderPicker)
             return Win32.CallNextHookEx(_jumpKeyboardHook, nCode, wParam, lParam);
         if (!KeyboardHookShouldObserveForeground())

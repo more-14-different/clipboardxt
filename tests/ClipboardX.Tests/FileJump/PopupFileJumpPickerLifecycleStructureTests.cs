@@ -131,6 +131,31 @@ public sealed class PopupFileJumpPickerLifecycleStructureTests
             foreground);
     }
 
+    [Fact]
+    public void NestedQuickFind_KeepsCtrlGAsDormantParentUntilChildCloses()
+    {
+        var quickFind = ReadPopupSource("PopupWindow.ExplorerQuickFindSearchPaste.cs");
+        var pickerState = ReadFileJumpPickerSource("FileDialogJumpPickerWindow.State.cs");
+        var controller = File.ReadAllText(Path.Combine(
+                FindRepositoryRoot(),
+                "src", "ClipboardX.Windows", "Services", "ExplorerQuickFind",
+                "ExplorerQuickFindController.Session.cs"))
+            .ReplaceLineEndings("\n");
+
+        Assert.DoesNotContain("CloseOrAbandonFileJumpPicker(picker)", quickFind);
+        Assert.Contains("SequentialPanelInputLease.Begin", quickFind);
+        Assert.Contains("picker.SetExplorerQuickFindInteraction(true)", quickFind);
+        Assert.Contains("picker.SetExplorerQuickFindInteraction(false)", quickFind);
+        Assert.Contains("SetExplorerQuickFindInteraction", pickerState);
+
+        var hideChild = controller.IndexOf("_window.Hide();", StringComparison.Ordinal);
+        var restoreParent = controller.IndexOf(
+            "ReleaseSequentialParent();",
+            hideChild,
+            StringComparison.Ordinal);
+        Assert.True(hideChild >= 0 && restoreParent > hideChild);
+    }
+
     private static string ReadPopupSource(string fileName) =>
         File.ReadAllText(PopupPath(fileName)).ReplaceLineEndings("\n");
 

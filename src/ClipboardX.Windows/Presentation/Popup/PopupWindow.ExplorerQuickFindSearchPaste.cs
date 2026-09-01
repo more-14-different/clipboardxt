@@ -1,5 +1,6 @@
 using System.IO;
 using ClipboardManager.Models;
+using ClipboardManager.Services;
 
 namespace ClipboardManager;
 
@@ -9,7 +10,7 @@ public partial class PopupWindow
     private Func<string, bool>? _insertTextIntoExplorerQuickFind;
     private Action<bool>? _setExplorerQuickFindClipboardOverlay;
     private Action<bool>? _setExplorerQuickFindTargetFolderOverlay;
-    private Action<string, IntPtr>? _openExplorerQuickFind;
+    private Action<string, IntPtr, IDisposable?>? _openExplorerQuickFind;
     private volatile bool _isExplorerQuickFindSearchPasteRoutingActive;
 
     private bool HasHigherPrioritySearchPanel =>
@@ -22,7 +23,7 @@ public partial class PopupWindow
         Func<string, bool> insertText,
         Action<bool> setClipboardOverlay,
         Action<bool> setTargetFolderOverlay,
-        Action<string, IntPtr> openScopedFolder)
+        Action<string, IntPtr, IDisposable?> openScopedFolder)
     {
         _hasVisibleExplorerQuickFind = hasVisibleSession;
         _insertTextIntoExplorerQuickFind = insertText;
@@ -43,12 +44,36 @@ public partial class PopupWindow
             HidePopup();
 
         var picker = _activeFileJumpPicker;
+        IDisposable? parentLease = null;
         if (picker != null)
-            CloseOrAbandonFileJumpPicker(picker);
+        {
+            parentLease = SequentialPanelInputLease.Begin(active =>
+            {
+                if (active)
+                {
+                    picker.SetExplorerQuickFindInteraction(true);
+                    _isFileJumpCoveredByExplorerQuickFind = true;
+                    return;
+                }
+
+                _isFileJumpCoveredByExplorerQuickFind = false;
+                picker.SetExplorerQuickFindInteraction(false);
+            });
+        }
 
         var normalizedFolder = Path.GetFullPath(folder);
         Dispatcher.BeginInvoke(
-            () => _openExplorerQuickFind?.Invoke(normalizedFolder, interactionTarget),
+            () =>
+            {
+                var open = _openExplorerQuickFind;
+                if (open == null)
+                {
+                    parentLease?.Dispose();
+                    return;
+                }
+
+                open(normalizedFolder, interactionTarget, parentLease);
+            },
             System.Windows.Threading.DispatcherPriority.Input);
     }
 

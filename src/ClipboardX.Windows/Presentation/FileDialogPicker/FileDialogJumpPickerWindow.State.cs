@@ -49,6 +49,7 @@ public partial class FileDialogJumpPickerWindow
     private bool _suppressJumpHook;
     private volatile bool _suppressJumpHookForClipboardPopup;
     private volatile bool _suppressJumpHookForExternalLauncher;
+    private volatile bool _suppressJumpHookForExplorerQuickFind;
     private volatile bool _suppressJumpHookForTargetFolderPicker;
     private IntPtr _hwnd;
     private bool _isOurSetWindowPosForPicker;
@@ -58,6 +59,7 @@ public partial class FileDialogJumpPickerWindow
     private bool _suppressDismissForSubDialog;
     private volatile bool _suppressDismissForClipboardPopup;
     private volatile bool _suppressDismissForExternalLauncher;
+    private volatile bool _suppressDismissForExplorerQuickFind;
     private volatile bool _suppressDismissForTargetFolderPicker;
     private volatile bool _isPickerReadyForMouseHook;
     private IntPtr _jumpPickerWinEventHook;
@@ -146,6 +148,12 @@ public partial class FileDialogJumpPickerWindow
         _suppressDismissForExternalLauncher = active;
     }
 
+    internal void SetExplorerQuickFindInteraction(bool active)
+    {
+        _suppressJumpHookForExplorerQuickFind = active;
+        _suppressDismissForExplorerQuickFind = active;
+    }
+
     internal void SetTargetFolderPickerInteraction(bool active)
     {
         _suppressJumpHookForTargetFolderPicker = active;
@@ -170,6 +178,7 @@ public partial class FileDialogJumpPickerWindow
         _suppressDismissForSubDialog
         || _suppressDismissForClipboardPopup
         || _suppressDismissForExternalLauncher
+        || _suppressDismissForExplorerQuickFind
         || _suppressDismissForTargetFolderPicker;
 
     private static void PerfLog(string eventName, long elapsedMs, long thresholdMs, string detail = "")

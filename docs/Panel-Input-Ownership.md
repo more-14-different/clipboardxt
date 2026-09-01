@@ -12,7 +12,7 @@ Input ownership is therefore explicit and directional.
 | Explorer current-folder quick find | Clipboard history | Allowed; clipboard opens above it and selected text is inserted directly into the quick-find search editor. |
 | Explorer current-folder quick find | Copy To or Move To | Allowed; the selected quick-find paths become the transfer sources and the target-folder picker owns input above quick find. |
 | Ctrl+G file-jump picker | Copy To or Move To | Allowed for navigation pickers; the selected folder paths are retained, Ctrl+G remains visible underneath, and the target-folder picker temporarily owns input above it. Target-folder mode does not recursively open another transfer picker. |
-| Ctrl+G file-jump picker | Explorer current-folder quick find | Allowed for one selected folder; Ctrl+G closes and Quick Find opens with that folder as its scoped root. |
+| Ctrl+G file-jump picker | Explorer current-folder quick find | Allowed for one selected folder; Quick Find opens above Ctrl+G with that folder as its scoped root. Ctrl+G remains visible and dormant until Quick Find closes. |
 | Clipboard history | Ctrl+G, Copy To, Move To, or quick find | Blocked; the clipboard panel keeps input ownership. |
 | Explorer current-folder quick find | Ctrl+G | Blocked; a peer navigation picker cannot replace the active quick-find session. |
 
@@ -47,6 +47,12 @@ and the original selection. The child inherits Ctrl+G's captured external
 interaction HWND rather than the briefly activated picker HWND. Standalone
 pickers are not treated as destroyed file-dialog owners merely because their
 owner handle is intentionally zero.
+
+Sequential child panels hold an input lease over their immediate parent. Each
+lease keeps the parent visible but dormant and is released only after the child
+is hidden or closed. Chained children therefore restore ownership in last-in,
+first-out order: closing a target-folder picker restores Quick Find, and closing
+Quick Find then restores the original Ctrl+G picker.
 
 Every ClipboardX no-activate keyboard owner also pairs consumed physical
 key-down events with their key-up events. This applies to clipboard list

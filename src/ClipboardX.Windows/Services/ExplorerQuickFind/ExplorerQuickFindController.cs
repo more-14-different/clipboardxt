@@ -49,6 +49,7 @@ public sealed partial class ExplorerQuickFindController : IDisposable
     private volatile bool _clipboardOverlayActive;
     private volatile bool _targetFolderOverlayActive;
     private volatile bool _externalLauncherOverlayActive;
+    private IDisposable? _sequentialParentLease;
     private long _panelTriggerSuppressionUntilTick;
     private long _sessionInitializationDeadlineTick;
     private long _sessionRequestGeneration;
