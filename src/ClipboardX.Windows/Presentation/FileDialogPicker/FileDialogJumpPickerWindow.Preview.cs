@@ -34,10 +34,10 @@ public partial class FileDialogJumpPickerWindow : Window
     private void ShowJumpPreviewBubble()
     {
         if (GetFocusedRow() is not { } row) return;
-        UpdateJumpPreviewContent(row);
-        PositionJumpAuxiliaryPopups(detailsVisibleOverride: true);
-        JumpPreviewPopup.IsOpen = true;
-        PositionJumpAuxiliaryPopups(detailsVisibleOverride: true);
+        FloatingItemPopupPositioner.UpdateDetailsThenReveal(
+            JumpPreviewPopup,
+            () => UpdateJumpPreviewContent(row),
+            () => PositionJumpAuxiliaryPopups(detailsVisibleOverride: true));
     }
 
     private void SyncJumpPreviewWithSelection()
@@ -46,9 +46,14 @@ public partial class FileDialogJumpPickerWindow : Window
         {
             if (GetFocusedRow() is { } row)
             {
-                if (JumpPreviewPopup.IsOpen)
-                    UpdateJumpPreviewContent(row);
                 SyncJumpActionPanel();
+                if (JumpPreviewPopup.IsOpen)
+                {
+                    FloatingItemPopupPositioner.UpdateDetailsThenReveal(
+                        JumpPreviewPopup,
+                        () => UpdateJumpPreviewContent(row),
+                        () => PositionJumpAuxiliaryPopups());
+                }
                 if (!JumpActionPopup.IsOpen)
                 {
                     PositionJumpAuxiliaryPopups();

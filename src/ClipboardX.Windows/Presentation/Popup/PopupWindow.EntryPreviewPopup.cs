@@ -53,10 +53,10 @@ public partial class PopupWindow : Window
         if (_displayItems.Count == 0) return;
         if (ItemsList.SelectedItem is not ClipboardEntry entry) return;
 
-        UpdateEntryPreviewBubbleContent(entry);
-        PositionEntryAuxiliaryPopups(entry, detailsVisibleOverride: true);
-        EntryPreviewPopup.IsOpen = true;
-        PositionEntryAuxiliaryPopups(entry, detailsVisibleOverride: true);
+        FloatingItemPopupPositioner.UpdateDetailsThenReveal(
+            EntryPreviewPopup,
+            () => UpdateEntryPreviewBubbleContent(entry),
+            () => PositionEntryAuxiliaryPopups(entry, detailsVisibleOverride: true));
     }
 
     private void SyncEntryPreviewWithSelection()
@@ -67,8 +67,10 @@ public partial class PopupWindow : Window
             if (!EntryPreviewPopup.IsOpen) return;
             if (ItemsList.SelectedItem is ClipboardEntry e)
             {
-                UpdateEntryPreviewBubbleContent(e);
-                PositionEntryAuxiliaryPopups();
+                FloatingItemPopupPositioner.UpdateDetailsThenReveal(
+                    EntryPreviewPopup,
+                    () => UpdateEntryPreviewBubbleContent(e),
+                    () => PositionEntryAuxiliaryPopups());
             }
             else
                 CloseEntryPreviewBubble();

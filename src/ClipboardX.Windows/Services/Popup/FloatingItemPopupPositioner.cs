@@ -1,3 +1,4 @@
+using System.Runtime.CompilerServices;
 using System.Windows;
 using System.Windows.Controls.Primitives;
 using System.Windows.Media;
@@ -9,6 +10,44 @@ namespace ClipboardManager;
 
 internal static class FloatingItemPopupPositioner
 {
+    private sealed class NativePositionState
+    {
+        internal int Version;
+    }
+
+    private static readonly ConditionalWeakTable<Popup, NativePositionState> NativePositionStates = new();
+
+    internal static void UpdateDetailsThenReveal(
+        Popup detailsPopup,
+        Action updateContent,
+        Action position)
+    {
+        var child = detailsPopup.Child;
+        var visibleOpacity = child?.Opacity ?? 1;
+        if (child != null)
+            child.Opacity = 0;
+
+        try
+        {
+            updateContent();
+            child?.InvalidateMeasure();
+            child?.Measure(new Size(double.PositiveInfinity, double.PositiveInfinity));
+            child?.UpdateLayout();
+
+            position();
+            if (!detailsPopup.IsOpen)
+                detailsPopup.IsOpen = true;
+
+            child?.UpdateLayout();
+            position();
+        }
+        finally
+        {
+            if (child != null)
+                child.Opacity = visibleOpacity;
+        }
+    }
+
     internal static void Position(
         FrameworkElement anchor,
         FrameworkElement host,
@@ -91,9 +130,11 @@ internal static class FloatingItemPopupPositioner
         FloatingItemPopupPlacementCalculator.RectD bounds,
         Matrix toDevice)
     {
+        var state = NativePositionStates.GetValue(popup, static _ => new NativePositionState());
+        var version = unchecked(++state.Version);
         if (popup.IsOpen && TryApplyNativePositionAndZOrder(popup, bounds, toDevice))
         {
-            QueueNativePositionReassertion(popup, anchor, bounds, toDevice);
+            QueueNativePositionReassertion(popup, anchor, bounds, toDevice, state, version);
             return;
         }
 
@@ -108,17 +149,23 @@ internal static class FloatingItemPopupPositioner
         ];
 
         if (popup.IsOpen)
-            QueueNativePositionReassertion(popup, anchor, bounds, toDevice);
+            QueueNativePositionReassertion(popup, anchor, bounds, toDevice, state, version);
     }
 
     private static void QueueNativePositionReassertion(
         Popup popup,
         FrameworkElement anchor,
         FloatingItemPopupPlacementCalculator.RectD bounds,
-        Matrix toDevice) =>
+        Matrix toDevice,
+        NativePositionState state,
+        int version) =>
         anchor.Dispatcher.BeginInvoke(
             DispatcherPriority.ApplicationIdle,
-            () => TryApplyNativePositionAndZOrder(popup, bounds, toDevice));
+            () =>
+            {
+                if (state.Version == version)
+                    TryApplyNativePositionAndZOrder(popup, bounds, toDevice);
+            });
 
     private static bool TryApplyNativePositionAndZOrder(
         Popup popup,
@@ -130,13 +177,17 @@ internal static class FloatingItemPopupPositioner
                         ?? IntPtr.Zero;
         if (popupHwnd == IntPtr.Zero) return false;
         var physicalTopLeft = toDevice.Transform(new Point(bounds.Left, bounds.Top));
+        var physicalBottomRight = toDevice.Transform(new Point(bounds.Right, bounds.Bottom));
+        var physicalWidth = Math.Max(1, (int)Math.Round(physicalBottomRight.X - physicalTopLeft.X));
+        var physicalHeight = Math.Max(1, (int)Math.Round(physicalBottomRight.Y - physicalTopLeft.Y));
 
         return Win32.SetWindowPos(
             popupHwnd,
             Win32.HWND_TOPMOST,
             (int)Math.Round(physicalTopLeft.X),
             (int)Math.Round(physicalTopLeft.Y),
-            0, 0,
-            Win32.SWP_NOSIZE | Win32.SWP_NOACTIVATE);
+            physicalWidth,
+            physicalHeight,
+            Win32.SWP_NOACTIVATE);
     }
 }

@@ -22,20 +22,15 @@ public partial class ExplorerQuickFindWindow
             || !row.IsVisible)
             return;
 
-        UpdateResultDetails(item);
-        FloatingItemPopupPositioner.Position(
-            row,
-            MainBorder,
-            ResultActionPopup,
+        FloatingItemPopupPositioner.UpdateDetailsThenReveal(
             ResultDetailsPopup,
-            detailsVisible: true);
-        ResultDetailsPopup.IsOpen = true;
-        FloatingItemPopupPositioner.Position(
-            row,
-            MainBorder,
-            ResultActionPopup,
-            ResultDetailsPopup,
-            detailsVisible: true);
+            () => UpdateResultDetails(item),
+            () => FloatingItemPopupPositioner.Position(
+                row,
+                MainBorder,
+                ResultActionPopup,
+                ResultDetailsPopup,
+                detailsVisible: true));
     }
 
     internal bool CloseDetailsPopupIfOpen()
@@ -78,7 +73,22 @@ public partial class ExplorerQuickFindWindow
         }
 
         SyncResultActionPanel();
-        UpdateResultDetails(item);
+        if (ResultDetailsPopup.IsOpen)
+        {
+            FloatingItemPopupPositioner.UpdateDetailsThenReveal(
+                ResultDetailsPopup,
+                () => UpdateResultDetails(item),
+                () => FloatingItemPopupPositioner.Position(
+                    row,
+                    MainBorder,
+                    ResultActionPopup,
+                    ResultDetailsPopup,
+                    detailsVisible: true));
+        }
+        else
+        {
+            UpdateResultDetails(item);
+        }
         if (!ResultActionPopup.IsOpen)
         {
             FloatingItemPopupPositioner.Position(
