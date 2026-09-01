@@ -231,15 +231,12 @@ public sealed partial class ExplorerQuickFindController : IDisposable
             return SuppressPhysicalKeyDown(kb.vkCode);
         }
 
-        // Give lower hooks (AHK/Quicker) first refusal. A non-zero result means
-        // an external keyboard owner consumed this key. Do not infer that the
-        // result belongs to ClipboardX and do not steal its matching KeyUp.
-        var downstreamResult = PassThrough();
-        if (downstreamResult != IntPtr.Zero)
-        {
-            _dispatcher.BeginInvoke(EndSession);
-            return downstreamResult;
-        }
+        // Once the session is active, Quick Find is the explicit top input
+        // owner. Asking lower hooks for first refusal here lets a dormant
+        // ClipboardX parent—or the hook that launched the hotkey—steal the
+        // child's first character and violates the sequential-panel stack.
+        // External overlays use their explicit overlay gate above; only the
+        // pre-session Explorer typing probe may ask downstream hooks first.
 
         if (ctrl && !alt && !win && kb.vkCode == Win32.VK_RETURN)
         {
@@ -307,7 +304,7 @@ public sealed partial class ExplorerQuickFindController : IDisposable
         if (ctrl || alt || win)
         {
             _dispatcher.BeginInvoke(EndSession);
-            return downstreamResult;
+            return PassThrough();
         }
 
         switch (kb.vkCode)

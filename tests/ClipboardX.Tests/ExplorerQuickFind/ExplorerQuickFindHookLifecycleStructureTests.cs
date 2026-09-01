@@ -33,32 +33,37 @@ public sealed class ExplorerQuickFindHookLifecycleStructureTests
     }
 
     [Fact]
-    public void LowLevelKeyboardHook_DoesNotInferOwnershipFromDownstreamResult()
+    public void StartupTypingProbe_GivesDownstreamHooksFirstRefusal()
     {
         var hookSource = ReadControllerPartialSource("ExplorerQuickFindController.Hooks.cs");
+        var startupProbe = hookSource[hookSource.IndexOf(
+            "private IntPtr TryStartSessionInHook(",
+            StringComparison.Ordinal)..];
 
         Assert.DoesNotContain("TrackConsumedKeyDown", hookSource);
-        Assert.Contains("var downstreamResult = PassThrough();", hookSource);
-        Assert.Contains("if (downstreamResult != IntPtr.Zero)", hookSource);
+        Assert.Contains("var downstreamResult = PassThrough();", startupProbe);
+        Assert.Contains("if (downstreamResult != IntPtr.Zero)", startupProbe);
         Assert.Contains("forwardKeyUpToNextHook: true", hookSource);
     }
 
     [Fact]
-    public void ActiveSession_ClaimsVerticalNavigationBeforeDownstreamHooks()
+    public void ActiveSession_DoesNotOfferOwnedInputToDownstreamHooks()
     {
         var hookSource = ReadControllerPartialSource("ExplorerQuickFindController.Hooks.cs");
-        var exclusiveNavigation = hookSource.IndexOf(
-            "&& kb.vkCode is Win32.VK_UP or Win32.VK_DOWN)",
+        var sessionHandlerStart = hookSource.IndexOf(
+            "private IntPtr HandleSessionKeyInHook(",
             StringComparison.Ordinal);
-        var downstreamFirstRefusal = hookSource.IndexOf(
-            "var downstreamResult = PassThrough();",
+        var startupProbeStart = hookSource.IndexOf(
+            "private IntPtr TryStartSessionInHook(",
             StringComparison.Ordinal);
+        var sessionHandler = hookSource[sessionHandlerStart..startupProbeStart];
 
-        Assert.True(exclusiveNavigation >= 0);
-        Assert.True(downstreamFirstRefusal > exclusiveNavigation);
+        Assert.DoesNotContain("var downstreamResult = PassThrough();", sessionHandler);
+        Assert.DoesNotContain("if (downstreamResult != IntPtr.Zero)", sessionHandler);
         Assert.Contains(
             "ProcessSessionKey(kb.vkCode, shift));\n            return SuppressPhysicalKeyDown(kb.vkCode);",
-            hookSource);
+            sessionHandler);
+        Assert.Contains("_dispatcher.BeginInvoke(() => AppendChar(ch));", sessionHandler);
     }
 
     [Fact]

@@ -92,13 +92,14 @@ topmost band and owns keyboard input.
 
 External launcher trigger keys F10-F18 and F24 are passed by all ClipboardX
 keyboard hooks before consumed-key-release tracking.
-Explorer quick find gives downstream hooks first refusal on printable session
-starters and on keys typed during an existing session. If AHK or another
-no-activate launcher consumes the Down event, Quick Find stays dormant (or ends
-its current session) and leaves the paired Up event to the same owner. If no
-downstream hook claims it, Quick Find suppresses the target-window delivery but
-still forwards the paired Up through the hook chain before suppressing it from
-the inactive Explorer window.
+Explorer quick find gives downstream hooks first refusal only while probing the
+printable character that would start a new Explorer typing session. Once Quick
+Find is active, it is the explicit top input owner and handles its own text,
+editing, navigation, success, and close rules without offering each key back to
+lower hooks or dormant parent panels. Known later overlays use an explicit
+overlay gate, rather than a non-zero downstream hook result, to suspend Quick
+Find. Consumed Quick Find keys suppress delivery to the inactive target window
+while forwarding the paired key-up through the hook chain.
 While komorebi owns a reverse overlay lease, the selected ClipboardX panel's
 hook passes keyboard input until the lease ends. If no ClipboardX editor is
 visible, the lease captures an input-only guard: text output falls back as
