@@ -209,14 +209,20 @@ public partial class PopupWindow : Window
     /// 其他 ClipboardX 面板采用 NOACTIVATE 时，不能只靠前台 HWND 判断互斥；
     /// 因此提供一个只读、无 WPF 跨线程访问的快速门控。
     /// </summary>
+    // IsPending intentionally includes the coordinator's Active state, so it is
+    // another signal for the same Ctrl+G parent—not an independent panel. Both
+    // signals must be suppressed together while Quick Find owns the next stack level.
+    private bool HasBlockingFileJumpPanelForExplorerQuickFind =>
+        !_isFileJumpCoveredByExplorerQuickFind
+        && (Volatile.Read(ref _activeFileJumpPicker) != null
+            || _fileJumpPickerOpen.IsPending);
+
     internal bool HasActivePanelForExplorerQuickFind =>
         _pendingPanelInput.IsActive
         || _isPopupOpening
         || _isPopupVisible
-        || (Volatile.Read(ref _activeFileJumpPicker) != null
-            && !_isFileJumpCoveredByExplorerQuickFind)
+        || HasBlockingFileJumpPanelForExplorerQuickFind
         || Volatile.Read(ref _activeTargetFolderPicker) != null
-        || _fileJumpPickerOpen.IsPending
         || _isFileJumpRequestPending
         || Environment.TickCount64 < Volatile.Read(ref _explorerTransferIntentUntilTick);
 
