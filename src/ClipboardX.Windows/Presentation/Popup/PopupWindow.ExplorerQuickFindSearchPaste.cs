@@ -10,7 +10,7 @@ public partial class PopupWindow
     private Func<string, bool>? _insertTextIntoExplorerQuickFind;
     private Action<bool>? _setExplorerQuickFindClipboardOverlay;
     private Action<bool>? _setExplorerQuickFindTargetFolderOverlay;
-    private Action<string, IntPtr, IDisposable?>? _openExplorerQuickFind;
+    private Action<string, IntPtr, IDisposable?, IntPtr>? _openExplorerQuickFind;
     private volatile bool _isExplorerQuickFindSearchPasteRoutingActive;
 
     private bool HasHigherPrioritySearchPanel =>
@@ -23,7 +23,7 @@ public partial class PopupWindow
         Func<string, bool> insertText,
         Action<bool> setClipboardOverlay,
         Action<bool> setTargetFolderOverlay,
-        Action<string, IntPtr, IDisposable?> openScopedFolder)
+        Action<string, IntPtr, IDisposable?, IntPtr> openScopedFolder)
     {
         _hasVisibleExplorerQuickFind = hasVisibleSession;
         _insertTextIntoExplorerQuickFind = insertText;
@@ -44,6 +44,7 @@ public partial class PopupWindow
             HidePopup();
 
         var picker = _activeFileJumpPicker;
+        var sequentialParentWindow = picker?.NativeHandle ?? IntPtr.Zero;
         IDisposable? parentLease = null;
         if (picker != null)
         {
@@ -72,7 +73,11 @@ public partial class PopupWindow
                     return;
                 }
 
-                open(normalizedFolder, interactionTarget, parentLease);
+                open(
+                    normalizedFolder,
+                    interactionTarget,
+                    parentLease,
+                    sequentialParentWindow);
             },
             System.Windows.Threading.DispatcherPriority.Input);
     }

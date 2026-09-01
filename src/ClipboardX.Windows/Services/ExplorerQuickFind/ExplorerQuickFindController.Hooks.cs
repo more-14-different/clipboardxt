@@ -148,8 +148,18 @@ public sealed partial class ExplorerQuickFindController : IDisposable
         }
 
         var foreground = ReadForegroundContext();
+        _hookNCode = nCode;
+        _hookWParam = wParam;
+        _hookLParam = lParam;
+
         if (foreground.IsOwnProcess)
         {
+            // A NOACTIVATE Quick Find opened above Ctrl+G can leave the Ctrl+G
+            // window as the real foreground. That exact sequential parent is
+            // dormant, so the child must continue consuming its typing.
+            if (_sessionActive && IsSequentialParentForeground(foreground))
+                return HandleSessionKeyInHook(foreground, kb);
+
             // 弹窗自身获得前台时，仍需拦截 Escape 关闭会话
             if (_sessionActive && kb.vkCode == Win32.VK_ESCAPE)
             {
@@ -158,10 +168,6 @@ public sealed partial class ExplorerQuickFindController : IDisposable
             }
             return Win32.CallNextHookEx(_hook, nCode, wParam, lParam);
         }
-
-        _hookNCode = nCode;
-        _hookWParam = wParam;
-        _hookLParam = lParam;
 
         if (_sessionActive)
             return HandleSessionKeyInHook(foreground, kb);

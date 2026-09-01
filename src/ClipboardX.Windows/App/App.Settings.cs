@@ -183,7 +183,7 @@ public partial class App
             text => _explorerQuickFind?.TryInsertClipboardText(text) == true,
             active => _explorerQuickFind?.SetClipboardOverlayActive(active),
             active => _explorerQuickFind?.SetTargetFolderOverlayActive(active),
-            (folder, interactionTarget, parentLease) =>
+            (folder, interactionTarget, parentLease, sequentialParentWindow) =>
             {
                 if (_explorerQuickFind == null)
                 {
@@ -191,7 +191,11 @@ public partial class App
                     return;
                 }
 
-                _explorerQuickFind.OpenScopedFolder(folder, interactionTarget, parentLease);
+                _explorerQuickFind.OpenScopedFolder(
+                    folder,
+                    interactionTarget,
+                    parentLease,
+                    sequentialParentWindow);
             });
         _popup?.ConfigureExplorerQuickFindExternalSinkInterop(
             () => _explorerQuickFind?.HasVisibleSession == true,

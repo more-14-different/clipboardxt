@@ -16,12 +16,17 @@ public sealed partial class ExplorerQuickFindController : IDisposable
     internal void OpenScopedFolder(
         string folder,
         IntPtr interactionTarget,
-        IDisposable? sequentialParentLease = null)
+        IDisposable? sequentialParentLease = null,
+        IntPtr sequentialParentWindow = default)
     {
         if (!_dispatcher.CheckAccess())
         {
             _dispatcher.BeginInvoke(
-                () => OpenScopedFolder(folder, interactionTarget, sequentialParentLease));
+                () => OpenScopedFolder(
+                    folder,
+                    interactionTarget,
+                    sequentialParentLease,
+                    sequentialParentWindow));
             return;
         }
         if (!_settings.ExplorerEverythingQuickFindEnabled)
@@ -48,6 +53,9 @@ public sealed partial class ExplorerQuickFindController : IDisposable
         }
 
         ResetSessionState();
+        Interlocked.Exchange(
+            ref _sequentialParentWindow,
+            sequentialParentWindow.ToInt64());
         _sequentialParentLease = sequentialParentLease;
         _sessionActive = true;
         _session = true;
@@ -433,8 +441,11 @@ public sealed partial class ExplorerQuickFindController : IDisposable
             ReleaseSequentialParent();
     }
 
-    private void ReleaseSequentialParent() =>
+    private void ReleaseSequentialParent()
+    {
+        Interlocked.Exchange(ref _sequentialParentWindow, 0);
         Interlocked.Exchange(ref _sequentialParentLease, null)?.Dispose();
+    }
 
     private void ResetExpiredSessionInitialization(long expiredGeneration)
     {

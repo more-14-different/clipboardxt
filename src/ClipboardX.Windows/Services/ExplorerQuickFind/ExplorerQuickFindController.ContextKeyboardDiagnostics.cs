@@ -33,6 +33,8 @@ public sealed partial class ExplorerQuickFindController : IDisposable
     /// <summary>会话中快速判断前台是否仍是目标资源管理器。</summary>
     private bool IsStillTargetExplorer(ExplorerQuickFindForegroundContext foreground)
     {
+        if (IsSequentialParentForeground(foreground))
+            return true;
         if (_explicitSessionHostRoot != IntPtr.Zero)
         {
             return foreground.ForegroundRoot != IntPtr.Zero
@@ -42,6 +44,11 @@ public sealed partial class ExplorerQuickFindController : IDisposable
         return foreground.ExplorerFrame == _sessionExplorerFrame
             || (foreground.IsDesktop && foreground.ForegroundHwnd == _sessionExplorerFrame);
     }
+
+    private bool IsSequentialParentForeground(ExplorerQuickFindForegroundContext foreground) =>
+        ExplorerQuickFindForegroundPolicy.IsSequentialParentForeground(
+            foreground,
+            new IntPtr(Interlocked.Read(ref _sequentialParentWindow)));
 
     // ===================== 键盘状态工具 =====================
 

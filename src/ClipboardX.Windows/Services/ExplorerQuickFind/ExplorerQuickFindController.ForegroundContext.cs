@@ -24,6 +24,16 @@ internal sealed record ExplorerQuickFindForegroundContext(
         && AcceptsTyping;
 }
 
+internal static class ExplorerQuickFindForegroundPolicy
+{
+    internal static bool IsSequentialParentForeground(
+        ExplorerQuickFindForegroundContext foreground,
+        IntPtr sequentialParentWindow) =>
+        sequentialParentWindow != IntPtr.Zero
+        && foreground.IsOwnProcess
+        && foreground.ForegroundRoot == sequentialParentWindow;
+}
+
 public sealed partial class ExplorerQuickFindController
 {
     private ExplorerQuickFindForegroundContext ReadForegroundContext() =>

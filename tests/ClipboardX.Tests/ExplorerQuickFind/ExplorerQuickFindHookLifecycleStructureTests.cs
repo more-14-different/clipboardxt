@@ -61,6 +61,24 @@ public sealed class ExplorerQuickFindHookLifecycleStructureTests
             hookSource);
     }
 
+    [Fact]
+    public void SequentialParentForeground_RoutesTypingBeforeOwnProcessPassthrough()
+    {
+        var hookSource = ReadControllerPartialSource("ExplorerQuickFindController.Hooks.cs");
+        var sequentialRoute = hookSource.IndexOf(
+            "if (_sessionActive && IsSequentialParentForeground(foreground))\n                return HandleSessionKeyInHook(foreground, kb);",
+            StringComparison.Ordinal);
+        var genericOwnProcessEscape = hookSource.IndexOf(
+            "if (_sessionActive && kb.vkCode == Win32.VK_ESCAPE)",
+            StringComparison.Ordinal);
+
+        Assert.True(sequentialRoute >= 0);
+        Assert.True(genericOwnProcessEscape > sequentialRoute);
+        Assert.Contains(
+            "_hookLParam = lParam;\n\n        if (foreground.IsOwnProcess)",
+            hookSource);
+    }
+
     private static string ReadControllerSource() =>
         File.ReadAllText(ControllerPath()).ReplaceLineEndings("\n");
 

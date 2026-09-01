@@ -122,6 +122,7 @@ public partial class FileDialogJumpPickerWindow
     public string? SelectedPath { get; private set; }
     public IntPtr OwnerDialogHwnd => _fileDialogOwnerHwnd;
     public bool IsAutoForegroundStickyMode => _autoForegroundStickyMode;
+    internal IntPtr NativeHandle => _hwnd;
     internal bool IsTargetFolderMode => _purpose != TargetFolderPickerPurpose.Navigate;
     internal bool CanReceiveSearchPaste => IsLoaded && IsVisible;
     internal bool CanRequestFileTransfer => !IsTargetFolderMode;
