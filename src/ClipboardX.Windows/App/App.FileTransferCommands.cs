@@ -52,6 +52,13 @@ public partial class App
 
     private void QueueFileTransferRequest(FileTransferCommandRequest request)
     {
+        if (request.OpenQuickFind)
+        {
+            FlushPendingAdjacentFileTransfer();
+            DispatchFileTransferRequest(request);
+            return;
+        }
+
         _popup?.ArmExplorerTransferIntent(request.AggregateAdjacent ? 1500 : 2500);
         if (!request.AggregateAdjacent)
         {
@@ -104,7 +111,15 @@ public partial class App
     private void DispatchFileTransferRequest(FileTransferCommandRequest request)
     {
         ClipboardDiagnosticsLog.Write(
-            $"file transfer command dispatch operation={request.Operation} count={request.SourcePaths.Length} aggregated={request.AggregateAdjacent}");
+            $"file transfer command dispatch operation={request.Operation} quickFind={request.OpenQuickFind} count={request.SourcePaths.Length} aggregated={request.AggregateAdjacent}");
+        if (request.OpenQuickFind)
+        {
+            _popup?.OpenExplorerQuickFindFromCapturedSelection(
+                request.SourcePaths,
+                new IntPtr(request.SourceWindowHandle));
+            return;
+        }
+
         _popup?.BeginExplorerTransfer(request.Operation, request.SourcePaths);
     }
 }

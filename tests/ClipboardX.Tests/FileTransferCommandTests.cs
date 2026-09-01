@@ -57,11 +57,28 @@ public sealed class FileTransferCommandTests : IDisposable
     }
 
     [Fact]
-    public void IsRequested_RecognizesOnlyTransferCommands()
+    public void IsRequested_RecognizesSelectionCommands()
     {
         Assert.True(FileTransferCommand.IsRequested([FileTransferCommand.CopyArgument]));
         Assert.True(FileTransferCommand.IsRequested([FileTransferCommand.MoveArgument]));
+        Assert.True(FileTransferCommand.IsRequested([FileTransferCommand.QuickFindArgument]));
         Assert.False(FileTransferCommand.IsRequested(["--unrelated"]));
+    }
+
+    [Fact]
+    public void TryCapture_QuickFindAllowsEmptySelectionAndPreservesSourceWindow()
+    {
+        var captured = FileTransferCommand.TryCapture(
+            [
+                FileTransferCommand.QuickFindArgument,
+                FileTransferCommand.FormatSourceWindowArgument(IntPtr.Zero),
+            ],
+            out var request);
+
+        Assert.True(captured);
+        Assert.True(request.OpenQuickFind);
+        Assert.Empty(request.SourcePaths);
+        Assert.Equal(0, request.SourceWindowHandle);
     }
 
     public void Dispose()

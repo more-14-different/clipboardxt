@@ -1,28 +1,55 @@
 using ClipboardManager;
+using System.IO;
 
 namespace ClipboardX.Tests.ExplorerQuickFind;
 
 public sealed class ExplorerQuickFindLaunchPolicyTests
 {
     [Fact]
-    public void ResolveFolder_UsesSingleCtrlGSelection()
+    public void TryGetSingleSelectedFolder_AcceptsExactlyOneFolder()
+    {
+        Assert.Equal(
+            Path.GetFullPath("."),
+            ExplorerQuickFindLaunchPolicy.TryGetSingleSelectedFolder([Path.GetFullPath(".")]));
+    }
+
+    [Fact]
+    public void TryGetSingleSelectedFolder_RejectsAFileOrMultipleItems()
+    {
+        var file = typeof(ExplorerQuickFindLaunchPolicyTests).Assembly.Location;
+
+        Assert.Null(ExplorerQuickFindLaunchPolicy.TryGetSingleSelectedFolder([file]));
+        Assert.Null(ExplorerQuickFindLaunchPolicy.TryGetSingleSelectedFolder(
+            [Path.GetFullPath("."), file]));
+    }
+
+    [Fact]
+    public void ResolveFolder_PrefersSingleSelectedFolder()
     {
         Assert.Equal(
             @"C:\selected",
-            ExplorerQuickFindLaunchPolicy.ResolveFolder(true, @"C:\selected", @"C:\desktop"));
+            ExplorerQuickFindLaunchPolicy.ResolveFolder(
+                @"C:\selected",
+                @"C:\in-place",
+                @"C:\desktop"));
     }
 
     [Fact]
-    public void ResolveFolder_BlocksCtrlGMultiSelection()
+    public void ResolveFolder_UsesInPlaceFolderWithoutSingleFolderSelection()
     {
-        Assert.Null(ExplorerQuickFindLaunchPolicy.ResolveFolder(true, null, @"C:\desktop"));
+        Assert.Equal(
+            @"C:\in-place",
+            ExplorerQuickFindLaunchPolicy.ResolveFolder(
+                null,
+                @"C:\in-place",
+                @"C:\desktop"));
     }
 
     [Fact]
-    public void ResolveFolder_UsesDesktopWithoutCtrlG()
+    public void ResolveFolder_FallsBackToDesktopWhenNoContextFolderExists()
     {
         Assert.Equal(
             @"C:\desktop",
-            ExplorerQuickFindLaunchPolicy.ResolveFolder(false, null, @"C:\desktop"));
+            ExplorerQuickFindLaunchPolicy.ResolveFolder(null, null, @"C:\desktop"));
     }
 }

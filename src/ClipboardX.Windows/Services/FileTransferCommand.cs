@@ -10,17 +10,20 @@ namespace ClipboardManager.Services;
 internal sealed record FileTransferCommandRequest(
     ShellFileTransferOperation Operation,
     string[] SourcePaths,
-    bool AggregateAdjacent = false);
+    bool AggregateAdjacent = false,
+    bool OpenQuickFind = false,
+    long SourceWindowHandle = 0);
 
 internal static class FileTransferCommand
 {
     internal const string CopyArgument = "--clipboardx-copy-to-selection";
     internal const string MoveArgument = "--clipboardx-move-to-selection";
+    internal const string QuickFindArgument = "--clipboardx-quick-find-selection";
     internal const string SourceWindowArgumentPrefix = "--clipboardx-source-window=";
     internal static string PipeName => AppPaths.MutexName + "_FileTransfer_v1";
 
     internal static bool IsRequested(IReadOnlyList<string> args) =>
-        args.Any(IsOperationArgument);
+        args.Any(IsCommandArgument);
 
     internal static bool TryCaptureThroughUnelevatedExplorer(
         ShellFileTransferOperation operation,
@@ -33,6 +36,15 @@ internal static class FileTransferCommand
             [argument, FormatSourceWindowArgument(sourceWindow)]);
         ClipboardDiagnosticsLog.Write(
             $"explorer selection broker launch operation={operation} source=0x{sourceWindow.ToInt64():X} ok={launched}");
+        return launched;
+    }
+
+    internal static bool TryCaptureQuickFindThroughUnelevatedExplorer(IntPtr sourceWindow)
+    {
+        var launched = ProcessElevation.TryStartUnelevatedCopy(
+            [QuickFindArgument, FormatSourceWindowArgument(sourceWindow)]);
+        ClipboardDiagnosticsLog.Write(
+            $"quick-find selection broker launch source=0x{sourceWindow.ToInt64():X} ok={launched}");
         return launched;
     }
 
@@ -61,6 +73,23 @@ internal static class FileTransferCommand
     internal static bool TryCapture(IReadOnlyList<string> args, out FileTransferCommandRequest request)
     {
         request = new FileTransferCommandRequest(ShellFileTransferOperation.Copy, []);
+        var foreground = Win32.GetForegroundWindow();
+        var sourceWindow = ReadSourceWindowArgument(args, foreground);
+        if (args.Any(arg => string.Equals(arg, QuickFindArgument, StringComparison.OrdinalIgnoreCase)))
+        {
+            var selectedPaths = ShellFileTransferService.NormalizeSources(
+                ExplorerSelectionCollector.Collect(sourceWindow));
+            request = new FileTransferCommandRequest(
+                ShellFileTransferOperation.Copy,
+                selectedPaths.ToArray(),
+                OpenQuickFind: true,
+                SourceWindowHandle: sourceWindow.ToInt64());
+            ClipboardDiagnosticsLog.Write(
+                $"quick-find selection broker capture source=0x{sourceWindow.ToInt64():X} count={selectedPaths.Count}");
+            // 空选区也是有效结果：主进程会继续解析来源窗口的就地目录。
+            return true;
+        }
+
         var operationIndex = -1;
         var operation = ShellFileTransferOperation.Copy;
         for (var i = 0; i < args.Count; i++)
@@ -84,8 +113,6 @@ internal static class FileTransferCommand
         var sources = ShellFileTransferService.NormalizeSources(explicitPaths);
         if (sources.Count == 0)
         {
-            var foreground = Win32.GetForegroundWindow();
-            var sourceWindow = ReadSourceWindowArgument(args, foreground);
             sources = ShellFileTransferService.NormalizeSources(
                 ExplorerSelectionCollector.Collect(sourceWindow));
         }
@@ -127,9 +154,10 @@ internal static class FileTransferCommand
         }
     }
 
-    private static bool IsOperationArgument(string value) =>
+    private static bool IsCommandArgument(string value) =>
         string.Equals(value, CopyArgument, StringComparison.OrdinalIgnoreCase)
-        || string.Equals(value, MoveArgument, StringComparison.OrdinalIgnoreCase);
+        || string.Equals(value, MoveArgument, StringComparison.OrdinalIgnoreCase)
+        || string.Equals(value, QuickFindArgument, StringComparison.OrdinalIgnoreCase);
 }
 
 internal sealed class FileTransferCommandServer : IDisposable
@@ -158,10 +186,10 @@ internal sealed class FileTransferCommandServer : IDisposable
                 var request = string.IsNullOrWhiteSpace(json)
                     ? null
                     : JsonSerializer.Deserialize<FileTransferCommandRequest>(json);
-                if (request is { SourcePaths.Length: > 0 })
+                if (request is { SourcePaths.Length: > 0 } || request?.OpenQuickFind == true)
                 {
                     ClipboardDiagnosticsLog.Write(
-                        $"explorer selection broker receive operation={request.Operation} count={request.SourcePaths.Length}");
+                        $"explorer selection broker receive operation={request.Operation} quickFind={request.OpenQuickFind} count={request.SourcePaths.Length}");
                     _handler(request);
                     await writer.WriteLineAsync("queued").ConfigureAwait(false);
                 }
