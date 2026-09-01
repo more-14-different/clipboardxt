@@ -6,6 +6,30 @@ namespace ClipboardX.Tests;
 public sealed class QuickFindResultItemTests
 {
     [Fact]
+    public void Favorite_IsRenderedAsRowStarInsteadOfRegularMetadataChip()
+    {
+        var root = Path.Combine(Path.GetTempPath(), "ClipboardX-QuickFindStar-" + Guid.NewGuid().ToString("N"));
+        Directory.CreateDirectory(root);
+        var path = Path.Combine(root, "favorite.txt");
+        File.WriteAllText(path, "favorite");
+        try
+        {
+            var data = new ExplorerQuickFindDataStore(Path.Combine(root, "state.json"));
+            data.ToggleFavorite(path);
+            var item = QuickFindResultItem.FromFullPaths([path], root).Single();
+
+            item.ApplyMetadata(data.Snapshot());
+
+            Assert.True(item.IsFavorite);
+            Assert.DoesNotContain(item.MetadataChips, chip => chip.Tone == "Favorite" || chip.Text == "收藏");
+        }
+        finally
+        {
+            Directory.Delete(root, recursive: true);
+        }
+    }
+
+    [Fact]
     public void CurrentFolderChip_IsOnlyAppliedToDirectScopedChildren()
     {
         const string folder = @"C:\work";

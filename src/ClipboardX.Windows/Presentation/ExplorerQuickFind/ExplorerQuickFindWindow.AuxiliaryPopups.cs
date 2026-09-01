@@ -1,0 +1,82 @@
+using System.Windows;
+using System.Windows.Controls;
+using System.Windows.Threading;
+
+namespace ClipboardManager;
+
+public partial class ExplorerQuickFindWindow
+{
+    internal void ToggleDetailsPopup()
+    {
+        if (ResultDetailsPopup.IsOpen)
+        {
+            ResultDetailsPopup.IsOpen = false;
+            QueueAuxiliaryPopupSync();
+            return;
+        }
+
+        if (GetFocusedResultItem() is null) return;
+        ResultDetailsPopup.IsOpen = true;
+        QueueAuxiliaryPopupSync();
+    }
+
+    internal bool CloseDetailsPopupIfOpen()
+    {
+        if (!ResultDetailsPopup.IsOpen) return false;
+        ResultDetailsPopup.IsOpen = false;
+        QueueAuxiliaryPopupSync();
+        return true;
+    }
+
+    private void ResultsList_SelectionChanged(object sender, SelectionChangedEventArgs e) =>
+        QueueAuxiliaryPopupSync();
+
+    private void ResultAuxiliaryPopup_Opened(object? sender, EventArgs e) =>
+        QueueAuxiliaryPopupSync();
+
+    private void QueueAuxiliaryPopupSync()
+    {
+        if (Dispatcher.HasShutdownStarted || Dispatcher.HasShutdownFinished) return;
+        Dispatcher.BeginInvoke(SyncAuxiliaryPopups, DispatcherPriority.Loaded);
+    }
+
+    private void SyncAuxiliaryPopups()
+    {
+        if (!IsVisible
+            || GetFocusedResultItem() is not { } item)
+        {
+            ResultActionPopup.IsOpen = false;
+            ResultDetailsPopup.IsOpen = false;
+            return;
+        }
+
+        ResultsList.ScrollIntoView(item);
+        ResultsList.UpdateLayout();
+        if (ResultsList.ItemContainerGenerator.ContainerFromItem(item) is not ListBoxItem row
+            || !row.IsVisible)
+        {
+            ResultActionPopup.IsOpen = false;
+            return;
+        }
+
+        SyncResultActionPanel();
+        UpdateResultDetails(item);
+        ResultActionPopup.IsOpen = true;
+        FloatingItemPopupPositioner.Position(
+            row,
+            ResultActionPopup,
+            ResultDetailsPopup,
+            ResultDetailsPopup.IsOpen);
+    }
+
+    private void UpdateResultDetails(QuickFindResultItem item)
+    {
+        var tags = item.MetadataChips.ToList();
+        if (item.IsFavorite)
+            tags.Insert(0, new SearchMetadataChip("收藏", false, true));
+        ResultDetailsTags.ItemsSource = tags;
+        ResultDetailsName.Text = item.FileName;
+        ResultDetailsType.Text = item.IsDirectory ? "文件夹" : "文件";
+        ResultDetailsPath.Text = item.FullPath;
+    }
+}

@@ -71,6 +71,7 @@ public partial class ExplorerQuickFindWindow : Window
             : "";
         SearchCountText.Text = items.Count > 0 ? $"{items.Count} 条结果" : "";
         HintLabel.Text = string.IsNullOrEmpty(status) ? DefaultHint : status;
+        QueueAuxiliaryPopupSync();
     }
 
     private SearchEditorMouseController SearchMouseController =>

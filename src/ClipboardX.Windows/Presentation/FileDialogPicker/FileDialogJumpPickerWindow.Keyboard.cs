@@ -114,7 +114,7 @@ public partial class FileDialogJumpPickerWindow : Window
                 break;
             case KeyCommandKind.CommitSelection:
                 FlushPendingSearchRefresh();
-                if (ItemsList.SelectedItem is FileJumpPickerRow row)
+                if (GetFocusedRow() is { } row)
                     CommitSelection(row.Path, command.PasteText);
                 break;
             case KeyCommandKind.TogglePreview:

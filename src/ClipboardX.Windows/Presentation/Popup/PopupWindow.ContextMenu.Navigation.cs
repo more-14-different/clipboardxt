@@ -1,6 +1,5 @@
 using System.Windows;
 using System.Windows.Controls;
-using System.Windows.Controls.Primitives;
 using Brush = System.Windows.Media.Brush;
 
 namespace ClipboardManager;
@@ -43,24 +42,11 @@ public partial class PopupWindow : Window
 
         ItemsList.ScrollIntoView(entry);
         ItemsList.UpdateLayout();
-        if (ItemsList.ItemContainerGenerator.ContainerFromItem(entry) is ListBoxItem li)
-        {
-            ContextPopup.PlacementTarget = li;
-            ContextPopup.Placement = PlacementMode.Right;
-            ContextPopup.HorizontalOffset = 8;
-            ContextPopup.VerticalOffset = 0;
-        }
-        else
-        {
-            ContextPopup.PlacementTarget = MainBorder;
-            ContextPopup.Placement = PlacementMode.Center;
-            ContextPopup.HorizontalOffset = 0;
-            ContextPopup.VerticalOffset = 0;
-        }
 
         _isContextMenuNavigationActive = activateNavigation;
         _menuAltGesture.CancelCloseGesture();
         ContextPopup.IsOpen = true;
+        PositionEntryAuxiliaryPopups(entry);
         if (activateNavigation)
             ApplyContextMenuHighlight();
         else
@@ -78,6 +64,20 @@ public partial class PopupWindow : Window
     private void QueueContextMenuFollow()
     {
         Dispatcher.BeginInvoke(FollowContextMenuToFocusedItem);
+    }
+
+    private void PositionEntryAuxiliaryPopups(ClipboardEntry? entry = null)
+    {
+        entry ??= GetContextMenuFocusEntry();
+        var anchor = entry != null
+            ? ItemsList.ItemContainerGenerator.ContainerFromItem(entry) as FrameworkElement
+            : null;
+        FloatingItemPopupPositioner.Position(
+            anchor is { IsVisible: true } ? anchor : MainBorder,
+            ContextPopup,
+            EntryPreviewPopup,
+            EntryPreviewPopup.IsOpen,
+            gap: 8);
     }
 
     private void RebuildContextMenuNav()

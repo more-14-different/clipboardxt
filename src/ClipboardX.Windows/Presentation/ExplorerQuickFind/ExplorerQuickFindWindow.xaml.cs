@@ -70,6 +70,8 @@ public partial class ExplorerQuickFindWindow : Window
         {
             if (e.NewValue is false)
                 DismissTransientPopups();
+            else
+                QueueAuxiliaryPopupSync();
         };
         SourceInitialized += (_, _) =>
         {
@@ -101,8 +103,8 @@ public partial class ExplorerQuickFindWindow : Window
 
     internal void DismissTransientPopups()
     {
-        if (ResultContextMenu.IsOpen)
-            ResultContextMenu.IsOpen = false;
+        ResultActionPopup.IsOpen = false;
+        ResultDetailsPopup.IsOpen = false;
     }
 
     internal void SetFilterMode(int mode) =>

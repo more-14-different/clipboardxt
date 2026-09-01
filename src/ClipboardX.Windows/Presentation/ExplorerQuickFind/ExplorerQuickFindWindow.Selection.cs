@@ -27,12 +27,15 @@ public partial class ExplorerQuickFindWindow : Window
             ReplaceSelectedIndices(range.Indices);
             if (range.FocusIndex >= 0 && range.FocusIndex < ResultsList.Items.Count)
                 ResultsList.ScrollIntoView(ResultsList.Items[range.FocusIndex]);
+            QueueAuxiliaryPopupSync();
             return;
         }
 
         var index = _selectionCursor.MoveSingle(
             ResultsList.Items.Count,
-            ResultsList.SelectedIndex < 0 ? 0 : ResultsList.SelectedIndex,
+            GetFocusedResultIndex() is var focusedIndex && focusedIndex >= 0
+                ? focusedIndex
+                : ResultsList.SelectedIndex < 0 ? 0 : ResultsList.SelectedIndex,
             delta);
         ResultsList.SelectedIndex = index;
         ResultsList.ScrollIntoView(ResultsList.SelectedItem);
@@ -48,15 +51,33 @@ public partial class ExplorerQuickFindWindow : Window
     public void MoveSelectionToEnd(bool last)
     {
         if (ResultsList.Items.Count == 0) return;
-        ResultsList.SelectedIndex = last ? ResultsList.Items.Count - 1 : 0;
+        ResultsList.SelectedIndex = _selectionCursor.MoveSingleTo(
+            ResultsList.Items.Count,
+            last ? ResultsList.Items.Count - 1 : 0);
         ResultsList.ScrollIntoView(ResultsList.SelectedItem);
     }
 
     public string? GetSelectedFullPath()
     {
-        if (ResultsList.SelectedItem is QuickFindResultItem { FullPath: { Length: > 0 } path })
+        if (GetFocusedResultItem() is { FullPath: { Length: > 0 } path })
             return path;
         return null;
+    }
+
+    private QuickFindResultItem? GetFocusedResultItem()
+    {
+        var index = GetFocusedResultIndex();
+        return index >= 0
+            ? ResultsList.Items[index] as QuickFindResultItem
+            : ResultsList.SelectedItem as QuickFindResultItem;
+    }
+
+    private int GetFocusedResultIndex()
+    {
+        var index = _selectionCursor.MouseAnchor;
+        return index >= 0 && index < ResultsList.Items.Count
+            ? index
+            : ResultsList.SelectedIndex;
     }
 
     public IReadOnlyList<string> GetSelectedFullPaths() =>
@@ -109,6 +130,7 @@ public partial class ExplorerQuickFindWindow : Window
             _selectionCursor.SetMouseAnchor(ResultsList.Items.Count, index);
         }
         ResultsList.ScrollIntoView(result);
+        QueueAuxiliaryPopupSync();
         e.Handled = true;
     }
 
@@ -129,15 +151,15 @@ public partial class ExplorerQuickFindWindow : Window
     {
         if (FindResultListBoxItem(e.OriginalSource as DependencyObject) is { } item)
         {
+            var index = ResultsList.Items.IndexOf(item.DataContext);
             if (!ResultsList.SelectedItems.Contains(item.DataContext))
             {
                 ResultsList.SelectedItems.Clear();
                 ResultsList.SelectedItems.Add(item.DataContext);
-                _selectionCursor.SetMouseAnchor(ResultsList.Items.Count, ResultsList.Items.IndexOf(item.DataContext));
             }
+            _selectionCursor.SetMouseAnchor(ResultsList.Items.Count, index);
             e.Handled = true;
-            ResultContextMenu.PlacementTarget = item;
-            ResultContextMenu.IsOpen = true;
+            QueueAuxiliaryPopupSync();
         }
     }
 
@@ -160,21 +182,21 @@ public partial class ExplorerQuickFindWindow : Window
         return element as ListBoxItem;
     }
 
-    private void ResultContextMenu_Opened(object sender, RoutedEventArgs e)
+    private void SyncResultActionPanel()
     {
-        var selected = ResultsList.SelectedItem as QuickFindResultItem;
+        var selected = GetFocusedResultItem();
         CtxActivateResult.IsEnabled = selected != null;
         CtxOpenResult.IsEnabled = selected != null;
         CtxCopyTo.IsEnabled = GetSelectedFullPaths().Count > 0;
         CtxMoveTo.IsEnabled = CtxCopyTo.IsEnabled;
-        CtxCopyTo.InputGestureText = _settings?.ExplorerCopyToHotkeyDisplayName ?? "Ctrl+Alt+D";
-        CtxMoveTo.InputGestureText = _settings?.ExplorerMoveToHotkeyDisplayName ?? "Ctrl+Alt+M";
-        CtxActivateResult.Header = UiLanguage.T(
+        CtxCopyToGesture.Text = _settings?.ExplorerCopyToHotkeyDisplayName ?? "Ctrl+Alt+D";
+        CtxMoveToGesture.Text = _settings?.ExplorerMoveToHotkeyDisplayName ?? "Ctrl+Alt+M";
+        CtxActivateResultText.Text = UiLanguage.T(
             _settings?.ExplorerQuickFindOpenMode == "DirectOpen"
                 ? "↗ 直接打开"
                 : "⌖ 在资源管理器中定位");
         CtxToggleFavorite.IsEnabled = selected != null;
-        CtxToggleFavorite.Header = UiLanguage.T(selected?.IsFavorite == true
+        CtxToggleFavoriteText.Text = UiLanguage.T(selected?.IsFavorite == true
             ? "移除收藏"
             : "加入收藏");
         CtxRemoveRecent.IsEnabled = selected?.IsRecent == true;
@@ -182,6 +204,8 @@ public partial class ExplorerQuickFindWindow : Window
 
     private void CtxToggleFavorite_Click(object sender, RoutedEventArgs e)
     {
+        e.Handled = true;
+        if (!CtxToggleFavorite.IsEnabled) return;
         var path = GetSelectedFullPath();
         if (!string.IsNullOrEmpty(path))
             FavoriteToggleRequested?.Invoke(path);
@@ -189,6 +213,8 @@ public partial class ExplorerQuickFindWindow : Window
 
     private void CtxRemoveRecent_Click(object sender, RoutedEventArgs e)
     {
+        e.Handled = true;
+        if (!CtxRemoveRecent.IsEnabled) return;
         var path = GetSelectedFullPath();
         if (!string.IsNullOrEmpty(path))
             RecentRemoveRequested?.Invoke(path);
@@ -196,6 +222,8 @@ public partial class ExplorerQuickFindWindow : Window
 
     private void CtxActivateResult_Click(object sender, RoutedEventArgs e)
     {
+        e.Handled = true;
+        if (!CtxActivateResult.IsEnabled) return;
         var path = GetSelectedFullPath();
         if (!string.IsNullOrEmpty(path))
             ItemActivated?.Invoke(path);
@@ -203,16 +231,26 @@ public partial class ExplorerQuickFindWindow : Window
 
     private void CtxOpenResult_Click(object sender, RoutedEventArgs e)
     {
+        e.Handled = true;
+        if (!CtxOpenResult.IsEnabled) return;
         var path = GetSelectedFullPath();
         if (!string.IsNullOrEmpty(path))
             ItemDefaultOpenRequested?.Invoke(path);
     }
 
-    private void CtxCopyTo_Click(object sender, RoutedEventArgs e) =>
-        RequestFileTransfer(ShellFileTransferOperation.Copy);
+    private void CtxCopyTo_Click(object sender, RoutedEventArgs e)
+    {
+        e.Handled = true;
+        if (CtxCopyTo.IsEnabled)
+            RequestFileTransfer(ShellFileTransferOperation.Copy);
+    }
 
-    private void CtxMoveTo_Click(object sender, RoutedEventArgs e) =>
-        RequestFileTransfer(ShellFileTransferOperation.Move);
+    private void CtxMoveTo_Click(object sender, RoutedEventArgs e)
+    {
+        e.Handled = true;
+        if (CtxMoveTo.IsEnabled)
+            RequestFileTransfer(ShellFileTransferOperation.Move);
+    }
 
     internal void RequestFileTransfer(ShellFileTransferOperation operation)
     {

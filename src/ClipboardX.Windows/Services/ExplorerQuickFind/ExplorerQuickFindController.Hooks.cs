@@ -184,7 +184,7 @@ public sealed partial class ExplorerQuickFindController : IDisposable
             // 弹窗自身获得前台时，仍需拦截 Escape 关闭会话
             if (_sessionActive && kb.vkCode == Win32.VK_ESCAPE)
             {
-                _dispatcher.BeginInvoke(EndSession);
+                _dispatcher.BeginInvoke(CloseDetailsOrEndSession);
                 return SuppressPhysicalKeyDown(kb.vkCode);
             }
             return Win32.CallNextHookEx(_hook, nCode, wParam, lParam);
@@ -224,6 +224,17 @@ public sealed partial class ExplorerQuickFindController : IDisposable
         var alt = IsModifierDown(Win32.MOD_ALT);
         var shift = IsModifierDown(Win32.MOD_SHIFT);
         var win = IsModifierDown(Win32.MOD_WIN);
+
+        var panelCommand = ExplorerQuickFindPanelKeyCommandResolver.Resolve(
+            kb.vkCode,
+            ctrl,
+            alt,
+            win);
+        if (panelCommand == ExplorerQuickFindPanelKeyCommandResolver.CommandKind.ToggleDetails)
+        {
+            _dispatcher.BeginInvoke(() => _window?.ToggleDetailsPopup());
+            return SuppressPhysicalKeyDown(kb.vkCode);
+        }
 
         // Match Ctrl+G's list ownership: once Quick Find is active, vertical
         // navigation belongs to this panel even when a lower AHK/Quicker hook

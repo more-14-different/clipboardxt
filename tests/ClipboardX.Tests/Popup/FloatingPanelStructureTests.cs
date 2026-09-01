@@ -1,0 +1,70 @@
+using System.IO;
+using System.Xml.Linq;
+
+namespace ClipboardX.Tests.Popup;
+
+public sealed class FloatingPanelStructureTests
+{
+    private static readonly XNamespace Presentation =
+        "http://schemas.microsoft.com/winfx/2006/xaml/presentation";
+    private static readonly XNamespace Xaml =
+        "http://schemas.microsoft.com/winfx/2006/xaml";
+
+    [Theory]
+    [InlineData("ExplorerQuickFind", "ExplorerQuickFindWindow.xaml", "ResultActionPopup", "ResultDetailsPopup")]
+    [InlineData("FileDialogPicker", "FileDialogJumpPickerWindow.xaml", "JumpActionPopup", "JumpPreviewPopup")]
+    [InlineData("Popup", "PopupWindow.xaml", "ContextPopup", "EntryPreviewPopup")]
+    public void PanelFamilies_KeepActionsOpenAlongsideHiddenByDefaultDetails(
+        string folder,
+        string file,
+        string actionName,
+        string detailsName)
+    {
+        var document = XDocument.Load(PresentationPath(folder, file));
+        var action = FindPopup(document, actionName);
+        var details = FindPopup(document, detailsName);
+
+        Assert.Equal("True", (string?)action.Attribute("StaysOpen"));
+        Assert.Equal("True", (string?)details.Attribute("StaysOpen"));
+        Assert.Null(details.Attribute("IsOpen"));
+    }
+
+    [Theory]
+    [InlineData("ExplorerQuickFind", "ExplorerQuickFindWindow.xaml")]
+    [InlineData("FileDialogPicker", "FileDialogJumpPickerWindow.xaml")]
+    public void ConvertedPanelFamilies_DoNotRetainNativeContextMenus(string folder, string file)
+    {
+        var document = XDocument.Load(PresentationPath(folder, file));
+
+        Assert.Empty(document.Descendants(Presentation + "ContextMenu"));
+    }
+
+    [Theory]
+    [InlineData("ExplorerQuickFind", "ExplorerQuickFindWindow.AuxiliaryPopups.cs")]
+    [InlineData("FileDialogPicker", "FileDialogJumpPickerWindow.Preview.cs")]
+    [InlineData("Popup", "PopupWindow.ContextMenu.Navigation.cs")]
+    public void PanelFamilies_UseSharedItemFollowPositioner(string folder, string file)
+    {
+        var source = File.ReadAllText(PresentationPath(folder, file));
+
+        Assert.Contains("FloatingItemPopupPositioner.Position(", source, StringComparison.Ordinal);
+    }
+
+    private static XElement FindPopup(XDocument document, string name) =>
+        document.Descendants(Presentation + "Popup")
+            .Single(element => (string?)element.Attribute(Xaml + "Name") == name);
+
+    private static string PresentationPath(params string[] pathParts) =>
+        Path.Combine(
+            new[] { FindRepositoryRoot(), "src", "ClipboardX.Windows", "Presentation" }
+                .Concat(pathParts)
+                .ToArray());
+
+    private static string FindRepositoryRoot()
+    {
+        var directory = new DirectoryInfo(AppContext.BaseDirectory);
+        while (directory != null && !File.Exists(Path.Combine(directory.FullName, "clipboardx.sln")))
+            directory = directory.Parent;
+        return directory?.FullName ?? throw new DirectoryNotFoundException("Repository root not found.");
+    }
+}

@@ -67,5 +67,19 @@ public sealed class SelectionCursorControllerTests
 
         Assert.Equal([2, 3, 4], result.Indices);
         Assert.Equal(4, result.FocusIndex);
+        Assert.Equal(4, controller.MouseAnchor);
+    }
+
+    [Fact]
+    public void SelectMouseRange_RecordsClickedEndpointAsFocusedItem()
+    {
+        var controller = new SelectionCursorController();
+        controller.SetMouseAnchor(itemCount: 6, index: 1);
+
+        var result = controller.SelectMouseRange(itemCount: 6, index: 4, currentIndex: 1);
+
+        Assert.Equal([1, 2, 3, 4], result.Indices);
+        Assert.Equal(4, result.FocusIndex);
+        Assert.Equal(4, controller.MouseAnchor);
     }
 }

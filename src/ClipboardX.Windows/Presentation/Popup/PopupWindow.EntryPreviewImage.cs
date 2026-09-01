@@ -62,7 +62,7 @@ public partial class PopupWindow : Window
         if (!EntryPreviewPopup.IsOpen || !_entryPreviewImageNavigator.TryMove(delta)) return;
         if (ItemsList.SelectedItem is ClipboardEntry entry)
             UpdateEntryPreviewBubbleContent(entry);
-        PositionEntryPreviewPopup();
+        PositionEntryAuxiliaryPopups();
     }
 
     private void EntryPreviewImgPrev_Click(object sender, MouseButtonEventArgs e)

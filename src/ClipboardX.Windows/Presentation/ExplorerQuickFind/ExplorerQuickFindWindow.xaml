@@ -126,45 +126,11 @@
                 <ListBox x:Name="ResultsList" Grid.Row="5" Margin="4,2,4,0"
                          Background="Transparent" BorderThickness="0" FocusVisualStyle="{x:Null}"
                          Padding="4" MaxHeight="340" SelectionMode="Extended"
+                         SelectionChanged="ResultsList_SelectionChanged"
                          PreviewMouseLeftButtonDown="ResultsList_OnPreviewMouseLeftButtonDown"
                          PreviewMouseLeftButtonUp="ResultsList_OnPreviewMouseLeftButtonUp"
                          PreviewMouseRightButtonUp="ResultsList_OnPreviewMouseRightButtonUp"
                          ScrollViewer.HorizontalScrollBarVisibility="Disabled">
-                    <ListBox.ContextMenu>
-                        <ContextMenu x:Name="ResultContextMenu" Placement="MousePoint"
-                                     Opened="ResultContextMenu_Opened">
-                            <MenuItem x:Name="CtxActivateResult" Header="在资源管理器中定位"
-                                      InputGestureText="Enter" Click="CtxActivateResult_Click">
-                                <MenuItem.Icon>
-                                    <Image Source="{local:SvgIcon Kind=Folder}" Width="16" Height="16"/>
-                                </MenuItem.Icon>
-                            </MenuItem>
-                            <MenuItem x:Name="CtxOpenResult" Header="直接打开（默认方式）"
-                                      InputGestureText="Ctrl+Enter" Click="CtxOpenResult_Click">
-                                <MenuItem.Icon>
-                                    <Image Source="{local:SvgIcon Kind=File}" Width="16" Height="16"/>
-                                </MenuItem.Icon>
-                            </MenuItem>
-                            <Separator/>
-                            <MenuItem x:Name="CtxCopyTo" Header="ClipboardX 复制到…"
-                                      InputGestureText="Ctrl+Alt+D" Click="CtxCopyTo_Click"/>
-                            <MenuItem x:Name="CtxMoveTo" Header="ClipboardX 移动到…"
-                                      InputGestureText="Ctrl+Alt+M" Click="CtxMoveTo_Click"/>
-                            <Separator/>
-                            <MenuItem x:Name="CtxToggleFavorite" Header="加入收藏"
-                                      Click="CtxToggleFavorite_Click">
-                                <MenuItem.Icon>
-                                    <Image Source="{local:SvgIcon Kind=Favorite}" Width="16" Height="16"/>
-                                </MenuItem.Icon>
-                            </MenuItem>
-                            <MenuItem x:Name="CtxRemoveRecent" Header="移除常用记录"
-                                      Click="CtxRemoveRecent_Click">
-                                <MenuItem.Icon>
-                                    <Image Source="{local:SvgIcon Kind=Delete}" Width="16" Height="16"/>
-                                </MenuItem.Icon>
-                            </MenuItem>
-                        </ContextMenu>
-                    </ListBox.ContextMenu>
                     <ListBox.ItemTemplate>
                         <DataTemplate DataType="{x:Type local:QuickFindResultItem}">
                             <Grid ToolTip="{Binding FullPath}">
@@ -172,6 +138,7 @@
                                     <ColumnDefinition Width="24"/>
                                     <ColumnDefinition Width="Auto"/>
                                     <ColumnDefinition Width="*"/>
+                                    <ColumnDefinition Width="Auto"/>
                                 </Grid.ColumnDefinitions>
                                 <TextBlock Text="{Binding QuickIndexLabel}" FontSize="10"
                                            TextAlignment="Center" VerticalAlignment="Center"
@@ -209,6 +176,9 @@
                                         </ItemsControl>
                                     </WrapPanel>
                                 </StackPanel>
+                                <Image Grid.Column="3" Source="{local:SvgIcon Kind=Favorite}"
+                                       Width="16" Height="16" VerticalAlignment="Center" Margin="8,0,6,0"
+                                       Visibility="{Binding IsFavorite, Converter={StaticResource BoolVis}}"/>
                             </Grid>
                             <DataTemplate.Triggers>
                                 <DataTrigger Binding="{Binding IsDirectory}" Value="True">
@@ -236,6 +206,100 @@
                 </Border>
             </Grid>
         </Border>
+
+        <Popup x:Name="ResultActionPopup" StaysOpen="True" AllowsTransparency="True"
+               PopupAnimation="Fade" Opened="ResultAuxiliaryPopup_Opened">
+            <Border Background="{DynamicResource SurfaceBrush}" CornerRadius="8"
+                    Padding="4" Margin="8" BorderThickness="1"
+                    BorderBrush="{DynamicResource ThemeBorder}">
+                <Border.Effect>
+                    <DropShadowEffect BlurRadius="12" ShadowDepth="2" Opacity="0.4"/>
+                </Border.Effect>
+                <StackPanel>
+                    <Border x:Name="CtxActivateResult" Style="{StaticResource FloatingActionRowStyle}"
+                            MouseLeftButtonUp="CtxActivateResult_Click">
+                        <Grid MinWidth="280">
+                            <Grid.ColumnDefinitions><ColumnDefinition Width="Auto"/><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+                            <Image Source="{local:SvgIcon Kind=Folder}" Width="16" Height="16" Margin="0,0,8,0"/>
+                            <TextBlock x:Name="CtxActivateResultText" Grid.Column="1" Text="在资源管理器中定位" Foreground="{DynamicResource PrimaryText}"/>
+                            <TextBlock Grid.Column="2" Text="Enter" Foreground="{DynamicResource MutedText}" FontSize="11"/>
+                        </Grid>
+                    </Border>
+                    <Border x:Name="CtxOpenResult" Style="{StaticResource FloatingActionRowStyle}"
+                            MouseLeftButtonUp="CtxOpenResult_Click">
+                        <Grid MinWidth="280">
+                            <Grid.ColumnDefinitions><ColumnDefinition Width="Auto"/><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+                            <Image Source="{local:SvgIcon Kind=File}" Width="16" Height="16" Margin="0,0,8,0"/>
+                            <TextBlock Grid.Column="1" Text="直接打开（默认方式）" Foreground="{DynamicResource PrimaryText}"/>
+                            <TextBlock Grid.Column="2" Text="Ctrl+Enter" Foreground="{DynamicResource MutedText}" FontSize="11"/>
+                        </Grid>
+                    </Border>
+                    <Border Height="1" Background="{DynamicResource ThemeSeparator}" Margin="4,2"/>
+                    <Border x:Name="CtxCopyTo" Style="{StaticResource FloatingActionRowStyle}"
+                            MouseLeftButtonUp="CtxCopyTo_Click">
+                        <Grid MinWidth="280"><Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+                            <TextBlock Text="ClipboardX 复制到…" Foreground="{DynamicResource PrimaryText}"/>
+                            <TextBlock x:Name="CtxCopyToGesture" Grid.Column="1" Text="Ctrl+Alt+D" Foreground="{DynamicResource MutedText}" FontSize="11"/>
+                        </Grid>
+                    </Border>
+                    <Border x:Name="CtxMoveTo" Style="{StaticResource FloatingActionRowStyle}"
+                            MouseLeftButtonUp="CtxMoveTo_Click">
+                        <Grid MinWidth="280"><Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+                            <TextBlock Text="ClipboardX 移动到…" Foreground="{DynamicResource PrimaryText}"/>
+                            <TextBlock x:Name="CtxMoveToGesture" Grid.Column="1" Text="Ctrl+Alt+M" Foreground="{DynamicResource MutedText}" FontSize="11"/>
+                        </Grid>
+                    </Border>
+                    <Border Height="1" Background="{DynamicResource ThemeSeparator}" Margin="4,2"/>
+                    <Border x:Name="CtxToggleFavorite" Style="{StaticResource FloatingActionRowStyle}"
+                            MouseLeftButtonUp="CtxToggleFavorite_Click">
+                        <Grid MinWidth="280"><Grid.ColumnDefinitions><ColumnDefinition Width="Auto"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
+                            <Image Source="{local:SvgIcon Kind=Favorite}" Width="16" Height="16" Margin="0,0,8,0"/>
+                            <TextBlock x:Name="CtxToggleFavoriteText" Grid.Column="1" Text="加入收藏" Foreground="{DynamicResource PrimaryText}"/>
+                        </Grid>
+                    </Border>
+                    <Border x:Name="CtxRemoveRecent" Style="{StaticResource FloatingActionRowStyle}"
+                            MouseLeftButtonUp="CtxRemoveRecent_Click">
+                        <Grid MinWidth="280"><Grid.ColumnDefinitions><ColumnDefinition Width="Auto"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
+                            <Image Source="{local:SvgIcon Kind=Delete}" Width="16" Height="16" Margin="0,0,8,0"/>
+                            <TextBlock Grid.Column="1" Text="移除常用记录" Foreground="{DynamicResource PrimaryText}"/>
+                        </Grid>
+                    </Border>
+                </StackPanel>
+            </Border>
+        </Popup>
+
+        <Popup x:Name="ResultDetailsPopup" StaysOpen="True" AllowsTransparency="True"
+               PopupAnimation="Fade" Opened="ResultAuxiliaryPopup_Opened">
+            <Border Background="{DynamicResource PopupBgBrush}" CornerRadius="10"
+                    Padding="12" Margin="12" BorderThickness="1"
+                    BorderBrush="{DynamicResource ThemeBorder}" MaxWidth="560" MaxHeight="420">
+                <Border.Effect>
+                    <DropShadowEffect BlurRadius="16" ShadowDepth="3" Opacity="0.45" Color="Black"/>
+                </Border.Effect>
+                <ScrollViewer MaxHeight="380" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+                    <Grid>
+                        <Grid.ColumnDefinitions><ColumnDefinition Width="Auto"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
+                        <Grid.RowDefinitions>
+                            <RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/>
+                        </Grid.RowDefinitions>
+                        <TextBlock Text="标签" Style="{StaticResource InfoFieldLabelStyle}" Margin="0,1,10,9"/>
+                        <ItemsControl x:Name="ResultDetailsTags" Grid.Column="1" Margin="0,0,0,6"
+                                      ItemTemplate="{StaticResource SearchMetadataChipTemplate}">
+                            <ItemsControl.ItemsPanel><ItemsPanelTemplate><WrapPanel/></ItemsPanelTemplate></ItemsControl.ItemsPanel>
+                        </ItemsControl>
+                        <TextBlock Grid.Row="1" Text="名称" Style="{StaticResource InfoFieldLabelStyle}" Margin="0,1,10,9"/>
+                        <TextBlock x:Name="ResultDetailsName" Grid.Row="1" Grid.Column="1" FontSize="13"
+                                   FontWeight="SemiBold" Foreground="{DynamicResource PrimaryText}" TextWrapping="Wrap" Margin="0,0,0,6"/>
+                        <TextBlock Grid.Row="2" Text="类型" Style="{StaticResource InfoFieldLabelStyle}" Margin="0,1,10,9"/>
+                        <TextBlock x:Name="ResultDetailsType" Grid.Row="2" Grid.Column="1" FontSize="12"
+                                   Foreground="{DynamicResource SecondaryText}" Margin="0,0,0,6"/>
+                        <TextBlock Grid.Row="3" Text="完整路径" Style="{StaticResource InfoFieldLabelStyle}" Margin="0,1,10,0"/>
+                        <TextBlock x:Name="ResultDetailsPath" Grid.Row="3" Grid.Column="1" FontSize="12"
+                                   Foreground="{DynamicResource PrimaryText}" TextWrapping="Wrap"/>
+                    </Grid>
+                </ScrollViewer>
+            </Border>
+        </Popup>
 
         <Canvas Width="14" Height="14" HorizontalAlignment="Right" VerticalAlignment="Bottom"
                 Margin="0,0,14,14" IsHitTestVisible="False" Opacity="0.25">

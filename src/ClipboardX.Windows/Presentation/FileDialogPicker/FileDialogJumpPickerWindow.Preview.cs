@@ -1,6 +1,7 @@
 using System.Linq;
 using System.Windows;
 using System.Windows.Controls;
+using System.Windows.Input;
 using System.Windows.Threading;
 using ClipboardManager.Models;
 using Media = System.Windows.Media;
@@ -9,13 +10,17 @@ namespace ClipboardManager;
 
 public partial class FileDialogJumpPickerWindow : Window
 {
-    private void CloseJumpPreviewBubble() => JumpPreviewPopup.IsOpen = false;
+    private void CloseJumpPreviewBubble()
+    {
+        JumpPreviewPopup.IsOpen = false;
+        SyncJumpPreviewWithSelection();
+    }
 
     private void ToggleJumpPreviewBubble()
     {
         FileJumpShortcutHelpPopup.IsOpen = false;
         if (_displayRows.Count == 0) return;
-        if (ItemsList.SelectedItem is not FileJumpPickerRow) return;
+        if (GetFocusedRow() is null) return;
 
         if (JumpPreviewPopup.IsOpen)
         {
@@ -28,26 +33,29 @@ public partial class FileDialogJumpPickerWindow : Window
 
     private void ShowJumpPreviewBubble()
     {
-        if (ItemsList.SelectedItem is not FileJumpPickerRow row) return;
+        if (GetFocusedRow() is not { } row) return;
         UpdateJumpPreviewContent(row);
-        PositionJumpPreviewPopup();
         JumpPreviewPopup.IsOpen = true;
+        SyncJumpPreviewWithSelection();
     }
 
     private void SyncJumpPreviewWithSelection()
     {
-        if (!JumpPreviewPopup.IsOpen) return;
         Dispatcher.BeginInvoke(DispatcherPriority.Loaded, () =>
         {
-            if (!JumpPreviewPopup.IsOpen) return;
-            if (ItemsList.SelectedItem is FileJumpPickerRow row)
+            if (GetFocusedRow() is { } row)
             {
-                UpdateJumpPreviewContent(row);
-                PositionJumpPreviewPopup();
+                if (JumpPreviewPopup.IsOpen)
+                    UpdateJumpPreviewContent(row);
+                SyncJumpActionPanel();
+                if (!JumpActionPopup.IsOpen)
+                    JumpActionPopup.IsOpen = true;
+                PositionJumpAuxiliaryPopups();
             }
             else
             {
-                CloseJumpPreviewBubble();
+                JumpActionPopup.IsOpen = false;
+                JumpPreviewPopup.IsOpen = false;
             }
         });
     }
@@ -73,22 +81,32 @@ public partial class FileDialogJumpPickerWindow : Window
             FontWeights.Normal);
     }
 
-    private void PositionJumpPreviewPopup()
+    private void PositionJumpAuxiliaryPopups()
     {
-        if (ItemsList.SelectedItem != null
-            && ItemsList.ItemContainerGenerator.ContainerFromItem(ItemsList.SelectedItem) is ListBoxItem row
+        if (GetFocusedRow() is { } focusedRow
+            && ItemsList.ItemContainerGenerator.ContainerFromItem(focusedRow) is ListBoxItem row
             && row.IsVisible)
         {
-            JumpPreviewPopup.PlacementTarget = row;
-            JumpPreviewPopup.Placement = System.Windows.Controls.Primitives.PlacementMode.Right;
-            JumpPreviewPopup.HorizontalOffset = 10;
-            JumpPreviewPopup.VerticalOffset = -16;
+            FloatingItemPopupPositioner.Position(
+                row,
+                JumpActionPopup,
+                JumpPreviewPopup,
+                JumpPreviewPopup.IsOpen);
             return;
         }
 
-        JumpPreviewPopup.PlacementTarget = MainBorder;
-        JumpPreviewPopup.Placement = System.Windows.Controls.Primitives.PlacementMode.Right;
-        JumpPreviewPopup.HorizontalOffset = 10;
-        JumpPreviewPopup.VerticalOffset = 0;
+        FloatingItemPopupPositioner.Position(
+            MainBorder,
+            JumpActionPopup,
+            JumpPreviewPopup,
+            JumpPreviewPopup.IsOpen);
+    }
+
+    private void JumpAuxiliaryPopup_Opened(object? sender, EventArgs e) =>
+        SyncJumpPreviewWithSelection();
+
+    private void JumpAuxiliaryPopup_PreviewMouseDown(object sender, MouseButtonEventArgs e)
+    {
+        _clickReceivedByJumpPicker = true;
     }
 }

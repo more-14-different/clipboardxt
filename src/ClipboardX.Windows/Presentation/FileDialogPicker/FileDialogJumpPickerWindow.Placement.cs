@@ -188,6 +188,7 @@ public partial class FileDialogJumpPickerWindow : Window
 
         Opacity = 1.0;
         _isPickerReadyForMouseHook = true;
+        SyncJumpPreviewWithSelection();
         if (!_autoForegroundStickyMode)
             InstallJumpPickerOutsideHooks();
         if (_dockBesideDialog)

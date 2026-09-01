@@ -52,8 +52,6 @@ public sealed class QuickFindResultItem
         get
         {
             var chips = new List<SearchMetadataChip>();
-            if (IsFavorite)
-                chips.Add(new SearchMetadataChip("收藏", false, Tone: "Favorite"));
             if (IsRecent)
                 chips.Add(new SearchMetadataChip("常用", false, Tone: "Recent"));
             if (IsDirectChild && !IsGlobalMatch)

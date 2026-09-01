@@ -247,7 +247,6 @@ public partial class FileDialogJumpPickerWindow : Window
         if (!IsLoaded || Opacity <= 0) return;
         if (Environment.TickCount64 - _loadedTick < 150) return;
         if (_clickReceivedByJumpPicker) return;
-        if (JumpRowContextMenu.IsOpen) return;
         if (IsDismissSuppressed) return;
         // 跳转窗是 modeless 窗口，关闭只负责收起 UI，导航由 CommitNavigateKeepOpen 独立完成。
         ShellNavigateLog.Write("filejump", "Picker Closed: TryDismissJumpPickerFromOutsideMouse");
@@ -297,7 +296,6 @@ public partial class FileDialogJumpPickerWindow : Window
 
         Win32.GetCursorPos(out var cursor);
         if (Win32.WindowFromPoint(cursor) == _hwnd) return;
-        if (JumpRowContextMenu.IsOpen) return;
         if (IsDismissSuppressed) return;
         ShellNavigateLog.Write("filejump", $"Picker Closed: TryDismissJumpPickerFromForegroundChange. newForeground={newForeground:X}");
         Close();

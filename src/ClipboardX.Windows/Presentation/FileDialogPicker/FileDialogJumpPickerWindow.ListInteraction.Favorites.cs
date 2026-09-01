@@ -13,12 +13,12 @@ namespace ClipboardManager;
 
 public partial class FileDialogJumpPickerWindow : Window
 {
-    private void JumpRowContextMenu_Opened(object sender, RoutedEventArgs e)
+    private void SyncJumpActionPanel()
     {
-        var row = ItemsList.SelectedItem as FileJumpPickerRow;
+        var row = GetFocusedRow();
         CtxCommitSelection.IsEnabled = row != null;
         CtxTransferPath.IsEnabled = row != null;
-        CtxCommitSelection.Header = UiLanguage.T(
+        CtxCommitSelectionText.Text = UiLanguage.T(
             IsTargetFolderMode
                 ? _purpose.ActionLabel()
                 : _isStandaloneMode
@@ -27,42 +27,42 @@ public partial class FileDialogJumpPickerWindow : Window
                     ? "切换目录"
                     : "跳转到目录");
         CtxTransferPath.Visibility = IsTargetFolderMode ? Visibility.Collapsed : Visibility.Visible;
-        CtxTransferPath.Header = UiLanguage.T(
+        CtxTransferPathText.Text = UiLanguage.T(
             _isStandaloneMode ? "粘贴路径" : "复制路径");
         CtxCopyTo.Visibility = CanRequestFileTransfer ? Visibility.Visible : Visibility.Collapsed;
         CtxMoveTo.Visibility = CtxCopyTo.Visibility;
         CtxCopyTo.IsEnabled = GetSelectedPaths().Count > 0;
         CtxMoveTo.IsEnabled = CtxCopyTo.IsEnabled;
-        CtxCopyTo.InputGestureText = _settings.ExplorerCopyToHotkeyDisplayName;
-        CtxMoveTo.InputGestureText = _settings.ExplorerMoveToHotkeyDisplayName;
+        CtxCopyToGesture.Text = _settings.ExplorerCopyToHotkeyDisplayName;
+        CtxMoveToGesture.Text = _settings.ExplorerMoveToHotkeyDisplayName;
         var canQuickFind = !IsTargetFolderMode
             && ItemsList.SelectedItems.Count == 1
             && row != null
             && Directory.Exists(row.Path);
         CtxExplorerQuickFind.Visibility = IsTargetFolderMode ? Visibility.Collapsed : Visibility.Visible;
         CtxExplorerQuickFind.IsEnabled = canQuickFind;
-        CtxExplorerQuickFind.InputGestureText = _settings.ExplorerQuickFindHotkeyDisplayName;
+        CtxExplorerQuickFindGesture.Text = _settings.ExplorerQuickFindHotkeyDisplayName;
         CtxAddFavorite.Visibility = row is { IsFavorite: false } ? Visibility.Visible : Visibility.Collapsed;
         CtxRemoveFavorite.Visibility = row is { IsFavorite: true } ? Visibility.Visible : Visibility.Collapsed;
         CtxEditPhrase.Visibility = row is { IsFavorite: true } ? Visibility.Visible : Visibility.Collapsed;
         CtxRemoveRecentFolder.Visibility = row is { IsRecentFolder: true } ? Visibility.Visible : Visibility.Collapsed;
-        CtxAddFavorite.InputGestureText = _settings.FileJumpFavoriteHotkeyDisplayName;
-        CtxRemoveFavorite.InputGestureText = _settings.FileJumpFavoriteHotkeyDisplayName;
-        CtxEditPhrase.InputGestureText = _settings.FileJumpEditPhraseHotkeyDisplayName;
-        CtxRemoveRecentFolder.InputGestureText = _settings.FileJumpRemoveRecentHotkeyDisplayName;
+        CtxAddFavoriteGesture.Text = _settings.FileJumpFavoriteHotkeyDisplayName;
+        CtxRemoveFavoriteGesture.Text = _settings.FileJumpFavoriteHotkeyDisplayName;
+        CtxEditPhraseGesture.Text = _settings.FileJumpEditPhraseHotkeyDisplayName;
+        CtxRemoveRecentFolderGesture.Text = _settings.FileJumpRemoveRecentHotkeyDisplayName;
     }
 
     private void CtxCommitSelection_Click(object sender, RoutedEventArgs e)
     {
         FlushPendingSearchRefresh();
-        if (ItemsList.SelectedItem is FileJumpPickerRow row)
+        if (GetFocusedRow() is { } row)
             CommitSelection(row.Path);
     }
 
     private void CtxTransferPath_Click(object sender, RoutedEventArgs e)
     {
         FlushPendingSearchRefresh();
-        if (ItemsList.SelectedItem is FileJumpPickerRow row)
+        if (GetFocusedRow() is { } row)
             CommitSelection(row.Path, pasteText: true);
     }
 
@@ -77,7 +77,7 @@ public partial class FileDialogJumpPickerWindow : Window
 
     private void CtxAddFavorite_Click(object sender, RoutedEventArgs e)
     {
-        if (ItemsList.SelectedItem is not FileJumpPickerRow row || row.IsFavorite) return;
+        if (GetFocusedRow() is not { } row || row.IsFavorite) return;
         var def = GuessPhraseFromPath(row.Path);
         var phrase = PromptSimpleText("收藏关键词（用于 everything 筛选）", def);
         if (phrase == null) return;
@@ -92,16 +92,18 @@ public partial class FileDialogJumpPickerWindow : Window
         RefreshFilter();
         var i = _displayRows.ToList().FindIndex(r => string.Equals(r.Path, row.Path, StringComparison.OrdinalIgnoreCase));
         if (i >= 0) ItemsList.SelectedIndex = i;
+        SyncJumpPreviewWithSelection();
     }
 
     private void CtxRemoveFavorite_Click(object sender, RoutedEventArgs e)
     {
-        if (ItemsList.SelectedItem is not FileJumpPickerRow row || !row.IsFavorite) return;
+        if (GetFocusedRow() is not { } row || !row.IsFavorite) return;
         _settings.FolderFavorites.RemoveAll(f =>
             string.Equals(f.Path, row.Path, StringComparison.OrdinalIgnoreCase));
         _settings.Save();
         BuildMasterList();
         RefreshFilter();
+        SyncJumpPreviewWithSelection();
     }
 
     private void ToggleFavoriteForCurrentSelection()
@@ -156,6 +158,7 @@ public partial class FileDialogJumpPickerWindow : Window
         var i = _displayRows.ToList().FindIndex(r =>
             string.Equals(r.Path, keepPath, StringComparison.OrdinalIgnoreCase));
         if (i >= 0) ItemsList.SelectedIndex = i;
+        SyncJumpPreviewWithSelection();
     }
 
     private void CtxEditPhrase_Click(object sender, RoutedEventArgs e)
@@ -163,7 +166,7 @@ public partial class FileDialogJumpPickerWindow : Window
 
     private void EditPhraseForCurrentSelection()
     {
-        if (ItemsList.SelectedItem is not FileJumpPickerRow row || !row.IsFavorite) return;
+        if (GetFocusedRow() is not { } row || !row.IsFavorite) return;
         var phrase = PromptSimpleText("修改关键词", row.Phrase);
         if (phrase == null) return;
         phrase = phrase.Trim();
@@ -176,6 +179,7 @@ public partial class FileDialogJumpPickerWindow : Window
         RefreshFilter();
         var i = _displayRows.ToList().FindIndex(r => string.Equals(r.Path, row.Path, StringComparison.OrdinalIgnoreCase));
         if (i >= 0) ItemsList.SelectedIndex = i;
+        SyncJumpPreviewWithSelection();
     }
 
     private void CtxRemoveRecentFolder_Click(object sender, RoutedEventArgs e)
@@ -183,13 +187,14 @@ public partial class FileDialogJumpPickerWindow : Window
 
     private void RemoveRecentForCurrentSelection()
     {
-        if (ItemsList.SelectedItem is not FileJumpPickerRow row || !row.IsRecentFolder) return;
+        if (GetFocusedRow() is not { } row || !row.IsRecentFolder) return;
         _settings.RemoveRecentFileDialogFolder(row.Path);
         _collectorSnapshot.RemoveAll(c =>
             c.Label.StartsWith("常用", StringComparison.OrdinalIgnoreCase)
             && string.Equals(c.Path, row.Path, StringComparison.OrdinalIgnoreCase));
         BuildMasterList();
         RefreshFilter();
+        SyncJumpPreviewWithSelection();
     }
 
     private static string GuessPhraseFromPath(string path)

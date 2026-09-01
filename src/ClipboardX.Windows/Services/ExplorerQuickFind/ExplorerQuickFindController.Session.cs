@@ -13,6 +13,13 @@ namespace ClipboardManager;
 
 public sealed partial class ExplorerQuickFindController : IDisposable
 {
+    private void CloseDetailsOrEndSession()
+    {
+        if (_window?.CloseDetailsPopupIfOpen() == true)
+            return;
+        EndSession();
+    }
+
     internal void OpenScopedFolder(
         string folder,
         IntPtr interactionTarget,
@@ -189,7 +196,7 @@ public sealed partial class ExplorerQuickFindController : IDisposable
         switch (vk)
         {
             case Win32.VK_ESCAPE:
-                EndSession();
+                CloseDetailsOrEndSession();
                 return;
 
             case Win32.VK_RETURN:

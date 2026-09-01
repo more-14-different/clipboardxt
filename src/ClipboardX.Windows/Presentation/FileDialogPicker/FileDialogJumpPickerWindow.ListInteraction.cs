@@ -84,13 +84,16 @@ public partial class FileDialogJumpPickerWindow : Window
         if (FindAncestorListBoxItem(e.OriginalSource as DependencyObject) is { } lbi
             && lbi.DataContext is FileJumpPickerRow row)
         {
+            var index = _displayRows.IndexOf(row);
             if (!ItemsList.SelectedItems.Contains(row))
             {
                 ItemsList.SelectedItems.Clear();
                 ItemsList.SelectedItems.Add(row);
-                _selectionCursor.SetMouseAnchor(_displayRows.Count, _displayRows.IndexOf(row));
             }
+            _selectionCursor.SetMouseAnchor(_displayRows.Count, index);
         }
+        SyncJumpPreviewWithSelection();
+        e.Handled = true;
     }
 
     /// <summary>
@@ -153,7 +156,9 @@ public partial class FileDialogJumpPickerWindow : Window
 
         var index = _selectionCursor.MoveSingle(
             _displayRows.Count,
-            ItemsList.SelectedIndex < 0 ? 0 : ItemsList.SelectedIndex,
+            GetFocusedRowIndex() is var focusedIndex && focusedIndex >= 0
+                ? focusedIndex
+                : ItemsList.SelectedIndex < 0 ? 0 : ItemsList.SelectedIndex,
             delta);
         ItemsList.SelectedIndex = index;
         ItemsList.ScrollIntoView(ItemsList.SelectedItem);
@@ -202,6 +207,7 @@ public partial class FileDialogJumpPickerWindow : Window
         _firstVisibleIndex = newFirstVisible;
         int newSel = Math.Clamp(newFirstVisible + relSelection, 0, _displayRows.Count - 1);
         ItemsList.SelectedIndex = newSel;
+        _selectionCursor.SetMouseAnchor(_displayRows.Count, newSel);
 
         AssignVisibleQuickIndices(newFirstVisible);
         SyncJumpPreviewWithSelection();
@@ -231,6 +237,7 @@ public partial class FileDialogJumpPickerWindow : Window
 
         int newSel = Math.Clamp(newFirstVisible + relSelection, 0, _displayRows.Count - 1);
         ItemsList.SelectedIndex = newSel;
+        _selectionCursor.SetMouseAnchor(_displayRows.Count, newSel);
 
         AssignVisibleQuickIndices(newFirstVisible);
         SyncJumpPreviewWithSelection();
@@ -240,7 +247,23 @@ public partial class FileDialogJumpPickerWindow : Window
         PanelPathSelectionResolver.Resolve(
             _displayRows.Select(row => row.Path),
             ItemsList.SelectedItems.Cast<FileJumpPickerRow>().Select(row => row.Path),
-            (ItemsList.SelectedItem as FileJumpPickerRow)?.Path);
+            GetFocusedRow()?.Path);
+
+    private FileJumpPickerRow? GetFocusedRow()
+    {
+        var index = GetFocusedRowIndex();
+        return index >= 0
+            ? _displayRows[index]
+            : ItemsList.SelectedItem as FileJumpPickerRow;
+    }
+
+    private int GetFocusedRowIndex()
+    {
+        var index = _selectionCursor.MouseAnchor;
+        return index >= 0 && index < _displayRows.Count
+            ? index
+            : ItemsList.SelectedIndex;
+    }
 
     internal void RequestFileTransfer(ShellFileTransferOperation operation)
     {
@@ -253,7 +276,7 @@ public partial class FileDialogJumpPickerWindow : Window
     internal void RequestExplorerQuickFind()
     {
         if (IsTargetFolderMode || ItemsList.SelectedItems.Count != 1
-            || ItemsList.SelectedItem is not FileJumpPickerRow row
+            || GetFocusedRow() is not { } row
             || !Directory.Exists(row.Path))
         {
             return;
@@ -265,7 +288,7 @@ public partial class FileDialogJumpPickerWindow : Window
     internal string? GetSingleFolderForExplorerQuickFind()
     {
         if (IsTargetFolderMode || ItemsList.SelectedItems.Count != 1
-            || ItemsList.SelectedItem is not FileJumpPickerRow row
+            || GetFocusedRow() is not { } row
             || !Directory.Exists(row.Path))
         {
             return null;

@@ -1,0 +1,96 @@
+using System.Windows;
+using System.Windows.Controls.Primitives;
+using System.Windows.Media;
+using Point = System.Windows.Point;
+using Size = System.Windows.Size;
+
+namespace ClipboardManager;
+
+internal static class FloatingItemPopupPositioner
+{
+    internal static void Position(
+        FrameworkElement anchor,
+        Popup actionsPopup,
+        Popup? detailsPopup,
+        bool detailsVisible,
+        double gap = 10)
+    {
+        if (!anchor.IsVisible || anchor.ActualWidth <= 0 || anchor.ActualHeight <= 0)
+            return;
+
+        var source = PresentationSource.FromVisual(anchor);
+        var fromDevice = source?.CompositionTarget?.TransformFromDevice ?? Matrix.Identity;
+        var anchorTopLeft = fromDevice.Transform(anchor.PointToScreen(new Point(0, 0)));
+        var anchorBottomRight = fromDevice.Transform(
+            anchor.PointToScreen(new Point(anchor.ActualWidth, anchor.ActualHeight)));
+        var anchorBounds = new FloatingItemPopupPlacementCalculator.RectD(
+            anchorTopLeft.X,
+            anchorTopLeft.Y,
+            Math.Max(1, anchorBottomRight.X - anchorTopLeft.X),
+            Math.Max(1, anchorBottomRight.Y - anchorTopLeft.Y));
+
+        var screen = System.Windows.Forms.Screen.FromPoint(new System.Drawing.Point(
+            (int)Math.Round((anchor.PointToScreen(new Point(0, 0)).X
+                             + anchor.PointToScreen(new Point(anchor.ActualWidth, 0)).X) / 2),
+            (int)Math.Round(anchor.PointToScreen(new Point(0, anchor.ActualHeight / 2)).Y)));
+        var workTopLeft = fromDevice.Transform(new Point(screen.WorkingArea.Left, screen.WorkingArea.Top));
+        var workBottomRight = fromDevice.Transform(new Point(screen.WorkingArea.Right, screen.WorkingArea.Bottom));
+        var workArea = new FloatingItemPopupPlacementCalculator.RectD(
+            workTopLeft.X,
+            workTopLeft.Y,
+            Math.Max(1, workBottomRight.X - workTopLeft.X),
+            Math.Max(1, workBottomRight.Y - workTopLeft.Y));
+
+        var actionsSize = Measure(actionsPopup.Child, new Size(320, 360));
+        var detailsSize = detailsPopup == null
+            ? new FloatingItemPopupPlacementCalculator.SizeD(1, 1)
+            : Measure(detailsPopup.Child, new Size(520, 380));
+        var layout = FloatingItemPopupPlacementCalculator.Place(
+            workArea,
+            anchorBounds,
+            actionsSize,
+            detailsSize,
+            detailsVisible && detailsPopup != null,
+            gap);
+
+        Apply(actionsPopup, anchor, anchorTopLeft, layout.Actions.Bounds);
+        if (detailsVisible && detailsPopup != null && layout.Details is { } details)
+            Apply(detailsPopup, anchor, anchorTopLeft, details.Bounds);
+    }
+
+    private static FloatingItemPopupPlacementCalculator.SizeD Measure(
+        UIElement? child,
+        Size fallback)
+    {
+        if (child == null)
+            return new(fallback.Width, fallback.Height);
+
+        child.Measure(new Size(double.PositiveInfinity, double.PositiveInfinity));
+        var desired = child.DesiredSize;
+        return new(
+            desired.Width > 1 ? desired.Width : fallback.Width,
+            desired.Height > 1 ? desired.Height : fallback.Height);
+    }
+
+    private static void Apply(
+        Popup popup,
+        FrameworkElement anchor,
+        Point anchorScreenTopLeft,
+        FloatingItemPopupPlacementCalculator.RectD bounds)
+    {
+        var offset = new Point(
+            bounds.Left - anchorScreenTopLeft.X,
+            bounds.Top - anchorScreenTopLeft.Y);
+        popup.PlacementTarget = anchor;
+        popup.Placement = PlacementMode.Custom;
+        popup.CustomPopupPlacementCallback = (_, _, _) =>
+        [
+            new CustomPopupPlacement(offset, PopupPrimaryAxis.None)
+        ];
+
+        if (!popup.IsOpen) return;
+        var original = popup.HorizontalOffset;
+        popup.HorizontalOffset = original + 0.01;
+        popup.HorizontalOffset = original;
+    }
+}
