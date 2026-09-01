@@ -54,12 +54,9 @@ public partial class PopupWindow : Window
         if (ItemsList.SelectedItem is not ClipboardEntry entry) return;
 
         UpdateEntryPreviewBubbleContent(entry);
+        PositionEntryAuxiliaryPopups(entry, detailsVisibleOverride: true);
         EntryPreviewPopup.IsOpen = true;
-        Dispatcher.BeginInvoke(DispatcherPriority.Loaded, () =>
-        {
-            if (EntryPreviewPopup.IsOpen)
-                PositionEntryAuxiliaryPopups();
-        });
+        PositionEntryAuxiliaryPopups(entry, detailsVisibleOverride: true);
     }
 
     private void SyncEntryPreviewWithSelection()

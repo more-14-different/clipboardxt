@@ -45,6 +45,7 @@ public partial class PopupWindow : Window
 
         _isContextMenuNavigationActive = activateNavigation;
         _menuAltGesture.CancelCloseGesture();
+        PositionEntryAuxiliaryPopups(entry);
         ContextPopup.IsOpen = true;
         PositionEntryAuxiliaryPopups(entry);
         if (activateNavigation)
@@ -66,7 +67,9 @@ public partial class PopupWindow : Window
         Dispatcher.BeginInvoke(FollowContextMenuToFocusedItem);
     }
 
-    private void PositionEntryAuxiliaryPopups(ClipboardEntry? entry = null)
+    private void PositionEntryAuxiliaryPopups(
+        ClipboardEntry? entry = null,
+        bool? detailsVisibleOverride = null)
     {
         entry ??= GetContextMenuFocusEntry();
         var anchor = entry != null
@@ -77,7 +80,7 @@ public partial class PopupWindow : Window
             MainBorder,
             ContextPopup,
             EntryPreviewPopup,
-            EntryPreviewPopup.IsOpen,
+            detailsVisibleOverride ?? EntryPreviewPopup.IsOpen,
             gap: 8);
     }
 

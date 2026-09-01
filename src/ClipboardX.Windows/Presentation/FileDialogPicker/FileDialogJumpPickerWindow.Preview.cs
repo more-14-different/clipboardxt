@@ -35,8 +35,9 @@ public partial class FileDialogJumpPickerWindow : Window
     {
         if (GetFocusedRow() is not { } row) return;
         UpdateJumpPreviewContent(row);
+        PositionJumpAuxiliaryPopups(detailsVisibleOverride: true);
         JumpPreviewPopup.IsOpen = true;
-        SyncJumpPreviewWithSelection();
+        PositionJumpAuxiliaryPopups(detailsVisibleOverride: true);
     }
 
     private void SyncJumpPreviewWithSelection()
@@ -49,7 +50,10 @@ public partial class FileDialogJumpPickerWindow : Window
                     UpdateJumpPreviewContent(row);
                 SyncJumpActionPanel();
                 if (!JumpActionPopup.IsOpen)
+                {
+                    PositionJumpAuxiliaryPopups();
                     JumpActionPopup.IsOpen = true;
+                }
                 PositionJumpAuxiliaryPopups();
             }
             else
@@ -81,7 +85,7 @@ public partial class FileDialogJumpPickerWindow : Window
             FontWeights.Normal);
     }
 
-    private void PositionJumpAuxiliaryPopups()
+    private void PositionJumpAuxiliaryPopups(bool? detailsVisibleOverride = null)
     {
         if (GetFocusedRow() is { } focusedRow
             && ItemsList.ItemContainerGenerator.ContainerFromItem(focusedRow) is ListBoxItem row
@@ -92,7 +96,7 @@ public partial class FileDialogJumpPickerWindow : Window
                 MainBorder,
                 JumpActionPopup,
                 JumpPreviewPopup,
-                JumpPreviewPopup.IsOpen);
+                detailsVisibleOverride ?? JumpPreviewPopup.IsOpen);
             return;
         }
 
@@ -101,7 +105,7 @@ public partial class FileDialogJumpPickerWindow : Window
             MainBorder,
             JumpActionPopup,
             JumpPreviewPopup,
-            JumpPreviewPopup.IsOpen);
+            detailsVisibleOverride ?? JumpPreviewPopup.IsOpen);
     }
 
     private void JumpAuxiliaryPopup_Opened(object? sender, EventArgs e) =>

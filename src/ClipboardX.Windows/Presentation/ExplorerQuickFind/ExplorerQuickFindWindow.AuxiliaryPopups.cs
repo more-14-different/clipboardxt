@@ -15,9 +15,27 @@ public partial class ExplorerQuickFindWindow
             return;
         }
 
-        if (GetFocusedResultItem() is null) return;
+        if (GetFocusedResultItem() is not { } item) return;
+        ResultsList.ScrollIntoView(item);
+        ResultsList.UpdateLayout();
+        if (ResultsList.ItemContainerGenerator.ContainerFromItem(item) is not ListBoxItem row
+            || !row.IsVisible)
+            return;
+
+        UpdateResultDetails(item);
+        FloatingItemPopupPositioner.Position(
+            row,
+            MainBorder,
+            ResultActionPopup,
+            ResultDetailsPopup,
+            detailsVisible: true);
         ResultDetailsPopup.IsOpen = true;
-        QueueAuxiliaryPopupSync();
+        FloatingItemPopupPositioner.Position(
+            row,
+            MainBorder,
+            ResultActionPopup,
+            ResultDetailsPopup,
+            detailsVisible: true);
     }
 
     internal bool CloseDetailsPopupIfOpen()
@@ -61,7 +79,16 @@ public partial class ExplorerQuickFindWindow
 
         SyncResultActionPanel();
         UpdateResultDetails(item);
-        ResultActionPopup.IsOpen = true;
+        if (!ResultActionPopup.IsOpen)
+        {
+            FloatingItemPopupPositioner.Position(
+                row,
+                MainBorder,
+                ResultActionPopup,
+                ResultDetailsPopup,
+                ResultDetailsPopup.IsOpen);
+            ResultActionPopup.IsOpen = true;
+        }
         FloatingItemPopupPositioner.Position(
             row,
             MainBorder,

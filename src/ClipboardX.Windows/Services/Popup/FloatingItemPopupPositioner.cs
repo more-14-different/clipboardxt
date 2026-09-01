@@ -91,6 +91,12 @@ internal static class FloatingItemPopupPositioner
         FloatingItemPopupPlacementCalculator.RectD bounds,
         Matrix toDevice)
     {
+        if (popup.IsOpen && TryApplyNativePositionAndZOrder(popup, bounds, toDevice))
+        {
+            QueueNativePositionReassertion(popup, anchor, bounds, toDevice);
+            return;
+        }
+
         var offset = new Point(
             bounds.Left - anchorScreenTopLeft.X,
             bounds.Top - anchorScreenTopLeft.Y);
@@ -101,27 +107,31 @@ internal static class FloatingItemPopupPositioner
             new CustomPopupPlacement(offset, PopupPrimaryAxis.None)
         ];
 
-        if (!popup.IsOpen) return;
-        var original = popup.HorizontalOffset;
-        popup.HorizontalOffset = original + 0.01;
-        popup.HorizontalOffset = original;
-        anchor.Dispatcher.BeginInvoke(
-            DispatcherPriority.ApplicationIdle,
-            () => ApplyNativePositionAndZOrder(popup, bounds, toDevice));
+        if (popup.IsOpen)
+            QueueNativePositionReassertion(popup, anchor, bounds, toDevice);
     }
 
-    private static void ApplyNativePositionAndZOrder(
+    private static void QueueNativePositionReassertion(
+        Popup popup,
+        FrameworkElement anchor,
+        FloatingItemPopupPlacementCalculator.RectD bounds,
+        Matrix toDevice) =>
+        anchor.Dispatcher.BeginInvoke(
+            DispatcherPriority.ApplicationIdle,
+            () => TryApplyNativePositionAndZOrder(popup, bounds, toDevice));
+
+    private static bool TryApplyNativePositionAndZOrder(
         Popup popup,
         FloatingItemPopupPlacementCalculator.RectD bounds,
         Matrix toDevice)
     {
-        if (!popup.IsOpen || popup.Child is not Visual child) return;
+        if (!popup.IsOpen || popup.Child is not Visual child) return false;
         var popupHwnd = (PresentationSource.FromVisual(child) as System.Windows.Interop.HwndSource)?.Handle
                         ?? IntPtr.Zero;
-        if (popupHwnd == IntPtr.Zero) return;
+        if (popupHwnd == IntPtr.Zero) return false;
         var physicalTopLeft = toDevice.Transform(new Point(bounds.Left, bounds.Top));
 
-        Win32.SetWindowPos(
+        return Win32.SetWindowPos(
             popupHwnd,
             Win32.HWND_TOPMOST,
             (int)Math.Round(physicalTopLeft.X),
