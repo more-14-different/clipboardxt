@@ -23,6 +23,7 @@ internal static class FloatingItemPopupPlacementCalculator
     internal static Layout Place(
         RectD workArea,
         RectD anchor,
+        RectD hostBounds,
         SizeD actionsSize,
         SizeD detailsSize,
         bool detailsVisible,
@@ -35,14 +36,14 @@ internal static class FloatingItemPopupPlacementCalculator
         var maxY = workArea.Bottom - workAreaMargin;
 
         var actionsRight = HeadAligned(
-            anchor.Right + gap,
+            hostBounds.Right + gap,
             anchor.Top,
             actionsSize,
             PopupSide.Right,
             minY,
             maxY);
         var actionsLeft = HeadAligned(
-            anchor.Left - gap - actionsSize.Width,
+            hostBounds.Left - gap - actionsSize.Width,
             anchor.Top,
             actionsSize,
             PopupSide.Left,
@@ -56,7 +57,7 @@ internal static class FloatingItemPopupPlacementCalculator
             if (FitsHorizontally(actionsLeft.Bounds, minX, maxX))
                 return new Layout(actionsLeft, null);
 
-            var side = SpaceRight(anchor, maxX, gap) >= SpaceLeft(anchor, minX, gap)
+            var side = SpaceRight(hostBounds, maxX, gap) >= SpaceLeft(hostBounds, minX, gap)
                 ? PopupSide.Right
                 : PopupSide.Left;
             return new Layout(
@@ -65,7 +66,7 @@ internal static class FloatingItemPopupPlacementCalculator
         }
 
         var detailsLeft = HeadAligned(
-            anchor.Left - gap - detailsSize.Width,
+            hostBounds.Left - gap - detailsSize.Width,
             anchor.Top,
             detailsSize,
             PopupSide.Left,
@@ -78,7 +79,7 @@ internal static class FloatingItemPopupPlacementCalculator
         }
 
         var detailsRight = HeadAligned(
-            anchor.Right + gap,
+            hostBounds.Right + gap,
             anchor.Top,
             detailsSize,
             PopupSide.Right,
@@ -93,6 +94,7 @@ internal static class FloatingItemPopupPlacementCalculator
         return PlaceStackedFallback(
             workArea,
             anchor,
+            hostBounds,
             actionsSize,
             detailsSize,
             gap,
@@ -102,6 +104,7 @@ internal static class FloatingItemPopupPlacementCalculator
     private static Layout PlaceStackedFallback(
         RectD workArea,
         RectD anchor,
+        RectD hostBounds,
         SizeD actionsSize,
         SizeD detailsSize,
         double gap,
@@ -111,18 +114,18 @@ internal static class FloatingItemPopupPlacementCalculator
         var maxX = workArea.Right - margin;
         var minY = workArea.Top + margin;
         var maxY = workArea.Bottom - margin;
-        var side = SpaceRight(anchor, maxX, gap) >= SpaceLeft(anchor, minX, gap)
+        var side = SpaceRight(hostBounds, maxX, gap) >= SpaceLeft(hostBounds, minX, gap)
             ? PopupSide.Right
             : PopupSide.Left;
 
         var blockHeight = actionsSize.Height + gap + detailsSize.Height;
         var blockTop = Clamp(anchor.Top, minY, Math.Max(minY, maxY - blockHeight));
         var actionsX = side == PopupSide.Right
-            ? anchor.Right + gap
-            : anchor.Left - gap - actionsSize.Width;
+            ? hostBounds.Right + gap
+            : hostBounds.Left - gap - actionsSize.Width;
         var detailsX = side == PopupSide.Right
-            ? anchor.Right + gap
-            : anchor.Left - gap - detailsSize.Width;
+            ? hostBounds.Right + gap
+            : hostBounds.Left - gap - detailsSize.Width;
 
         var actions = new Placement(
             new RectD(

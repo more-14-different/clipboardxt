@@ -10,6 +10,7 @@ public sealed class FloatingItemPopupPlacementCalculatorTests
         var layout = FloatingItemPopupPlacementCalculator.Place(
             new(0, 0, 1920, 1080),
             new(700, 300, 400, 40),
+            new(700, 300, 400, 40),
             new(300, 300),
             new(500, 400),
             detailsVisible: true,
@@ -29,6 +30,7 @@ public sealed class FloatingItemPopupPlacementCalculatorTests
         var layout = FloatingItemPopupPlacementCalculator.Place(
             new(0, 0, 1920, 1080),
             new(350, 300, 400, 40),
+            new(350, 300, 400, 40),
             new(300, 300),
             new(500, 400),
             detailsVisible: true,
@@ -47,6 +49,7 @@ public sealed class FloatingItemPopupPlacementCalculatorTests
     {
         var layout = FloatingItemPopupPlacementCalculator.Place(
             new(0, 0, 1200, 800),
+            new(400, 250, 400, 40),
             new(400, 250, 400, 40),
             new(300, 300),
             new(500, 350),
@@ -69,6 +72,7 @@ public sealed class FloatingItemPopupPlacementCalculatorTests
         var layout = FloatingItemPopupPlacementCalculator.Place(
             new(0, 0, 1920, 800),
             new(700, 700, 400, 40),
+            new(700, 700, 400, 40),
             new(300, 300),
             new(500, 400),
             detailsVisible: true,
@@ -77,6 +81,26 @@ public sealed class FloatingItemPopupPlacementCalculatorTests
 
         Assert.Equal(492, layout.Actions.Bounds.Top);
         Assert.Equal(392, Assert.IsType<FloatingItemPopupPlacementCalculator.Placement>(layout.Details).Bounds.Top);
+    }
+
+    [Fact]
+    public void Place_UsesHostEdgesSoPopupsDoNotCoverTheMainPanel()
+    {
+        var host = new FloatingItemPopupPlacementCalculator.RectD(500, 200, 600, 500);
+        var layout = FloatingItemPopupPlacementCalculator.Place(
+            new(0, 0, 1920, 1080),
+            new(520, 360, 560, 40),
+            host,
+            new(300, 300),
+            new(400, 350),
+            detailsVisible: true,
+            gap: 0,
+            workAreaMargin: 8);
+
+        Assert.Equal(host.Right, layout.Actions.Bounds.Left);
+        Assert.Equal(host.Left, Assert.IsType<FloatingItemPopupPlacementCalculator.Placement>(layout.Details).Bounds.Right);
+        Assert.Equal(360, layout.Actions.Bounds.Top);
+        Assert.Equal(360, layout.Details.Value.Bounds.Top);
     }
 
     private static bool Intersects(

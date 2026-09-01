@@ -264,7 +264,7 @@
                StaysOpen="True"
                Opened="JumpAuxiliaryPopup_Opened">
             <Border Background="{DynamicResource SurfaceBrush}" CornerRadius="8"
-                    Padding="4" Margin="8" BorderThickness="1"
+                    Padding="4" BorderThickness="1"
                     BorderBrush="{DynamicResource ThemeBorder}"
                     PreviewMouseDown="JumpAuxiliaryPopup_PreviewMouseDown">
                 <Border.Effect>
@@ -347,7 +347,7 @@
                StaysOpen="True"
                Opened="JumpAuxiliaryPopup_Opened">
             <Border Background="{DynamicResource PopupBgBrush}" CornerRadius="10"
-                    Padding="12" Margin="12" BorderThickness="1"
+                    Padding="12" BorderThickness="1"
                     BorderBrush="{DynamicResource ThemeBorder}"
                     PreviewMouseDown="JumpAuxiliaryPopup_PreviewMouseDown"
                     MaxWidth="560" MaxHeight="360">

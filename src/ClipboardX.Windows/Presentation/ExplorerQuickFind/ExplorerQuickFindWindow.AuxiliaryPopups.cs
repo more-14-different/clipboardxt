@@ -64,6 +64,7 @@ public partial class ExplorerQuickFindWindow
         ResultActionPopup.IsOpen = true;
         FloatingItemPopupPositioner.Position(
             row,
+            MainBorder,
             ResultActionPopup,
             ResultDetailsPopup,
             ResultDetailsPopup.IsOpen);

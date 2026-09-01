@@ -210,7 +210,7 @@
         <Popup x:Name="ResultActionPopup" StaysOpen="True" AllowsTransparency="True"
                PopupAnimation="Fade" Opened="ResultAuxiliaryPopup_Opened">
             <Border Background="{DynamicResource SurfaceBrush}" CornerRadius="8"
-                    Padding="4" Margin="8" BorderThickness="1"
+                    Padding="4" BorderThickness="1"
                     BorderBrush="{DynamicResource ThemeBorder}">
                 <Border.Effect>
                     <DropShadowEffect BlurRadius="12" ShadowDepth="2" Opacity="0.4"/>
@@ -271,7 +271,7 @@
         <Popup x:Name="ResultDetailsPopup" StaysOpen="True" AllowsTransparency="True"
                PopupAnimation="Fade" Opened="ResultAuxiliaryPopup_Opened">
             <Border Background="{DynamicResource PopupBgBrush}" CornerRadius="10"
-                    Padding="12" Margin="12" BorderThickness="1"
+                    Padding="12" BorderThickness="1"
                     BorderBrush="{DynamicResource ThemeBorder}" MaxWidth="560" MaxHeight="420">
                 <Border.Effect>
                     <DropShadowEffect BlurRadius="16" ShadowDepth="3" Opacity="0.45" Color="Black"/>

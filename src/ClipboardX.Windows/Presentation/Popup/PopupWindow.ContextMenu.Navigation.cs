@@ -74,6 +74,7 @@ public partial class PopupWindow : Window
             : null;
         FloatingItemPopupPositioner.Position(
             anchor is { IsVisible: true } ? anchor : MainBorder,
+            MainBorder,
             ContextPopup,
             EntryPreviewPopup,
             EntryPreviewPopup.IsOpen,

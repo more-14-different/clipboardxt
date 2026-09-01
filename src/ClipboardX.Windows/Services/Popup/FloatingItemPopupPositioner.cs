@@ -1,6 +1,7 @@
 using System.Windows;
 using System.Windows.Controls.Primitives;
 using System.Windows.Media;
+using System.Windows.Threading;
 using Point = System.Windows.Point;
 using Size = System.Windows.Size;
 
@@ -10,10 +11,11 @@ internal static class FloatingItemPopupPositioner
 {
     internal static void Position(
         FrameworkElement anchor,
+        FrameworkElement host,
         Popup actionsPopup,
         Popup? detailsPopup,
         bool detailsVisible,
-        double gap = 10)
+        double gap = 0)
     {
         if (!anchor.IsVisible || anchor.ActualWidth <= 0 || anchor.ActualHeight <= 0)
             return;
@@ -28,6 +30,14 @@ internal static class FloatingItemPopupPositioner
             anchorTopLeft.Y,
             Math.Max(1, anchorBottomRight.X - anchorTopLeft.X),
             Math.Max(1, anchorBottomRight.Y - anchorTopLeft.Y));
+        var hostTopLeft = fromDevice.Transform(host.PointToScreen(new Point(0, 0)));
+        var hostBottomRight = fromDevice.Transform(
+            host.PointToScreen(new Point(host.ActualWidth, host.ActualHeight)));
+        var hostBounds = new FloatingItemPopupPlacementCalculator.RectD(
+            hostTopLeft.X,
+            hostTopLeft.Y,
+            Math.Max(1, hostBottomRight.X - hostTopLeft.X),
+            Math.Max(1, hostBottomRight.Y - hostTopLeft.Y));
 
         var screen = System.Windows.Forms.Screen.FromPoint(new System.Drawing.Point(
             (int)Math.Round((anchor.PointToScreen(new Point(0, 0)).X
@@ -48,6 +58,7 @@ internal static class FloatingItemPopupPositioner
         var layout = FloatingItemPopupPlacementCalculator.Place(
             workArea,
             anchorBounds,
+            hostBounds,
             actionsSize,
             detailsSize,
             detailsVisible && detailsPopup != null,
@@ -92,5 +103,22 @@ internal static class FloatingItemPopupPositioner
         var original = popup.HorizontalOffset;
         popup.HorizontalOffset = original + 0.01;
         popup.HorizontalOffset = original;
+        anchor.Dispatcher.BeginInvoke(
+            DispatcherPriority.ApplicationIdle,
+            () => RaiseAboveTopmostOwner(popup));
+    }
+
+    private static void RaiseAboveTopmostOwner(Popup popup)
+    {
+        if (!popup.IsOpen || popup.Child is not Visual child) return;
+        var popupHwnd = (PresentationSource.FromVisual(child) as System.Windows.Interop.HwndSource)?.Handle
+                        ?? IntPtr.Zero;
+        if (popupHwnd == IntPtr.Zero) return;
+
+        Win32.SetWindowPos(
+            popupHwnd,
+            Win32.HWND_TOPMOST,
+            0, 0, 0, 0,
+            Win32.SWP_NOMOVE | Win32.SWP_NOSIZE | Win32.SWP_NOACTIVATE);
     }
 }

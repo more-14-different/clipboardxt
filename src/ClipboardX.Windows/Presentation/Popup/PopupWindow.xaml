@@ -492,7 +492,7 @@
             <Popup x:Name="EntryPreviewPopup" StaysOpen="True" AllowsTransparency="True"
                    PopupAnimation="Fade" Placement="Right">
                 <Border Background="{DynamicResource PopupBgBrush}" CornerRadius="10"
-                        Padding="12" Margin="12" BorderThickness="1"
+                        Padding="12" BorderThickness="1"
                         BorderBrush="{DynamicResource ThemeBorder}"
                         MaxWidth="540" MaxHeight="440">
                     <Border.Effect>
@@ -645,7 +645,7 @@
             <Popup x:Name="ContextPopup" StaysOpen="True" Placement="Mouse"
                    AllowsTransparency="True" PopupAnimation="Fade">
                 <Border Background="{DynamicResource SurfaceBrush}" CornerRadius="8"
-                        Padding="4" Margin="8" BorderThickness="1"
+                        Padding="4" BorderThickness="1"
                         BorderBrush="{DynamicResource ThemeBorder}">
                     <Border.Effect>
                         <DropShadowEffect BlurRadius="12" ShadowDepth="2" Opacity="0.4"/>

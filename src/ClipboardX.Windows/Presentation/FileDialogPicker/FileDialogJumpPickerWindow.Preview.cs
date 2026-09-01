@@ -89,6 +89,7 @@ public partial class FileDialogJumpPickerWindow : Window
         {
             FloatingItemPopupPositioner.Position(
                 row,
+                MainBorder,
                 JumpActionPopup,
                 JumpPreviewPopup,
                 JumpPreviewPopup.IsOpen);
@@ -96,6 +97,7 @@ public partial class FileDialogJumpPickerWindow : Window
         }
 
         FloatingItemPopupPositioner.Position(
+            MainBorder,
             MainBorder,
             JumpActionPopup,
             JumpPreviewPopup,
