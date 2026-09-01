@@ -201,7 +201,6 @@ public partial class PopupWindow : Window
     private readonly FileJumpDoubleTapTracker _fileJumpDoubleTap = new();
     private FileDialogJumpPickerWindow? _activeFileJumpPicker;
     private FileDialogJumpPickerWindow? _activeTargetFolderPicker;
-    private volatile bool _isFileJumpCoveredByExplorerQuickFind;
     private readonly SequentialPanelInputStack _sequentialPanelInputStack = new();
     private readonly FileJumpPickerLifetimeSession _fileJumpPickerLifetime = new();
     private readonly FileJumpPickerOpenCoordinator _fileJumpPickerOpen;
@@ -215,15 +214,15 @@ public partial class PopupWindow : Window
     // another signal for the same Ctrl+G parent—not an independent panel. Both
     // signals must be suppressed together while Quick Find owns the next stack level.
     private bool HasBlockingFileJumpPanelForExplorerQuickFind =>
-        !_isFileJumpCoveredByExplorerQuickFind
-        && (_pendingPanelInput.CurrentTarget == PendingPanelInputTarget.FileJump
+        !_sequentialPanelInputStack.IsCovered(PanelInputOwner.FileJump)
+        && (_pendingPanelInput.CurrentTarget == PanelInputOwner.FileJump
             || Volatile.Read(ref _activeFileJumpPicker) != null
             || _isFileJumpRequestPending
             || _fileJumpPickerOpen.IsPending);
 
     internal bool HasActivePanelForExplorerQuickFind =>
         (_pendingPanelInput.IsActive
-            && _pendingPanelInput.CurrentTarget != PendingPanelInputTarget.FileJump)
+            && _pendingPanelInput.CurrentTarget != PanelInputOwner.FileJump)
         || _isPopupOpening
         || _isPopupVisible
         || HasBlockingFileJumpPanelForExplorerQuickFind

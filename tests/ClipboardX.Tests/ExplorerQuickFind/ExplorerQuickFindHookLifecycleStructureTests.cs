@@ -67,17 +67,21 @@ public sealed class ExplorerQuickFindHookLifecycleStructureTests
     }
 
     [Fact]
-    public void SequentialParentLease_RoutesTypingBeforeForegroundSnapshotFallback()
+    public void SequentialParentLease_RoutesTypingBeforeGenericPanelAndForegroundFallbacks()
     {
         var hookSource = ReadControllerPartialSource("ExplorerQuickFindController.Hooks.cs");
         var sequentialRoute = hookSource.IndexOf(
             "if (_sessionActive && sequentialParentLease != null)",
+            StringComparison.Ordinal);
+        var genericPanelFallback = hookSource.IndexOf(
+            "if (_hasOtherClipboardXPanel?.Invoke() == true)",
             StringComparison.Ordinal);
         var foregroundFallback = hookSource.IndexOf(
             "if (foreground.IsOwnProcess)",
             StringComparison.Ordinal);
 
         Assert.True(sequentialRoute >= 0);
+        Assert.True(genericPanelFallback > sequentialRoute);
         Assert.True(foregroundFallback > sequentialRoute);
         Assert.Contains(
             "if (sequentialParentLease.OwnsInput)\n                return HandleSessionKeyInHook(",
@@ -88,6 +92,42 @@ public sealed class ExplorerQuickFindHookLifecycleStructureTests
         Assert.Contains(
             "if (!sequentialInputOwnerConfirmed && !IsStillTargetExplorer(foreground))",
             hookSource);
+    }
+
+    [Fact]
+    public void ScopedSession_PublishesActiveFlagAfterLeaseHostAndEditorState()
+    {
+        var sessionSource = ReadControllerPartialSource("ExplorerQuickFindController.Session.cs");
+        var leasePublish = sessionSource.IndexOf(
+            "Volatile.Write(ref _sequentialParentLease, sequentialParentLease);",
+            StringComparison.Ordinal);
+        var editorRestore = sessionSource.IndexOf(
+            "_searchEditor.Restore(rememberedQuery, rememberedQuery.Length, -1);",
+            StringComparison.Ordinal);
+        var activePublish = sessionSource.IndexOf(
+            "_sessionActive = true;",
+            editorRestore,
+            StringComparison.Ordinal);
+
+        Assert.True(leasePublish >= 0);
+        Assert.True(editorRestore > leasePublish);
+        Assert.True(activePublish > editorRestore);
+    }
+
+    [Fact]
+    public void CharacterTranslation_ReconcilesHookModifierStateBeforeToUnicode()
+    {
+        var diagnosticsSource = ReadControllerPartialSource(
+            "ExplorerQuickFindController.ContextKeyboardDiagnostics.cs");
+        var reconcile = diagnosticsSource.IndexOf(
+            "KeyboardCharacterKeyState.ReconcileModifiers(",
+            StringComparison.Ordinal);
+        var translate = diagnosticsSource.IndexOf(
+            "Win32.ToUnicode(",
+            StringComparison.Ordinal);
+
+        Assert.True(reconcile >= 0);
+        Assert.True(translate > reconcile);
     }
 
     private static string ReadControllerSource() =>

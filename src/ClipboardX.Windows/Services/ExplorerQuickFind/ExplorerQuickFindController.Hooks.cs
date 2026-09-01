@@ -137,15 +137,10 @@ public sealed partial class ExplorerQuickFindController : IDisposable
             return Win32.CallNextHookEx(_hook, nCode, wParam, lParam);
         }
 
-        // ClipboardX 的主面板、移动到/复制到以及 Ctrl+G 面板大多使用
-        // WS_EX_NOACTIVATE，前台 HWND 仍然是 Explorer。必须在 Explorer 上下文判断前
-        // 先做进程内互斥，否则本钩会抢走这些面板中的键入。
-        if (_hasOtherClipboardXPanel?.Invoke() == true)
-        {
-            if (_sessionActive && !_clipboardOverlayActive && !_targetFolderOverlayActive)
-                _dispatcher.BeginInvoke(EndSession);
+        // Explicit later children outrank this session while preserving it
+        // underneath. Their close paths clear these gates and resume Quick Find.
+        if (_clipboardOverlayActive || _targetFolderOverlayActive)
             return Win32.CallNextHookEx(_hook, nCode, wParam, lParam);
-        }
 
         var foreground = ReadForegroundContext();
         _hookNCode = nCode;
@@ -165,6 +160,16 @@ public sealed partial class ExplorerQuickFindController : IDisposable
                     sequentialInputOwnerConfirmed: true);
 
             _dispatcher.BeginInvoke(EndSession);
+            return Win32.CallNextHookEx(_hook, nCode, wParam, lParam);
+        }
+
+        // Generic process-local blockers are only a fallback when there is no
+        // explicit sequential child lease. Otherwise the dormant parent is one
+        // of the panels reported here and would incorrectly pre-empt its child.
+        if (_hasOtherClipboardXPanel?.Invoke() == true)
+        {
+            if (_sessionActive)
+                _dispatcher.BeginInvoke(EndSession);
             return Win32.CallNextHookEx(_hook, nCode, wParam, lParam);
         }
 
@@ -325,7 +330,7 @@ public sealed partial class ExplorerQuickFindController : IDisposable
                 return SuppressPhysicalKeyDown(kb.vkCode, forwardKeyUpToNextHook: true);
         }
 
-        CaptureKeyState(kb, out var keyState);
+        CaptureKeyState(ctrl, alt, shift, win, out var keyState);
         if (TryGetChar(kb.vkCode, kb.scanCode, keyState, out var ch) && ch >= ' ')
         {
             _dispatcher.BeginInvoke(() => AppendChar(ch));
@@ -359,6 +364,7 @@ public sealed partial class ExplorerQuickFindController : IDisposable
 
         var ctrl = IsModifierDown(Win32.MOD_CONTROL);
         var alt = IsModifierDown(Win32.MOD_ALT);
+        var shift = IsModifierDown(Win32.MOD_SHIFT);
         var win = IsModifierDown(Win32.MOD_WIN);
         if (ctrl || alt || win)
             return PassThrough();
@@ -369,7 +375,7 @@ public sealed partial class ExplorerQuickFindController : IDisposable
         var isDesktop = foreground.IsDesktop;
         var frame = isDesktop ? foreground.ForegroundHwnd : foreground.ExplorerFrame;
 
-        CaptureKeyState(kb, out var keyState);
+        CaptureKeyState(ctrl, alt, shift, win, out var keyState);
         if (!TryGetChar(kb.vkCode, kb.scanCode, keyState, out var ch) || ch < ' ')
             return PassThrough();
 

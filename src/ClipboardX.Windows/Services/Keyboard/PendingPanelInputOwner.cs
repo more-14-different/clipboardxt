@@ -1,15 +1,8 @@
 namespace ClipboardManager;
 
-internal enum PendingPanelInputTarget
-{
-    None,
-    Clipboard,
-    FileJump,
-}
-
 internal readonly record struct PendingPanelInputTicket(
     long Generation,
-    PendingPanelInputTarget Target);
+    PanelInputOwner Target);
 
 internal readonly record struct PendingPanelInputCompletion(
     bool Accepted,
@@ -25,7 +18,7 @@ internal sealed class PendingPanelInputOwner
     private readonly object _gate = new();
     private readonly int _maxBufferedCharacters;
     private long _generation;
-    private PendingPanelInputTarget _target;
+    private PanelInputOwner _target;
     private long _expiresAtTick;
     private readonly List<char> _characters = [];
 
@@ -39,11 +32,11 @@ internal sealed class PendingPanelInputOwner
         get
         {
             lock (_gate)
-                return _target != PendingPanelInputTarget.None;
+                return _target != PanelInputOwner.None;
         }
     }
 
-    public PendingPanelInputTarget CurrentTarget
+    public PanelInputOwner CurrentTarget
     {
         get
         {
@@ -53,11 +46,11 @@ internal sealed class PendingPanelInputOwner
     }
 
     public PendingPanelInputTicket BeginOrContinue(
-        PendingPanelInputTarget target,
+        PanelInputOwner target,
         long now,
         int timeoutMilliseconds)
     {
-        if (target == PendingPanelInputTarget.None)
+        if (target == PanelInputOwner.None)
             throw new ArgumentOutOfRangeException(nameof(target));
 
         lock (_gate)
@@ -83,7 +76,7 @@ internal sealed class PendingPanelInputOwner
     {
         lock (_gate)
         {
-            if (_target == PendingPanelInputTarget.None)
+            if (_target == PanelInputOwner.None)
                 return false;
             if (IsExpired(now))
             {
@@ -118,7 +111,7 @@ internal sealed class PendingPanelInputOwner
     {
         lock (_gate)
         {
-            if (_target == PendingPanelInputTarget.None || !IsExpired(now))
+            if (_target == PanelInputOwner.None || !IsExpired(now))
                 return false;
             ClearCore();
             return true;
@@ -135,7 +128,7 @@ internal sealed class PendingPanelInputOwner
         }
     }
 
-    public bool Cancel(PendingPanelInputTarget target)
+    public bool Cancel(PanelInputOwner target)
     {
         lock (_gate)
         {
@@ -149,7 +142,7 @@ internal sealed class PendingPanelInputOwner
     {
         lock (_gate)
         {
-            if (_target == PendingPanelInputTarget.None) return false;
+            if (_target == PanelInputOwner.None) return false;
             ClearCore();
             return true;
         }
@@ -162,7 +155,7 @@ internal sealed class PendingPanelInputOwner
     }
 
     private bool Matches(PendingPanelInputTicket ticket) =>
-        _target != PendingPanelInputTarget.None
+        _target != PanelInputOwner.None
         && ticket.Generation == _generation
         && ticket.Target == _target;
 
@@ -171,7 +164,7 @@ internal sealed class PendingPanelInputOwner
 
     private void ClearCore()
     {
-        _target = PendingPanelInputTarget.None;
+        _target = PanelInputOwner.None;
         _expiresAtTick = 0;
         _characters.Clear();
     }

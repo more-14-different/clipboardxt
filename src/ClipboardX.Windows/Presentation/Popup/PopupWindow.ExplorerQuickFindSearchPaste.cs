@@ -48,20 +48,24 @@ public partial class PopupWindow
         SequentialPanelInputLease? parentLease = null;
         if (picker != null)
         {
+            // A formal parent picker already owns its editor. Revoke any stale
+            // pre-open buffer before publishing the child lease so an upstream
+            // Popup hook cannot consume the child's first printable key.
+            CancelPendingFileJumpInput();
             parentLease = _sequentialPanelInputStack.Begin(
                 active =>
                 {
                     if (active)
                     {
                         picker.SetExplorerQuickFindInteraction(true);
-                        _isFileJumpCoveredByExplorerQuickFind = true;
                         return;
                     }
 
-                    _isFileJumpCoveredByExplorerQuickFind = false;
                     picker.SetExplorerQuickFindInteraction(false);
                 },
-                picker.CanOwnSequentialChildInput);
+                picker.CanOwnSequentialChildInput,
+                parentOwner: PanelInputOwner.FileJump,
+                childOwner: PanelInputOwner.ExplorerQuickFind);
         }
 
         var normalizedFolder = Path.GetFullPath(folder);

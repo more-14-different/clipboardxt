@@ -33,7 +33,7 @@ public partial class PopupWindow : Window
         {
             if (!_isPopupOpening && !_isPopupVisible)
             {
-                _pendingPanelInput.Cancel(PendingPanelInputTarget.Clipboard);
+                _pendingPanelInput.Cancel(PanelInputOwner.Clipboard);
                 Interlocked.Exchange(ref _pendingPanelInputForegroundHwnd, 0);
             }
             return;
@@ -44,7 +44,7 @@ public partial class PopupWindow : Window
 
     private void ShowPopup()
     {
-        var pendingInputTicket = BeginPendingPanelInput(PendingPanelInputTarget.Clipboard);
+        var pendingInputTicket = BeginPendingPanelInput(PanelInputOwner.Clipboard);
         try
         {
             ShowPopupCore(pendingInputTicket);
@@ -175,7 +175,7 @@ public partial class PopupWindow : Window
     private void HidePopup(bool closingViaClipboardHotkey = false)
     {
         if (_isResizing) return;
-        _pendingPanelInput.Cancel(PendingPanelInputTarget.Clipboard);
+        _pendingPanelInput.Cancel(PanelInputOwner.Clipboard);
         CancelPendingSearchRefresh();
         EndFileJumpSearchPasteRouting();
         EndExplorerQuickFindSearchPasteRouting();

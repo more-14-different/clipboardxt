@@ -52,10 +52,21 @@ public sealed partial class ExplorerQuickFindController : IDisposable
 
     // ===================== 键盘状态工具 =====================
 
-    private static void CaptureKeyState(Win32.KBDLLHOOKSTRUCT kb, out byte[] keyState)
+    private static void CaptureKeyState(
+        bool controlDown,
+        bool altDown,
+        bool shiftDown,
+        bool windowsDown,
+        out byte[] keyState)
     {
         keyState = new byte[256];
         Win32.GetKeyboardState(keyState);
+        KeyboardCharacterKeyState.ReconcileModifiers(
+            keyState,
+            controlDown,
+            altDown,
+            shiftDown,
+            windowsDown);
     }
 
     private static bool TryGetChar(uint vk, uint scan, byte[] keyState, out char ch)

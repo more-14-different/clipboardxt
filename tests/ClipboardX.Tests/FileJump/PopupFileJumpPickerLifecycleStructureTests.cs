@@ -136,6 +136,7 @@ public sealed class PopupFileJumpPickerLifecycleStructureTests
     {
         var quickFind = ReadPopupSource("PopupWindow.ExplorerQuickFindSearchPaste.cs");
         var popupState = ReadPopupSource("PopupWindow.State.cs");
+        var pendingInput = ReadPopupSource("PopupWindow.PendingPanelInput.cs");
         var pickerState = ReadFileJumpPickerSource("FileDialogJumpPickerWindow.State.cs");
         var controller = File.ReadAllText(Path.Combine(
                 FindRepositoryRoot(),
@@ -149,13 +150,20 @@ public sealed class PopupFileJumpPickerLifecycleStructureTests
         Assert.Contains("picker.SetExplorerQuickFindInteraction(false)", quickFind);
         Assert.Contains("SetExplorerQuickFindInteraction", pickerState);
         Assert.Contains("CanOwnSequentialChildInput", pickerState);
+        Assert.Contains("CancelPendingFileJumpInput();", quickFind);
+        Assert.Contains("parentOwner: PanelInputOwner.FileJump", quickFind);
+        Assert.Contains("childOwner: PanelInputOwner.ExplorerQuickFind", quickFind);
         Assert.Contains("HasBlockingFileJumpPanelForExplorerQuickFind", popupState);
         Assert.Contains(
-            "!_isFileJumpCoveredByExplorerQuickFind\n        && (_pendingPanelInput.CurrentTarget == PendingPanelInputTarget.FileJump\n            || Volatile.Read(ref _activeFileJumpPicker) != null\n            || _isFileJumpRequestPending\n            || _fileJumpPickerOpen.IsPending)",
+            "!_sequentialPanelInputStack.IsCovered(PanelInputOwner.FileJump)",
+            popupState);
+        Assert.DoesNotContain("_isFileJumpCoveredByExplorerQuickFind", popupState);
+        Assert.Contains(
+            "_pendingPanelInput.CurrentTarget != PanelInputOwner.FileJump",
             popupState);
         Assert.Contains(
-            "_pendingPanelInput.CurrentTarget != PendingPanelInputTarget.FileJump",
-            popupState);
+            "_pendingPanelInput.CurrentTarget == PanelInputOwner.FileJump\n            && _sequentialPanelInputStack.IsCovered(PanelInputOwner.FileJump)",
+            pendingInput);
 
         var hideChild = controller.IndexOf("_window.Hide();", StringComparison.Ordinal);
         var restoreParent = controller.IndexOf(

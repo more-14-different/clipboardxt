@@ -8,7 +8,7 @@ public sealed class PendingPanelInputOwnerTests
     public void CaptureThenComplete_ReplaysCharactersInOrder()
     {
         var owner = new PendingPanelInputOwner();
-        var ticket = owner.BeginOrContinue(PendingPanelInputTarget.Clipboard, 100, 1000);
+        var ticket = owner.BeginOrContinue(PanelInputOwner.Clipboard, 100, 1000);
 
         Assert.True(owner.TryCapture('a', 110));
         Assert.True(owner.TryCapture('B', 120));
@@ -25,7 +25,7 @@ public sealed class PendingPanelInputOwnerTests
     public void UntranslatableKey_DoesNotBelongToPendingPanel()
     {
         var owner = new PendingPanelInputOwner();
-        var ticket = owner.BeginOrContinue(PendingPanelInputTarget.Clipboard, 100, 1000);
+        var ticket = owner.BeginOrContinue(PanelInputOwner.Clipboard, 100, 1000);
 
         Assert.False(owner.TryCapture(null, 110));
         Assert.False(owner.TryCapture('\u001b', 120));
@@ -37,10 +37,10 @@ public sealed class PendingPanelInputOwnerTests
     public void BeginSameTarget_ExtendsLeaseWithoutDiscardingCharacters()
     {
         var owner = new PendingPanelInputOwner();
-        var first = owner.BeginOrContinue(PendingPanelInputTarget.FileJump, 100, 250);
+        var first = owner.BeginOrContinue(PanelInputOwner.FileJump, 100, 250);
         Assert.True(owner.TryCapture('x', 200));
 
-        var continued = owner.BeginOrContinue(PendingPanelInputTarget.FileJump, 300, 1000);
+        var continued = owner.BeginOrContinue(PanelInputOwner.FileJump, 300, 1000);
         Assert.Equal(first, continued);
         Assert.True(owner.TryCapture('y', 900));
 
@@ -51,10 +51,10 @@ public sealed class PendingPanelInputOwnerTests
     public void BeginDifferentTarget_InvalidatesOldTicketAndBuffer()
     {
         var owner = new PendingPanelInputOwner();
-        var clipboard = owner.BeginOrContinue(PendingPanelInputTarget.Clipboard, 100, 1000);
+        var clipboard = owner.BeginOrContinue(PanelInputOwner.Clipboard, 100, 1000);
         Assert.True(owner.TryCapture('x', 110));
 
-        var fileJump = owner.BeginOrContinue(PendingPanelInputTarget.FileJump, 120, 1000);
+        var fileJump = owner.BeginOrContinue(PanelInputOwner.FileJump, 120, 1000);
 
         Assert.False(owner.Complete(clipboard).Accepted);
         Assert.True(owner.TryCapture('y', 130));
@@ -65,7 +65,7 @@ public sealed class PendingPanelInputOwnerTests
     public void ExpiredLease_StopsOwningInput()
     {
         var owner = new PendingPanelInputOwner();
-        var ticket = owner.BeginOrContinue(PendingPanelInputTarget.Clipboard, 100, 250);
+        var ticket = owner.BeginOrContinue(PanelInputOwner.Clipboard, 100, 250);
 
         Assert.False(owner.TryCapture('x', 350));
         Assert.False(owner.Complete(ticket).Accepted);
@@ -76,7 +76,7 @@ public sealed class PendingPanelInputOwnerTests
     public void TryExpire_ClearsOnlyAfterDeadline()
     {
         var owner = new PendingPanelInputOwner();
-        owner.BeginOrContinue(PendingPanelInputTarget.FileJump, 100, 250);
+        owner.BeginOrContinue(PanelInputOwner.FileJump, 100, 250);
 
         Assert.False(owner.TryExpire(349));
         Assert.True(owner.IsActive);
@@ -88,7 +88,7 @@ public sealed class PendingPanelInputOwnerTests
     public void BufferLimit_StillOwnsAdditionalCharactersWithoutReplayingThem()
     {
         var owner = new PendingPanelInputOwner(maxBufferedCharacters: 2);
-        var ticket = owner.BeginOrContinue(PendingPanelInputTarget.Clipboard, 100, 1000);
+        var ticket = owner.BeginOrContinue(PanelInputOwner.Clipboard, 100, 1000);
 
         Assert.True(owner.TryCapture('a', 110));
         Assert.True(owner.TryCapture('b', 120));

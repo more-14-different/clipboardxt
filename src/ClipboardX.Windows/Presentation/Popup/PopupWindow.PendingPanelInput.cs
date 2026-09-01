@@ -6,7 +6,7 @@ public partial class PopupWindow : Window
 {
     private const int PendingPanelInputTimeoutMs = 2_000;
 
-    private PendingPanelInputTicket BeginPendingPanelInput(PendingPanelInputTarget target)
+    private PendingPanelInputTicket BeginPendingPanelInput(PanelInputOwner target)
     {
         Interlocked.Exchange(
             ref _pendingPanelInputForegroundHwnd,
@@ -28,7 +28,7 @@ public partial class PopupWindow : Window
             ref _pendingPanelInputForegroundHwnd,
             Win32.GetForegroundWindow().ToInt64());
         _pendingPanelInput.BeginOrContinue(
-            PendingPanelInputTarget.Clipboard,
+            PanelInputOwner.Clipboard,
             Environment.TickCount64,
             PendingPanelInputTimeoutMs);
         Dispatcher.BeginInvoke(SchedulePendingPanelInputExpiry);
@@ -63,7 +63,7 @@ public partial class PopupWindow : Window
     private void BeginPendingFileJumpInput()
     {
         if (_activeFileJumpPicker != null) return;
-        _pendingFileJumpInputTicket = BeginPendingPanelInput(PendingPanelInputTarget.FileJump);
+        _pendingFileJumpInputTicket = BeginPendingPanelInput(PanelInputOwner.FileJump);
     }
 
     private void CompletePendingFileJumpInput(FileDialogJumpPickerWindow picker)
@@ -82,7 +82,7 @@ public partial class PopupWindow : Window
         if (_pendingFileJumpInputTicket is { } ticket)
             _pendingPanelInput.Cancel(ticket);
         else
-            _pendingPanelInput.Cancel(PendingPanelInputTarget.FileJump);
+            _pendingPanelInput.Cancel(PanelInputOwner.FileJump);
         _pendingFileJumpInputTicket = null;
         Interlocked.Exchange(ref _pendingPanelInputForegroundHwnd, 0);
         SyncBatchPasteKeyboardHook();
@@ -129,6 +129,11 @@ public partial class PopupWindow : Window
         result = IntPtr.Zero;
         if (!isKeyDown || !_pendingPanelInput.IsActive)
             return false;
+        if (_pendingPanelInput.CurrentTarget == PanelInputOwner.FileJump
+            && _sequentialPanelInputStack.IsCovered(PanelInputOwner.FileJump))
+        {
+            return false;
+        }
         if (KeyPassthroughHelper.IsModifierVk(kb.vkCode))
             return false;
 

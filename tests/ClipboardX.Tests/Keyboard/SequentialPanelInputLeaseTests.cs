@@ -1,4 +1,5 @@
 using ClipboardManager.Services;
+using ClipboardManager;
 
 namespace ClipboardX.Tests.Keyboard;
 
@@ -71,5 +72,26 @@ public sealed class SequentialPanelInputLeaseTests
 
         parentContextCurrent = false;
         Assert.False(parent.OwnsInput);
+    }
+
+    [Fact]
+    public void NamedOwners_ExposeCoveredParentAndCurrentTopChild()
+    {
+        var stack = new SequentialPanelInputStack();
+
+        Assert.False(stack.IsCovered(PanelInputOwner.FileJump));
+        Assert.Equal(PanelInputOwner.None, stack.TopOwner);
+
+        using (stack.Begin(
+                   _ => { },
+                   parentOwner: PanelInputOwner.FileJump,
+                   childOwner: PanelInputOwner.ExplorerQuickFind))
+        {
+            Assert.True(stack.IsCovered(PanelInputOwner.FileJump));
+            Assert.Equal(PanelInputOwner.ExplorerQuickFind, stack.TopOwner);
+        }
+
+        Assert.False(stack.IsCovered(PanelInputOwner.FileJump));
+        Assert.Equal(PanelInputOwner.None, stack.TopOwner);
     }
 }

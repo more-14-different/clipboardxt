@@ -56,10 +56,7 @@ public sealed partial class ExplorerQuickFindController : IDisposable
         Interlocked.Exchange(
             ref _sequentialParentWindow,
             sequentialParentWindow.ToInt64());
-        _sequentialParentLease = sequentialParentLease;
-        _sessionActive = true;
-        _session = true;
-        Volatile.Write(ref _sessionInitializationDeadlineTick, 0);
+        Volatile.Write(ref _sequentialParentLease, sequentialParentLease);
         _sessionFolderPath = normalized;
         _sessionFolderDisplay = normalized;
         _explicitSessionHostRoot = interactionTarget != IntPtr.Zero && Win32.IsWindow(interactionTarget)
@@ -76,6 +73,12 @@ public sealed partial class ExplorerQuickFindController : IDisposable
                 2)
             : ExplorerQuickFindFilterMode.All;
         _searchEditor.Restore(rememberedQuery, rememberedQuery.Length, -1);
+
+        // Publish the fully initialized scoped session to the hook thread only
+        // after its host, lease, editor and folder state are all ready.
+        _session = true;
+        Volatile.Write(ref _sessionInitializationDeadlineTick, 0);
+        _sessionActive = true;
 
         EnsureWindow();
         _window!.SetFilterMode((int)_itemFilter);

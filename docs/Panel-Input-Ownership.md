@@ -16,6 +16,42 @@ Input ownership is therefore explicit and directional.
 | Clipboard history | Ctrl+G, Copy To, Move To, or quick find | Blocked; the clipboard panel keeps input ownership. |
 | Explorer current-folder quick find | Ctrl+G | Blocked; a peer navigation picker cannot replace the active quick-find session. |
 
+## Common cascade contract
+
+Pending, active, and sequential input routes use the same stable
+`PanelInputOwner` identities. Every low-level keyboard hook applies this order:
+
+1. An explicitly registered later overlay owns input.
+2. The top sequential child lease owns input while its parent context remains current.
+3. A formal standalone panel owner handles its own editor and commands.
+4. A bounded pending owner may buffer printable input only while no child covers it.
+5. Explorer printable-input probing runs only when no panel owner exists.
+
+Opening a sequential child revokes any stale pending lease for its parent before
+publishing the child lease. Generic “some ClipboardX panel is open” predicates
+are fallback blockers and must never run before an explicit child lease; the
+dormant parent is itself included in those generic predicates. All hooks query
+the shared cascade stack, so hook installation order cannot give a covered
+parent or its pending buffer ownership over the current child.
+
+The common lifecycle template covers ownership, not domain actions. Opening a
+child pushes a named parent/child lease and makes the parent dormant. Cancel,
+successful activation, and failure all first hide or close the child and then
+dispose exactly that lease; disposing restores the next parent in LIFO order.
+The child may perform navigation, transfer, paste, or another domain-specific
+action only after detaching its captured result from the panel session. No
+panel may wake a parent directly or maintain a second “covered” boolean beside
+the cascade stack.
+
+Virtual panel editors must also reconcile character translation with the same
+authoritative modifier state used by their hook router. `GetKeyboardState` on a
+low-level-hook thread can retain Ctrl or Alt from a swallowed registered
+hotkey even after the physical keys are released. Before `ToUnicode`, Quick
+Find overwrites every Ctrl, Alt, Shift, and Windows family high bit with its
+reconciled latch/physical state while preserving toggle bits. Otherwise normal
+letters after `Ctrl+Alt+L` become control codes such as `U+0018` (`Ctrl+X`),
+which looks like a dead editor and can persist until the process restarts.
+
 Hotkey-driven panels publish a short process-wide pending input owner before
 doing filter refresh, candidate collection, picker delay, layout, or `Show()`.
 The lease is bounded to two seconds and to the foreground window that initiated

@@ -11,13 +11,17 @@ internal sealed class SequentialPanelInputStack
 
     internal SequentialPanelInputLease Begin(
         Action<bool> setParentCovered,
-        Func<bool>? isParentInputContextCurrent = null)
+        Func<bool>? isParentInputContextCurrent = null,
+        PanelInputOwner parentOwner = PanelInputOwner.None,
+        PanelInputOwner childOwner = PanelInputOwner.None)
     {
         ArgumentNullException.ThrowIfNull(setParentCovered);
         var lease = new SequentialPanelInputLease(
             this,
             setParentCovered,
-            isParentInputContextCurrent ?? (() => true));
+            isParentInputContextCurrent ?? (() => true),
+            parentOwner,
+            childOwner);
         lock (_gate)
             _leases.Add(lease);
 
@@ -39,6 +43,32 @@ internal sealed class SequentialPanelInputStack
             return _leases.Count > 0
                 && ReferenceEquals(_leases[^1], lease)
                 && !lease.IsDisposeRequested;
+    }
+
+    internal bool IsCovered(PanelInputOwner owner)
+    {
+        if (owner == PanelInputOwner.None) return false;
+        lock (_gate)
+        {
+            for (var i = 0; i < _leases.Count; i++)
+            {
+                if (_leases[i].ParentOwner == owner)
+                    return true;
+            }
+
+            return false;
+        }
+    }
+
+    internal PanelInputOwner TopOwner
+    {
+        get
+        {
+            lock (_gate)
+                return _leases.Count == 0
+                    ? PanelInputOwner.None
+                    : _leases[^1].ChildOwner;
+        }
     }
 
     internal void Release(SequentialPanelInputLease lease)
@@ -71,12 +101,19 @@ internal sealed class SequentialPanelInputLease : IDisposable
     internal SequentialPanelInputLease(
         SequentialPanelInputStack owner,
         Action<bool> setParentCovered,
-        Func<bool> isParentInputContextCurrent)
+        Func<bool> isParentInputContextCurrent,
+        PanelInputOwner parentOwner,
+        PanelInputOwner childOwner)
     {
         _owner = owner;
         _setParentCovered = setParentCovered;
         _isParentInputContextCurrent = isParentInputContextCurrent;
+        ParentOwner = parentOwner;
+        ChildOwner = childOwner;
     }
+
+    internal PanelInputOwner ParentOwner { get; }
+    internal PanelInputOwner ChildOwner { get; }
 
     internal bool OwnsInput
     {
