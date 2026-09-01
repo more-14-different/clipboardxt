@@ -172,9 +172,9 @@ public partial class PopupWindow : Window
             CloseBatchMenuNavUi();
             return;
         }
-        if (ContextPopup.IsOpen)
+        if (_isContextMenuNavigationActive)
         {
-            CloseContextMenuPopup();
+            DeactivateContextMenuNavigation();
             return;
         }
         if (ShortcutHelpPopup.IsOpen)

@@ -93,13 +93,13 @@ public partial class PopupWindow : Window
         ItemsList.SelectionChanged += ItemsList_SelectionChanged;
 
         PhraseEditPopup.Opened += (s, e) => _isPhraseEditPopupOpen = true;
-        PhraseEditPopup.Closed += (s, e) => _isPhraseEditPopupOpen = false;
+        PhraseEditPopup.Closed += (s, e) => { _isPhraseEditPopupOpen = false; QueueContextMenuFollow(); };
         TextEntryEditPopup.Opened += (s, e) => _isTextEntryEditPopupOpen = true;
-        TextEntryEditPopup.Closed += (s, e) => _isTextEntryEditPopupOpen = false;
+        TextEntryEditPopup.Closed += (s, e) => { _isTextEntryEditPopupOpen = false; QueueContextMenuFollow(); };
         BatchMenuPopup.Opened += (s, e) => _isBatchMenuPopupOpen = true;
-        BatchMenuPopup.Closed += (s, e) => _isBatchMenuPopupOpen = false;
+        BatchMenuPopup.Closed += (s, e) => { _isBatchMenuPopupOpen = false; QueueContextMenuFollow(); };
         ContextPopup.Opened += (s, e) => _isContextPopupOpen = true;
-        ContextPopup.Closed += (s, e) => _isContextPopupOpen = false;
+        ContextPopup.Closed += (s, e) => { _isContextPopupOpen = false; _isContextMenuNavigationActive = false; };
     }
 
     protected override void OnPreviewMouseDown(MouseButtonEventArgs e)

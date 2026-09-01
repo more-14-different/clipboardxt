@@ -75,8 +75,8 @@ public partial class PopupWindow : Window
     private void ActivateClipboardItemActionFromHotkey(ClipboardItemAction action)
     {
         Dispatcher.VerifyAccess();
-        var contextOpen = ContextPopup.IsOpen;
-        var entry = contextOpen ? _contextEntry : ItemsList.SelectedItem as ClipboardEntry;
+        var contextOpen = _isContextMenuNavigationActive;
+        var entry = contextOpen ? _contextEntry : GetContextMenuFocusEntry();
         if (entry == null) return;
         _contextEntry = entry;
 

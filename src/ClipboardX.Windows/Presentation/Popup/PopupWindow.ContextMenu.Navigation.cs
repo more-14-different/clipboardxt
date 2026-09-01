@@ -9,13 +9,40 @@ public partial class PopupWindow : Window
 {
     private void OpenContextMenuFromKeyboard()
     {
-        if (_displayItems.Count == 0) return;
-        if (ItemsList.SelectedItem is not ClipboardEntry entry) return;
+        OpenContextMenuForFocusedItem(activateNavigation: true);
+    }
 
-        SyncContextMenuForEntry(entry);
+    private ClipboardEntry? GetContextMenuFocusEntry()
+    {
+        if (_keyboardPointFocusEntry != null && _displayItems.Contains(_keyboardPointFocusEntry))
+            return _keyboardPointFocusEntry;
+
+        return ItemsList.SelectedItem as ClipboardEntry;
+    }
+
+    private void OpenContextMenuForFocusedItem(bool activateNavigation = false)
+    {
+        if (_displayItems.Count == 0 || GetContextMenuFocusEntry() is not { } entry)
+        {
+            CloseContextMenuPopup();
+            return;
+        }
+
+        OpenContextMenuForEntry(entry, activateNavigation);
+    }
+
+    private void OpenContextMenuForEntry(ClipboardEntry entry, bool activateNavigation)
+    {
+        if (!_displayItems.Contains(entry)) return;
+
+        // 常驻跟随态只展示焦点项所在位置，不能为定位而破坏 Ctrl/Shift 多选；
+        // 显式右键或 Alt 进入菜单时则沿用原来的“上下文项成为操作项”语义。
+        SyncContextMenuForEntry(entry, selectEntry: activateNavigation);
         RebuildContextMenuNav();
         if (_contextMenuNav.Count == 0) return;
 
+        ItemsList.ScrollIntoView(entry);
+        ItemsList.UpdateLayout();
         if (ItemsList.ItemContainerGenerator.ContainerFromItem(entry) is ListBoxItem li)
         {
             ContextPopup.PlacementTarget = li;
@@ -31,9 +58,26 @@ public partial class PopupWindow : Window
             ContextPopup.VerticalOffset = 0;
         }
 
+        _isContextMenuNavigationActive = activateNavigation;
         _menuAltGesture.CancelCloseGesture();
         ContextPopup.IsOpen = true;
-        ApplyContextMenuHighlight();
+        if (activateNavigation)
+            ApplyContextMenuHighlight();
+        else
+            ClearContextMenuHighlight();
+    }
+
+    private void FollowContextMenuToFocusedItem()
+    {
+        if (!_isPopupVisible || _isContextMenuNavigationActive || _isBatchMenuPopupOpen)
+            return;
+
+        OpenContextMenuForFocusedItem();
+    }
+
+    private void QueueContextMenuFollow()
+    {
+        Dispatcher.BeginInvoke(FollowContextMenuToFocusedItem);
     }
 
     private void RebuildContextMenuNav()
@@ -71,6 +115,12 @@ public partial class PopupWindow : Window
         }
     }
 
+    private void ClearContextMenuHighlight()
+    {
+        foreach (var (row, _) in _contextMenuNav.Items)
+            row.ClearValue(Border.BackgroundProperty);
+    }
+
     private void MoveContextMenuHighlight(int delta)
     {
         if (!_contextMenuNav.Move(delta)) return;
@@ -85,10 +135,18 @@ public partial class PopupWindow : Window
 
     private void CloseContextMenuPopup()
     {
-        foreach (var (row, _) in _contextMenuNav.Items)
-            row.ClearValue(Border.BackgroundProperty);
+        _isContextMenuNavigationActive = false;
+        ClearContextMenuHighlight();
         _contextMenuNav.Clear();
         ContextPopup.IsOpen = false;
+        _menuAltGesture.CancelCloseGesture();
+    }
+
+    private void DeactivateContextMenuNavigation()
+    {
+        _isContextMenuNavigationActive = false;
+        ClearContextMenuHighlight();
+        _contextMenuNav.Clear();
         _menuAltGesture.CancelCloseGesture();
     }
 }

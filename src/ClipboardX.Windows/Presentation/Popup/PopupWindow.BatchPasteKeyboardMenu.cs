@@ -33,6 +33,7 @@ public partial class PopupWindow : Window
 
         if (ShouldPreferBatchMenuOverItemContext())
         {
+            CloseContextMenuPopup();
             if (ItemsList.SelectedItem is ClipboardEntry entry
                 && ItemsList.ItemContainerGenerator.ContainerFromItem(entry) is ListBoxItem li)
             {

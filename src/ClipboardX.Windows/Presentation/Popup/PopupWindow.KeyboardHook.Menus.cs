@@ -42,10 +42,10 @@ public partial class PopupWindow : Window
             return true;
         }
 
-        if (_isContextPopupOpen)
+        if (_isContextMenuNavigationActive)
         {
             if (_menuAltGesture.CompleteCloseGesture())
-                Dispatcher.BeginInvoke(CloseContextMenuPopup);
+                Dispatcher.BeginInvoke(DeactivateContextMenuNavigation);
             result = (IntPtr)1;
             return true;
         }
@@ -110,7 +110,7 @@ public partial class PopupWindow : Window
 
     private bool TryHandleContextMenuPopupKey(Win32.KBDLLHOOKSTRUCT kb, out IntPtr result)
     {
-        if (!_isContextPopupOpen)
+        if (!_isContextMenuNavigationActive)
         {
             result = IntPtr.Zero;
             return false;
@@ -158,7 +158,7 @@ public partial class PopupWindow : Window
                 result = (IntPtr)1;
                 return true;
             case Win32.VK_ESCAPE:
-                Dispatcher.BeginInvoke(CloseContextMenuPopup);
+                Dispatcher.BeginInvoke(DeactivateContextMenuNavigation);
                 result = (IntPtr)1;
                 return true;
             default:

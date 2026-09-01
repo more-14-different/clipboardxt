@@ -117,6 +117,7 @@ public partial class PopupWindow : Window
         ItemsList.UpdateLayout();
         if (ItemsList.ItemContainerGenerator.ContainerFromItem(entry) is ListBoxItem lbi)
             lbi.Focus();
+        QueueContextMenuFollow();
     }
 
     private HashSet<int> GetSelectedIndices() =>

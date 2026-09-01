@@ -145,6 +145,10 @@ public partial class PopupWindow : Window
         if (_displayItems.Count > 0 && ItemsList.SelectedIndex < 0)
             ItemsList.SelectedIndex = 0;
 
+        // 条目操作面板从主面板首帧起就贴着焦点项展示；其默认态不接管键盘，
+        // 因而上下键仍可移动条目，右侧面板会随新焦点项重新定位。
+        OpenContextMenuForFocusedItem();
+
         _hotkeyChordCleanup.SetPending(
             pending: _clipboardPopupHotkey.HasModifier(Win32.MOD_ALT),
             now: Environment.TickCount64,

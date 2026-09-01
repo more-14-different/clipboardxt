@@ -39,6 +39,8 @@ public partial class PopupWindow : Window
             return;
         ClearPendingDelete();
         SyncEntryPreviewWithSelection();
+        if (_isPopupVisible && !_isContextMenuNavigationActive)
+            QueueContextMenuFollow();
     }
 
     private void ItemsList_ScrollChanged(object sender, ScrollChangedEventArgs e)
@@ -75,6 +77,7 @@ public partial class PopupWindow : Window
             if (middleIndex >= 0)
                 _selectionCursor.SetMouseAnchor(_displayItems.Count, middleIndex);
             ShowEntryPreviewBubble();
+            QueueContextMenuFollow();
             e.Handled = true;
             return;
         }
@@ -97,6 +100,7 @@ public partial class PopupWindow : Window
             ItemsList.SelectedItems.Add(entry);
             _selectionCursor.SetMouseAnchor(_displayItems.Count, idx);
             ClearKeyboardPointSelectionCursor();
+            QueueContextMenuFollow();
             e.Handled = true;
             PasteSelectedItem();
             return;
@@ -110,6 +114,7 @@ public partial class PopupWindow : Window
             var range = _selectionCursor.SelectMouseRange(_displayItems.Count, idx, ItemsList.SelectedIndex);
             ReplaceSelectedIndices(range.Indices);
             SetKeyboardPointSelectionCursor(idx);
+            QueueContextMenuFollow();
             e.Handled = true;
             return;
         }
@@ -122,6 +127,7 @@ public partial class PopupWindow : Window
                 ItemsList.SelectedItems.Add(entry);
             ItemsList.ScrollIntoView(entry);
             SetKeyboardPointSelectionCursor(idx);
+            QueueContextMenuFollow();
             e.Handled = true;
             return;
         }
@@ -130,6 +136,7 @@ public partial class PopupWindow : Window
         ItemsList.SelectedItems.Add(entry);
         _selectionCursor.SetMouseAnchor(_displayItems.Count, idx);
         ClearKeyboardPointSelectionCursor();
+        QueueContextMenuFollow();
         e.Handled = true;
     }
 
@@ -153,13 +160,7 @@ public partial class PopupWindow : Window
         if (e.OriginalSource is not DependencyObject srcR) return;
         if (ItemsList.ContainerFromElement(srcR) is ListBoxItem lbi && lbi.DataContext is ClipboardEntry entry)
         {
-            SyncContextMenuForEntry(entry);
-            ContextPopup.Placement = PlacementMode.Mouse;
-            ContextPopup.PlacementTarget = null;
-            _menuAltGesture.CancelCloseGesture();
-            ContextPopup.IsOpen = true;
-            RebuildContextMenuNav();
-            ApplyContextMenuHighlight();
+            OpenContextMenuForEntry(entry, activateNavigation: true);
             e.Handled = true;
         }
     }

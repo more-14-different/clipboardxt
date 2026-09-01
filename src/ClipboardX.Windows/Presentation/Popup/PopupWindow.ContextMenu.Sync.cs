@@ -26,10 +26,10 @@ namespace ClipboardManager;
 
 public partial class PopupWindow : Window
 {
-    private void SyncContextMenuForEntry(ClipboardEntry entry)
+    private void SyncContextMenuForEntry(ClipboardEntry entry, bool selectEntry = true)
     {
         _contextEntry = entry;
-        if (!ItemsList.SelectedItems.Contains(entry))
+        if (selectEntry && !ItemsList.SelectedItems.Contains(entry))
         {
             ItemsList.SelectedItems.Clear();
             ItemsList.SelectedItems.Add(entry);
@@ -38,6 +38,8 @@ public partial class PopupWindow : Window
             .Where(selected => _displayItems.Contains(selected))
             .OrderBy(selected => _displayItems.IndexOf(selected))
             .ToList();
+        if (selectedEntries.Count == 0)
+            selectedEntries.Add(entry);
         var policy = ClipboardContextMenuPolicy.Evaluate(selectedEntries, GetBatchMode());
         CtxStarText.Text = entry.IsStarred ? "取消收藏" : "收藏";
         CtxStarBorder.Visibility = entry.IsQuickPaste ? Visibility.Collapsed : Visibility.Visible;

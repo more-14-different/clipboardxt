@@ -10,7 +10,7 @@ public partial class PopupWindow : Window
         IntPtr lParam,
         Win32.KBDLLHOOKSTRUCT kb)
     {
-        if (IsMenuAltVk(kb.vkCode) && !_isPhraseEditPopupOpen && !_isTextEntryEditPopupOpen && !_isContextPopupOpen && !_isBatchMenuPopupOpen)
+        if (IsMenuAltVk(kb.vkCode) && !_isPhraseEditPopupOpen && !_isTextEntryEditPopupOpen && !_isContextMenuNavigationActive && !_isBatchMenuPopupOpen)
         {
             if (_hotkeyChordCleanup.IsPending)
                 _menuAltGesture.LatchSwallowedAlt();
