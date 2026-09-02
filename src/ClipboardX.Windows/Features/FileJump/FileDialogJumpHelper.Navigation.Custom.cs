@@ -134,7 +134,7 @@ internal static partial class FileDialogJumpHelper
                         && TrySetFocusedAddressValue(focused, Path.GetFullPath(normalizedExistingDir)))
                     {
                         Thread.Sleep(50);
-                        if (!IsTargetDialogForeground(dialogHwnd)) return false;
+                        if (!IsExpectedSafeAddressControl(dialogHwnd, focused)) return false;
                         SendEnter();
                         return true;
                     }
@@ -146,10 +146,12 @@ internal static partial class FileDialogJumpHelper
                     if (!IsTargetDialogForeground(dialogHwnd)) return false;
                     SendCtrlL();
                     Thread.Sleep(120);
-                    if (!TryGetSafeFocusedAddressControl(dialogHwnd, out _, out _)) return false;
+                    if (!TryGetSafeFocusedAddressControl(dialogHwnd, out var ctrlLFocus, out _)
+                        || !IsExpectedSafeAddressControl(dialogHwnd, ctrlLFocus))
+                        return false;
                     SendUnicodeString(Path.GetFullPath(normalizedExistingDir));
                     Thread.Sleep(50);
-                    if (!IsTargetDialogForeground(dialogHwnd)) return false;
+                    if (!IsExpectedSafeAddressControl(dialogHwnd, ctrlLFocus)) return false;
                     SendEnter();
                     return true;
                 default:

@@ -21,13 +21,16 @@ internal static class AddressBarFallbackPolicy
             || className.Contains("DirectUIHWND", StringComparison.Ordinal);
 
         return isEditableAddressControl
-               && (long)(focusBottom - dialogTop) * 100 < (long)(dialogBottom - dialogTop) * 55;
+               && ((long)focusBottom - dialogTop) * 100 < ((long)dialogBottom - dialogTop) * 55;
     }
 
     internal static bool CanSendKeyboardInput(
         bool activationSucceeded,
         bool foregroundRootMatchesTarget) =>
         activationSucceeded && foregroundRootMatchesTarget;
+
+    internal static bool IsExpectedAddressFocus(IntPtr expectedFocus, IntPtr currentFocus) =>
+        expectedFocus != IntPtr.Zero && expectedFocus == currentFocus;
 }
 
 /// <summary>Win32-free signals used to reject WPS auxiliary Qt windows.</summary>

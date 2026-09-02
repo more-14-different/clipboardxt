@@ -141,26 +141,24 @@ internal static partial class FileDialogJumpHelper
         if (!ActivateDialog(dialogHwnd)) return false;
         Thread.Sleep(40);
 
-        var capacity = (int)(long)Win32.SendMessage(
-            edit,
-            Win32.WM_GETTEXTLENGTH,
-            IntPtr.Zero,
-            IntPtr.Zero);
-        if (capacity < 0) capacity = 0;
-        capacity = Math.Min(capacity + 64, 32767);
-        var oldTextBuffer = new StringBuilder(Math.Max(capacity, 256));
-        Win32.SendMessage(edit, Win32.WM_GETTEXT, (IntPtr)oldTextBuffer.Capacity, oldTextBuffer);
-        var oldText = oldTextBuffer.ToString();
-
-        Win32.SendMessage(edit, Win32.WM_SETTEXT, IntPtr.Zero, folderWithSlash);
-        Win32.SetFocus(edit);
-        Thread.Sleep(30);
-        if (!IsTargetDialogForeground(dialogHwnd)) return false;
-        SendEnter();
-        Thread.Sleep(80);
-
-        Win32.SendMessage(edit, Win32.WM_SETTEXT, IntPtr.Zero, oldText);
-        return true;
+        if (!TryReadWin32EditText(edit, out var oldText)) return false;
+        var wrotePath = false;
+        try
+        {
+            wrotePath = true;
+            if (!TrySetWin32EditTextWithReadback(edit, folderWithSlash)) return false;
+            Win32.SetFocus(edit);
+            Thread.Sleep(30);
+            if (!IsExpectedTargetFocus(dialogHwnd, edit)) return false;
+            SendEnter();
+            Thread.Sleep(80);
+            return true;
+        }
+        finally
+        {
+            if (wrotePath)
+                TrySetWin32EditTextWithReadback(edit, oldText);
+        }
     }
 
     private static IntPtr FindFirstEditControl(IntPtr root)
@@ -206,22 +204,26 @@ internal static partial class FileDialogJumpHelper
 
         if (string.Equals(className, "Edit", StringComparison.OrdinalIgnoreCase))
         {
+            if (!IsExpectedSafeAddressControl(dialogHwnd, focused))
+                return false;
             if (!TrySetWin32EditTextWithReadback(focused, normalized))
                 return false;
             Thread.Sleep(40);
-            if (!IsTargetDialogForeground(dialogHwnd)) return false;
+            if (!IsExpectedSafeAddressControl(dialogHwnd, focused)) return false;
             SendEnter();
             return true;
         }
 
         if (!TrySetFocusedAddressValue(focused, normalized))
         {
+            if (!IsExpectedSafeAddressControl(dialogHwnd, focused)) return false;
             SendCtrlA();
             Thread.Sleep(30);
+            if (!IsExpectedSafeAddressControl(dialogHwnd, focused)) return false;
             SendUnicodeString(normalized);
         }
         Thread.Sleep(30);
-        if (!IsTargetDialogForeground(dialogHwnd)) return false;
+        if (!IsExpectedSafeAddressControl(dialogHwnd, focused)) return false;
         SendEnter();
         return true;
     }
@@ -280,6 +282,38 @@ internal static partial class FileDialogJumpHelper
                    dialogRect.Bottom);
     }
 
+    private static bool IsExpectedSafeAddressControl(IntPtr dialogHwnd, IntPtr expectedFocus)
+    {
+        if (!IsExpectedTargetFocus(dialogHwnd, expectedFocus))
+            return false;
+
+        return IsSafeAddressControl(
+            dialogHwnd,
+            expectedFocus,
+            Win32.GetWindowClassName(expectedFocus));
+    }
+
+    private static bool IsExpectedTargetFocus(IntPtr dialogHwnd, IntPtr expectedFocus)
+    {
+        var dialogThreadId = Win32.GetWindowThreadProcessId(dialogHwnd, out _);
+        if (dialogThreadId == 0) return false;
+
+        var threadInfo = new Win32.GUITHREADINFO
+        {
+            cbSize = Marshal.SizeOf<Win32.GUITHREADINFO>(),
+        };
+        if (!Win32.GetGUIThreadInfo(dialogThreadId, ref threadInfo)
+            || !AddressBarFallbackPolicy.IsExpectedAddressFocus(expectedFocus, threadInfo.hwndFocus))
+        {
+            return false;
+        }
+
+        var dialogRoot = Win32.GetAncestor(dialogHwnd, Win32.GA_ROOT);
+        return dialogRoot != IntPtr.Zero
+               && Win32.GetAncestor(expectedFocus, Win32.GA_ROOT) == dialogRoot
+               && IsTargetDialogForeground(dialogHwnd);
+    }
+
     private static bool IsTargetDialogForeground(IntPtr dialogHwnd)
     {
         var dialogRoot = Win32.GetAncestor(dialogHwnd, Win32.GA_ROOT);
@@ -326,19 +360,4 @@ internal static partial class FileDialogJumpHelper
         return false;
     }
 
-    private static bool TrySetFocusedAddressValue(string path)
-    {
-        try
-        {
-            var focused = AutomationElement.FocusedElement;
-            if (focused == null) return false;
-            if (focused.TryGetCurrentPattern(ValuePattern.Pattern, out var pattern))
-            {
-                ((ValuePattern)pattern).SetValue(path);
-                return true;
-            }
-        }
-        catch { }
-        return false;
-    }
 }

@@ -74,6 +74,32 @@ public sealed class AddressBarFallbackPolicyTests
             foregroundRootMatchesTarget));
     }
 
+    [Theory]
+    [InlineData(42, 42, true)]
+    [InlineData(42, 43, false)]
+    [InlineData(0, 42, false)]
+    public void IsExpectedAddressFocus_RejectsSameRootFocusDrift(
+        long expectedFocus,
+        long currentFocus,
+        bool expected)
+    {
+        Assert.Equal(expected, AddressBarFallbackPolicy.IsExpectedAddressFocus(
+            (IntPtr)expectedFocus,
+            (IntPtr)currentFocus));
+    }
+
+    [Fact]
+    public void IsSafeFocus_UsesLongArithmeticForExtremeCoordinates()
+    {
+        Assert.False(AddressBarFallbackPolicy.IsSafeFocus(
+            belongsToDialog: true,
+            className: "Edit",
+            focusTop: 0,
+            focusBottom: int.MaxValue - 1,
+            dialogTop: int.MinValue,
+            dialogBottom: int.MaxValue));
+    }
+
     [Fact]
     public void ReBarF4_ValidatesFocusedControlBeforeWritingPathOrPressingEnter()
     {
@@ -93,6 +119,35 @@ public sealed class AddressBarFallbackPolicyTests
             "The ReBar/F4 path must validate root, class and geometry before it writes a path or presses Enter.");
         Assert.Contains("TryWpsFillEditWithFolderAndEnter(dialogHwnd, focused, folderWithSlash)", rebarMethod);
         Assert.Contains("TrySetWin32EditTextWithReadback", source, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void Win32EditFallbacks_RestoreOldTextFromFinally()
+    {
+        var source = File.ReadAllText(Path.Combine(
+                FindRepositoryRoot(), "src", "ClipboardX.Windows", "Features", "FileJump",
+                "FileDialogJumpHelper.Navigation.Standard.cs"))
+            .ReplaceLineEndings("\n");
+        var sysListStart = source.IndexOf("private static bool TryNavigateSysListViewStyle(", StringComparison.Ordinal);
+        var sysListEnd = source.IndexOf("private static IntPtr FindFirstEditControl(", sysListStart, StringComparison.Ordinal);
+
+        Assert.True(sysListStart >= 0 && sysListEnd > sysListStart);
+        var sysListMethod = source[sysListStart..sysListEnd];
+        Assert.Contains("TrySetWin32EditTextWithReadback(edit, folderWithSlash)", sysListMethod);
+        Assert.Contains("finally", sysListMethod);
+        Assert.Contains("TrySetWin32EditTextWithReadback(edit, oldText)", sysListMethod);
+
+        var wpsSource = File.ReadAllText(Path.Combine(
+                FindRepositoryRoot(), "src", "ClipboardX.Windows", "Features", "FileJump",
+                "FileDialogJumpHelper.Navigation.Wps.cs"))
+            .ReplaceLineEndings("\n");
+        var wpsStart = wpsSource.IndexOf("private static bool TryWpsFillEditWithFolderAndEnter(", StringComparison.Ordinal);
+        var wpsEnd = wpsSource.IndexOf("private static bool TryWpsSetPathViaValuePattern(", wpsStart, StringComparison.Ordinal);
+
+        Assert.True(wpsStart >= 0 && wpsEnd > wpsStart);
+        var wpsMethod = wpsSource[wpsStart..wpsEnd];
+        Assert.Contains("finally", wpsMethod);
+        Assert.Contains("TrySetWin32EditTextWithReadback(hwnd, oldText)", wpsMethod);
     }
 
     private static string FindRepositoryRoot()

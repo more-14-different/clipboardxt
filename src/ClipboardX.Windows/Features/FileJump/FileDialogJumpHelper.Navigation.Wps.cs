@@ -30,7 +30,9 @@ internal static partial class FileDialogJumpHelper
         if (TryWpsSetPathViaValuePattern(dialogHwnd, norm))
         {
             Thread.Sleep(60);
-            if (!IsTargetDialogForeground(dialogHwnd)) return false;
+            if (!TryGetSafeFocusedAddressControl(dialogHwnd, out var valuePatternFocus, out _)
+                || !IsExpectedSafeAddressControl(dialogHwnd, valuePatternFocus))
+                return false;
             SendEnter();
             Thread.Sleep(120);
             return true;
@@ -56,7 +58,7 @@ internal static partial class FileDialogJumpHelper
                 && TrySetFocusedAddressValue(focused, norm))
             {
                 Thread.Sleep(50);
-                if (!IsTargetDialogForeground(dialogHwnd)) return false;
+                if (!IsExpectedSafeAddressControl(dialogHwnd, focused)) return false;
                 SendEnter();
                 Thread.Sleep(120);
                 return true;
@@ -69,11 +71,12 @@ internal static partial class FileDialogJumpHelper
         if (!IsTargetDialogForeground(dialogHwnd)) return false;
         SendCtrlL();
         Thread.Sleep(120);
-        if (!TryGetSafeFocusedAddressControl(dialogHwnd, out _, out _))
+        if (!TryGetSafeFocusedAddressControl(dialogHwnd, out var ctrlLFocus, out _)
+            || !IsExpectedSafeAddressControl(dialogHwnd, ctrlLFocus))
             return false;
         SendUnicodeString(norm);
         Thread.Sleep(50);
-        if (!IsTargetDialogForeground(dialogHwnd)) return false;
+        if (!IsExpectedSafeAddressControl(dialogHwnd, ctrlLFocus)) return false;
         SendEnter();
         Thread.Sleep(120);
         return true;
@@ -96,13 +99,15 @@ internal static partial class FileDialogJumpHelper
         if (!IsTargetDialogForeground(dialogHwnd)) return false;
         SendAltN();
         Thread.Sleep(30);
-        if (!IsTargetDialogForeground(dialogHwnd)) return false;
+        if (!TryGetSafeFocusedAddressControl(dialogHwnd, out var focused, out _)
+            || !IsExpectedSafeAddressControl(dialogHwnd, focused))
+            return false;
         SendCtrlA();
         Thread.Sleep(10);
-        if (!IsTargetDialogForeground(dialogHwnd)) return false;
+        if (!IsExpectedSafeAddressControl(dialogHwnd, focused)) return false;
         SendUnicodeString(folderWithSlash);
         Thread.Sleep(10);
-        if (!IsTargetDialogForeground(dialogHwnd)) return false;
+        if (!IsExpectedSafeAddressControl(dialogHwnd, focused)) return false;
         SendEnter();
         return true;
     }
@@ -140,24 +145,30 @@ internal static partial class FileDialogJumpHelper
         if (hwnd == IntPtr.Zero
             || !IsSafeAddressControl(dialogHwnd, hwnd, Win32.GetWindowClassName(hwnd)))
             return false;
+        if (!TryReadWin32EditText(hwnd, out var oldText))
+            return false;
+        var wrotePath = false;
         try
         {
-            if (!TryReadWin32EditText(hwnd, out var oldText)
-                || !TrySetWin32EditTextWithReadback(hwnd, folderWithSlash))
+            wrotePath = true;
+            if (!TrySetWin32EditTextWithReadback(hwnd, folderWithSlash))
                 return false;
 
             Win32.SetFocus(hwnd);
             Thread.Sleep(40);
-            if (!IsTargetDialogForeground(dialogHwnd)) return false;
+            if (!IsExpectedSafeAddressControl(dialogHwnd, hwnd)) return false;
             SendEnter();
             Thread.Sleep(120);
-
-            TrySetWin32EditTextWithReadback(hwnd, oldText);
             return true;
         }
         catch
         {
             return false;
+        }
+        finally
+        {
+            if (wrotePath)
+                TrySetWin32EditTextWithReadback(hwnd, oldText);
         }
     }
 
