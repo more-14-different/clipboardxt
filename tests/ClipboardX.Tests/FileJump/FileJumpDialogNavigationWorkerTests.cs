@@ -10,7 +10,7 @@ public sealed class FileJumpDialogNavigationWorkerTests
         var readCalled = false;
         var collectCalled = false;
         var worker = new FileJumpDialogNavigationWorker(
-            (_, _, _) => false,
+            (_, _, _, _) => false,
             _ => { readCalled = true; return "ignored"; },
             (_, _, _) => { collectCalled = true; return []; });
 
@@ -30,7 +30,7 @@ public sealed class FileJumpDialogNavigationWorkerTests
             new("Explorer", "C:\\observed")
         };
         var worker = new FileJumpDialogNavigationWorker(
-            (_, _, _) => true,
+            (_, _, _, _) => true,
             _ => " C:\\observed ",
             (_, memory, _) =>
             {
@@ -51,7 +51,7 @@ public sealed class FileJumpDialogNavigationWorkerTests
     {
         string? collectedMemory = null;
         var worker = new FileJumpDialogNavigationWorker(
-            (_, _, _) => true,
+            (_, _, _, _) => true,
             _ => throw new InvalidOperationException(),
             (_, memory, _) =>
             {
@@ -70,7 +70,7 @@ public sealed class FileJumpDialogNavigationWorkerTests
     public void Execute_WhenCollectionFails_PreservesSuccessfulNavigationResult()
     {
         var worker = new FileJumpDialogNavigationWorker(
-            (_, _, _) => true,
+            (_, _, _, _) => true,
             _ => "C:\\observed",
             (_, _, _) => throw new InvalidOperationException());
 
@@ -81,10 +81,30 @@ public sealed class FileJumpDialogNavigationWorkerTests
         Assert.Null(result.Candidates);
     }
 
+    [Fact]
+    public void Execute_ForwardsKeyboardFallbackIntent()
+    {
+        bool? observed = null;
+        var worker = new FileJumpDialogNavigationWorker(
+            (_, _, _, allowKeyboardFallback) =>
+            {
+                observed = allowKeyboardFallback;
+                return false;
+            },
+            _ => null,
+            (_, _, _) => []);
+
+        var request = Request() with { AllowKeyboardFallback = false };
+        worker.Execute(request);
+
+        Assert.False(observed);
+    }
+
     private static FileJumpDialogNavigationRequest Request() => new(
         new IntPtr(42),
         "C:\\requested",
         AllowInject: true,
+        AllowKeyboardFallback: true,
         RememberedFolder: "C:\\remembered",
         RecentFolders: ["C:\\recent"]);
 }

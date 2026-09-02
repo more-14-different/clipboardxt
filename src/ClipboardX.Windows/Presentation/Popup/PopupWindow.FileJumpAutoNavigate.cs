@@ -77,7 +77,8 @@ public partial class PopupWindow : Window
                             _fileJumpAutoInteraction.MarkFirstJumpDone(capturedRoot);
                             DisarmFileJumpClickToNavigate();
                         }
-                    });
+                    },
+                    allowKeyboardFallback: false);
             }, DispatcherPriority.Normal);
         }
 

@@ -120,7 +120,8 @@ public partial class PopupWindow : Window
                 {
                     if (ok && doneRoot != IntPtr.Zero)
                         _fileJumpAutoInteraction.MarkFirstJumpDone(doneRoot);
-                });
+                },
+                allowKeyboardFallback: false);
         }
         catch (Exception ex)
         {

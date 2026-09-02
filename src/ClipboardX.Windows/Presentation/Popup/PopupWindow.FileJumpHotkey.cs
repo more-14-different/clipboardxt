@@ -134,7 +134,11 @@ public partial class PopupWindow : Window
             var pickerToClose = _activeFileJumpPicker;
             _fileJumpPickerOpen.Invalidate();
             ClearFileJumpDoubleTapState();
-            NavigateToFolderInBackground(dialogHwnd, candidates[prefer].Path, allowShellInject);
+            NavigateToFolderInBackground(
+                dialogHwnd,
+                candidates[prefer].Path,
+                allowShellInject,
+                allowKeyboardFallback: true);
             Dispatcher.BeginInvoke(() =>
             {
                 if (ReferenceEquals(_activeFileJumpPicker, pickerToClose))
@@ -152,7 +156,11 @@ public partial class PopupWindow : Window
             _fileJumpPickerOpen.Invalidate();
             ClearFileJumpDoubleTapState();
             var path = candidates[prefer].Path;
-            NavigateToFolderInBackground(dialogHwnd, path, allowShellInject);
+            NavigateToFolderInBackground(
+                dialogHwnd,
+                path,
+                allowShellInject,
+                allowKeyboardFallback: true);
             return;
         }
 
@@ -160,7 +168,11 @@ public partial class PopupWindow : Window
         {
             _fileJumpPickerOpen.Invalidate();
             ClearFileJumpDoubleTapState();
-            NavigateToFolderInBackground(dialogHwnd, candidates[prefer].Path, allowShellInject);
+            NavigateToFolderInBackground(
+                dialogHwnd,
+                candidates[prefer].Path,
+                allowShellInject,
+                allowKeyboardFallback: true);
             return;
         }
 
@@ -210,15 +222,23 @@ public partial class PopupWindow : Window
     }
 
     /// <summary>在后台 STA 线程执行文件对话框导航，避免 Thread.Sleep 阻塞 UI 线程。</summary>
-    private void NavigateToFolderInBackground(IntPtr dialogHwnd, string path, bool allowShellInject,
-        Action<bool>? onCompleted = null)
+    private void NavigateToFolderInBackground(
+        IntPtr dialogHwnd,
+        string path,
+        bool allowShellInject,
+        Action<bool>? onCompleted = null,
+        bool allowKeyboardFallback = true)
     {
         MarkFileJumpNavigationSuppressed(dialogHwnd, path);
         var th = new Thread(() =>
         {
             try
             {
-                var ok = FileDialogJumpHelper.TryNavigateToFolder(dialogHwnd, path, allowShellInject);
+                var ok = FileDialogJumpHelper.TryNavigateToFolder(
+                    dialogHwnd,
+                    path,
+                    allowShellInject,
+                    allowKeyboardFallback);
                 if (ok)
                 {
                     Dispatcher.BeginInvoke(() => _appSettings?.RecordRecentFolderUse(path),

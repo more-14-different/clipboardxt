@@ -154,7 +154,11 @@ public partial class PopupWindow : Window
         var autoNavigate = _appSettings.FileJumpAutoOnFirstClick;
         if (autoNavigate)
         {
-            NavigateToFolderInBackground(dialogHwnd, candidates[prefer].Path, allowShellInject);
+            NavigateToFolderInBackground(
+                dialogHwnd,
+                candidates[prefer].Path,
+                allowShellInject,
+                allowKeyboardFallback: false);
             _fileJumpAutoInteraction.MarkFirstJumpDone(dialogRootNow);
             DisarmFileJumpClickToNavigate();
         }

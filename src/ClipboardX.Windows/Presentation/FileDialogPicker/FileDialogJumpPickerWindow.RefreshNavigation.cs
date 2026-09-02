@@ -120,7 +120,7 @@ public partial class FileDialogJumpPickerWindow : Window
         if (!_autoForegroundStickyMode) return;
         if (string.IsNullOrWhiteSpace(path)) return;
         SelectedPath = path;
-        CommitNavigateKeepOpen(path);
+        CommitNavigateKeepOpen(path, allowKeyboardFallback: false);
     }
 
     private void CommitAndClose(string path)
@@ -130,7 +130,10 @@ public partial class FileDialogJumpPickerWindow : Window
     }
 
     /// <summary>粘性自动模式：只切换文件对话框目录并刷新列表，不关闭窗口。</summary>
-    private void CommitNavigateKeepOpen(string path, bool pasteText = false)
+    private void CommitNavigateKeepOpen(
+        string path,
+        bool pasteText = false,
+        bool allowKeyboardFallback = true)
     {
         var dlgHwnd = _fileDialogOwnerHwnd;
         var normalizedPath = NormalizeCommitNavigatePath(path);
@@ -228,8 +231,9 @@ public partial class FileDialogJumpPickerWindow : Window
             dlgHwnd,
             intent.ActionPath,
             allowInject,
-            memBefore,
-            _settings.RecentFileDialogFolders.ToList());
+            AllowKeyboardFallback: allowKeyboardFallback,
+            RememberedFolder: memBefore,
+            RecentFolders: _settings.RecentFileDialogFolders.ToList());
 
         // 导航过程会通过 SendInput 向目标对话框发送键盘事件（Alt+N / Ctrl+A / 路径 / Enter）；
         // 低级键盘钩子仍在运行，会拦截 Enter 并再次 CommitSelection → 死循环。

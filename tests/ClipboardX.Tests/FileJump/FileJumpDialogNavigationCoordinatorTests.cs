@@ -68,7 +68,7 @@ public sealed class FileJumpDialogNavigationCoordinatorTests
         var background = new Queue<Action>();
         var ui = new Queue<Action>();
         var worker = new FileJumpDialogNavigationWorker(
-            (_, _, _) => false,
+            (_, _, _, _) => false,
             _ => null,
             (_, _, _) => []);
         var coordinator = new FileJumpDialogNavigationCoordinator(
@@ -107,7 +107,7 @@ public sealed class FileJumpDialogNavigationCoordinatorTests
     {
         var background = new Queue<Action>();
         var worker = new FileJumpDialogNavigationWorker(
-            (_, _, _) => true,
+            (_, _, _, _) => true,
             _ => null,
             (_, _, _) => []);
         var coordinator = new FileJumpDialogNavigationCoordinator(
@@ -127,12 +127,13 @@ public sealed class FileJumpDialogNavigationCoordinatorTests
         Queue<Action> ui)
     {
         var worker = new FileJumpDialogNavigationWorker(
-            (_, path, _) => true,
+            (_, path, _, _) => true,
             _ => null,
             (_, _, _) => []);
         return new FileJumpDialogNavigationCoordinator(worker, background.Enqueue, ui.Enqueue);
     }
 
     private static FileJumpDialogNavigationRequest Request(string path) => new(
-        new IntPtr(42), path, AllowInject: true, RememberedFolder: null, RecentFolders: []);
+        new IntPtr(42), path, AllowInject: true, AllowKeyboardFallback: true,
+        RememberedFolder: null, RecentFolders: []);
 }

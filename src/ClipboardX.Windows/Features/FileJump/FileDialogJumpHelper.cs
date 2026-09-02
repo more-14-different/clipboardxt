@@ -6,10 +6,12 @@ namespace ClipboardManager;
 internal static partial class FileDialogJumpHelper
 {
     /// <param name="allowShellInject">为 false 时不注入宿主进程，仅走 UIA/地址栏等模拟。</param>
+    /// <param name="allowKeyboardFallback">为 false 时只允许注入，不向对话框模拟输入。</param>
     public static bool TryNavigateToFolder(
         IntPtr dialogHwnd,
         string folderPath,
-        bool allowShellInject = true)
+        bool allowShellInject = true,
+        bool allowKeyboardFallback = true)
     {
         var path = NormalizeFolderPathForNavigation(folderPath);
         if (!Directory.Exists(path)) return false;
@@ -29,7 +31,12 @@ internal static partial class FileDialogJumpHelper
             : null;
 
         if (kind == FileDialogKind.None && customRule != null)
-            return TryNavigateCustomRule(dialogHwnd, path, allowShellInject, customRule);
+            return TryNavigateCustomRule(
+                dialogHwnd,
+                path,
+                allowShellInject,
+                allowKeyboardFallback,
+                customRule);
 
         if (kind == FileDialogKind.None) return false;
 
@@ -48,6 +55,14 @@ internal static partial class FileDialogJumpHelper
                     $"shell inject reached target despite failure status path=\"{path}\" hwnd=0x{dialogHwnd.ToInt64():X}");
                 return true;
             }
+        }
+
+        if (!allowKeyboardFallback)
+        {
+            ShellNavigateLog.Write(
+                "filejump",
+                $"injection-only navigation gave up path=\"{path}\" hwnd=0x{dialogHwnd.ToInt64():X}");
+            return false;
         }
 
         if (kind == FileDialogKind.SysListView)

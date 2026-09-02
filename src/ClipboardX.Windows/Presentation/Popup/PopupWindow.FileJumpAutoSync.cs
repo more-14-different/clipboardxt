@@ -168,7 +168,11 @@ public partial class PopupWindow : Window
                             return;
                         ShellNavigateLog.Write("filejump",
                             $"auto-sync navigating from \"{currentFolder ?? "(unreadable)"}\" to \"{capturedPreferred}\"");
-                        NavigateToFolderInBackground(capturedDialog, capturedPreferred, capturedAllowInject);
+                        NavigateToFolderInBackground(
+                            capturedDialog,
+                            capturedPreferred,
+                            capturedAllowInject,
+                            allowKeyboardFallback: false);
                     }, DispatcherPriority.Normal);
                 }) { IsBackground = true, Name = "ClipboardX-AutoSyncRead" };
                 thRead.Start();

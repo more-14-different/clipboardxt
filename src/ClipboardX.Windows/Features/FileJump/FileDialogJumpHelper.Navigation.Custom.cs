@@ -33,7 +33,12 @@ internal static partial class FileDialogJumpHelper
 
         foreach (var s in order)
         {
-            TryApplyCustomDialogStrategy(s, dialogHwnd, norm, allowShellInject);
+            TryApplyCustomDialogStrategy(
+                s,
+                dialogHwnd,
+                norm,
+                allowShellInject,
+                allowKeyboardFallback: true);
             Thread.Sleep(480);
             if (TryReadCurrentFolder(dialogHwnd, out var after, relaxed: true)
                 && PathsLooselyEqual(after, norm))
@@ -71,11 +76,17 @@ internal static partial class FileDialogJumpHelper
         IntPtr dialogHwnd,
         string path,
         bool allowShellInject,
+        bool allowKeyboardFallback,
         CustomFileDialogRule rule)
     {
         foreach (var s in BuildCustomStrategyOrder(rule))
         {
-            if (TryApplyCustomDialogStrategy(s, dialogHwnd, path, allowShellInject))
+            if (TryApplyCustomDialogStrategy(
+                    s,
+                    dialogHwnd,
+                    path,
+                    allowShellInject,
+                    allowKeyboardFallback))
                 return true;
         }
 
@@ -86,9 +97,13 @@ internal static partial class FileDialogJumpHelper
         string strategyId,
         IntPtr dialogHwnd,
         string normalizedExistingDir,
-        bool allowShellInject)
+        bool allowShellInject,
+        bool allowKeyboardFallback)
     {
         var id = strategyId.Trim().ToLowerInvariant();
+        if (!allowKeyboardFallback && id != "shell_inject")
+            return false;
+
         try
         {
             switch (id)

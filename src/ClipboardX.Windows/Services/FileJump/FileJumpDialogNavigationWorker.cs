@@ -4,6 +4,7 @@ internal sealed record FileJumpDialogNavigationRequest(
     IntPtr DialogHwnd,
     string RequestedPath,
     bool AllowInject,
+    bool AllowKeyboardFallback,
     string? RememberedFolder,
     IReadOnlyList<string> RecentFolders);
 
@@ -18,7 +19,7 @@ internal sealed record FileJumpDialogNavigationResult(
 /// </summary>
 internal sealed class FileJumpDialogNavigationWorker
 {
-    private readonly Func<IntPtr, string, bool, bool> _navigate;
+    private readonly Func<IntPtr, string, bool, bool, bool> _navigate;
     private readonly Func<IntPtr, string?> _readCurrentFolder;
     private readonly Func<IntPtr, string?, IReadOnlyList<string>, List<FileJumpCandidate>> _collect;
 
@@ -35,7 +36,7 @@ internal sealed class FileJumpDialogNavigationWorker
     }
 
     internal FileJumpDialogNavigationWorker(
-        Func<IntPtr, string, bool, bool> navigate,
+        Func<IntPtr, string, bool, bool, bool> navigate,
         Func<IntPtr, string?> readCurrentFolder,
         Func<IntPtr, string?, IReadOnlyList<string>, List<FileJumpCandidate>> collect)
     {
@@ -48,7 +49,11 @@ internal sealed class FileJumpDialogNavigationWorker
     {
         try
         {
-            if (!_navigate(request.DialogHwnd, request.RequestedPath, request.AllowInject))
+            if (!_navigate(
+                    request.DialogHwnd,
+                    request.RequestedPath,
+                    request.AllowInject,
+                    request.AllowKeyboardFallback))
                 return new FileJumpDialogNavigationResult(false, null, null);
         }
         catch
