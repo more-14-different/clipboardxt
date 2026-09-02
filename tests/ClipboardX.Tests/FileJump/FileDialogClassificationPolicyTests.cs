@@ -73,7 +73,7 @@ public sealed class FileDialogClassificationPolicyTests
         Assert.False(_policy.IsWpsSuiteFileDialog(
             "wps", "#32770", "保存更改?",
             hasOwner: () => true,
-            hasFileDialogishChildren: () => false,
+            getDescendantClassSummary: () => Summary(),
             getWindowShape: () => new WpsWindowShape(true, true, 600, 400)));
     }
 
@@ -86,7 +86,7 @@ public sealed class FileDialogClassificationPolicyTests
         bool visible, bool enabled, int width, int height)
     {
         Assert.False(_policy.IsWpsSuiteFileDialog(
-            "wps", "Qt5152QWindowIcon", "", () => true, () => false,
+            "wps", "Qt5152QWindowIcon", "", () => true, () => Summary(),
             () => new WpsWindowShape(visible, enabled, width, height)));
     }
 
@@ -96,7 +96,7 @@ public sealed class FileDialogClassificationPolicyTests
     public void IsWpsSuiteFileDialog_RejectsToolSaveBitsQtAuxiliaryWindows(string className)
     {
         Assert.False(_policy.IsWpsSuiteFileDialog(
-            "wps", className, "", () => true, () => false,
+            "wps", className, "", () => true, () => Summary(),
             () => new WpsWindowShape(true, true, 600, 400)));
     }
 
@@ -109,7 +109,7 @@ public sealed class FileDialogClassificationPolicyTests
             () => throw new InvalidOperationException()));
         Assert.True(_policy.IsWpsSuiteFileDialog(
             "wps", "#32770", "", () => throw new InvalidOperationException(),
-            () => true,
+            () => Summary("DirectUIHWND", "ToolbarWindow32", "Edit"),
             () => throw new InvalidOperationException()));
     }
 
@@ -117,7 +117,7 @@ public sealed class FileDialogClassificationPolicyTests
     public void IsWpsSuiteFileDialog_AcceptsValidOwnerBackedEmptyQtDialog()
     {
         Assert.True(_policy.IsWpsSuiteFileDialog(
-            "wps", "Qt5152QWindowIcon", "", () => true, () => false,
+            "wps", "Qt5152QWindowIcon", "", () => true, () => Summary(),
             () => new WpsWindowShape(true, true, 360, 240)));
     }
 
@@ -151,11 +151,32 @@ public sealed class FileDialogClassificationPolicyTests
     }
 
     [Fact]
+    public void IsWpsSuiteFileDialog_RequiresStructuredChildrenForUntitledCommonDialog()
+    {
+        Assert.False(_policy.IsWpsSuiteFileDialog(
+            "wps", "#32770", "", () => throw new InvalidOperationException(),
+            () => Summary("Edit"),
+            () => throw new InvalidOperationException()));
+        Assert.True(_policy.IsWpsSuiteFileDialog(
+            "wps", "#32770", "", () => throw new InvalidOperationException(),
+            () => Summary("SysListView32", "ToolbarWindow32", "Edit"),
+            () => throw new InvalidOperationException()));
+    }
+
+    [Fact]
     public void ShouldExcludeIdmMainWindow_RejectsOnlyOwnerlessNonDialogShell()
     {
         Assert.True(_policy.ShouldExcludeIdmMainWindow("idman", hasOwner: false, "IDM"));
         Assert.False(_policy.ShouldExcludeIdmMainWindow("idman", hasOwner: true, "IDM"));
         Assert.False(_policy.ShouldExcludeIdmMainWindow("idman", hasOwner: false, "Open File"));
         Assert.False(_policy.ShouldExcludeIdmMainWindow("other", hasOwner: false, "IDM"));
+    }
+
+    private static FileDialogClassSummary Summary(params string[] classNames)
+    {
+        var summary = new FileDialogClassSummary();
+        foreach (var className in classNames)
+            summary.Observe(className);
+        return summary;
     }
 }

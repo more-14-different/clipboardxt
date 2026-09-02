@@ -122,31 +122,34 @@ internal static partial class FileDialogJumpHelper
                 case "qt_alt_n":
                 {
                     var folderWithSlash = Path.GetFullPath(normalizedExistingDir).TrimEnd('\\', '/') + "\\";
-                    ActivateDialog(dialogHwnd);
-                    Thread.Sleep(50);
-                    TryNavigateQtFileDialog(dialogHwnd, folderWithSlash);
-                    return true;
+                    return TryNavigateQtFileDialog(dialogHwnd, folderWithSlash);
                 }
                 case "alt_d_value_enter":
-                    ActivateDialog(dialogHwnd);
+                    if (!ActivateDialog(dialogHwnd)) return false;
                     Thread.Sleep(100);
+                    if (!IsTargetDialogForeground(dialogHwnd)) return false;
                     SendAltD();
                     Thread.Sleep(160);
-                    if (TrySetFocusedAddressValue(Path.GetFullPath(normalizedExistingDir)))
+                    if (TryGetSafeFocusedAddressControl(dialogHwnd, out var focused, out _)
+                        && TrySetFocusedAddressValue(focused, Path.GetFullPath(normalizedExistingDir)))
                     {
                         Thread.Sleep(50);
+                        if (!IsTargetDialogForeground(dialogHwnd)) return false;
                         SendEnter();
                         return true;
                     }
 
                     return false;
                 case "ctrl_l_type_enter":
-                    ActivateDialog(dialogHwnd);
+                    if (!ActivateDialog(dialogHwnd)) return false;
                     Thread.Sleep(60);
+                    if (!IsTargetDialogForeground(dialogHwnd)) return false;
                     SendCtrlL();
                     Thread.Sleep(120);
+                    if (!TryGetSafeFocusedAddressControl(dialogHwnd, out _, out _)) return false;
                     SendUnicodeString(Path.GetFullPath(normalizedExistingDir));
                     Thread.Sleep(50);
+                    if (!IsTargetDialogForeground(dialogHwnd)) return false;
                     SendEnter();
                     return true;
                 default:

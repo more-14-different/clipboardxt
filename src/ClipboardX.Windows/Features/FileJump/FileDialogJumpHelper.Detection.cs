@@ -162,30 +162,8 @@ internal static partial class FileDialogJumpHelper
             className,
             title,
             () => Win32.GetWindow(hwnd, Win32.GW_OWNER) != IntPtr.Zero,
-            () => HasFileDialogishDescendant(hwnd),
+            () => CollectDescendantClassSummary(hwnd),
             () => GetWpsWindowShape(hwnd));
-    }
-
-    private static bool HasFileDialogishDescendant(IntPtr root)
-    {
-        var found = false;
-        var nodeCount = 0;
-        const int maxNodes = 500;
-        Win32.EnumChildWindows(root, (child, _) =>
-        {
-            if (++nodeCount > maxNodes)
-                return false;
-
-            var className = Win32.GetWindowClassName(child);
-            found = className.Contains("Edit", StringComparison.OrdinalIgnoreCase)
-                    || className.Contains("ComboBox", StringComparison.OrdinalIgnoreCase)
-                    || className.Equals("SHELLDLL_DefView", StringComparison.Ordinal)
-                    || className.Equals("SysListView32", StringComparison.OrdinalIgnoreCase)
-                    || className.Contains("DirectUIHWND", StringComparison.Ordinal)
-                    || className.Equals("ToolbarWindow32", StringComparison.OrdinalIgnoreCase);
-            return !found;
-        }, IntPtr.Zero);
-        return found;
     }
 
     private static WpsWindowShape GetWpsWindowShape(IntPtr hwnd)

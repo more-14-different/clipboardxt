@@ -1,5 +1,4 @@
 using System.IO;
-using System.Text;
 using System.Windows.Automation;
 
 namespace ClipboardManager;
@@ -25,35 +24,39 @@ internal static partial class FileDialogJumpHelper
             return TryNavigateQtFileDialog(dialogHwnd, folderWithSlash);
         }
 
-        ActivateDialog(dialogHwnd);
+        if (!ActivateDialog(dialogHwnd)) return false;
         Thread.Sleep(100);
 
         if (TryWpsSetPathViaValuePattern(dialogHwnd, norm))
         {
             Thread.Sleep(60);
+            if (!IsTargetDialogForeground(dialogHwnd)) return false;
             SendEnter();
             Thread.Sleep(120);
             return true;
         }
 
         var comboEdit = FindComboBoxExEmbeddedEdit(dialogHwnd);
-        if (comboEdit != IntPtr.Zero && TryWpsFillEditWithFolderAndEnter(comboEdit, folderWithSlash))
+        if (comboEdit != IntPtr.Zero && TryWpsFillEditWithFolderAndEnter(dialogHwnd, comboEdit, folderWithSlash))
             return true;
 
         var bottomInput = FindBottomMostPathInputHwnd(dialogHwnd);
-        if (bottomInput != IntPtr.Zero && TryWpsFillEditWithFolderAndEnter(bottomInput, folderWithSlash))
+        if (bottomInput != IntPtr.Zero && TryWpsFillEditWithFolderAndEnter(dialogHwnd, bottomInput, folderWithSlash))
             return true;
 
         if (TryNavigateReBarF4AddressEdit(dialogHwnd, folderWithSlash, bottomInput))
             return true;
 
+        if (!IsTargetDialogForeground(dialogHwnd)) return false;
         SendAltD();
         Thread.Sleep(160);
         try
         {
-            if (TrySetFocusedAddressValue(norm))
+            if (TryGetSafeFocusedAddressControl(dialogHwnd, out var focused, out _)
+                && TrySetFocusedAddressValue(focused, norm))
             {
                 Thread.Sleep(50);
+                if (!IsTargetDialogForeground(dialogHwnd)) return false;
                 SendEnter();
                 Thread.Sleep(120);
                 return true;
@@ -63,10 +66,14 @@ internal static partial class FileDialogJumpHelper
 
         ShellNavigateLog.Write("wps",
             $"TryNavigateWpsCustom 回退 Ctrl+L；class={Win32.GetWindowClassName(dialogHwnd)} title={Win32.GetWindowText(dialogHwnd)}");
+        if (!IsTargetDialogForeground(dialogHwnd)) return false;
         SendCtrlL();
         Thread.Sleep(120);
+        if (!TryGetSafeFocusedAddressControl(dialogHwnd, out _, out _))
+            return false;
         SendUnicodeString(norm);
         Thread.Sleep(50);
+        if (!IsTargetDialogForeground(dialogHwnd)) return false;
         SendEnter();
         Thread.Sleep(120);
         return true;
@@ -84,14 +91,18 @@ internal static partial class FileDialogJumpHelper
     /// </summary>
     private static bool TryNavigateQtFileDialog(IntPtr dialogHwnd, string folderWithSlash)
     {
-        ActivateDialog(dialogHwnd);
+        if (!ActivateDialog(dialogHwnd)) return false;
         Thread.Sleep(50);
+        if (!IsTargetDialogForeground(dialogHwnd)) return false;
         SendAltN();
         Thread.Sleep(30);
+        if (!IsTargetDialogForeground(dialogHwnd)) return false;
         SendCtrlA();
         Thread.Sleep(10);
+        if (!IsTargetDialogForeground(dialogHwnd)) return false;
         SendUnicodeString(folderWithSlash);
         Thread.Sleep(10);
+        if (!IsTargetDialogForeground(dialogHwnd)) return false;
         SendEnter();
         return true;
     }
@@ -121,25 +132,27 @@ internal static partial class FileDialogJumpHelper
         return found;
     }
 
-    private static bool TryWpsFillEditWithFolderAndEnter(IntPtr hwnd, string folderWithSlash)
+    private static bool TryWpsFillEditWithFolderAndEnter(
+        IntPtr dialogHwnd,
+        IntPtr hwnd,
+        string folderWithSlash)
     {
-        if (hwnd == IntPtr.Zero) return false;
+        if (hwnd == IntPtr.Zero
+            || !IsSafeAddressControl(dialogHwnd, hwnd, Win32.GetWindowClassName(hwnd)))
+            return false;
         try
         {
-            var cap = (int)(long)Win32.SendMessage(hwnd, Win32.WM_GETTEXTLENGTH, IntPtr.Zero, IntPtr.Zero);
-            if (cap < 0) cap = 0;
-            cap = Math.Min(cap + 64, 32767);
-            var oldSb = new StringBuilder(Math.Max(cap, 256));
-            Win32.SendMessage(hwnd, Win32.WM_GETTEXT, (IntPtr)oldSb.Capacity, oldSb);
-            var oldText = oldSb.ToString();
+            if (!TryReadWin32EditText(hwnd, out var oldText)
+                || !TrySetWin32EditTextWithReadback(hwnd, folderWithSlash))
+                return false;
 
-            Win32.SendMessage(hwnd, Win32.WM_SETTEXT, IntPtr.Zero, folderWithSlash);
             Win32.SetFocus(hwnd);
             Thread.Sleep(40);
+            if (!IsTargetDialogForeground(dialogHwnd)) return false;
             SendEnter();
             Thread.Sleep(120);
 
-            Win32.SendMessage(hwnd, Win32.WM_SETTEXT, IntPtr.Zero, oldText);
+            TrySetWin32EditTextWithReadback(hwnd, oldText);
             return true;
         }
         catch

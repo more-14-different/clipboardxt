@@ -6,16 +6,17 @@ namespace ClipboardX.Tests;
 public sealed class AddressBarFallbackPolicyTests
 {
     [Theory]
-    [InlineData(true, "Edit", 20, 400, true)]
-    [InlineData(false, "Edit", 20, 400, false)]
-    [InlineData(true, "Button", 20, 400, false)]
-    [InlineData(true, "Edit", 300, 400, false)]
-    [InlineData(true, "ComboBox", 219, 400, true)]
-    [InlineData(true, "DirectUIHWND", 220, 400, false)]
+    [InlineData(true, "Edit", 20, 40, 400, true)]
+    [InlineData(false, "Edit", 20, 40, 400, false)]
+    [InlineData(true, "Button", 20, 40, 400, false)]
+    [InlineData(true, "Edit", 200, 220, 400, false)]
+    [InlineData(true, "ComboBox", 199, 219, 400, true)]
+    [InlineData(true, "DirectUIHWND", 200, 220, 400, false)]
     public void IsSafeFocus_RequiresDialogEditableControlInUpperRegion(
         bool belongsToDialog,
         string className,
         int focusTop,
+        int focusBottom,
         int dialogHeight,
         bool expected)
     {
@@ -25,8 +26,9 @@ public sealed class AddressBarFallbackPolicyTests
                 belongsToDialog,
                 className,
                 focusTop,
+                focusBottom,
                 dialogTop: 0,
-                dialogHeight));
+                dialogBottom: dialogHeight));
     }
 
     [Theory]
@@ -38,8 +40,38 @@ public sealed class AddressBarFallbackPolicyTests
             belongsToDialog: true,
             className: "Edit",
             focusTop: 0,
+            focusBottom: 1,
             dialogTop: 0,
-            dialogHeight));
+            dialogBottom: dialogHeight));
+    }
+
+    [Theory]
+    [InlineData(-1, 20)]
+    [InlineData(20, 401)]
+    [InlineData(-1, 401)]
+    public void IsSafeFocus_RejectsControlsOutsideTheDialogBounds(int focusTop, int focusBottom)
+    {
+        Assert.False(AddressBarFallbackPolicy.IsSafeFocus(
+            belongsToDialog: true,
+            className: "Edit",
+            focusTop,
+            focusBottom,
+            dialogTop: 0,
+            dialogBottom: 400));
+    }
+
+    [Theory]
+    [InlineData(true, true, true)]
+    [InlineData(false, true, false)]
+    [InlineData(true, false, false)]
+    public void CanSendKeyboardInput_RequiresSuccessfulActivationAndTargetForeground(
+        bool activationSucceeded,
+        bool foregroundRootMatchesTarget,
+        bool expected)
+    {
+        Assert.Equal(expected, AddressBarFallbackPolicy.CanSendKeyboardInput(
+            activationSucceeded,
+            foregroundRootMatchesTarget));
     }
 
     [Fact]
@@ -59,6 +91,8 @@ public sealed class AddressBarFallbackPolicyTests
 
         Assert.True(gate >= 0 && gate < writeAndEnter,
             "The ReBar/F4 path must validate root, class and geometry before it writes a path or presses Enter.");
+        Assert.Contains("TryWpsFillEditWithFolderAndEnter(dialogHwnd, focused, folderWithSlash)", rebarMethod);
+        Assert.Contains("TrySetWin32EditTextWithReadback", source, StringComparison.Ordinal);
     }
 
     private static string FindRepositoryRoot()

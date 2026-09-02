@@ -7,10 +7,12 @@ internal static class AddressBarFallbackPolicy
         bool belongsToDialog,
         string className,
         int focusTop,
+        int focusBottom,
         int dialogTop,
-        int dialogHeight)
+        int dialogBottom)
     {
-        if (!belongsToDialog || dialogHeight <= 0)
+        if (!belongsToDialog || dialogBottom <= dialogTop
+            || focusTop < dialogTop || focusBottom > dialogBottom || focusBottom <= focusTop)
             return false;
 
         var isEditableAddressControl =
@@ -19,8 +21,13 @@ internal static class AddressBarFallbackPolicy
             || className.Contains("DirectUIHWND", StringComparison.Ordinal);
 
         return isEditableAddressControl
-               && (long)(focusTop - dialogTop) * 100 < (long)dialogHeight * 55;
+               && (long)(focusBottom - dialogTop) * 100 < (long)(dialogBottom - dialogTop) * 55;
     }
+
+    internal static bool CanSendKeyboardInput(
+        bool activationSucceeded,
+        bool foregroundRootMatchesTarget) =>
+        activationSucceeded && foregroundRootMatchesTarget;
 }
 
 /// <summary>Win32-free signals used to reject WPS auxiliary Qt windows.</summary>
