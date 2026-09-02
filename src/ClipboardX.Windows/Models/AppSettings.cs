@@ -240,6 +240,9 @@ public partial class AppSettings
 
     public List<KeyPassthroughRule> KeyPassthroughRules { get; set; } = new();
 
-    /// <summary>旧版兼容数据；常用排序不再使用累计次数。</summary>
+    /// <summary>常用路径累计使用次数；键为规范化后的完整路径。</summary>
     public Dictionary<string, int> FolderConfirmCounts { get; set; } = new(StringComparer.OrdinalIgnoreCase);
+
+    /// <summary>常用路径最近一次由外部动作标注的来源；普通面板操作不覆盖已有来源。</summary>
+    public Dictionary<string, string> RecentFolderSources { get; set; } = new(StringComparer.OrdinalIgnoreCase);
 }

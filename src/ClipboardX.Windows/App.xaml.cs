@@ -125,6 +125,50 @@ public partial class App : Application
             return;
 
         var addFolderFavoriteRequested = FolderFavoriteCommand.IsRequested(e.Args);
+        var recordFolderUseRequested = FolderUseCommand.IsRequested(e.Args);
+        FolderUseCommand.Request? requestedFolderUse = null;
+        if (recordFolderUseRequested)
+        {
+            if (!FolderUseCommand.TryParse(e.Args, out requestedFolderUse))
+            {
+                ShutdownFolderFavoriteCommand(2);
+                return;
+            }
+
+            if (FolderUseCommand.TrySendToRunningInstance(requestedFolderUse))
+            {
+                ShutdownFolderFavoriteCommand(0);
+                return;
+            }
+
+            using var commandMutex = new Mutex(true, AppPaths.MutexName, out var isNewForCommand);
+            if (!isNewForCommand)
+            {
+                var sent = FolderUseCommand.TrySendToRunningInstance(
+                    requestedFolderUse, timeoutMilliseconds: 1800);
+                ShutdownFolderFavoriteCommand(sent ? 0 : 3);
+                return;
+            }
+
+            bool recorded;
+            try
+            {
+                _settings = AppSettings.Load();
+                recorded = FolderUseCommand.TryRecord(_settings, requestedFolderUse, out _);
+            }
+            catch (Exception ex)
+            {
+                ShowSettingsLoadFailure(ex);
+                recorded = false;
+            }
+            finally
+            {
+                commandMutex.ReleaseMutex();
+            }
+            ShutdownFolderFavoriteCommand(recorded ? 0 : 2);
+            return;
+        }
+
         string? requestedFavoritePath = null;
         if (addFolderFavoriteRequested)
         {
@@ -183,7 +227,7 @@ public partial class App : Application
         if (ProcessElevation.ShouldRequestElevation(
                 _settings.RunAsAdministrator,
                 ProcessElevation.IsCurrentProcessElevated(),
-                addFolderFavoriteRequested))
+                addFolderFavoriteRequested || recordFolderUseRequested))
         {
             if (ProcessElevation.TryStartElevatedCopyAndExit(e.Args))
             {
@@ -222,6 +266,7 @@ public partial class App : Application
 
         _popup = new PopupWindow();
         _popup.Initialize(_settings);
+        StartFolderUseCommandServer();
         StartFileTransferCommandServer();
         _popup.SettingsRequested += OpenSettings;
         _popup.BatchPasteModeChanged += (_, _) =>
@@ -305,6 +350,8 @@ public partial class App : Application
 
         _folderFavoriteCommandServer?.Dispose();
         _folderFavoriteCommandServer = null;
+        _folderUseCommandServer?.Dispose();
+        _folderUseCommandServer = null;
         _fileTransferCaptureGateServer?.Dispose();
         _fileTransferCaptureGateServer = null;
         _fileTransferCommandServer?.Dispose();

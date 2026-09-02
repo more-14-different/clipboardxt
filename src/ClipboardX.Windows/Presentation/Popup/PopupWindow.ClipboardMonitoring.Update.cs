@@ -98,6 +98,7 @@ public partial class PopupWindow : Window
                     var te = new ClipboardEntry { Type = EntryType.Text, TextContent = text, Source = source?.Clone() };
                     PreserveDuplicateSourceIfNeeded(te,
                         x => x.Type == EntryType.Text && !x.IsQuickPaste && x.TextContent == text);
+                    ApplyPendingExternalFolderSource(te);
                     DeduplicateText(text);
                     _allItems.Insert(0, te);
                     TrimItems();

@@ -171,6 +171,33 @@ internal sealed partial class ClipboardHistoryStore
         }
     }
 
+    public void TryUpdateSourceCaptureMethod(ClipboardEntry entry)
+    {
+        if (entry.PersistedId is not long persistedId || persistedId <= 0) return;
+        try
+        {
+            using var conn = Open();
+            using var cmd = conn.CreateCommand();
+            cmd.CommandText =
+                """
+                UPDATE clipboard_history
+                SET source_capture_method = @method,
+                    source_search_text = @sourceSearch,
+                    pinyin_blob = @py
+                WHERE id = @id
+                """;
+            cmd.Parameters.AddWithValue("@method", (object?)entry.Source?.CaptureMethod ?? DBNull.Value);
+            cmd.Parameters.AddWithValue("@sourceSearch", entry.SourceSearchText);
+            cmd.Parameters.AddWithValue("@py", PinyinSearchIndex.BuildBlob(entry.FullSearchableText, PinyinFilterMode));
+            cmd.Parameters.AddWithValue("@id", persistedId);
+            cmd.ExecuteNonQuery();
+        }
+        catch
+        {
+            // ignore
+        }
+    }
+
     public void TryUpdateOcrText(long persistedId, string? ocrText)
     {
         if (persistedId <= 0) return;

@@ -116,6 +116,10 @@ public sealed class AppSettingsCopyTests
         {
             ["C:\\target"] = 3
         };
+        var recentSources = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase)
+        {
+            ["C:\\target"] = "ahk的win-c"
+        };
         var target = new AppSettings
         {
             PinyinFilterMode = PinyinFilterModes.Xiaohe,
@@ -133,7 +137,8 @@ public sealed class AppSettingsCopyTests
             FolderFavorites = favorites,
             LastFileDialogFolder = "C:\\target",
             RecentFileDialogFolders = recentFolders,
-            FolderConfirmCounts = confirmCounts
+            FolderConfirmCounts = confirmCounts,
+            RecentFolderSources = recentSources
         };
         var source = new AppSettings
         {
@@ -152,7 +157,8 @@ public sealed class AppSettingsCopyTests
             FolderFavorites = [new FolderFavoriteEntry { Phrase = "source", Path = "C:\\source" }],
             LastFileDialogFolder = "C:\\source",
             RecentFileDialogFolders = ["C:\\source"],
-            FolderConfirmCounts = new Dictionary<string, int> { ["C:\\source"] = 9 }
+            FolderConfirmCounts = new Dictionary<string, int> { ["C:\\source"] = 9 },
+            RecentFolderSources = new Dictionary<string, string> { ["C:\\source"] = "source" }
         };
 
         target.ApplyEditableSettingsFrom(source);
@@ -173,6 +179,7 @@ public sealed class AppSettingsCopyTests
         Assert.Equal("C:\\target", target.LastFileDialogFolder);
         Assert.Same(recentFolders, target.RecentFileDialogFolders);
         Assert.Same(confirmCounts, target.FolderConfirmCounts);
+        Assert.Same(recentSources, target.RecentFolderSources);
     }
 
     [Fact]

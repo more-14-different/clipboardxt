@@ -8,11 +8,13 @@ internal static class PanelDataStore
 {
     private sealed class FileJumpState
     {
-        public int Version { get; set; } = 1;
+        public int Version { get; set; } = 2;
         public List<FolderFavoriteEntry> Favorites { get; set; } = new();
         public List<string> RecentFolders { get; set; } = new();
         public string LastFolder { get; set; } = "";
         public Dictionary<string, int> ConfirmationCounts { get; set; } =
+            new(StringComparer.OrdinalIgnoreCase);
+        public Dictionary<string, string> RecentSources { get; set; } =
             new(StringComparer.OrdinalIgnoreCase);
     }
 
@@ -37,6 +39,9 @@ internal static class PanelDataStore
         settings.FolderConfirmCounts = state.ConfirmationCounts != null
             ? new Dictionary<string, int>(state.ConfirmationCounts, StringComparer.OrdinalIgnoreCase)
             : new Dictionary<string, int>(StringComparer.OrdinalIgnoreCase);
+        settings.RecentFolderSources = state.RecentSources != null
+            ? new Dictionary<string, string>(state.RecentSources, StringComparer.OrdinalIgnoreCase)
+            : new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
     }
 
     public static void Save(AppSettings settings) =>
@@ -69,6 +74,9 @@ internal static class PanelDataStore
             LastFolder = settings.LastFileDialogFolder,
             ConfirmationCounts = new Dictionary<string, int>(
                 settings.FolderConfirmCounts,
+                StringComparer.OrdinalIgnoreCase),
+            RecentSources = new Dictionary<string, string>(
+                settings.RecentFolderSources,
                 StringComparer.OrdinalIgnoreCase),
         };
         AtomicFile.WriteAllText(path, JsonSerializer.Serialize(state, Options));

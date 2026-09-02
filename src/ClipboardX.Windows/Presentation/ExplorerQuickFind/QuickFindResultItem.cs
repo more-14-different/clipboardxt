@@ -83,7 +83,10 @@ public sealed class QuickFindResultItem : INotifyPropertyChanged
         {
             var chips = new List<SearchMetadataChip>();
             if (IsRecent)
-                chips.Add(new SearchMetadataChip("常用", false, Tone: "Recent"));
+                chips.Add(new SearchMetadataChip(
+                    $"{UiLanguage.T("常用")} x {Math.Max(1, UseCount)}",
+                    false,
+                    Tone: "Recent"));
             if (IsDirectChild && !IsGlobalMatch)
                 chips.Add(new SearchMetadataChip("当前文件夹", false, Tone: "CurrentFolder"));
             if (IsGlobalMatch)

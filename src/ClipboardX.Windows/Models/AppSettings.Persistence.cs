@@ -127,6 +127,7 @@ public partial class AppSettings
             settings.RecentFolderAutoAddMinCount = 1;
         settings.FolderFavorites ??= new List<FolderFavoriteEntry>();
         settings.FolderConfirmCounts ??= new Dictionary<string, int>(StringComparer.OrdinalIgnoreCase);
+        settings.RecentFolderSources ??= new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
         MigrateRecentFileDialogFolders(settings);
         settings.PasteSimulationMode = PasteSimulationModes.Normalize(settings.PasteSimulationMode);
         settings.PinyinFilterMode = PinyinFilterModes.Normalize(settings.PinyinFilterMode);

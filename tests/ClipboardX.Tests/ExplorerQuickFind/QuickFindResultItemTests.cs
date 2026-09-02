@@ -48,6 +48,30 @@ public sealed class QuickFindResultItemTests
     }
 
     [Fact]
+    public void RecentChip_IncludesUseCount()
+    {
+        var root = Path.Combine(Path.GetTempPath(), "ClipboardX-QuickFindRecent-" + Guid.NewGuid().ToString("N"));
+        Directory.CreateDirectory(root);
+        var path = Path.Combine(root, "recent.txt");
+        File.WriteAllText(path, "recent");
+        try
+        {
+            var data = new ExplorerQuickFindDataStore(Path.Combine(root, "state.json"));
+            data.RecordUse(path);
+            data.RecordUse(path);
+            var item = QuickFindResultItem.FromFullPaths([path], root).Single();
+
+            item.ApplyMetadata(data.Snapshot());
+
+            Assert.Contains(item.MetadataChips, chip => chip.Tone == "Recent" && chip.Text.EndsWith("x 2"));
+        }
+        finally
+        {
+            Directory.Delete(root, recursive: true);
+        }
+    }
+
+    [Fact]
     public void LocationLabel_ContainsOnlyLocationRatherThanRepeatingTheFileName()
     {
         const string folder = @"C:\work";

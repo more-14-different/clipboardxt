@@ -152,6 +152,27 @@ public sealed class ClipboardHistoryStoreSearchTests : IDisposable
         Assert.Equal("uia-m", entry.Source!.CaptureMethod);
     }
 
+    [Fact]
+    public void UpdateSourceCaptureMethod_PersistsExternalSourceAttribute()
+    {
+        var store = CreateStore();
+        var entry = new ClipboardEntry
+        {
+            Type = EntryType.Text,
+            TextContent = @"D:\work",
+            Source = new ClipboardSourceInfo { AppName = "explorer", CaptureMethod = "clipboard_owner" },
+            CopiedAt = DateTime.Now,
+        };
+        Assert.True(store.TryInsert(entry));
+
+        entry.SetSourceCaptureMethod("ahk的win-c");
+        store.TryUpdateSourceCaptureMethod(entry);
+
+        var persisted = Assert.Single(store.Search("ahk的win-c", null, 10));
+        Assert.Equal("explorer", persisted.Source!.AppName);
+        Assert.Equal("ahk的win-c", persisted.Source.CaptureMethod);
+    }
+
     [Theory]
     [InlineData("网址")]
     [InlineData("URL")]

@@ -10,9 +10,9 @@ public partial class AppSettings
     /// 常用路径是 MRU 历史：首次使用即加入，再次使用移到列表头部。
     /// 调用方已经完成导航校验，或正在执行无需目录存在的纯文本粘贴；此处不得访问文件系统。
     /// </summary>
-    public void RecordRecentFolderUse(string folder)
+    public void RecordRecentFolderUse(string folder, string? source = null)
     {
-        PushRecentFileDialogFolderCore(folder, requireExistingDirectory: false);
+        PushRecentFileDialogFolderCore(folder, requireExistingDirectory: false, incrementUseCount: true, source);
     }
 
     /// <summary>兼容旧调用名称；确认目录现在与其他明确路径使用遵循同一套 MRU 逻辑。</summary>
@@ -21,10 +21,14 @@ public partial class AppSettings
     /// <summary>直接将路径写入常用列表（跳过阈值检查），供手动添加或迁移等场景使用。</summary>
     public void PushRecentFileDialogFolder(string folder)
     {
-        PushRecentFileDialogFolderCore(folder, requireExistingDirectory: true);
+        PushRecentFileDialogFolderCore(folder, requireExistingDirectory: true, incrementUseCount: false, source: null);
     }
 
-    private void PushRecentFileDialogFolderCore(string folder, bool requireExistingDirectory)
+    private void PushRecentFileDialogFolderCore(
+        string folder,
+        bool requireExistingDirectory,
+        bool incrementUseCount,
+        string? source)
     {
         if (string.IsNullOrWhiteSpace(folder)) return;
         string normalized;
@@ -51,10 +55,10 @@ public partial class AppSettings
 
         if (IsApplicationInstallDirectory(normalized)) return;
 
-        PushToRecentFileDialogFolders(normalized);
+        PushToRecentFileDialogFolders(normalized, incrementUseCount, source);
     }
 
-    private void PushToRecentFileDialogFolders(string normalized)
+    private void PushToRecentFileDialogFolders(string normalized, bool incrementUseCount, string? source)
     {
         RecentFileDialogFolders ??= new List<string>();
         RecentFileDialogFolders.RemoveAll(p =>
@@ -70,9 +74,26 @@ public partial class AppSettings
             }
         });
         RecentFileDialogFolders.Insert(0, normalized);
+        FolderConfirmCounts ??= new Dictionary<string, int>(StringComparer.OrdinalIgnoreCase);
+        var currentCount = GetRecentFolderUseCount(normalized);
+        RemoveEquivalentKeys(FolderConfirmCounts, normalized);
+        FolderConfirmCounts[normalized] = incrementUseCount
+            ? currentCount == int.MaxValue ? int.MaxValue : currentCount + 1
+            : Math.Max(1, currentCount);
+
+        source = source?.Trim();
+        RecentFolderSources ??= new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+        if (!string.IsNullOrWhiteSpace(source))
+        {
+            RemoveEquivalentKeys(RecentFolderSources, normalized);
+            RecentFolderSources[normalized] = source;
+        }
+
         var maxCount = Math.Clamp(RecentFolderMaxCount, 1, 50);
         while (RecentFileDialogFolders.Count > maxCount)
             RecentFileDialogFolders.RemoveAt(RecentFileDialogFolders.Count - 1);
+
+        PruneRecentFolderMetadata();
 
         LastFileDialogFolder = RecentFileDialogFolders.Count > 0 ? RecentFileDialogFolders[0] : "";
         Save();
@@ -85,7 +106,30 @@ public partial class AppSettings
         RecentFileDialogFolders ??= new List<string>();
         while (RecentFileDialogFolders.Count > RecentFolderMaxCount)
             RecentFileDialogFolders.RemoveAt(RecentFileDialogFolders.Count - 1);
+        PruneRecentFolderMetadata();
         LastFileDialogFolder = RecentFileDialogFolders.Count > 0 ? RecentFileDialogFolders[0] : "";
+    }
+
+    public int GetRecentFolderUseCount(string folder)
+    {
+        if (string.IsNullOrWhiteSpace(folder) || FolderConfirmCounts == null) return 0;
+        foreach (var entry in FolderConfirmCounts)
+        {
+            if (PathsEqual(entry.Key, folder))
+                return Math.Max(0, entry.Value);
+        }
+        return 0;
+    }
+
+    public string GetRecentFolderSource(string folder)
+    {
+        if (string.IsNullOrWhiteSpace(folder) || RecentFolderSources == null) return "";
+        foreach (var entry in RecentFolderSources)
+        {
+            if (PathsEqual(entry.Key, folder))
+                return entry.Value?.Trim() ?? "";
+        }
+        return "";
     }
 
     private static bool IsApplicationInstallDirectory(string path)
@@ -134,8 +178,54 @@ public partial class AppSettings
             }
         });
 
+        RemoveEquivalentKeys(FolderConfirmCounts, normalized);
+        RemoveEquivalentKeys(RecentFolderSources, normalized);
+
         LastFileDialogFolder = RecentFileDialogFolders.Count > 0 ? RecentFileDialogFolders[0] : "";
         Save();
+    }
+
+    private void PruneRecentFolderMetadata()
+    {
+        FolderConfirmCounts ??= new Dictionary<string, int>(StringComparer.OrdinalIgnoreCase);
+        RecentFolderSources ??= new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+        var keep = RecentFileDialogFolders
+            .Where(path => !string.IsNullOrWhiteSpace(path))
+            .ToArray();
+
+        foreach (var key in FolderConfirmCounts.Keys.ToArray())
+        {
+            if (!keep.Any(path => PathsEqual(path, key)))
+                FolderConfirmCounts.Remove(key);
+        }
+        foreach (var key in RecentFolderSources.Keys.ToArray())
+        {
+            if (!keep.Any(path => PathsEqual(path, key)))
+                RecentFolderSources.Remove(key);
+        }
+    }
+
+    private static void RemoveEquivalentKeys<T>(Dictionary<string, T>? values, string path)
+    {
+        if (values == null) return;
+        foreach (var key in values.Keys.Where(key => PathsEqual(key, path)).ToArray())
+            values.Remove(key);
+    }
+
+    private static bool PathsEqual(string? left, string? right)
+    {
+        if (string.IsNullOrWhiteSpace(left) || string.IsNullOrWhiteSpace(right)) return false;
+        try
+        {
+            return string.Equals(
+                Path.GetFullPath(left.Trim()).TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar),
+                Path.GetFullPath(right.Trim()).TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar),
+                StringComparison.OrdinalIgnoreCase);
+        }
+        catch
+        {
+            return string.Equals(left.Trim(), right.Trim(), StringComparison.OrdinalIgnoreCase);
+        }
     }
 }
 

@@ -82,7 +82,9 @@ public partial class FileDialogJumpPickerWindow : Window
                 isRecent,
                 isRecent ? recentRank : int.MaxValue,
                 isFavorite ? favorite.Rank : int.MaxValue,
-                hasContext ? context.Rank : int.MaxValue));
+                hasContext ? context.Rank : int.MaxValue,
+                isRecent ? _settings.GetRecentFolderUseCount(path) : 0,
+                isRecent ? _settings.GetRecentFolderSource(path) : null));
         }
 
         sw.Stop();

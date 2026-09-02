@@ -96,6 +96,7 @@ public partial class AppSettings
         node.Remove(nameof(LastFileDialogFolder));
         node.Remove(nameof(RecentFileDialogFolders));
         node.Remove(nameof(FolderConfirmCounts));
+        node.Remove(nameof(RecentFolderSources));
         return node.ToJsonString(new JsonSerializerOptions { WriteIndented = true });
     }
 

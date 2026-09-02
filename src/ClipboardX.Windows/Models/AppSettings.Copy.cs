@@ -100,6 +100,9 @@ public partial class AppSettings
         FolderConfirmCounts = FolderConfirmCounts != null
             ? new Dictionary<string, int>(FolderConfirmCounts, StringComparer.OrdinalIgnoreCase)
             : new Dictionary<string, int>(StringComparer.OrdinalIgnoreCase),
+        RecentFolderSources = RecentFolderSources != null
+            ? new Dictionary<string, string>(RecentFolderSources, StringComparer.OrdinalIgnoreCase)
+            : new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase),
         ExplorerEverythingQuickFindEnabled = ExplorerEverythingQuickFindEnabled,
         ExplorerQuickFindHotkeyModifiers = ExplorerQuickFindHotkeyModifiers,
         ExplorerQuickFindHotkeyKey = ExplorerQuickFindHotkeyKey,

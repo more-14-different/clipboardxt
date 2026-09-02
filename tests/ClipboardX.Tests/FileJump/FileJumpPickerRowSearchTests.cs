@@ -26,12 +26,28 @@ public sealed class FileJumpPickerRowSearchTests
     public void FavoriteRecentRow_ShowsCommonTagWithoutLosingFavorite()
     {
         var row = new FileJumpPickerRow("收藏", @"D:\Both", true, "work",
-            isRecentFolder: true, recentRank: 0);
+            isRecentFolder: true, recentRank: 0, useCount: 6);
 
         Assert.True(row.IsFavorite);
         Assert.True(row.IsRecentFolder);
-        Assert.Contains(row.MetadataChips, chip => chip.Text == "常用");
+        Assert.Contains(row.MetadataChips, chip => chip.Tone == "Recent" && chip.Text.EndsWith("x 6"));
         Assert.Contains(row.MetadataChips, chip => chip.Text == "work");
+    }
+
+    [Fact]
+    public void ExternalSource_IsRenderedAsSearchableTag()
+    {
+        var row = new FileJumpPickerRow(
+            "常用",
+            @"D:\Projects",
+            isFavorite: false,
+            isRecentFolder: true,
+            useCount: 3,
+            externalSource: "ahk的win-c");
+
+        Assert.Contains(row.MetadataChips, chip => chip.Tone == "Recent" && chip.Text.EndsWith("x 3"));
+        Assert.Contains(row.MetadataChips, chip => chip.Text == "ahk的win-c");
+        Assert.True(row.MatchesSearch("ahk的win-c"));
     }
 
     [Theory]

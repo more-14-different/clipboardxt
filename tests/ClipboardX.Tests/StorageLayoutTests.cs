@@ -32,6 +32,7 @@ public sealed class StorageLayoutTests : IDisposable
             RecentFileDialogFolders = [@"D:\repo"],
             LastFileDialogFolder = @"D:\repo",
             FolderConfirmCounts = new Dictionary<string, int> { [@"D:\repo"] = 3 },
+            RecentFolderSources = new Dictionary<string, string> { [@"D:\repo"] = "ahk的win-c" },
         };
 
         using var json = JsonDocument.Parse(AppSettings.SerializeConfiguration(settings));
@@ -40,6 +41,7 @@ public sealed class StorageLayoutTests : IDisposable
         Assert.False(json.RootElement.TryGetProperty(nameof(AppSettings.RecentFileDialogFolders), out _));
         Assert.False(json.RootElement.TryGetProperty(nameof(AppSettings.LastFileDialogFolder), out _));
         Assert.False(json.RootElement.TryGetProperty(nameof(AppSettings.FolderConfirmCounts), out _));
+        Assert.False(json.RootElement.TryGetProperty(nameof(AppSettings.RecentFolderSources), out _));
         Assert.True(json.RootElement.TryGetProperty(nameof(AppSettings.HotkeyKey), out _));
     }
 
@@ -55,6 +57,7 @@ public sealed class StorageLayoutTests : IDisposable
             RecentFileDialogFolders = [@"D:\recent"],
             LastFileDialogFolder = @"D:\recent",
             FolderConfirmCounts = new Dictionary<string, int> { [@"D:\recent"] = 2 },
+            RecentFolderSources = new Dictionary<string, string> { [@"D:\recent"] = "ahk的win-c" },
         };
 
         PanelDataStore.Save(source);
@@ -65,6 +68,7 @@ public sealed class StorageLayoutTests : IDisposable
         Assert.Equal("repo", Assert.Single(loaded.FolderFavorites).Phrase);
         Assert.Equal(@"D:\recent", Assert.Single(loaded.RecentFileDialogFolders));
         Assert.Equal(2, loaded.FolderConfirmCounts[@"D:\recent"]);
+        Assert.Equal("ahk的win-c", loaded.RecentFolderSources[@"D:\recent"]);
     }
 
     [Fact]

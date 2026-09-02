@@ -71,7 +71,7 @@ internal static class FolderFavoriteCommand
         }
     }
 
-    private static bool TryNormalizeExistingDirectory(string rawPath, out string path)
+    internal static bool TryNormalizeExistingDirectory(string rawPath, out string path)
     {
         path = "";
         try

@@ -18,7 +18,9 @@ public sealed class FileJumpPickerRow : INotifyPropertyChanged
         bool isRecentFolder = false,
         int recentRank = int.MaxValue,
         int favoriteRank = int.MaxValue,
-        int contextRank = int.MaxValue)
+        int contextRank = int.MaxValue,
+        int useCount = 0,
+        string? externalSource = null)
     {
         SourceLabel = sourceLabel;
         Path = path;
@@ -28,6 +30,8 @@ public sealed class FileJumpPickerRow : INotifyPropertyChanged
         RecentRank = recentRank;
         FavoriteRank = favoriteRank;
         ContextRank = contextRank;
+        UseCount = isRecentFolder ? Math.Max(1, useCount) : 0;
+        ExternalSource = externalSource?.Trim() ?? "";
     }
 
     public string SourceLabel { get; }
@@ -38,6 +42,8 @@ public sealed class FileJumpPickerRow : INotifyPropertyChanged
     public int RecentRank { get; }
     public int FavoriteRank { get; }
     public int ContextRank { get; }
+    public int UseCount { get; }
+    public string ExternalSource { get; }
 
     /// <summary>当前命中条目的持续内背景，可独立于多选集合。</summary>
     public bool IsKeyboardPointFocus
@@ -109,10 +115,15 @@ public sealed class FileJumpPickerRow : INotifyPropertyChanged
     {
         var chips = new List<SearchMetadataChip>();
         if (IsRecentFolder)
-            AddTag(chips, "常用", spec);
-        if (!SourceLabel.Equals("收藏", StringComparison.OrdinalIgnoreCase)
-            && !SourceLabel.StartsWith("常用", StringComparison.OrdinalIgnoreCase))
+            chips.Add(new SearchMetadataChip(
+                $"{UiLanguage.T("常用")} x {UseCount}",
+                false,
+                IsSpecial: true,
+                Tone: "Recent"));
+        if (!IsNonSearchableSourceLabel(SourceLabel))
             AddTag(chips, SourceLabel, spec);
+        if (!string.IsNullOrWhiteSpace(ExternalSource))
+            AddTag(chips, ExternalSource, spec);
         if (!string.IsNullOrWhiteSpace(Phrase))
             AddTag(chips, Phrase, spec);
         return chips.ToArray();
@@ -125,7 +136,7 @@ public sealed class FileJumpPickerRow : INotifyPropertyChanged
         get
         {
             var source = IsNonSearchableSourceLabel(SourceLabel) ? "" : SourceLabel;
-            return $"{Phrase} {source} {Path}";
+            return $"{Phrase} {source} {ExternalSource} {Path}";
         }
     }
 
@@ -161,7 +172,9 @@ public sealed class FileJumpPickerRow : INotifyPropertyChanged
 
     private static bool IsNonSearchableSourceLabel(string label) =>
         label.StartsWith("常用", StringComparison.OrdinalIgnoreCase)
+        || label.StartsWith(UiLanguage.T("常用"), StringComparison.OrdinalIgnoreCase)
         || label.Equals("收藏", StringComparison.OrdinalIgnoreCase)
+        || label.Equals(UiLanguage.T("收藏"), StringComparison.OrdinalIgnoreCase)
         || label.Equals("everything", StringComparison.OrdinalIgnoreCase);
 
     private static string TruncatePathMiddle(string path)

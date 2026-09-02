@@ -165,6 +165,22 @@ public partial class ClipboardEntry
         _pinyinBlob = value ?? "";
     }
 
+    internal void SetSourceCaptureMethod(string method)
+    {
+        method = method?.Trim() ?? "";
+        if (method.Length == 0) return;
+        Source ??= new ClipboardManager.Models.ClipboardSourceInfo();
+        if (string.Equals(Source.CaptureMethod, method, StringComparison.Ordinal)) return;
+        Source.CaptureMethod = method;
+        _pinyinBlob = null;
+        _pinyinCacheKey = null;
+        _pinyinCacheMode = null;
+        PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(SourceSearchText)));
+        PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(FullSearchableText)));
+        PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(SourceMetadataDisplayParts)));
+        PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(SearchMetadataPreviewChips)));
+    }
+
     public bool MatchesSearch(string query)
     {
         var spec = SearchQuerySpec.Parse(query);

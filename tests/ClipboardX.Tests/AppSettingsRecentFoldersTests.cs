@@ -17,6 +17,21 @@ public sealed class AppSettingsRecentFoldersTests
 
         Assert.Equal(Path.GetFullPath(missing), settings.LastFileDialogFolder);
         Assert.Equal([Path.GetFullPath(missing)], settings.RecentFileDialogFolders);
+        Assert.Equal(1, settings.GetRecentFolderUseCount(missing));
+    }
+
+    [Fact]
+    public void RecordRecentFolderUse_IncrementsCountAndKeepsExternalSourceWithoutFavoriting()
+    {
+        var path = Path.Combine(Path.GetTempPath(), "ClipboardX-Recent-" + Guid.NewGuid().ToString("N"));
+        var settings = new AppSettings();
+
+        settings.RecordRecentFolderUse(path, "ahk的win-c");
+        settings.RecordRecentFolderUse(path);
+
+        Assert.Equal(2, settings.GetRecentFolderUseCount(path));
+        Assert.Equal("ahk的win-c", settings.GetRecentFolderSource(path));
+        Assert.Empty(settings.FolderFavorites);
     }
 
     [Fact]

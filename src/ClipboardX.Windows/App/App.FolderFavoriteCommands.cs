@@ -3,6 +3,7 @@ namespace ClipboardManager;
 public partial class App
 {
     private FolderFavoriteCommandServer? _folderFavoriteCommandServer;
+    private FolderUseCommandServer? _folderUseCommandServer;
     private bool _folderFavoriteCommandOnly;
 
     private void ShutdownFolderFavoriteCommand(int exitCode)
@@ -17,6 +18,18 @@ public partial class App
             Dispatcher.Invoke(() =>
             {
                 FolderFavoriteCommand.TryAdd(_settings, path, out var response);
+                return response;
+            }));
+    }
+
+    private void StartFolderUseCommandServer()
+    {
+        _folderUseCommandServer = new FolderUseCommandServer(request =>
+            Dispatcher.Invoke(() =>
+            {
+                if (!FolderUseCommand.TryRecord(_settings, request, out var response))
+                    return response;
+                _popup?.AnnotateExternalFolderUse(request.Path, request.Source);
                 return response;
             }));
     }
