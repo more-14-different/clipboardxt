@@ -62,16 +62,33 @@ internal sealed class FileDialogClassificationPolicy
         string executableBaseName,
         string className,
         string title,
-        Func<bool> hasOwner)
+        Func<bool> hasOwner,
+        Func<bool> hasFileDialogishChildren,
+        Func<WpsWindowShape> getWindowShape)
     {
         ArgumentNullException.ThrowIfNull(hasOwner);
+        ArgumentNullException.ThrowIfNull(hasFileDialogishChildren);
+        ArgumentNullException.ThrowIfNull(getWindowShape);
         if (!IsWpsSuiteExecutable(executableBaseName))
             return false;
+
         if (className.Equals("#32770", StringComparison.Ordinal))
-            return true;
+            return IsFileDialogTitle(title) || hasFileDialogishChildren();
+
         if (IsWpsFileDialogTitle(title))
-            return true;
+        {
+            if (!IsWpsQtLikeWindowClass(className))
+                return true;
+        }
+
         if (!IsWpsQtLikeWindowClass(className))
+            return false;
+
+        if (className.Contains("ToolSaveBits", StringComparison.OrdinalIgnoreCase))
+            return false;
+
+        var shape = getWindowShape();
+        if (!shape.Visible || !shape.Enabled || shape.Width < 360 || shape.Height < 240)
             return false;
 
         if (!string.IsNullOrEmpty(title)

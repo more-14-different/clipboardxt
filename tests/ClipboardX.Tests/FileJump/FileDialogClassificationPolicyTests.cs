@@ -61,43 +61,81 @@ public sealed class FileDialogClassificationPolicyTests
     public void IsWpsSuiteFileDialog_RejectsNonWpsProcess()
     {
         Assert.False(_policy.IsWpsSuiteFileDialog(
-            "notepad", "#32770", "打开", () => true));
-    }
-
-    [Theory]
-    [InlineData("#32770", "", false)]
-    [InlineData("Other", "打开工作簿", false)]
-    [InlineData("Qt5152QWindowIcon", "保存", false)]
-    [InlineData("Qt5152QWindowIcon", "", true)]
-    public void IsWpsSuiteFileDialog_RecognizesExistingWpsBranches(
-        string className,
-        string title,
-        bool hasOwner)
-    {
-        Assert.True(_policy.IsWpsSuiteFileDialog("wps", className, title, () => hasOwner));
-    }
-
-    [Theory]
-    [InlineData("Qt5152QWindowIcon", "", false)]
-    [InlineData("Other", "", true)]
-    [InlineData("Other", "主页", true)]
-    public void IsWpsSuiteFileDialog_RejectsWpsMainOrUnrelatedWindows(
-        string className,
-        string title,
-        bool hasOwner)
-    {
-        Assert.False(_policy.IsWpsSuiteFileDialog("wps", className, title, () => hasOwner));
+            "notepad", "#32770", "打开",
+            () => throw new InvalidOperationException(),
+            () => throw new InvalidOperationException(),
+            () => throw new InvalidOperationException()));
     }
 
     [Fact]
-    public void IsWpsSuiteFileDialog_DoesNotReadOwnerOutsideEmptyQtFallback()
+    public void IsWpsSuiteFileDialog_RejectsBareCommonConfirmationDialog()
+    {
+        Assert.False(_policy.IsWpsSuiteFileDialog(
+            "wps", "#32770", "保存更改?",
+            hasOwner: () => true,
+            hasFileDialogishChildren: () => false,
+            getWindowShape: () => new WpsWindowShape(true, true, 600, 400)));
+    }
+
+    [Theory]
+    [InlineData(false, true, 600, 400)]
+    [InlineData(true, false, 600, 400)]
+    [InlineData(true, true, 359, 400)]
+    [InlineData(true, true, 600, 239)]
+    public void IsWpsSuiteFileDialog_RejectsInvalidQtShape(
+        bool visible, bool enabled, int width, int height)
+    {
+        Assert.False(_policy.IsWpsSuiteFileDialog(
+            "wps", "Qt5152QWindowIcon", "", () => true, () => false,
+            () => new WpsWindowShape(visible, enabled, width, height)));
+    }
+
+    [Theory]
+    [InlineData("ToolSaveBits")]
+    [InlineData("QtToolSaveBitsWindow")]
+    public void IsWpsSuiteFileDialog_RejectsToolSaveBitsQtAuxiliaryWindows(string className)
+    {
+        Assert.False(_policy.IsWpsSuiteFileDialog(
+            "wps", className, "", () => true, () => false,
+            () => new WpsWindowShape(true, true, 600, 400)));
+    }
+
+    [Fact]
+    public void IsWpsSuiteFileDialog_AcceptsFileDialogTitleOrFileDialogishCommonDialog()
     {
         Assert.True(_policy.IsWpsSuiteFileDialog(
-            "wps", "#32770", "", () => throw new InvalidOperationException()));
+            "wps", "#32770", "打开文件", () => throw new InvalidOperationException(),
+            () => throw new InvalidOperationException(),
+            () => throw new InvalidOperationException()));
         Assert.True(_policy.IsWpsSuiteFileDialog(
-            "wps", "Other", "打开工作簿", () => throw new InvalidOperationException()));
+            "wps", "#32770", "", () => throw new InvalidOperationException(),
+            () => true,
+            () => throw new InvalidOperationException()));
+    }
+
+    [Fact]
+    public void IsWpsSuiteFileDialog_AcceptsValidOwnerBackedEmptyQtDialog()
+    {
+        Assert.True(_policy.IsWpsSuiteFileDialog(
+            "wps", "Qt5152QWindowIcon", "", () => true, () => false,
+            () => new WpsWindowShape(true, true, 360, 240)));
+    }
+
+    [Fact]
+    public void IsWpsSuiteFileDialog_EvaluatesDelegatesOnlyForApplicableBranches()
+    {
+        Assert.True(_policy.IsWpsSuiteFileDialog(
+            "wps", "#32770", "打开文件", () => throw new InvalidOperationException(),
+            () => throw new InvalidOperationException(),
+            () => throw new InvalidOperationException()));
+        Assert.True(_policy.IsWpsSuiteFileDialog(
+            "wps", "Other", "打开工作簿", () => throw new InvalidOperationException(),
+            () => throw new InvalidOperationException(),
+            () => throw new InvalidOperationException()));
         Assert.False(_policy.IsWpsSuiteFileDialog(
-            "wps", "Other", "主页", () => throw new InvalidOperationException()));
+            "wps", "Other", "主页", () => throw new InvalidOperationException(),
+            () => throw new InvalidOperationException(),
+            () => throw new InvalidOperationException()));
     }
 
     [Fact]

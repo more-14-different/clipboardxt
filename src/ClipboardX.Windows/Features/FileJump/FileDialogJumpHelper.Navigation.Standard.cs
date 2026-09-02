@@ -1,4 +1,5 @@
 using System.IO;
+using System.Runtime.InteropServices;
 using System.Text;
 using System.Windows.Automation;
 
@@ -184,19 +185,106 @@ internal static partial class FileDialogJumpHelper
         SendCtrlL();
         Thread.Sleep(140);
 
-        if (TrySetFocusedAddressValue(normalized))
+        if (!TryGetSafeFocusedAddressControl(dialogHwnd, out var focused, out var className))
+            return false;
+
+        if (string.Equals(className, "Edit", StringComparison.OrdinalIgnoreCase))
         {
+            if (!TrySetWin32EditTextWithReadback(focused, normalized))
+                return false;
             Thread.Sleep(40);
             SendEnter();
             return true;
         }
 
-        SendCtrlA();
-        Thread.Sleep(30);
-        SendUnicodeString(normalized);
+        if (!TrySetFocusedAddressValue(focused, normalized))
+        {
+            SendCtrlA();
+            Thread.Sleep(30);
+            SendUnicodeString(normalized);
+        }
         Thread.Sleep(30);
         SendEnter();
         return true;
+    }
+
+    private static bool TryGetSafeFocusedAddressControl(
+        IntPtr dialogHwnd,
+        out IntPtr focused,
+        out string className)
+    {
+        focused = IntPtr.Zero;
+        className = "";
+        var dialogThreadId = Win32.GetWindowThreadProcessId(dialogHwnd, out _);
+        if (dialogThreadId == 0)
+            return false;
+
+        var threadInfo = new Win32.GUITHREADINFO
+        {
+            cbSize = Marshal.SizeOf<Win32.GUITHREADINFO>(),
+        };
+        if (!Win32.GetGUIThreadInfo(dialogThreadId, ref threadInfo)
+            || threadInfo.hwndFocus == IntPtr.Zero)
+        {
+            return false;
+        }
+
+        var dialogRoot = Win32.GetAncestor(dialogHwnd, Win32.GA_ROOT);
+        if (dialogRoot == IntPtr.Zero)
+            return false;
+
+        focused = threadInfo.hwndFocus;
+        var focusRoot = Win32.GetAncestor(focused, Win32.GA_ROOT);
+        if (focusRoot != dialogRoot
+            || !Win32.GetWindowRect(focused, out var focusRect)
+            || !Win32.GetWindowRect(dialogRoot, out var dialogRect))
+        {
+            focused = IntPtr.Zero;
+            return false;
+        }
+
+        className = Win32.GetWindowClassName(focused);
+        if (!AddressBarFallbackPolicy.IsSafeFocus(
+                belongsToDialog: true,
+                className,
+                focusRect.Top,
+                dialogRect.Top,
+                dialogRect.Bottom - dialogRect.Top))
+        {
+            focused = IntPtr.Zero;
+            className = "";
+            return false;
+        }
+
+        return true;
+    }
+
+    private static bool TrySetWin32EditTextWithReadback(IntPtr editHwnd, string path)
+    {
+        Win32.SendMessage(editHwnd, Win32.WM_SETTEXT, IntPtr.Zero, path);
+        var length = (int)(long)Win32.SendMessage(
+            editHwnd, Win32.WM_GETTEXTLENGTH, IntPtr.Zero, IntPtr.Zero);
+        if (length < 0 || length >= 32767)
+            return false;
+
+        var text = new StringBuilder(length + 1);
+        Win32.SendMessage(editHwnd, Win32.WM_GETTEXT, (IntPtr)text.Capacity, text);
+        return string.Equals(text.ToString(), path, StringComparison.Ordinal);
+    }
+
+    private static bool TrySetFocusedAddressValue(IntPtr focused, string path)
+    {
+        try
+        {
+            var element = AutomationElement.FromHandle(focused);
+            if (element.TryGetCurrentPattern(ValuePattern.Pattern, out var pattern))
+            {
+                ((ValuePattern)pattern).SetValue(path);
+                return true;
+            }
+        }
+        catch { }
+        return false;
     }
 
     private static bool TrySetFocusedAddressValue(string path)
