@@ -50,6 +50,34 @@ public sealed class FloatingPanelStructureTests
         Assert.Contains("FloatingItemPopupPositioner.Position(", source, StringComparison.Ordinal);
     }
 
+    [Fact]
+    public void FileJumpFloatingPopups_RegisterTheirNativeOutsideClickBoundary()
+    {
+        var document = XDocument.Load(PresentationPath("FileDialogPicker", "FileDialogJumpPickerWindow.xaml"));
+        var action = FindPopup(document, "JumpActionPopup");
+        var details = FindPopup(document, "JumpPreviewPopup");
+        var hookSource = File.ReadAllText(PresentationPath(
+            "FileDialogPicker",
+            "FileDialogJumpPickerWindow.Hooks.cs"));
+
+        foreach (var popup in new[] { action, details })
+        {
+            Assert.Equal("JumpAuxiliaryPopup_Opened", (string?)popup.Attribute("Opened"));
+            Assert.Equal("JumpAuxiliaryPopup_Closed", (string?)popup.Attribute("Closed"));
+        }
+        Assert.Contains("_auxiliaryPopupBoundary.ContainsRoot(rootHwnd)", hookSource, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void ClipboardFloatingPopupsParticipateInNativeOutsideClickBoundary()
+    {
+        var initializationSource = File.ReadAllText(PresentationPath("Popup", "PopupWindow.xaml.cs"));
+        var hookSource = File.ReadAllText(PresentationPath("Popup", "PopupWindow.MouseHook.Popup.cs"));
+
+        Assert.Contains("_floatingPopupBoundary.Register(popup)", initializationSource, StringComparison.Ordinal);
+        Assert.Contains("_floatingPopupBoundary.ContainsRoot(rootHwnd)", hookSource, StringComparison.Ordinal);
+    }
+
     private static XElement FindPopup(XDocument document, string name) =>
         document.Descendants(Presentation + "Popup")
             .Single(element => (string?)element.Attribute(Xaml + "Name") == name);

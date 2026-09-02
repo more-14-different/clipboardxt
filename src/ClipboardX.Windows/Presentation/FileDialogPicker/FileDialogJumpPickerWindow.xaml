@@ -264,7 +264,8 @@
                AllowsTransparency="True"
                PopupAnimation="Fade"
                StaysOpen="True"
-               Opened="JumpAuxiliaryPopup_Opened">
+               Opened="JumpAuxiliaryPopup_Opened"
+               Closed="JumpAuxiliaryPopup_Closed">
             <Border Background="{DynamicResource SurfaceBrush}" CornerRadius="8"
                     Padding="4" BorderThickness="1"
                     BorderBrush="{DynamicResource ThemeBorder}"
@@ -347,7 +348,8 @@
                PopupAnimation="Fade"
                Placement="Right"
                StaysOpen="True"
-               Opened="JumpAuxiliaryPopup_Opened">
+               Opened="JumpAuxiliaryPopup_Opened"
+               Closed="JumpAuxiliaryPopup_Closed">
             <Border Background="{DynamicResource PopupBgBrush}" CornerRadius="10"
                     Padding="12" BorderThickness="1"
                     BorderBrush="{DynamicResource ThemeBorder}"

@@ -113,8 +113,14 @@ public partial class FileDialogJumpPickerWindow : Window
             detailsVisibleOverride ?? JumpPreviewPopup.IsOpen);
     }
 
-    private void JumpAuxiliaryPopup_Opened(object? sender, EventArgs e) =>
+    private void JumpAuxiliaryPopup_Opened(object? sender, EventArgs e)
+    {
+        _auxiliaryPopupBoundary.Register(sender as System.Windows.Controls.Primitives.Popup);
         SyncJumpPreviewWithSelection();
+    }
+
+    private void JumpAuxiliaryPopup_Closed(object? sender, EventArgs e) =>
+        _auxiliaryPopupBoundary.Unregister(sender as System.Windows.Controls.Primitives.Popup);
 
     private void JumpAuxiliaryPopup_PreviewMouseDown(object sender, MouseButtonEventArgs e)
     {

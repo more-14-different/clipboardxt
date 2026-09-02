@@ -129,6 +129,7 @@ public partial class PopupWindow : Window
     /// <summary>Win+V 被本程序拦截后，吞掉后续 Win KeyUp 以防止开始菜单弹出。</summary>
     private bool _winVIntercepted;
     private readonly CyclicMenuNavigator<(Border Row, Action Activate)> _contextMenuNav = new();
+    private readonly FloatingPopupNativeBoundary _floatingPopupBoundary = new();
     /// <summary>
     /// 右侧条目操作面板默认只跟随当前焦点项展示；显式按 Alt/右键后才进入菜单键盘导航，
     /// 避免常驻面板截走列表的上下移动和搜索输入。

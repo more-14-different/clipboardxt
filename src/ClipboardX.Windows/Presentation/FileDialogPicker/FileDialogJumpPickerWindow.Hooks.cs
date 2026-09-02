@@ -193,7 +193,7 @@ public partial class FileDialogJumpPickerWindow : Window
                     var info = Marshal.PtrToStructure<Win32.MSLLHOOKSTRUCT>(lParam);
                     var clickHwnd = Win32.WindowFromPoint(info.pt);
                     var rootHwnd = clickHwnd != IntPtr.Zero ? Win32.GetAncestor(clickHwnd, Win32.GA_ROOT) : IntPtr.Zero;
-                    if (rootHwnd == _hwnd)
+                    if (rootHwnd == _hwnd || _auxiliaryPopupBoundary.ContainsRoot(rootHwnd))
                     {
                         _clickReceivedByJumpPicker = true;
                     }
@@ -295,7 +295,8 @@ public partial class FileDialogJumpPickerWindow : Window
         }
 
         Win32.GetCursorPos(out var cursor);
-        if (Win32.WindowFromPoint(cursor) == _hwnd) return;
+        var cursorWindow = Win32.WindowFromPoint(cursor);
+        if (cursorWindow == _hwnd || _auxiliaryPopupBoundary.ContainsWindow(cursorWindow)) return;
         if (IsDismissSuppressed) return;
         ShellNavigateLog.Write("filejump", $"Picker Closed: TryDismissJumpPickerFromForegroundChange. newForeground={newForeground:X}");
         Close();

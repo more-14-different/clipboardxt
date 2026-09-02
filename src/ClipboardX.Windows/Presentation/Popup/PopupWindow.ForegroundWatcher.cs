@@ -209,7 +209,8 @@ public partial class PopupWindow : Window
         if (shouldHidePopup)
         {
             Win32.GetCursorPos(out var cursor);
-            if (Win32.WindowFromPoint(cursor) != _hwnd)
+            var cursorWindow = Win32.WindowFromPoint(cursor);
+            if (cursorWindow != _hwnd && !_floatingPopupBoundary.ContainsWindow(cursorWindow))
                 HidePopup();
         }
 

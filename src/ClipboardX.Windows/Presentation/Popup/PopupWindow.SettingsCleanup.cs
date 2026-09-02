@@ -28,6 +28,7 @@ public partial class PopupWindow : Window
 {
     public void Cleanup()
     {
+        _floatingPopupBoundary.Clear();
         _fileJumpCandidateCollection.Stop();
         _explorerNavigationHints.Dispose();
         _explorerPathPollCoordinator.Dispose();

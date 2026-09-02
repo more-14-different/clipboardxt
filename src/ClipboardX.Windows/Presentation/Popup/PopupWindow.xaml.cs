@@ -100,6 +100,20 @@ public partial class PopupWindow : Window
         BatchMenuPopup.Closed += (s, e) => { _isBatchMenuPopupOpen = false; QueueContextMenuFollow(); };
         ContextPopup.Opened += (s, e) => _isContextPopupOpen = true;
         ContextPopup.Closed += (s, e) => { _isContextPopupOpen = false; _isContextMenuNavigationActive = false; };
+
+        foreach (var popup in new[]
+                 {
+                     ShortcutHelpPopup,
+                     EntryPreviewPopup,
+                     ContextPopup,
+                     BatchMenuPopup,
+                     PhraseEditPopup,
+                     TextEntryEditPopup
+                 })
+        {
+            popup.Opened += (_, _) => _floatingPopupBoundary.Register(popup);
+            popup.Closed += (_, _) => _floatingPopupBoundary.Unregister(popup);
+        }
     }
 
     protected override void OnPreviewMouseDown(MouseButtonEventArgs e)
