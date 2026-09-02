@@ -10,11 +10,14 @@ namespace ClipboardManager;
 /// </summary>
 internal sealed class ShellDialogInjectionSession : IDisposable
 {
+    private const string ReleaseExportName = "ClipboardX_RemoteRelease";
+    private const uint UnsafeToUnloadExitCode = 0xA0010001;
     private const uint MemCommit = 0x1000;
     private const uint MemReserve = 0x2000;
     private const uint MemRelease = 0x8000;
     private const uint PageReadWrite = 0x04;
     private const uint ListModulesAll = 0x03;
+    private const uint WaitObject0 = 0x00000000;
 
     private const uint ProcessCreateThread = 0x0002;
     private const uint ProcessQueryInformation = 0x0400;
@@ -25,6 +28,7 @@ internal sealed class ShellDialogInjectionSession : IDisposable
     private readonly IntPtr _processHandle;
     private readonly RemoteProcessMemoryReader _memoryReader;
     private readonly RemotePeExportReader _peExportReader;
+    private readonly RemoteModuleLeaseState _moduleLease = new();
     private bool _disposed;
 
     private ShellDialogInjectionSession(IntPtr processHandle, bool targetIs64Bit)
@@ -68,13 +72,28 @@ internal sealed class ShellDialogInjectionSession : IDisposable
         out IntPtr remoteBase)
     {
         ThrowIfDisposed();
-        remoteBase = FindRemoteModule(dllFileName);
-        if (remoteBase != IntPtr.Zero)
+        if (_moduleLease.Module != IntPtr.Zero)
+            throw new InvalidOperationException("This injection session already owns a module reference.");
+
+        var existingRemoteBase = FindRemoteModule(dllFileName);
+        if (existingRemoteBase != IntPtr.Zero)
         {
+            var existingReleaseFunction = FindRemoteReleaseExport(existingRemoteBase);
+            if (existingReleaseFunction == IntPtr.Zero)
+            {
+                // A target may still host the previous DLL version after ClipboardX
+                // itself was rebuilt. It has no release export, so acquiring another
+                // LoadLibrary reference would leak one reference on every folder poll.
+                ShellNavigateLog.WriteInjector(
+                    $"legacy DLL already loaded; reusing without acquiring reference: 0x{existingRemoteBase.ToInt64():X}");
+                remoteBase = existingRemoteBase;
+                return true;
+            }
+
             ShellNavigateLog.WriteInjector(
-                $"DLL already loaded in target: 0x{remoteBase.ToInt64():X}");
-            return true;
+                $"DLL already loaded in target; acquiring session reference: 0x{existingRemoteBase.ToInt64():X}");
         }
+        remoteBase = IntPtr.Zero;
 
         var pathBytes = Encoding.Unicode.GetBytes(dllFullPath + "\0");
         var remotePath = VirtualAllocEx(
@@ -91,6 +110,7 @@ internal sealed class ShellDialogInjectionSession : IDisposable
             return false;
         }
 
+        var retainRemotePath = false;
         try
         {
             if (!WriteProcessMemory(
@@ -133,17 +153,26 @@ internal sealed class ShellDialogInjectionSession : IDisposable
 
             try
             {
-                WaitForSingleObject(thread, 20000);
-                GetExitCodeThread(thread, out var exitCode);
-                if (exitCode == 0)
+                var waitResult = WaitForSingleObject(thread, 20000);
+                if (waitResult != WaitObject0)
                 {
                     ShellNavigateLog.WriteInjector(
-                        $"remote LoadLibraryW returned NULL for: {dllFullPath}");
+                        $"remote LoadLibraryW did not finish wait=0x{waitResult:X}; retaining path memory and module state");
+                    _moduleLease.MarkRemoteWorkIncomplete();
+                    retainRemotePath = true;
+                    return false;
+                }
+
+                if (!GetExitCodeThread(thread, out var exitCode) || exitCode == 0)
+                {
+                    ShellNavigateLog.WriteInjectorWin32(
+                        $"remote LoadLibraryW returned no module for: {dllFullPath}",
+                        Marshal.GetLastWin32Error());
                     return false;
                 }
 
                 ShellNavigateLog.WriteInjector(
-                    $"remote LoadLibraryW exit/HMODULE=0x{exitCode:X}");
+                    $"remote LoadLibraryW acquired reference exit/HMODULE=0x{exitCode:X}");
             }
             finally
             {
@@ -152,13 +181,23 @@ internal sealed class ShellDialogInjectionSession : IDisposable
         }
         finally
         {
-            VirtualFreeEx(_processHandle, remotePath, 0, MemRelease);
+            if (!retainRemotePath)
+                VirtualFreeEx(_processHandle, remotePath, 0, MemRelease);
         }
 
         remoteBase = FindRemoteModule(dllFileName);
         if (remoteBase == IntPtr.Zero)
+        {
             ShellNavigateLog.WriteInjector($"FindRemoteModule after load: not found {dllFileName}");
-        return remoteBase != IntPtr.Zero;
+            _moduleLease.MarkRemoteWorkIncomplete();
+            return false;
+        }
+
+        var releaseFunction = FindRemoteReleaseExport(remoteBase);
+        _moduleLease.Acquire(remoteBase, releaseFunction);
+        if (releaseFunction == IntPtr.Zero)
+            ShellNavigateLog.WriteInjector("Cannot resolve remote module release export");
+        return true;
     }
 
     public IntPtr ResolveExport(
@@ -204,6 +243,7 @@ internal sealed class ShellDialogInjectionSession : IDisposable
             return false;
         }
 
+        var retainRemotePayload = false;
         try
         {
             if (!WriteProcessMemory(
@@ -237,8 +277,29 @@ internal sealed class ShellDialogInjectionSession : IDisposable
 
             try
             {
-                WaitForSingleObject(thread, timeoutMilliseconds);
-                GetExitCodeThread(thread, out exitCode);
+                var waitResult = WaitForSingleObject(thread, timeoutMilliseconds);
+                if (waitResult != WaitObject0)
+                {
+                    ShellNavigateLog.WriteInjector(
+                        $"remote invocation did not finish wait=0x{waitResult:X}; retaining payload and module reference");
+                    _moduleLease.MarkRemoteWorkIncomplete();
+                    retainRemotePayload = true;
+                    return false;
+                }
+
+                if (!GetExitCodeThread(thread, out exitCode))
+                {
+                    ShellNavigateLog.WriteInjectorWin32(
+                        "GetExitCodeThread(remote invocation) failed",
+                        Marshal.GetLastWin32Error());
+                    return false;
+                }
+                if (exitCode == UnsafeToUnloadExitCode)
+                {
+                    ShellNavigateLog.WriteInjector(
+                        "remote invocation reported an incomplete dialog-thread callback; module release disabled");
+                    _moduleLease.MarkRemoteWorkIncomplete();
+                }
                 if (!readBack || exitCode != 0)
                     return true;
 
@@ -258,7 +319,8 @@ internal sealed class ShellDialogInjectionSession : IDisposable
         }
         finally
         {
-            VirtualFreeEx(_processHandle, remotePayload, 0, MemRelease);
+            if (!retainRemotePayload)
+                VirtualFreeEx(_processHandle, remotePayload, 0, MemRelease);
         }
     }
 
@@ -266,7 +328,60 @@ internal sealed class ShellDialogInjectionSession : IDisposable
     {
         if (_disposed) return;
         _disposed = true;
+        if (_moduleLease.ShouldRelease)
+            TryReleaseRemoteModule(_moduleLease.Module);
+        else if (_moduleLease.Module != IntPtr.Zero)
+            ShellNavigateLog.WriteInjector(
+                $"remote module release skipped safe={_moduleLease.RemoteWorkCompleted} "
+                + $"releaseExport={_moduleLease.ReleaseFunction != IntPtr.Zero} "
+                + $"module=0x{_moduleLease.Module.ToInt64():X}");
         CloseHandle(_processHandle);
+    }
+
+    private void TryReleaseRemoteModule(IntPtr remoteModule)
+    {
+        var thread = CreateRemoteThread(
+            _processHandle,
+            IntPtr.Zero,
+            0,
+            _moduleLease.ReleaseFunction,
+            IntPtr.Zero,
+            0,
+            IntPtr.Zero);
+        if (thread == IntPtr.Zero)
+        {
+            ShellNavigateLog.WriteInjectorWin32(
+                "CreateRemoteThread(module release) failed",
+                Marshal.GetLastWin32Error());
+            return;
+        }
+
+        try
+        {
+            var waitResult = WaitForSingleObject(thread, 10000);
+            if (waitResult != WaitObject0)
+            {
+                ShellNavigateLog.WriteInjector(
+                    $"remote module release did not finish wait=0x{waitResult:X}");
+                return;
+            }
+
+            ShellNavigateLog.WriteInjector(
+                $"remote module reference released module=0x{remoteModule.ToInt64():X}");
+            _moduleLease.MarkReleased();
+        }
+        finally
+        {
+            CloseHandle(thread);
+        }
+    }
+
+    private IntPtr FindRemoteReleaseExport(IntPtr remoteModule)
+    {
+        var releaseFunction = FindExportInRemoteModule(remoteModule, ReleaseExportName);
+        return releaseFunction != IntPtr.Zero
+            ? releaseFunction
+            : FindExportInRemoteModule(remoteModule, $"_{ReleaseExportName}@4");
     }
 
     private static bool IsTargetProcess64Bit(IntPtr processHandle)

@@ -16,6 +16,31 @@
 #pragma comment(lib, "user32.lib")
 
 static HMODULE g_hDllModule = nullptr;
+static void NavLogFmtW(const wchar_t* fmt, ...);
+static constexpr HRESULT CLIPBOARDX_E_UNSAFE_TO_UNLOAD = static_cast<HRESULT>(0xA0010001);
+
+static bool SynchronizeDialogThread(HWND hDlg, DWORD timeoutMs)
+{
+    if (!IsWindow(hDlg))
+        return true;
+
+    DWORD_PTR ignored = 0;
+    SetLastError(ERROR_SUCCESS);
+    const LRESULT sent = SendMessageTimeoutW(
+        hDlg,
+        WM_NULL,
+        0,
+        0,
+        SMTO_ABORTIFHUNG | SMTO_BLOCK,
+        timeoutMs,
+        &ignored);
+    if (sent)
+        return true;
+
+    NavLogFmtW(L"dialog thread barrier failed hwnd=0x%p err=%lu",
+        (void*)hDlg, (unsigned long)GetLastError());
+    return false;
+}
 
 struct NavigatePayload
 {
@@ -269,7 +294,11 @@ static HRESULT NavigateOnDialogUiThread(HWND hDlg, PCWSTR pathW)
         if (hLeft)
             UnhookWindowsHookEx(hLeft);
         InterlockedExchange(&g_navHookArmed, 0);
+        g_navHookCtx.hrResult = CLIPBOARDX_E_UNSAFE_TO_UNLOAD;
     }
+
+    if (w == WAIT_OBJECT_0 && !SynchronizeDialogThread(hDlg, 5000))
+        g_navHookCtx.hrResult = CLIPBOARDX_E_UNSAFE_TO_UNLOAD;
 
     const HRESULT hr = g_navHookCtx.hrResult;
     CloseHandle(ev);
@@ -339,7 +368,14 @@ static HRESULT ReadOnDialogUiThread(HWND hDlg, WCHAR* outPath, int outPathChars)
             UnhookWindowsHookEx(hLeft);
         InterlockedExchange(&g_readHookArmed, 0);
         CloseHandle(ev);
-        return E_FAIL;
+        return CLIPBOARDX_E_UNSAFE_TO_UNLOAD;
+    }
+
+    if (!SynchronizeDialogThread(hDlg, 5000))
+    {
+        CloseHandle(ev);
+        g_readHookCtx.doneEvent = nullptr;
+        return CLIPBOARDX_E_UNSAFE_TO_UNLOAD;
     }
 
     const HRESULT hr = g_readHookCtx.hrResult;
@@ -404,6 +440,13 @@ extern "C" __declspec(dllexport) DWORD WINAPI ClipboardX_RemoteNavigate(_In_ LPV
     }
     NavLogFmtW(L"Fail exit hr=0x%08X", (unsigned)hr);
     return static_cast<DWORD>(hr & 0xFFFFFFFFUL);
+}
+
+extern "C" __declspec(dllexport) DWORD WINAPI ClipboardX_RemoteRelease(_In_ LPVOID)
+{
+    NavLogFmtW(L"Release module reference");
+    FreeLibraryAndExitThread(g_hDllModule, 0);
+    return 0;
 }
 
 BOOL APIENTRY DllMain(HMODULE hMod, DWORD reason, LPVOID)

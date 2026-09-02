@@ -1,9 +1,10 @@
 # Shell Dialog Injection Structure
 
-> Last updated: 2026-08-27
+> Last updated: 2026-09-02
 
 This note defines the managed boundary around the native Shell-dialog bridge used
-by FileJump. The runtime DLL names and exported native ABI are unchanged.
+by FileJump. Runtime DLL names remain stable; the release export extends the native
+ABI with an explicit module-lifetime operation.
 
 ## Dependency Direction
 
@@ -41,8 +42,10 @@ does not depend on the session, Win32, WPF, logging, modules, or remote threads.
 - `ShellDialogInjectionSession` owns exactly one target-process handle. It detects
   target architecture, loads/finds the remote DLL, resolves same- and cross-
   architecture exports through the reader, owns remote allocations and threads,
-  reads result memory through the adapter, and releases every acquired
-  handle/allocation on all return paths.
+  reads result memory through the adapter, and owns one module reference per
+  session. Completed calls release that reference through the native release
+  export; timed-out calls deliberately retain remote memory and the module rather
+  than risking use-after-free in the target process.
 - `ShellDialogNavigatePayloadCodec` owns the byte-level managed/native ABI:
   pointer-width-dependent offsets, fixed `WCHAR[520]` storage, truncation with a
   trailing null, and current-folder decoding. It has no WPF or Win32 dependency.
@@ -65,11 +68,19 @@ does not change call sites or assembly boundaries.
 
 - navigation export: `ClipboardX_RemoteNavigate`;
 - current-folder export: `ClipboardX_RemoteReadCurrentFolder`;
+- release export: `ClipboardX_RemoteRelease`, which uses
+  `FreeLibraryAndExitThread` so its remote thread cannot return into unmapped code;
 - x86 decorated navigation fallback: `_ClipboardX_RemoteNavigate@4`;
 - target DLLs: `ClipboardXShellNavigate.dll` and
   `ClipboardXShellNavigate32.dll`, discovered beside the managed executable;
 - payload capacity: one target-width `HWND` followed by `WCHAR[520]`;
 - remote navigation/read waits: 15 seconds and 10 seconds respectively;
+- successful native hook work crosses a synchronous dialog-thread barrier before
+  the exported call returns, so no hook callback remains in the DLL at release;
+- hook or barrier timeouts return a dedicated unsafe-to-unload status; the managed
+  lease then keeps the module mapped instead of risking a callback into freed code;
+- a legacy module already resident in a target process is reused without acquiring
+  another reference, preventing repeated leaks until that host naturally restarts;
 - unsupported 32-bit caller to 64-bit target still returns failure so
   `FileDialogJumpHelper` can use its established fallback path.
 
@@ -88,6 +99,8 @@ does not change call sites or assembly boundaries.
   forwarder termination inside the export-directory range;
 - forwarded-export classification that returns text but no executable address;
 - exact current-process memory reads through the non-owning Win32 adapter;
+- session-owned module-reference release in the current process, including the
+  native `FreeLibraryAndExitThread` export;
 - FileJump-focused tests, full test suite, Full/ClipboardOnly/FileJumpOnly builds,
   and full solution build.
 
