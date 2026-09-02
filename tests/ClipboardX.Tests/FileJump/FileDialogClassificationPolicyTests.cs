@@ -121,6 +121,18 @@ public sealed class FileDialogClassificationPolicyTests
             () => new WpsWindowShape(true, true, 360, 240)));
     }
 
+    [Theory]
+    [InlineData("Open File")]
+    [InlineData("Save As")]
+    public void IsWpsSuiteFileDialog_AcceptsValidQtEnglishFileDialogTitle(string title)
+    {
+        Assert.True(_policy.IsWpsSuiteFileDialog(
+            "wps", "Qt5152QWindowIcon", title,
+            () => throw new InvalidOperationException(),
+            () => throw new InvalidOperationException(),
+            () => new WpsWindowShape(true, true, 600, 400)));
+    }
+
     [Fact]
     public void IsWpsSuiteFileDialog_EvaluatesDelegatesOnlyForApplicableBranches()
     {

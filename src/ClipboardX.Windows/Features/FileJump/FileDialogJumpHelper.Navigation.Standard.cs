@@ -41,10 +41,16 @@ internal static partial class FileDialogJumpHelper
             for (var i = 0; i < 45; i++)
             {
                 var focused = Win32.GetFocus();
+                var className = focused != IntPtr.Zero
+                    ? Win32.GetWindowClassName(focused)
+                    : "";
                 if (focused != IntPtr.Zero
                     && focused != skipEditHwnd
-                    && IsWin32PathInputClass(Win32.GetWindowClassName(focused)))
+                    && IsWin32PathInputClass(className))
                 {
+                    if (!IsSafeAddressControl(dialogHwnd, focused, className))
+                        return false;
+
                     if (TryWpsFillEditWithFolderAndEnter(focused, folderWithSlash))
                         return true;
                 }
@@ -229,27 +235,9 @@ internal static partial class FileDialogJumpHelper
             return false;
         }
 
-        var dialogRoot = Win32.GetAncestor(dialogHwnd, Win32.GA_ROOT);
-        if (dialogRoot == IntPtr.Zero)
-            return false;
-
         focused = threadInfo.hwndFocus;
-        var focusRoot = Win32.GetAncestor(focused, Win32.GA_ROOT);
-        if (focusRoot != dialogRoot
-            || !Win32.GetWindowRect(focused, out var focusRect)
-            || !Win32.GetWindowRect(dialogRoot, out var dialogRect))
-        {
-            focused = IntPtr.Zero;
-            return false;
-        }
-
         className = Win32.GetWindowClassName(focused);
-        if (!AddressBarFallbackPolicy.IsSafeFocus(
-                belongsToDialog: true,
-                className,
-                focusRect.Top,
-                dialogRect.Top,
-                dialogRect.Bottom - dialogRect.Top))
+        if (!IsSafeAddressControl(dialogHwnd, focused, className))
         {
             focused = IntPtr.Zero;
             className = "";
@@ -257,6 +245,25 @@ internal static partial class FileDialogJumpHelper
         }
 
         return true;
+    }
+
+    private static bool IsSafeAddressControl(
+        IntPtr dialogHwnd,
+        IntPtr focused,
+        string className)
+    {
+        var dialogRoot = Win32.GetAncestor(dialogHwnd, Win32.GA_ROOT);
+        var focusRoot = Win32.GetAncestor(focused, Win32.GA_ROOT);
+        return dialogRoot != IntPtr.Zero
+               && focusRoot == dialogRoot
+               && Win32.GetWindowRect(focused, out var focusRect)
+               && Win32.GetWindowRect(dialogRoot, out var dialogRect)
+               && AddressBarFallbackPolicy.IsSafeFocus(
+                   belongsToDialog: true,
+                   className,
+                   focusRect.Top,
+                   dialogRect.Top,
+                   dialogRect.Bottom - dialogRect.Top);
     }
 
     private static bool TrySetWin32EditTextWithReadback(IntPtr editHwnd, string path)

@@ -75,7 +75,8 @@ internal sealed class FileDialogClassificationPolicy
         if (className.Equals("#32770", StringComparison.Ordinal))
             return IsFileDialogTitle(title) || hasFileDialogishChildren();
 
-        if (IsWpsFileDialogTitle(title))
+        var hasWpsFileDialogTitle = IsWpsFileDialogTitle(title);
+        if (hasWpsFileDialogTitle)
         {
             if (!IsWpsQtLikeWindowClass(className))
                 return true;
@@ -91,13 +92,8 @@ internal sealed class FileDialogClassificationPolicy
         if (!shape.Visible || !shape.Enabled || shape.Width < 360 || shape.Height < 240)
             return false;
 
-        if (!string.IsNullOrEmpty(title)
-            && (title.Contains("打开", StringComparison.Ordinal)
-                || title.Contains("另存", StringComparison.Ordinal)
-                || title.Contains("保存", StringComparison.Ordinal)))
-        {
+        if (hasWpsFileDialogTitle)
             return true;
-        }
 
         return string.IsNullOrEmpty(title) && hasOwner();
     }
