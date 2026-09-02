@@ -205,7 +205,7 @@ public partial class ClipboardEntry : INotifyPropertyChanged
     }
 
     private bool _isKeyboardPointFocus;
-    /// <summary>键盘/鼠标点选模式下的预选焦点；独立于 SelectedItems。</summary>
+    /// <summary>当前命中条目的视觉焦点；可独立于 SelectedItems，普通态回落到最后选中项。</summary>
     public bool IsKeyboardPointFocus
     {
         get => _isKeyboardPointFocus;

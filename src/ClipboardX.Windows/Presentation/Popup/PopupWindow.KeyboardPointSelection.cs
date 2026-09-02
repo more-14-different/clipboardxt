@@ -93,20 +93,28 @@ public partial class PopupWindow : Window
 
         var next = Math.Clamp(index, 0, _displayItems.Count - 1);
         _selectionCursor.SetPointCursor(_displayItems.Count, next);
-        if (_keyboardPointFocusEntry != null && !ReferenceEquals(_keyboardPointFocusEntry, _displayItems[next]))
-            _keyboardPointFocusEntry.IsKeyboardPointFocus = false;
-
-        _keyboardPointFocusEntry = _displayItems[next];
-        _keyboardPointFocusEntry.IsKeyboardPointFocus = true;
+        SetKeyboardPointFocusVisual(_displayItems[next]);
         FocusKeyboardPointSelectionCursor();
     }
 
     private void ClearKeyboardPointSelectionCursor()
     {
+        _selectionCursor.ClearPointCursor();
+        // 普通选择态仍须有一个持续的“命中项”；仅清除 point-selection 游标语义，
+        // 视觉焦点回落到最后选中的条目。
+        SetKeyboardPointFocusVisual(_selectionOutlineFocusEntry);
+    }
+
+    private void SetKeyboardPointFocusVisual(ClipboardEntry? entry)
+    {
+        if (ReferenceEquals(_keyboardPointFocusEntry, entry)) return;
+
         if (_keyboardPointFocusEntry != null)
             _keyboardPointFocusEntry.IsKeyboardPointFocus = false;
-        _keyboardPointFocusEntry = null;
-        _selectionCursor.ClearPointCursor();
+
+        _keyboardPointFocusEntry = entry;
+        if (_keyboardPointFocusEntry != null)
+            _keyboardPointFocusEntry.IsKeyboardPointFocus = true;
     }
 
     private void FocusKeyboardPointSelectionCursor()

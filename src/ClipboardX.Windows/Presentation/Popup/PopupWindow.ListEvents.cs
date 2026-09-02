@@ -177,6 +177,11 @@ public partial class PopupWindow : Window
         _selectionOutlineFocusEntry = entry;
         if (_selectionOutlineFocusEntry != null)
             _selectionOutlineFocusEntry.IsSelectionOutlineFocus = true;
+
+        // 未进入独立 point-selection 模式时，“命中项”与最后选中项同步；
+        // point-selection 激活后则允许命中未选条目。
+        if (!_selectionCursor.HasPointCursor)
+            SetKeyboardPointFocusVisual(_selectionOutlineFocusEntry);
     }
 
     private void ItemsList_PreviewMouseRightUp(object sender, MouseButtonEventArgs e)
