@@ -82,6 +82,9 @@ internal static partial class EnglishTranslations
             "^选择目标目录并(.+)；不会打开该目录。$",
             "Choose a target folder and $1; the folder will not be opened.");
         value = System.Text.RegularExpressions.Regex.Replace(value,
+            "^选择一个或多个目标目录并(.+)；不会打开这些目录。$",
+            "Choose one or more target folders and $1; the folders will not be opened.");
+        value = System.Text.RegularExpressions.Regex.Replace(value,
             "^按住面板主键 (.+)，直接粘贴列表第 1～9 条。$",
             "Hold the panel modifier $1 to paste list item 1–9 directly.");
         value = System.Text.RegularExpressions.Regex.Replace(value,
@@ -179,6 +182,10 @@ internal static partial class EnglishTranslations
         ["ClipboardX — 复制到文件夹"] = "ClipboardX — Copy to Folder",
         ["ClipboardX — 移动到文件夹"] = "ClipboardX — Move to Folder",
         ["选择目标文件夹并立即执行；不会打开该文件夹。"] = "Choose a target folder and run the operation immediately; the folder will not be opened.",
+        ["选择一个或多个目标文件夹并执行；Ctrl+Click 可切换多选。"] = "Choose one or more target folders and run the operation; Ctrl+Click toggles selection.",
+        ["选择一个或多个目标目录并导出到此处；不会打开这些目录。"] = "Choose one or more target folders and export there; the folders will not be opened.",
+        ["选择一个或多个目标目录并复制到此处；不会打开这些目录。"] = "Choose one or more target folders and copy there; the folders will not be opened.",
+        ["选择一个或多个目标目录并移动到此处；不会打开这些目录。"] = "Choose one or more target folders and move there; the folders will not be opened.",
         ["选择目标目录并{context.TargetActionLabel}；不会打开该目录。"] = "Choose a target folder and {context.TargetActionLabel}; the folder will not be opened.",
         ["选择目标目录并导出到此处；不会打开该目录。"] = "Choose a target folder and export there; the folder will not be opened.",
         ["选择目标目录并复制到此处；不会打开该目录。"] = "Choose a target folder and copy there; the folder will not be opened.",

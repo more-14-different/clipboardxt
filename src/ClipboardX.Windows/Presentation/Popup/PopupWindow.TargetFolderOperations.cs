@@ -49,9 +49,13 @@ public partial class PopupWindow
         var purpose = operation == ShellFileTransferOperation.Move
             ? TargetFolderPickerPurpose.Move
             : TargetFolderPickerPurpose.Copy;
-        OpenTargetFolderPicker(purpose, sources, async destination =>
+        OpenTargetFolderPicker(purpose, sources, async destinations =>
         {
-            var result = await ShellFileTransferService.ExecuteAsync(sources, destination, operation, _hwnd);
+            var result = await ShellFileTransferService.ExecuteToDestinationsAsync(
+                sources,
+                destinations,
+                operation,
+                _hwnd);
             await Dispatcher.InvokeAsync(() => ShowTransferResultIfNeeded(result, purpose));
         }, sourceWindow, allowExplorerQuickFindSource, sourceFileJumpPicker, sourceOverlayChanged);
     }
@@ -81,8 +85,16 @@ public partial class PopupWindow
         OpenTargetFolderPicker(
             TargetFolderPickerPurpose.Export,
             sourceHints,
-            destination => ExportPlanToFolderAsync(plan, destination),
+            destinations => ExportPlanToFoldersAsync(plan, destinations),
             _targetWindow);
+    }
+
+    private async Task ExportPlanToFoldersAsync(
+        IReadOnlyList<ClipboardFileExportPlanner.Item> plan,
+        IReadOnlyList<string> destinations)
+    {
+        foreach (var destination in destinations)
+            await ExportPlanToFolderAsync(plan, destination);
     }
 
     private async Task ExportPlanToFolderAsync(
@@ -160,7 +172,7 @@ public partial class PopupWindow
     private void OpenTargetFolderPicker(
         TargetFolderPickerPurpose purpose,
         IReadOnlyList<string> sourceHints,
-        Func<string, Task> onSelected,
+        Func<IReadOnlyList<string>, Task> onSelected,
         IntPtr interactionTargetWindow = default,
         bool allowExplorerQuickFindSource = false,
         FileDialogJumpPickerWindow? sourceFileJumpPicker = null,

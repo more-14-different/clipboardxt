@@ -20,6 +20,8 @@ public class LocalizationCoverageTests
     [InlineData("共 8 个文件 · 3 张图片")]
     [InlineData("选择目标目录并复制到此处；不会打开该目录。")]
     [InlineData("选择目标目录并Copy Here；不会打开该目录。")]
+    [InlineData("选择一个或多个目标目录并复制到此处；不会打开这些目录。")]
+    [InlineData("选择一个或多个目标目录并Copy Here；不会打开这些目录。")]
     [InlineData("按住面板主键 Ctrl，直接粘贴列表第 1～9 条。")]
     [InlineData("热键 Ctrl+` 注册失败，可能被其他程序占用")]
     [InlineData("快捷键 Ctrl+G（文件对话框跳转）注册失败，可能与其他软件冲突")]

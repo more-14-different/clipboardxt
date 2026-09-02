@@ -33,9 +33,9 @@ internal static class FileJumpPickerHintCatalog
         if (context.IsTargetFolderMode)
         {
             commitHint = new(
-                "Enter / Click",
+                "Enter / Click / Ctrl+Click",
                 context.TargetActionLabel,
-                "选择目标文件夹并立即执行；不会打开该文件夹。",
+                "选择一个或多个目标文件夹并执行；Ctrl+Click 可切换多选。",
                 PanelHintTone.Action);
             transferHint = new(
                 "Esc",
@@ -154,7 +154,7 @@ internal static class FileJumpPickerHintCatalog
         coreItems.Add(searchHint);
 
         var subtitle = context.IsTargetFolderMode
-            ? $"选择目标目录并{context.TargetActionLabel}；不会打开该目录。"
+            ? $"选择一个或多个目标目录并{context.TargetActionLabel}；不会打开这些目录。"
             : context.IsStandaloneMode
                 ? "打开文件夹，或把完整路径送回原窗口。"
                 : context.AutoForegroundStickyMode

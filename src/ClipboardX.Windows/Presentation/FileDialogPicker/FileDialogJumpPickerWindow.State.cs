@@ -38,7 +38,7 @@ public partial class FileDialogJumpPickerWindow
     private readonly Func<string, IntPtr, Task>? _standalonePasteCallback;
     private readonly Func<string, Task>? _dialogCopyCallback;
     private readonly TargetFolderPickerPurpose _purpose;
-    private readonly Func<string, Task>? _targetFolderCallback;
+    private readonly Func<IReadOnlyList<string>, Task>? _targetFolderCallback;
     private readonly IntPtr _ownerFocusHwndBeforePickerActivation;
     private readonly FileJumpDialogNavigationCoordinator _dialogNavigationCoordinator;
     private readonly FileJumpExternalRefreshCoordinator _externalRefreshCoordinator;
@@ -128,7 +128,7 @@ public partial class FileDialogJumpPickerWindow
     internal bool IsTargetFolderMode => _purpose != TargetFolderPickerPurpose.Navigate;
     internal bool CanReceiveSearchPaste => IsLoaded && IsVisible;
     internal bool CanRequestFileTransfer => !IsTargetFolderMode;
-    internal bool CanUseMultipleSelection => !IsTargetFolderMode;
+    internal bool CanUseMultipleSelection => true;
     internal event Action<ShellFileTransferOperation, IReadOnlyList<string>>? FileTransferRequested;
     internal event Action<string, IntPtr>? ExplorerQuickFindRequested;
 

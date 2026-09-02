@@ -12,6 +12,12 @@ public partial class FileDialogJumpPickerWindow : Window
 {
     private void CommitSelection(string path, bool pasteText = false)
     {
+        if (IsTargetFolderMode && !pasteText)
+        {
+            CommitTargetFolderSelection(path);
+            return;
+        }
+
         // Enter / click 的主操作在所有五类文件夹面板中都要求目标目录真实存在：
         // 文件对话框跳转、全局打开，以及导出/复制/移动目标选择。
         // Ctrl+Enter 只是复制或粘贴路径文本，仍允许使用当前已失效的路径文字。
@@ -27,6 +33,34 @@ public partial class FileDialogJumpPickerWindow : Window
         //   pasteText=false + dlgHwnd==0（全局模式）→ 打开文件夹
         //   pasteText=false + dlgHwnd!=0（文件对话框模式）→ 导航到目标路径
         CommitNavigateKeepOpen(path, pasteText);
+    }
+
+    private void CommitTargetFolderSelection(string fallbackPath)
+    {
+        var selectedPaths = GetSelectedPaths();
+        if (selectedPaths.Count == 0)
+            selectedPaths = [fallbackPath];
+
+        var validPaths = new List<string>(selectedPaths.Count);
+        foreach (var path in selectedPaths)
+        {
+            if (!TryNormalizeExistingCommitPath(path, out var normalizedPath))
+            {
+                ShowUnavailableFolderWarning(path);
+                return;
+            }
+            if (!validPaths.Contains(normalizedPath, StringComparer.OrdinalIgnoreCase))
+                validPaths.Add(normalizedPath);
+        }
+        if (validPaths.Count == 0) return;
+
+        SelectedPath = validPaths[0];
+        foreach (var path in validPaths)
+            _settings.RecordRecentFolderUse(path);
+        _dialogNavigationCoordinator.Invalidate();
+        _suppressJumpHook = true;
+        Hide();
+        _ = RunTargetFolderCallbackAndCloseAsync(validPaths);
     }
 
     internal static bool TryNormalizeExistingCommitPath(string? path, out string normalizedPath)
@@ -117,7 +151,7 @@ public partial class FileDialogJumpPickerWindow : Window
             _settings.RecordRecentFolderUse(intent.ActionPath);
             _suppressJumpHook = true;
             Hide();
-            _ = RunTargetFolderCallbackAndCloseAsync(intent.ActionPath);
+            _ = RunTargetFolderCallbackAndCloseAsync([intent.ActionPath]);
             return;
         }
 
@@ -223,16 +257,16 @@ public partial class FileDialogJumpPickerWindow : Window
             _suppressJumpHook = true;
     }
 
-    private async Task RunTargetFolderCallbackAndCloseAsync(string path)
+    private async Task RunTargetFolderCallbackAndCloseAsync(IReadOnlyList<string> paths)
     {
         try
         {
             if (_targetFolderCallback != null)
-                await _targetFolderCallback(path);
+                await _targetFolderCallback(paths);
         }
         catch (Exception ex)
         {
-            ClipboardDiagnosticsLog.Write($"target folder operation failed path=\"{path}\": {ex}");
+            ClipboardDiagnosticsLog.Write($"target folder operation failed destinations={paths.Count}: {ex}");
         }
         finally
         {

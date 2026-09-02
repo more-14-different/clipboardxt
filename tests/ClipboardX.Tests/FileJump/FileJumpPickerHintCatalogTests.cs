@@ -14,9 +14,10 @@ public sealed class FileJumpPickerHintCatalogTests
             targetActionLabel: "复制到此处"));
 
         Assert.Equal("复制到此处", hints.PrimaryHints[0].Label);
+        Assert.Equal("Enter / Click / Ctrl+Click", hints.PrimaryHints[0].Key);
         Assert.Equal("取消", hints.PrimaryHints[1].Label);
         Assert.DoesNotContain(hints.PrimaryHints, item => item.Label == "数字直达");
-        Assert.Equal("选择目标目录并复制到此处；不会打开该目录。", hints.Subtitle);
+        Assert.Equal("选择一个或多个目标目录并复制到此处；不会打开这些目录。", hints.Subtitle);
     }
 
     [Fact]

@@ -22,7 +22,7 @@ public partial class FileDialogJumpPickerWindow : Window
         Func<string, IntPtr, Task>? standalonePasteCallback = null,
         Func<string, Task>? dialogCopyCallback = null,
         TargetFolderPickerPurpose purpose = TargetFolderPickerPurpose.Navigate,
-        Func<string, Task>? targetFolderCallback = null)
+        Func<IReadOnlyList<string>, Task>? targetFolderCallback = null)
     {
         _fileDialogOwnerHwnd = fileDialogOwnerHwnd;
         _mouseScreenX = mouseScreenX;
