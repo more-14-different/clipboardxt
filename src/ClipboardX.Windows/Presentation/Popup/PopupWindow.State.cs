@@ -49,6 +49,7 @@ public partial class PopupWindow : Window
 #endif
     private readonly SelectionCursorController _selectionCursor = new();
     private ClipboardEntry? _keyboardPointFocusEntry;
+    private ClipboardEntry? _selectionOutlineFocusEntry;
     private readonly CyclicMenuNavigator<(Border Row, Action Activate)> _batchMenuNav = new();
 
     private IntPtr _hwnd;

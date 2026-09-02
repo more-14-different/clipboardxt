@@ -126,13 +126,19 @@ public partial class PopupWindow : Window
             .Where(index => index >= 0)
             .ToHashSet();
 
-    private void ReplaceSelectedIndices(IEnumerable<int> indices)
+    private void ReplaceSelectedIndices(IEnumerable<int> indices, int focusIndex)
     {
         ItemsList.SelectedItems.Clear();
         foreach (var index in indices)
         {
             if (index >= 0 && index < _displayItems.Count)
                 ItemsList.SelectedItems.Add(_displayItems[index]);
+        }
+
+        if (focusIndex >= 0 && focusIndex < _displayItems.Count
+            && ItemsList.SelectedItems.Contains(_displayItems[focusIndex]))
+        {
+            SetSelectionOutlineFocus(_displayItems[focusIndex]);
         }
     }
 
@@ -150,6 +156,11 @@ public partial class PopupWindow : Window
             {
                 ItemsList.SelectedItems.Add(_displayItems[index]);
             }
+        }
+        if (result.PointCursorIndex >= 0 && result.PointCursorIndex < _displayItems.Count
+            && ItemsList.SelectedItems.Contains(_displayItems[result.PointCursorIndex]))
+        {
+            SetSelectionOutlineFocus(_displayItems[result.PointCursorIndex]);
         }
         SetKeyboardPointSelectionCursor(result.PointCursorIndex);
     }

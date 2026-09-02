@@ -35,6 +35,18 @@ public partial class PopupWindow : Window
 
     private void ItemsList_SelectionChanged(object sender, SelectionChangedEventArgs e)
     {
+        if (e.AddedItems.Count > 0 && e.AddedItems[e.AddedItems.Count - 1] is ClipboardEntry added)
+        {
+            SetSelectionOutlineFocus(added);
+        }
+        else if (_selectionOutlineFocusEntry != null
+                 && !ItemsList.SelectedItems.Contains(_selectionOutlineFocusEntry))
+        {
+            var fallback = ItemsList.SelectedItem as ClipboardEntry
+                           ?? ItemsList.SelectedItems.Cast<ClipboardEntry>().LastOrDefault();
+            SetSelectionOutlineFocus(fallback);
+        }
+
         if (ItemsList.SelectedItem is ClipboardEntry sel && ReferenceEquals(sel, _pendingDeleteEntry))
             return;
         ClearPendingDelete();
@@ -112,7 +124,7 @@ public partial class PopupWindow : Window
         if (shift)
         {
             var range = _selectionCursor.SelectMouseRange(_displayItems.Count, idx, ItemsList.SelectedIndex);
-            ReplaceSelectedIndices(range.Indices);
+            ReplaceSelectedIndices(range.Indices, range.FocusIndex);
             SetKeyboardPointSelectionCursor(idx);
             QueueContextMenuFollow();
             e.Handled = true;
@@ -153,6 +165,18 @@ public partial class PopupWindow : Window
             ItemsList.SelectedItem = sel;
             PasteSelectedItem();
         }
+    }
+
+    private void SetSelectionOutlineFocus(ClipboardEntry? entry)
+    {
+        if (ReferenceEquals(_selectionOutlineFocusEntry, entry)) return;
+
+        if (_selectionOutlineFocusEntry != null)
+            _selectionOutlineFocusEntry.IsSelectionOutlineFocus = false;
+
+        _selectionOutlineFocusEntry = entry;
+        if (_selectionOutlineFocusEntry != null)
+            _selectionOutlineFocusEntry.IsSelectionOutlineFocus = true;
     }
 
     private void ItemsList_PreviewMouseRightUp(object sender, MouseButtonEventArgs e)

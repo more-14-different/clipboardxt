@@ -217,6 +217,19 @@ public partial class ClipboardEntry : INotifyPropertyChanged
         }
     }
 
+    private bool _isSelectionOutlineFocus;
+    /// <summary>多选集合中最后一次选中的条目；仅该条目绘制选中实线框。</summary>
+    public bool IsSelectionOutlineFocus
+    {
+        get => _isSelectionOutlineFocus;
+        set
+        {
+            if (_isSelectionOutlineFocus == value) return;
+            _isSelectionOutlineFocus = value;
+            PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(IsSelectionOutlineFocus)));
+        }
+    }
+
     private int _displayIndex;
     public int DisplayIndex
     {
