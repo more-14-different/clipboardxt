@@ -98,6 +98,7 @@ function Get-DotnetBuildArgs {
     $args = @(
         "build",
         $ProjectFile,
+        "-t:Rebuild",
         "-c", $Configuration,
         "-p:ClipboardXProduct=$Product"
     )
@@ -124,12 +125,15 @@ if (-not $NoBuild) {
     }
 }
 
-if ($BuildOnly) {
-    exit 0
-}
-
 if (-not (Test-Path -LiteralPath $ExePath)) {
     throw "Built executable not found: $ExePath"
+}
+
+$artifact = Get-Item -LiteralPath $ExePath
+Write-Host "Build artifact: $($artifact.FullName) ($($artifact.Length) bytes)"
+
+if ($BuildOnly) {
+    exit 0
 }
 
 if ($Console) {
