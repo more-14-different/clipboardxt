@@ -23,6 +23,24 @@ namespace ClipboardManager;
 
 public partial class FileDialogJumpPickerWindow : Window
 {
+    private void ItemsList_SelectionChanged(object sender, SelectionChangedEventArgs e)
+    {
+        if (e.AddedItems.Count > 0 && e.AddedItems[e.AddedItems.Count - 1] is FileJumpPickerRow added)
+        {
+            SetSelectionOutlineFocus(added);
+            SetHitFocus(added);
+        }
+        else if (_selectionOutlineFocusRow != null
+                 && !ItemsList.SelectedItems.Contains(_selectionOutlineFocusRow))
+        {
+            var fallback = ItemsList.SelectedItem as FileJumpPickerRow
+                           ?? ItemsList.SelectedItems.Cast<FileJumpPickerRow>().LastOrDefault();
+            SetSelectionOutlineFocus(fallback);
+            SetHitFocus(fallback);
+        }
+        SyncJumpPreviewWithSelection();
+    }
+
     private void ItemsList_OnPreviewMouseLeftButtonDown(object sender, MouseButtonEventArgs e)
     {
         if (e.ChangedButton != MouseButton.Left
@@ -42,7 +60,7 @@ public partial class FileDialogJumpPickerWindow : Window
                 _displayRows.Count,
                 index,
                 ItemsList.SelectedIndex);
-            ReplaceSelectedIndices(range.Indices);
+            ReplaceSelectedIndices(range.Indices, range.FocusIndex);
         }
         else if (ctrl && CanUseMultipleSelection)
         {
@@ -58,6 +76,7 @@ public partial class FileDialogJumpPickerWindow : Window
             ItemsList.SelectedItems.Add(row);
             _selectionCursor.SetMouseAnchor(_displayRows.Count, index);
         }
+        SetHitFocus(row);
         ItemsList.ScrollIntoView(row);
         SyncJumpPreviewWithSelection();
         e.Handled = true;
@@ -91,6 +110,8 @@ public partial class FileDialogJumpPickerWindow : Window
                 ItemsList.SelectedItems.Add(row);
             }
             _selectionCursor.SetMouseAnchor(_displayRows.Count, index);
+            SetSelectionOutlineFocus(row);
+            SetHitFocus(row);
         }
         SyncJumpPreviewWithSelection();
         e.Handled = true;
@@ -147,7 +168,7 @@ public partial class FileDialogJumpPickerWindow : Window
                 _displayRows.Count,
                 ItemsList.SelectedIndex,
                 delta);
-            ReplaceSelectedIndices(range.Indices);
+            ReplaceSelectedIndices(range.Indices, range.FocusIndex);
             if (range.FocusIndex >= 0 && range.FocusIndex < _displayRows.Count)
                 ItemsList.ScrollIntoView(_displayRows[range.FocusIndex]);
             SyncJumpPreviewWithSelection();
@@ -174,7 +195,7 @@ public partial class FileDialogJumpPickerWindow : Window
                 _displayRows.Count,
                 ItemsList.SelectedIndex,
                 moveToEnd ? _displayRows.Count : -_displayRows.Count);
-            ReplaceSelectedIndices(range.Indices);
+            ReplaceSelectedIndices(range.Indices, range.FocusIndex);
             if (range.FocusIndex >= 0 && range.FocusIndex < _displayRows.Count)
                 ItemsList.ScrollIntoView(_displayRows[range.FocusIndex]);
             SyncJumpPreviewWithSelection();
@@ -296,7 +317,7 @@ public partial class FileDialogJumpPickerWindow : Window
         return row.Path;
     }
 
-    private void ReplaceSelectedIndices(IEnumerable<int> indices)
+    private void ReplaceSelectedIndices(IEnumerable<int> indices, int focusIndex)
     {
         ItemsList.SelectedItems.Clear();
         foreach (var index in indices)
@@ -304,6 +325,31 @@ public partial class FileDialogJumpPickerWindow : Window
             if (index >= 0 && index < _displayRows.Count)
                 ItemsList.SelectedItems.Add(_displayRows[index]);
         }
+        if (focusIndex >= 0 && focusIndex < _displayRows.Count)
+        {
+            SetSelectionOutlineFocus(_displayRows[focusIndex]);
+            SetHitFocus(_displayRows[focusIndex]);
+        }
+    }
+
+    private void SetSelectionOutlineFocus(FileJumpPickerRow? row)
+    {
+        if (ReferenceEquals(_selectionOutlineFocusRow, row)) return;
+        if (_selectionOutlineFocusRow != null)
+            _selectionOutlineFocusRow.IsSelectionOutlineFocus = false;
+        _selectionOutlineFocusRow = row;
+        if (_selectionOutlineFocusRow != null)
+            _selectionOutlineFocusRow.IsSelectionOutlineFocus = true;
+    }
+
+    private void SetHitFocus(FileJumpPickerRow? row)
+    {
+        if (ReferenceEquals(_hitFocusRow, row)) return;
+        if (_hitFocusRow != null)
+            _hitFocusRow.IsKeyboardPointFocus = false;
+        _hitFocusRow = row;
+        if (_hitFocusRow != null)
+            _hitFocusRow.IsKeyboardPointFocus = true;
     }
 }
 

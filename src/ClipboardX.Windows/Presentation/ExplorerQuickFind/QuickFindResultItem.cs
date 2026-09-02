@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using System.ComponentModel;
 using System.IO;
 using System.Linq;
 using System.Runtime.InteropServices;
@@ -12,8 +13,37 @@ using Brush = System.Windows.Media.Brush;
 
 namespace ClipboardManager;
 
-public sealed class QuickFindResultItem
+public sealed class QuickFindResultItem : INotifyPropertyChanged
 {
+    private bool _isKeyboardPointFocus;
+    private bool _isSelectionOutlineFocus;
+
+    public event PropertyChangedEventHandler? PropertyChanged;
+
+    /// <summary>当前命中条目的持续内背景，可独立于多选集合。</summary>
+    public bool IsKeyboardPointFocus
+    {
+        get => _isKeyboardPointFocus;
+        set
+        {
+            if (_isKeyboardPointFocus == value) return;
+            _isKeyboardPointFocus = value;
+            PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(IsKeyboardPointFocus)));
+        }
+    }
+
+    /// <summary>多选集合中最后一次选中的条目；仅该条目绘制实线框。</summary>
+    public bool IsSelectionOutlineFocus
+    {
+        get => _isSelectionOutlineFocus;
+        set
+        {
+            if (_isSelectionOutlineFocus == value) return;
+            _isSelectionOutlineFocus = value;
+            PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(IsSelectionOutlineFocus)));
+        }
+    }
+
     public string FullPath { get; init; } = "";
     public string FileName { get; init; } = "";
     public string RelativePath { get; init; } = "";

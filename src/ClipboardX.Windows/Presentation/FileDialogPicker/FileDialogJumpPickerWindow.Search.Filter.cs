@@ -96,6 +96,8 @@ public partial class FileDialogJumpPickerWindow : Window
         _selectionCursor.Reset();
         CloseJumpPreviewBubble();
         var keepPath = preferPath ?? (ItemsList.SelectedItem as FileJumpPickerRow)?.Path;
+        SetSelectionOutlineFocus(null);
+        SetHitFocus(null);
         _firstVisibleIndex = 0;
 
         var query = _searchText;

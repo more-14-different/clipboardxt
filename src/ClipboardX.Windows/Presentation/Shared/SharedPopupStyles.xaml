@@ -328,31 +328,61 @@
         <Setter Property="VerticalAlignment" Value="Top"/>
     </Style>
 
-    <!-- 与 PopupWindow 一致的列表项与滚动条（主题色由 Application.Resources / ThemeManager 提供） -->
-    <Style TargetType="ListBoxItem">
+    <!-- 三个键盘主面板共用的条目 chrome：选区背景、持续命中内背景、焦点实线与 hover 虚线。 -->
+    <Style x:Key="PanelListBoxItemStyle" TargetType="ListBoxItem">
         <Setter Property="OverridesDefaultStyle" Value="True"/>
         <Setter Property="SnapsToDevicePixels" Value="True"/>
         <Setter Property="Cursor" Value="Hand"/>
         <Setter Property="Template">
             <Setter.Value>
                 <ControlTemplate TargetType="ListBoxItem">
-                    <Border x:Name="Bd"
-                            Background="Transparent"
-                            CornerRadius="8"
-                            Padding="10,5"
-                            Margin="4,1"
-                            BorderThickness="1"
-                            BorderBrush="Transparent">
-                        <ContentPresenter/>
-                    </Border>
+                    <Grid Margin="4,1">
+                        <Border x:Name="ItemBackground"
+                                Background="Transparent"
+                                CornerRadius="8"/>
+                        <Border x:Name="HitBackground"
+                                Margin="15,6"
+                                Background="{DynamicResource HoverBrush}"
+                                CornerRadius="8"
+                                Visibility="Collapsed"/>
+                        <ContentPresenter Margin="11,6"/>
+                        <Rectangle x:Name="SelectedOutline"
+                                   RadiusX="8" RadiusY="8"
+                                   Stroke="{DynamicResource AccentBg}"
+                                   StrokeThickness="1"
+                                   IsHitTestVisible="False"
+                                   Visibility="Collapsed"/>
+                        <!-- 最上层绘制，hover 时完整覆盖当前 selected 实线。 -->
+                        <Rectangle x:Name="HoverOutline"
+                                   RadiusX="8" RadiusY="8"
+                                   Stroke="{DynamicResource AccentBg}"
+                                   StrokeThickness="1"
+                                   StrokeDashArray="4 5"
+                                   StrokeDashCap="Round"
+                                   IsHitTestVisible="False"
+                                   Visibility="Collapsed"/>
+                    </Grid>
                     <ControlTemplate.Triggers>
                         <Trigger Property="IsMouseOver" Value="True">
-                            <Setter TargetName="Bd" Property="Background" Value="{DynamicResource HoverBrush}"/>
+                            <Setter TargetName="ItemBackground" Property="Background" Value="{DynamicResource HoverBrush}"/>
+                            <Setter TargetName="HoverOutline" Property="Visibility" Value="Visible"/>
                         </Trigger>
                         <Trigger Property="IsSelected" Value="True">
-                            <Setter TargetName="Bd" Property="Background" Value="{DynamicResource SelectedBrush}"/>
-                            <Setter TargetName="Bd" Property="BorderBrush" Value="Transparent"/>
+                            <Setter TargetName="ItemBackground" Property="Background" Value="{DynamicResource SelectedBrush}"/>
                         </Trigger>
+                        <DataTrigger Binding="{Binding IsKeyboardPointFocus}" Value="True">
+                            <Setter TargetName="HitBackground" Property="Visibility" Value="Visible"/>
+                        </DataTrigger>
+                        <DataTrigger Binding="{Binding IsSelectionOutlineFocus}" Value="True">
+                            <Setter TargetName="SelectedOutline" Property="Visibility" Value="Visible"/>
+                        </DataTrigger>
+                        <MultiTrigger>
+                            <MultiTrigger.Conditions>
+                                <Condition Property="IsMouseOver" Value="True"/>
+                                <Condition Property="IsSelected" Value="True"/>
+                            </MultiTrigger.Conditions>
+                            <Setter TargetName="SelectedOutline" Property="Visibility" Value="Collapsed"/>
+                        </MultiTrigger>
                     </ControlTemplate.Triggers>
                 </ControlTemplate>
             </Setter.Value>

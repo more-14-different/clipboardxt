@@ -56,6 +56,8 @@ public partial class ExplorerQuickFindWindow : Window
         string? highlightNeedle = null)
     {
         CacheBrushes();
+        SetSelectionOutlineFocus(null);
+        SetHitFocus(null);
         for (int idx = 0; idx < items.Count; idx++)
             items[idx].QuickIndexLabel = idx < 9 ? (idx + 1).ToString() : "";
 

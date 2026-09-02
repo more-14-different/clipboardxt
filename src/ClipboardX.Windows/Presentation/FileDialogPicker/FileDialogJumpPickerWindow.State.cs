@@ -90,6 +90,8 @@ public partial class FileDialogJumpPickerWindow
 
     private readonly SearchEditorState _searchEditor = new();
     private readonly SelectionCursorController _selectionCursor = new();
+    private FileJumpPickerRow? _selectionOutlineFocusRow;
+    private FileJumpPickerRow? _hitFocusRow;
     private string _searchText => _searchEditor.Text;
     private int _searchCaretIndex => _searchEditor.CaretIndex;
     private int _searchSelectionAnchor => _searchEditor.SelectionAnchor;

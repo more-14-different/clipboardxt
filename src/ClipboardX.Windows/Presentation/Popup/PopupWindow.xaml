@@ -189,65 +189,8 @@
                          ScrollViewer.ScrollChanged="ItemsList_ScrollChanged"
                          PreviewMouseLeftButtonUp="ItemsList_PreviewMouseUp"
                          PreviewMouseRightButtonUp="ItemsList_PreviewMouseRightUp"
-                         PreviewMouseDown="ItemsList_PreviewMouseDown">
-                    <ListBox.ItemContainerStyle>
-                        <Style TargetType="ListBoxItem">
-                            <Setter Property="OverridesDefaultStyle" Value="True"/>
-                            <Setter Property="SnapsToDevicePixels" Value="True"/>
-                            <Setter Property="Cursor" Value="Hand"/>
-                            <Setter Property="Template">
-                                <Setter.Value>
-                                    <ControlTemplate TargetType="ListBoxItem">
-                                        <!--
-                                        Background and both outlines share this grid, so every state
-                                        follows the exact same rounded-rectangle bounds.
-                                        -->
-                                        <Grid Margin="4,1">
-                                            <Border x:Name="ItemBackground"
-                                                    Background="Transparent"
-                                                    CornerRadius="8"/>
-                                            <ContentPresenter Margin="11,6"/>
-                                            <Rectangle x:Name="SelectedOutline"
-                                                       RadiusX="8" RadiusY="8"
-                                                       Stroke="{DynamicResource KeyboardPointFocusBrush}"
-                                                       StrokeThickness="1"
-                                                       IsHitTestVisible="False"
-                                                       Visibility="Collapsed"/>
-                                            <!-- Last in the visual tree so hover always paints above selection. -->
-                                            <Rectangle x:Name="HoverOutline"
-                                                       RadiusX="8" RadiusY="8"
-                                                       Stroke="{DynamicResource KeyboardPointFocusBrush}"
-                                                       StrokeThickness="1"
-                                                       StrokeDashArray="4 5"
-                                                       StrokeDashCap="Round"
-                                                       IsHitTestVisible="False"
-                                                       Visibility="Collapsed"/>
-                                        </Grid>
-                                        <ControlTemplate.Triggers>
-                                            <Trigger Property="IsMouseOver" Value="True">
-                                                <Setter TargetName="ItemBackground" Property="Background" Value="{DynamicResource HoverBrush}"/>
-                                                <Setter TargetName="HoverOutline" Property="Visibility" Value="Visible"/>
-                                            </Trigger>
-                                            <Trigger Property="IsSelected" Value="True">
-                                                <Setter TargetName="ItemBackground" Property="Background" Value="{DynamicResource SelectedBrush}"/>
-                                            </Trigger>
-                                            <DataTrigger Binding="{Binding IsSelectionOutlineFocus}" Value="True">
-                                                <Setter TargetName="SelectedOutline" Property="Visibility" Value="Visible"/>
-                                            </DataTrigger>
-                                            <!-- Hide the solid line under the dashes; otherwise its visible gaps look solid. -->
-                                            <MultiTrigger>
-                                                <MultiTrigger.Conditions>
-                                                    <Condition Property="IsMouseOver" Value="True"/>
-                                                    <Condition Property="IsSelected" Value="True"/>
-                                                </MultiTrigger.Conditions>
-                                                <Setter TargetName="SelectedOutline" Property="Visibility" Value="Collapsed"/>
-                                            </MultiTrigger>
-                                        </ControlTemplate.Triggers>
-                                    </ControlTemplate>
-                                </Setter.Value>
-                            </Setter>
-                        </Style>
-                    </ListBox.ItemContainerStyle>
+                         PreviewMouseDown="ItemsList_PreviewMouseDown"
+                         ItemContainerStyle="{StaticResource PanelListBoxItemStyle}">
                     <ListBox.ItemTemplate>
                         <DataTemplate>
                             <Grid Margin="0,0" UseLayoutRounding="True">
@@ -257,11 +200,6 @@
                                             <Setter Property="Background" Value="Transparent"/>
                                             <Setter Property="BorderThickness" Value="1"/>
                                             <Setter Property="BorderBrush" Value="Transparent"/>
-                                            <Style.Triggers>
-                                                <DataTrigger Binding="{Binding IsKeyboardPointFocus}" Value="True">
-                                                    <Setter Property="Background" Value="{DynamicResource HoverBrush}"/>
-                                                </DataTrigger>
-                                            </Style.Triggers>
                                         </Style>
                                     </Border.Style>
                             <Grid>

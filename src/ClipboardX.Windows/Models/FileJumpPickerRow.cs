@@ -7,6 +7,9 @@ namespace ClipboardManager;
 /// <summary>跳转列表中的唯一路径行；收藏、常用和动态来源是可重叠的元数据。</summary>
 public sealed class FileJumpPickerRow : INotifyPropertyChanged
 {
+    private bool _isKeyboardPointFocus;
+    private bool _isSelectionOutlineFocus;
+
     public FileJumpPickerRow(
         string sourceLabel,
         string path,
@@ -35,6 +38,30 @@ public sealed class FileJumpPickerRow : INotifyPropertyChanged
     public int RecentRank { get; }
     public int FavoriteRank { get; }
     public int ContextRank { get; }
+
+    /// <summary>当前命中条目的持续内背景，可独立于多选集合。</summary>
+    public bool IsKeyboardPointFocus
+    {
+        get => _isKeyboardPointFocus;
+        set
+        {
+            if (_isKeyboardPointFocus == value) return;
+            _isKeyboardPointFocus = value;
+            PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(IsKeyboardPointFocus)));
+        }
+    }
+
+    /// <summary>多选集合中最后一次选中的条目；仅该条目绘制实线框。</summary>
+    public bool IsSelectionOutlineFocus
+    {
+        get => _isSelectionOutlineFocus;
+        set
+        {
+            if (_isSelectionOutlineFocus == value) return;
+            _isSelectionOutlineFocus = value;
+            PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(IsSelectionOutlineFocus)));
+        }
+    }
 
     private int _displayIndex;
     public int DisplayIndex

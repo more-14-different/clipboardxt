@@ -24,7 +24,7 @@ public partial class ExplorerQuickFindWindow : Window
                 ResultsList.Items.Count,
                 ResultsList.SelectedIndex,
                 delta);
-            ReplaceSelectedIndices(range.Indices);
+            ReplaceSelectedIndices(range.Indices, range.FocusIndex);
             if (range.FocusIndex >= 0 && range.FocusIndex < ResultsList.Items.Count)
                 ResultsList.ScrollIntoView(ResultsList.Items[range.FocusIndex]);
             QueueAuxiliaryPopupSync();
@@ -113,7 +113,7 @@ public partial class ExplorerQuickFindWindow : Window
                 ResultsList.Items.Count,
                 index,
                 ResultsList.SelectedIndex);
-            ReplaceSelectedIndices(range.Indices);
+            ReplaceSelectedIndices(range.Indices, range.FocusIndex);
         }
         else if (ctrl)
         {
@@ -129,6 +129,7 @@ public partial class ExplorerQuickFindWindow : Window
             ResultsList.SelectedItems.Add(result);
             _selectionCursor.SetMouseAnchor(ResultsList.Items.Count, index);
         }
+        SetHitFocus(result);
         ResultsList.ScrollIntoView(result);
         QueueAuxiliaryPopupSync();
         e.Handled = true;
@@ -158,6 +159,11 @@ public partial class ExplorerQuickFindWindow : Window
                 ResultsList.SelectedItems.Add(item.DataContext);
             }
             _selectionCursor.SetMouseAnchor(ResultsList.Items.Count, index);
+            if (item.DataContext is QuickFindResultItem result)
+            {
+                SetSelectionOutlineFocus(result);
+                SetHitFocus(result);
+            }
             e.Handled = true;
             QueueAuxiliaryPopupSync();
         }
@@ -259,7 +265,7 @@ public partial class ExplorerQuickFindWindow : Window
             FileTransferRequested?.Invoke(operation, paths);
     }
 
-    private void ReplaceSelectedIndices(IEnumerable<int> indices)
+    private void ReplaceSelectedIndices(IEnumerable<int> indices, int focusIndex)
     {
         ResultsList.SelectedItems.Clear();
         foreach (var index in indices)
@@ -267,5 +273,31 @@ public partial class ExplorerQuickFindWindow : Window
             if (index >= 0 && index < ResultsList.Items.Count)
                 ResultsList.SelectedItems.Add(ResultsList.Items[index]);
         }
+        if (focusIndex >= 0 && focusIndex < ResultsList.Items.Count
+            && ResultsList.Items[focusIndex] is QuickFindResultItem focus)
+        {
+            SetSelectionOutlineFocus(focus);
+            SetHitFocus(focus);
+        }
+    }
+
+    private void SetSelectionOutlineFocus(QuickFindResultItem? item)
+    {
+        if (ReferenceEquals(_selectionOutlineFocusItem, item)) return;
+        if (_selectionOutlineFocusItem != null)
+            _selectionOutlineFocusItem.IsSelectionOutlineFocus = false;
+        _selectionOutlineFocusItem = item;
+        if (_selectionOutlineFocusItem != null)
+            _selectionOutlineFocusItem.IsSelectionOutlineFocus = true;
+    }
+
+    private void SetHitFocus(QuickFindResultItem? item)
+    {
+        if (ReferenceEquals(_hitFocusItem, item)) return;
+        if (_hitFocusItem != null)
+            _hitFocusItem.IsKeyboardPointFocus = false;
+        _hitFocusItem = item;
+        if (_hitFocusItem != null)
+            _hitFocusItem.IsKeyboardPointFocus = true;
     }
 }

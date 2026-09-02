@@ -41,8 +41,23 @@ public partial class ExplorerQuickFindWindow
         return true;
     }
 
-    private void ResultsList_SelectionChanged(object sender, SelectionChangedEventArgs e) =>
+    private void ResultsList_SelectionChanged(object sender, SelectionChangedEventArgs e)
+    {
+        if (e.AddedItems.Count > 0 && e.AddedItems[e.AddedItems.Count - 1] is QuickFindResultItem added)
+        {
+            SetSelectionOutlineFocus(added);
+            SetHitFocus(added);
+        }
+        else if (_selectionOutlineFocusItem != null
+                 && !ResultsList.SelectedItems.Contains(_selectionOutlineFocusItem))
+        {
+            var fallback = ResultsList.SelectedItem as QuickFindResultItem
+                           ?? ResultsList.SelectedItems.Cast<QuickFindResultItem>().LastOrDefault();
+            SetSelectionOutlineFocus(fallback);
+            SetHitFocus(fallback);
+        }
         QueueAuxiliaryPopupSync();
+    }
 
     private void ResultAuxiliaryPopup_Opened(object? sender, EventArgs e) =>
         QueueAuxiliaryPopupSync();

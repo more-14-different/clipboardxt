@@ -120,10 +120,12 @@
                          BorderThickness="0"
                          FocusVisualStyle="{x:Null}"
                          SelectionMode="Extended"
+                         ItemContainerStyle="{StaticResource PanelListBoxItemStyle}"
                          Padding="4"
                          MaxHeight="440"
                          ScrollViewer.HorizontalScrollBarVisibility="Disabled"
                          ScrollViewer.ScrollChanged="ItemsList_ScrollChanged"
+                         SelectionChanged="ItemsList_SelectionChanged"
                          PreviewMouseLeftButtonDown="ItemsList_OnPreviewMouseLeftButtonDown"
                          PreviewMouseLeftButtonUp="ItemsList_OnPreviewMouseLeftButtonUp"
                          PreviewMouseRightButtonUp="ItemsList_PreviewMouseRightButtonUp">

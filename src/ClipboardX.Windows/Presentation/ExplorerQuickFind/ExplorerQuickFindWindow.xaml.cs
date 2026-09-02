@@ -31,6 +31,8 @@ public partial class ExplorerQuickFindWindow : Window
     private readonly SearchEditorState _searchEditor;
     private SearchEditorMouseController? _searchMouseController;
     private readonly SelectionCursorController _selectionCursor = new();
+    private QuickFindResultItem? _selectionOutlineFocusItem;
+    private QuickFindResultItem? _hitFocusItem;
 
     private const string DefaultHint = "↑↓ / Ctrl+HJKL 选择 · Shift 扩展多选 · PgUp/PgDn 翻页";
 

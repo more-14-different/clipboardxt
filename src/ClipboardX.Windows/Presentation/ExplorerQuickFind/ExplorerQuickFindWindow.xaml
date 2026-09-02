@@ -126,6 +126,7 @@
                 <ListBox x:Name="ResultsList" Grid.Row="5" Margin="4,2,4,0"
                          Background="Transparent" BorderThickness="0" FocusVisualStyle="{x:Null}"
                          Padding="4" MaxHeight="340" SelectionMode="Extended"
+                         ItemContainerStyle="{StaticResource PanelListBoxItemStyle}"
                          SelectionChanged="ResultsList_SelectionChanged"
                          PreviewMouseLeftButtonDown="ResultsList_OnPreviewMouseLeftButtonDown"
                          PreviewMouseLeftButtonUp="ResultsList_OnPreviewMouseLeftButtonUp"
