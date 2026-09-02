@@ -7,7 +7,7 @@ namespace ClipboardManager;
 internal static class AppInfo
 {
     /// <summary>源码、Issue 与 Release 页面。</summary>
-    public const string GitHubUrl = "https://github.com/chaojimct/clipboardx";
+    public const string GitHubUrl = "https://github.com/more-14-different/clipboardxt";
 
     /// <summary>解析 <see cref="GitHubUrl"/>，得到 API 用的 owner / repo（须为 github.com 标准仓库根路径）。</summary>
     public static (string Owner, string Repo) ParseGitHubRepo()
