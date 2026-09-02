@@ -218,7 +218,7 @@
                                                        RadiusX="8" RadiusY="8"
                                                        Stroke="{DynamicResource KeyboardPointFocusBrush}"
                                                        StrokeThickness="1"
-                                                       StrokeDashArray="3 2"
+                                                       StrokeDashArray="4 5"
                                                        StrokeDashCap="Round"
                                                        IsHitTestVisible="False"
                                                        Visibility="Collapsed"/>
