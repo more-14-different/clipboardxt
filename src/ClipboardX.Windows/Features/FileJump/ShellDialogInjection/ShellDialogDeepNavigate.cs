@@ -97,24 +97,38 @@ internal static class ShellDialogDeepNavigate
                 dialogHwnd,
                 Path.GetFullPath(folderPath),
                 session.TargetIs64Bit);
-            if (!session.TryInvoke(
-                    remoteFunction,
-                    payload,
-                    timeoutMilliseconds: 15000,
-                    readBack: false,
-                    out var exitCode,
-                    out _))
-                return false;
-
-            if (exitCode == 0)
+            for (var attempt = 0;
+                 attempt < ShellDialogNavigateRetryPolicy.DelaysMilliseconds.Count;
+                 attempt++)
             {
+                var delayMilliseconds =
+                    ShellDialogNavigateRetryPolicy.DelaysMilliseconds[attempt];
+                if (delayMilliseconds > 0)
+                    Thread.Sleep(delayMilliseconds);
+
+                if (!session.TryInvoke(
+                        remoteFunction,
+                        payload,
+                        timeoutMilliseconds: 8000,
+                        readBack: false,
+                        out var exitCode,
+                        out _))
+                    return false;
+
+                if (exitCode == 0)
+                {
+                    ShellNavigateLog.WriteInjector(
+                        "remote thread OK (see native lines in same log file)");
+                    return true;
+                }
+
                 ShellNavigateLog.WriteInjector(
-                    "remote thread OK (see native lines in same log file)");
-                return true;
+                    $"remote thread attempt={attempt + 1} "
+                    + $"exit code={exitCode} (0x{exitCode:X})");
+                if (!ShellDialogNavigateRetryPolicy.ShouldRetry(exitCode, attempt))
+                    return false;
             }
 
-            ShellNavigateLog.WriteInjector(
-                $"remote thread exit code={exitCode} (0x{exitCode:X})");
             return false;
         }
     }

@@ -19,6 +19,40 @@ static HMODULE g_hDllModule = nullptr;
 static void NavLogFmtW(const wchar_t* fmt, ...);
 static constexpr HRESULT CLIPBOARDX_E_UNSAFE_TO_UNLOAD = static_cast<HRESULT>(0xA0010001);
 
+static INIT_ONCE g_hookOpMutexInit = INIT_ONCE_STATIC_INIT;
+static HANDLE g_hookOpMutex = nullptr;
+
+static BOOL CALLBACK InitializeHookOpMutex(PINIT_ONCE, PVOID, PVOID*)
+{
+    g_hookOpMutex = CreateMutexW(nullptr, FALSE, nullptr);
+    return g_hookOpMutex != nullptr;
+}
+
+static bool AcquireHookOp()
+{
+    if (!InitOnceExecuteOnce(&g_hookOpMutexInit, InitializeHookOpMutex, nullptr, nullptr)
+        || !g_hookOpMutex)
+    {
+        NavLogFmtW(L"hook operation mutex initialization failed err=%lu",
+            (unsigned long)GetLastError());
+        return false;
+    }
+
+    const DWORD wait = WaitForSingleObject(g_hookOpMutex, INFINITE);
+    if (wait == WAIT_OBJECT_0 || wait == WAIT_ABANDONED)
+        return true;
+
+    NavLogFmtW(L"hook operation mutex wait failed result=%lu err=%lu",
+        (unsigned long)wait, (unsigned long)GetLastError());
+    return false;
+}
+
+static void ReleaseHookOp()
+{
+    if (g_hookOpMutex)
+        ReleaseMutex(g_hookOpMutex);
+}
+
 static bool SynchronizeDialogThread(HWND hDlg, DWORD timeoutMs)
 {
     if (!IsWindow(hDlg))
@@ -151,20 +185,8 @@ static HRESULT NavigateViaShellBrowser(HWND hDlg, PCWSTR pathW)
         return E_FAIL;
     }
 
-    constexpr HRESULT hrBusy = static_cast<HRESULT>(0x800700AA);
-    HRESULT hrBr = E_FAIL;
-    for (int attempt = 0; attempt < 4; ++attempt)
-    {
-        if (attempt > 0)
-        {
-            NavLogFmtW(L"BrowseObject retry %d after hrBusy", attempt);
-            Sleep(100);
-        }
-        hrBr = pSB->BrowseObject(pidl, SBSP_ABSOLUTE);
-        NavLogFmtW(L"BrowseObject hr=0x%08X", (unsigned)hrBr);
-        if (hrBr != hrBusy)
-            break;
-    }
+    const HRESULT hrBr = pSB->BrowseObject(pidl, SBSP_ABSOLUTE);
+    NavLogFmtW(L"BrowseObject hr=0x%08X", (unsigned)hrBr);
 
     ILFree(pidl);
     pSB->Release();
@@ -191,7 +213,7 @@ static HRESULT ReadCurrentFolderViaShellBrowser(HWND hDlg, WCHAR* outPath, int o
 
     IShellBrowser* pSB = nullptr;
     HRESULT hr = pUnk->QueryInterface(IID_IShellBrowser, reinterpret_cast<void**>(&pSB));
-    if (FAILED(hr) || !pSB) { pUnk->Release(); return hr; }
+    if (FAILED(hr) || !pSB) return hr;
 
     IShellView* pSV = nullptr;
     hr = pSB->QueryActiveShellView(&pSV);
@@ -269,6 +291,12 @@ static HRESULT NavigateOnDialogUiThread(HWND hDlg, PCWSTR pathW)
     if (!ev)
         return E_FAIL;
 
+    if (!AcquireHookOp())
+    {
+        CloseHandle(ev);
+        return E_FAIL;
+    }
+
     ZeroMemory(&g_navHookCtx, sizeof(g_navHookCtx));
     g_navHookCtx.hwnd = hDlg;
     wcsncpy_s(g_navHookCtx.path, pathW, _TRUNCATE);
@@ -280,13 +308,27 @@ static HRESULT NavigateOnDialogUiThread(HWND hDlg, PCWSTR pathW)
     if (!g_getMsgHook)
     {
         NavLogFmtW(L"SetWindowsHookEx WH_GETMESSAGE failed err=%lu", (unsigned long)GetLastError());
+        InterlockedExchange(&g_navHookArmed, 0);
+        g_navHookCtx.doneEvent = nullptr;
         CloseHandle(ev);
+        ReleaseHookOp();
         return E_FAIL;
     }
 
-    PostMessageW(hDlg, WM_NULL, 0, 0);
+    if (!PostMessageW(hDlg, WM_NULL, 0, 0))
+    {
+        NavLogFmtW(L"PostMessage WM_NULL navigate failed err=%lu", (unsigned long)GetLastError());
+        HHOOK hLeft = (HHOOK)InterlockedExchangePointer((PVOID volatile*)&g_getMsgHook, nullptr);
+        if (hLeft)
+            UnhookWindowsHookEx(hLeft);
+        InterlockedExchange(&g_navHookArmed, 0);
+        g_navHookCtx.doneEvent = nullptr;
+        CloseHandle(ev);
+        ReleaseHookOp();
+        return E_FAIL;
+    }
 
-    const DWORD w = WaitForSingleObject(ev, 20000);
+    const DWORD w = WaitForSingleObject(ev, 5000);
     if (w != WAIT_OBJECT_0)
     {
         NavLogFmtW(L"nav hook wait %lu (timeout=%d)", (unsigned long)w, w == WAIT_TIMEOUT ? 1 : 0);
@@ -295,14 +337,18 @@ static HRESULT NavigateOnDialogUiThread(HWND hDlg, PCWSTR pathW)
             UnhookWindowsHookEx(hLeft);
         InterlockedExchange(&g_navHookArmed, 0);
         g_navHookCtx.hrResult = CLIPBOARDX_E_UNSAFE_TO_UNLOAD;
+        g_navHookCtx.doneEvent = nullptr;
+        ReleaseHookOp();
+        return CLIPBOARDX_E_UNSAFE_TO_UNLOAD;
     }
 
     if (w == WAIT_OBJECT_0 && !SynchronizeDialogThread(hDlg, 5000))
         g_navHookCtx.hrResult = CLIPBOARDX_E_UNSAFE_TO_UNLOAD;
 
     const HRESULT hr = g_navHookCtx.hrResult;
-    CloseHandle(ev);
     g_navHookCtx.doneEvent = nullptr;
+    CloseHandle(ev);
+    ReleaseHookOp();
     return hr;
 }
 
@@ -343,6 +389,12 @@ static HRESULT ReadOnDialogUiThread(HWND hDlg, WCHAR* outPath, int outPathChars)
     if (!ev)
         return E_FAIL;
 
+    if (!AcquireHookOp())
+    {
+        CloseHandle(ev);
+        return E_FAIL;
+    }
+
     ZeroMemory(&g_readHookCtx, sizeof(g_readHookCtx));
     g_readHookCtx.hwnd = hDlg;
     g_readHookCtx.doneEvent = ev;
@@ -353,11 +405,25 @@ static HRESULT ReadOnDialogUiThread(HWND hDlg, WCHAR* outPath, int outPathChars)
     if (!g_readMsgHook)
     {
         NavLogFmtW(L"SetWindowsHookEx WH_GETMESSAGE read failed err=%lu", (unsigned long)GetLastError());
+        InterlockedExchange(&g_readHookArmed, 0);
+        g_readHookCtx.doneEvent = nullptr;
         CloseHandle(ev);
+        ReleaseHookOp();
         return E_FAIL;
     }
 
-    PostMessageW(hDlg, WM_NULL, 0, 0);
+    if (!PostMessageW(hDlg, WM_NULL, 0, 0))
+    {
+        NavLogFmtW(L"PostMessage WM_NULL read failed err=%lu", (unsigned long)GetLastError());
+        HHOOK hLeft = (HHOOK)InterlockedExchangePointer((PVOID volatile*)&g_readMsgHook, nullptr);
+        if (hLeft)
+            UnhookWindowsHookEx(hLeft);
+        InterlockedExchange(&g_readHookArmed, 0);
+        g_readHookCtx.doneEvent = nullptr;
+        CloseHandle(ev);
+        ReleaseHookOp();
+        return E_FAIL;
+    }
 
     const DWORD w = WaitForSingleObject(ev, 5000);
     if (w != WAIT_OBJECT_0)
@@ -367,22 +433,25 @@ static HRESULT ReadOnDialogUiThread(HWND hDlg, WCHAR* outPath, int outPathChars)
         if (hLeft)
             UnhookWindowsHookEx(hLeft);
         InterlockedExchange(&g_readHookArmed, 0);
-        CloseHandle(ev);
+        g_readHookCtx.doneEvent = nullptr;
+        ReleaseHookOp();
         return CLIPBOARDX_E_UNSAFE_TO_UNLOAD;
     }
 
     if (!SynchronizeDialogThread(hDlg, 5000))
     {
-        CloseHandle(ev);
         g_readHookCtx.doneEvent = nullptr;
+        CloseHandle(ev);
+        ReleaseHookOp();
         return CLIPBOARDX_E_UNSAFE_TO_UNLOAD;
     }
 
     const HRESULT hr = g_readHookCtx.hrResult;
     if (SUCCEEDED(hr))
         wcsncpy_s(outPath, outPathChars, g_readHookCtx.path, _TRUNCATE);
-    CloseHandle(ev);
     g_readHookCtx.doneEvent = nullptr;
+    CloseHandle(ev);
+    ReleaseHookOp();
     return hr;
 }
 
@@ -453,5 +522,10 @@ BOOL APIENTRY DllMain(HMODULE hMod, DWORD reason, LPVOID)
 {
     if (reason == DLL_PROCESS_ATTACH)
         g_hDllModule = hMod;
+    else if (reason == DLL_PROCESS_DETACH && g_hookOpMutex)
+    {
+        CloseHandle(g_hookOpMutex);
+        g_hookOpMutex = nullptr;
+    }
     return TRUE;
 }
