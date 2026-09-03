@@ -110,7 +110,9 @@ public partial class PopupWindow : Window
     {
         if (ForegroundOverlayPolicy.ShouldIgnoreForegroundWindow(hwnd)) return;
 
+#if CLIPX_FILEJUMP
         UpdateSystemExplorerForegroundSnapshot(hwnd);
+#endif
         CancelPendingPanelInputOnForegroundChange(hwnd);
 
         var dispatch = _foregroundEvents.Begin(hwnd);
