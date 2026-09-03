@@ -71,6 +71,29 @@ public sealed partial class ExplorerQuickFindController : IDisposable
         if (!isKeyDown)
             return Win32.CallNextHookEx(_hook, nCode, wParam, lParam);
 
+        var foreground = ReadForegroundContext();
+        _hookNCode = nCode;
+        _hookWParam = wParam;
+        _hookLParam = lParam;
+
+        var controlNow = IsModifierDown(Win32.MOD_CONTROL);
+        var altNow = IsModifierDown(Win32.MOD_ALT);
+        var shiftNow = IsModifierDown(Win32.MOD_SHIFT);
+        var windowsNow = IsModifierDown(Win32.MOD_WIN);
+        if (kb.vkCode == 0x71 // F2
+            && !controlNow
+            && !altNow
+            && !shiftNow
+            && !windowsNow)
+        {
+            var host = foreground.IsDesktop
+                ? foreground.ForegroundHwnd
+                : foreground.ExplorerFrame;
+            Interlocked.Exchange(ref _lastRenameF2Host, host.ToInt64());
+            Interlocked.Exchange(ref _lastRenameF2Tick, Environment.TickCount64);
+            return PassThrough();
+        }
+
         var initializationDeadline = Volatile.Read(ref _sessionInitializationDeadlineTick);
         if (_sessionActive
             && initializationDeadline != 0
@@ -87,10 +110,6 @@ public sealed partial class ExplorerQuickFindController : IDisposable
         if (_externalLauncherOverlayActive)
             return Win32.CallNextHookEx(_hook, nCode, wParam, lParam);
 
-        var controlNow = IsModifierDown(Win32.MOD_CONTROL);
-        var altNow = IsModifierDown(Win32.MOD_ALT);
-        var shiftNow = IsModifierDown(Win32.MOD_SHIFT);
-        var windowsNow = IsModifierDown(Win32.MOD_WIN);
         var panelTrigger = ClipboardXPanelHotkeyMatcher.Match(
             _settings,
             kb.vkCode,
@@ -141,11 +160,6 @@ public sealed partial class ExplorerQuickFindController : IDisposable
         // underneath. Their close paths clear these gates and resume Quick Find.
         if (_clipboardOverlayActive || _targetFolderOverlayActive)
             return Win32.CallNextHookEx(_hook, nCode, wParam, lParam);
-
-        var foreground = ReadForegroundContext();
-        _hookNCode = nCode;
-        _hookWParam = wParam;
-        _hookLParam = lParam;
 
         // A sequential lease is the authoritative top-of-stack input owner.
         // Its parent-context predicate reads the live foreground relationship,
@@ -212,6 +226,12 @@ public sealed partial class ExplorerQuickFindController : IDisposable
         bool sequentialInputOwnerConfirmed = false)
     {
         if (!sequentialInputOwnerConfirmed && !IsStillTargetExplorer(foreground))
+        {
+            _dispatcher.BeginInvoke(EndSession);
+            return PassThrough();
+        }
+
+        if (!foreground.IsOwnProcess && !foreground.AcceptsTyping)
         {
             _dispatcher.BeginInvoke(EndSession);
             return PassThrough();
@@ -389,6 +409,15 @@ public sealed partial class ExplorerQuickFindController : IDisposable
         CaptureKeyState(ctrl, alt, shift, win, out var keyState);
         if (!TryGetChar(kb.vkCode, kb.scanCode, keyState, out var ch) || ch < ' ')
             return PassThrough();
+
+        if (ExplorerQuickFindRenamePolicy.ShouldSuppressStart(
+                new IntPtr(Interlocked.Read(ref _lastRenameF2Host)),
+                Interlocked.Read(ref _lastRenameF2Tick),
+                frame,
+                Environment.TickCount64))
+        {
+            return PassThrough();
+        }
 
         // AHK command modes and external NOACTIVATE launchers sit lower in the
         // hook chain on some startup orders. Let them claim the first printable

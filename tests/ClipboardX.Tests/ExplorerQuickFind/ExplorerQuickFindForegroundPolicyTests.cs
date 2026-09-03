@@ -4,6 +4,22 @@ namespace ClipboardX.Tests.ExplorerQuickFind;
 
 public sealed class ExplorerQuickFindForegroundPolicyTests
 {
+    [Theory]
+    [InlineData(0, "", 0, 0, 0, 0, 0, true)]
+    [InlineData(0, "", 9, 0, 0, 0, 0, false)]
+    [InlineData(0, "", 0, 1, 1, 2, 3, false)]
+    [InlineData(5, "Edit", 0, 0, 0, 0, 0, false)]
+    [InlineData(5, "RichEditD2DPT", 0, 0, 0, 0, 0, false)]
+    [InlineData(5, "DirectUIHWND", 0, 0, 0, 0, 0, true)]
+    public void FocusAcceptsTyping_UsesEditableClassAndCaretFallback(
+        long focus, string className, long caret,
+        int left, int top, int right, int bottom, bool expected)
+    {
+        Assert.Equal(expected, ExplorerQuickFindForegroundPolicy.FocusAcceptsTyping(
+            new IntPtr(focus), className, new IntPtr(caret),
+            left, top, right, bottom));
+    }
+
     [Fact]
     public void SequentialParentForeground_MatchesExactOwnProcessRoot()
     {

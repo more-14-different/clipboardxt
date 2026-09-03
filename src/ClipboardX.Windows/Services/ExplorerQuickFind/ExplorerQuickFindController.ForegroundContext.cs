@@ -26,6 +26,34 @@ internal sealed record ExplorerQuickFindForegroundContext(
 
 internal static class ExplorerQuickFindForegroundPolicy
 {
+    internal static bool FocusAcceptsTyping(
+        IntPtr focus,
+        string className,
+        IntPtr caret,
+        int left,
+        int top,
+        int right,
+        int bottom)
+    {
+        if (focus != IntPtr.Zero)
+        {
+            if (className.Equals("Edit", StringComparison.OrdinalIgnoreCase)
+                || className.Contains("ComboBox", StringComparison.OrdinalIgnoreCase)
+                || className.Contains("RichEdit", StringComparison.OrdinalIgnoreCase))
+            {
+                return false;
+            }
+
+            return true;
+        }
+
+        return caret == IntPtr.Zero
+            && left <= 0
+            && top <= 0
+            && right <= 0
+            && bottom <= 0;
+    }
+
     internal static bool IsSequentialParentForeground(
         ExplorerQuickFindForegroundContext foreground,
         IntPtr sequentialParentWindow) =>
@@ -56,8 +84,9 @@ public sealed partial class ExplorerQuickFindController
             ? IntPtr.Zero
             : FileManagerPathCollector.TryFindExplorerCabinetFrame(foregroundHwnd);
         var root = Win32.GetAncestor(foregroundHwnd, Win32.GA_ROOT);
-        var acceptsTyping = isDesktop
-            || (frame != IntPtr.Zero && QuickCheckFocusNotEditBox(frame));
+        var focusHost = isDesktop ? foregroundHwnd : frame;
+        var acceptsTyping = focusHost != IntPtr.Zero
+            && QuickCheckFocusNotEditBox(focusHost);
 
         Volatile.Write(
             ref _foregroundContext,
@@ -89,6 +118,17 @@ public sealed partial class ExplorerQuickFindController
         {
             RefreshForegroundContext(liveForeground);
             current = ReadForegroundContext();
+        }
+
+        if (current.IsDesktop)
+        {
+            Volatile.Write(
+                ref _foregroundContext,
+                current with
+                {
+                    AcceptsTyping = QuickCheckFocusNotEditBox(current.ForegroundHwnd)
+                });
+            return;
         }
 
         if (current.ExplorerFrame == IntPtr.Zero)

@@ -33,6 +33,35 @@ public sealed class ExplorerQuickFindHookLifecycleStructureTests
     }
 
     [Fact]
+    public void RenameProtection_UsesEventDrivenContextAndLeavesTheF2KeyUntouched()
+    {
+        var hookSource = ReadControllerPartialSource("ExplorerQuickFindController.Hooks.cs");
+
+        Assert.Contains("kb.vkCode == 0x71 // F2", hookSource);
+        Assert.Contains("_lastRenameF2Host", hookSource);
+        Assert.Contains("_lastRenameF2Tick", hookSource);
+        Assert.Contains("ExplorerQuickFindRenamePolicy.ShouldSuppressStart(", hookSource);
+        Assert.DoesNotContain("Win32.GetForegroundWindow", hookSource);
+    }
+
+    [Fact]
+    public void ActiveExplorerSession_ReleasesTypingWhenForegroundSnapshotBecomesEditable()
+    {
+        var hookSource = ReadControllerPartialSource("ExplorerQuickFindController.Hooks.cs");
+        var sessionHandlerStart = hookSource.IndexOf(
+            "private IntPtr HandleSessionKeyInHook(",
+            StringComparison.Ordinal);
+        var startupProbeStart = hookSource.IndexOf(
+            "private IntPtr TryStartSessionInHook(",
+            StringComparison.Ordinal);
+        var sessionHandler = hookSource[sessionHandlerStart..startupProbeStart];
+
+        Assert.Contains("!foreground.AcceptsTyping", sessionHandler);
+        Assert.Contains("_dispatcher.BeginInvoke(EndSession);", sessionHandler);
+        Assert.Contains("return PassThrough();", sessionHandler);
+    }
+
+    [Fact]
     public void StartupTypingProbe_GivesDownstreamHooksFirstRefusal()
     {
         var hookSource = ReadControllerPartialSource("ExplorerQuickFindController.Hooks.cs");

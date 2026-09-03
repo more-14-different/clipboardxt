@@ -11,23 +11,26 @@ using System.Windows.Threading;
 namespace ClipboardManager;
 
 public sealed partial class ExplorerQuickFindController : IDisposable
-{    private static bool QuickCheckFocusNotEditBox(IntPtr explorerFrame)
+{
+    private static bool QuickCheckFocusNotEditBox(IntPtr explorerFrame)
     {
         var tid = Win32.GetWindowThreadProcessId(explorerFrame, out _);
         if (tid == 0) return false;
 
         var gti = new Win32.GUITHREADINFO { cbSize = Marshal.SizeOf<Win32.GUITHREADINFO>() };
         if (!Win32.GetGUIThreadInfo(tid, ref gti))
-            return true; // 取不到就放行，让后续异步检测做最终判断
+            return false;
 
         var focus = gti.hwndFocus;
-        if (focus == IntPtr.Zero) return true; // Win11 DirectUI 下偶发
-
-        var cls = Win32.GetWindowClassName(focus);
-        if (cls.Equals("Edit", StringComparison.Ordinal)) return false;
-        if (cls.Contains("ComboBox", StringComparison.Ordinal)) return false;
-        if (cls.Contains("RichEdit", StringComparison.OrdinalIgnoreCase)) return false;
-        return true;
+        var cls = focus == IntPtr.Zero ? "" : Win32.GetWindowClassName(focus);
+        return ExplorerQuickFindForegroundPolicy.FocusAcceptsTyping(
+            focus,
+            cls,
+            gti.hwndCaret,
+            gti.rcCaret.Left,
+            gti.rcCaret.Top,
+            gti.rcCaret.Right,
+            gti.rcCaret.Bottom);
     }
 
     /// <summary>会话中快速判断前台是否仍是目标资源管理器。</summary>
