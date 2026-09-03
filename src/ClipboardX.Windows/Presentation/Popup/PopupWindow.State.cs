@@ -172,7 +172,9 @@ public partial class PopupWindow : Window
     private ImageOcrQueue? _imageOcrQueue = null;
     private AppSettings? _appSettings;
     private readonly ForegroundEventCoalescer _foregroundEvents = new();
+#if CLIPX_FILEJUMP
     private volatile bool _isSystemExplorerForeground;
+#endif
     private readonly RecentFileDialogTracker _recentFileDialog = new();
     private const int FileDialogAliveWindowMs = 2000;
 
