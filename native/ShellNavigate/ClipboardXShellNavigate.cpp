@@ -249,31 +249,71 @@ struct ReadHookCtx
     HRESULT hrResult { E_FAIL };
 };
 
-static volatile LONG g_navHookArmed = 0;
-static HHOOK g_getMsgHook {};
-static NavigateHookCtx g_navHookCtx {};
+struct NavigateHookOperation
+{
+    NavigateHookCtx context;
+    volatile LONG armed;
+    HHOOK hook;
+};
 
-static volatile LONG g_readHookArmed = 0;
-static HHOOK g_readMsgHook {};
-static ReadHookCtx g_readHookCtx {};
+struct ReadHookOperation
+{
+    ReadHookCtx context;
+    volatile LONG armed;
+    HHOOK hook;
+};
+
+static HANDLE LoadHookEvent(HANDLE* eventSlot)
+{
+    return (HANDLE)InterlockedCompareExchangePointer(
+        (PVOID volatile*)eventSlot, nullptr, nullptr);
+}
+
+static void ClearHookEvent(HANDLE* eventSlot)
+{
+    InterlockedExchangePointer((PVOID volatile*)eventSlot, nullptr);
+}
+
+static UINT GetNavigateHookMessage()
+{
+    static const UINT message = RegisterWindowMessageW(
+        L"ClipboardXt.ShellNavigate.Navigate.2.0");
+    return message;
+}
+
+static UINT GetReadHookMessage()
+{
+    static const UINT message = RegisterWindowMessageW(
+        L"ClipboardXt.ShellNavigate.ReadFolder.2.0");
+    return message;
+}
 
 static LRESULT CALLBACK ClipboardX_GetMsgProc(_In_ int code, _In_ WPARAM wp, _In_ LPARAM lp)
 {
     if (code < 0)
-        return CallNextHookEx(g_getMsgHook, code, wp, lp);
+        return CallNextHookEx(nullptr, code, wp, lp);
+    if (wp != PM_REMOVE)
+        return CallNextHookEx(nullptr, code, wp, lp);
 
-    if (InterlockedExchange(&g_navHookArmed, 0) != 1)
-        return CallNextHookEx(g_getMsgHook, code, wp, lp);
+    const auto* message = reinterpret_cast<const MSG*>(lp);
+    if (!message || message->message != GetNavigateHookMessage())
+        return CallNextHookEx(nullptr, code, wp, lp);
 
-    HHOOK hookCopy = g_getMsgHook;
-    g_getMsgHook = nullptr;
+    auto* operation = reinterpret_cast<NavigateHookOperation*>(message->wParam);
+    if (!operation || InterlockedExchange(&operation->armed, 0) != 1)
+        return CallNextHookEx(nullptr, code, wp, lp);
+
+    HHOOK hookCopy = (HHOOK)InterlockedExchangePointer(
+        (PVOID volatile*)&operation->hook, nullptr);
     if (hookCopy)
         UnhookWindowsHookEx(hookCopy);
 
     NavLogFmtW(L"WH_GETMESSAGE navigate on dlg UI thread tid=%lu", (unsigned long)GetCurrentThreadId());
-    g_navHookCtx.hrResult = NavigateViaShellBrowser(g_navHookCtx.hwnd, g_navHookCtx.path);
-    if (g_navHookCtx.doneEvent)
-        SetEvent(g_navHookCtx.doneEvent);
+    operation->context.hrResult = NavigateViaShellBrowser(
+        operation->context.hwnd, operation->context.path);
+    const HANDLE doneEvent = LoadHookEvent(&operation->context.doneEvent);
+    if (doneEvent)
+        SetEvent(doneEvent);
 
     return CallNextHookEx(nullptr, code, wp, lp);
 }
@@ -291,38 +331,58 @@ static HRESULT NavigateOnDialogUiThread(HWND hDlg, PCWSTR pathW)
     if (!ev)
         return E_FAIL;
 
-    if (!AcquireHookOp())
+    const UINT hookMessage = GetNavigateHookMessage();
+    if (!hookMessage)
     {
         CloseHandle(ev);
         return E_FAIL;
     }
 
-    ZeroMemory(&g_navHookCtx, sizeof(g_navHookCtx));
-    g_navHookCtx.hwnd = hDlg;
-    wcsncpy_s(g_navHookCtx.path, pathW, _TRUNCATE);
-    g_navHookCtx.doneEvent = ev;
-    g_navHookCtx.hrResult = E_FAIL;
+    auto* operation = static_cast<NavigateHookOperation*>(HeapAlloc(
+        GetProcessHeap(), HEAP_ZERO_MEMORY, sizeof(NavigateHookOperation)));
+    if (!operation)
+    {
+        CloseHandle(ev);
+        return E_OUTOFMEMORY;
+    }
 
-    InterlockedExchange(&g_navHookArmed, 1);
-    g_getMsgHook = SetWindowsHookExW(WH_GETMESSAGE, ClipboardX_GetMsgProc, g_hDllModule, tidDlg);
-    if (!g_getMsgHook)
+    if (!AcquireHookOp())
+    {
+        HeapFree(GetProcessHeap(), 0, operation);
+        CloseHandle(ev);
+        return E_FAIL;
+    }
+
+    operation->context.hwnd = hDlg;
+    wcsncpy_s(operation->context.path, pathW, _TRUNCATE);
+    operation->context.doneEvent = ev;
+    operation->context.hrResult = E_FAIL;
+    operation->armed = 1;
+
+    operation->hook = SetWindowsHookExW(
+        WH_GETMESSAGE, ClipboardX_GetMsgProc, g_hDllModule, tidDlg);
+    if (!operation->hook)
     {
         NavLogFmtW(L"SetWindowsHookEx WH_GETMESSAGE failed err=%lu", (unsigned long)GetLastError());
-        InterlockedExchange(&g_navHookArmed, 0);
-        g_navHookCtx.doneEvent = nullptr;
+        InterlockedExchange(&operation->armed, 0);
+        ClearHookEvent(&operation->context.doneEvent);
+        HeapFree(GetProcessHeap(), 0, operation);
         CloseHandle(ev);
         ReleaseHookOp();
         return E_FAIL;
     }
 
-    if (!PostMessageW(hDlg, WM_NULL, 0, 0))
+    if (!PostMessageW(hDlg, hookMessage,
+            reinterpret_cast<WPARAM>(operation), 0))
     {
-        NavLogFmtW(L"PostMessage WM_NULL navigate failed err=%lu", (unsigned long)GetLastError());
-        HHOOK hLeft = (HHOOK)InterlockedExchangePointer((PVOID volatile*)&g_getMsgHook, nullptr);
+        NavLogFmtW(L"PostMessage navigate failed err=%lu", (unsigned long)GetLastError());
+        HHOOK hLeft = (HHOOK)InterlockedExchangePointer(
+            (PVOID volatile*)&operation->hook, nullptr);
         if (hLeft)
             UnhookWindowsHookEx(hLeft);
-        InterlockedExchange(&g_navHookArmed, 0);
-        g_navHookCtx.doneEvent = nullptr;
+        InterlockedExchange(&operation->armed, 0);
+        ClearHookEvent(&operation->context.doneEvent);
+        HeapFree(GetProcessHeap(), 0, operation);
         CloseHandle(ev);
         ReleaseHookOp();
         return E_FAIL;
@@ -332,22 +392,23 @@ static HRESULT NavigateOnDialogUiThread(HWND hDlg, PCWSTR pathW)
     if (w != WAIT_OBJECT_0)
     {
         NavLogFmtW(L"nav hook wait %lu (timeout=%d)", (unsigned long)w, w == WAIT_TIMEOUT ? 1 : 0);
-        HHOOK hLeft = (HHOOK)InterlockedExchangePointer((PVOID volatile*)&g_getMsgHook, nullptr);
+        HHOOK hLeft = (HHOOK)InterlockedExchangePointer(
+            (PVOID volatile*)&operation->hook, nullptr);
         if (hLeft)
             UnhookWindowsHookEx(hLeft);
-        InterlockedExchange(&g_navHookArmed, 0);
-        g_navHookCtx.hrResult = CLIPBOARDX_E_UNSAFE_TO_UNLOAD;
-        g_navHookCtx.doneEvent = nullptr;
+        InterlockedExchange(&operation->armed, 0);
+        ClearHookEvent(&operation->context.doneEvent);
         ReleaseHookOp();
         return CLIPBOARDX_E_UNSAFE_TO_UNLOAD;
     }
 
     if (w == WAIT_OBJECT_0 && !SynchronizeDialogThread(hDlg, 5000))
-        g_navHookCtx.hrResult = CLIPBOARDX_E_UNSAFE_TO_UNLOAD;
+        operation->context.hrResult = CLIPBOARDX_E_UNSAFE_TO_UNLOAD;
 
-    const HRESULT hr = g_navHookCtx.hrResult;
-    g_navHookCtx.doneEvent = nullptr;
+    const HRESULT hr = operation->context.hrResult;
+    ClearHookEvent(&operation->context.doneEvent);
     CloseHandle(ev);
+    HeapFree(GetProcessHeap(), 0, operation);
     ReleaseHookOp();
     return hr;
 }
@@ -356,21 +417,29 @@ static HRESULT NavigateOnDialogUiThread(HWND hDlg, PCWSTR pathW)
 static LRESULT CALLBACK ClipboardX_GetMsgProc_Read(_In_ int code, _In_ WPARAM wp, _In_ LPARAM lp)
 {
     if (code < 0)
-        return CallNextHookEx(g_readMsgHook, code, wp, lp);
+        return CallNextHookEx(nullptr, code, wp, lp);
+    if (wp != PM_REMOVE)
+        return CallNextHookEx(nullptr, code, wp, lp);
 
-    if (InterlockedExchange(&g_readHookArmed, 0) != 1)
-        return CallNextHookEx(g_readMsgHook, code, wp, lp);
+    const auto* message = reinterpret_cast<const MSG*>(lp);
+    if (!message || message->message != GetReadHookMessage())
+        return CallNextHookEx(nullptr, code, wp, lp);
 
-    HHOOK hookCopy = g_readMsgHook;
-    g_readMsgHook = nullptr;
+    auto* operation = reinterpret_cast<ReadHookOperation*>(message->wParam);
+    if (!operation || InterlockedExchange(&operation->armed, 0) != 1)
+        return CallNextHookEx(nullptr, code, wp, lp);
+
+    HHOOK hookCopy = (HHOOK)InterlockedExchangePointer(
+        (PVOID volatile*)&operation->hook, nullptr);
     if (hookCopy)
         UnhookWindowsHookEx(hookCopy);
 
     NavLogFmtW(L"WH_GETMESSAGE read on dlg UI thread tid=%lu", (unsigned long)GetCurrentThreadId());
-    g_readHookCtx.hrResult = ReadCurrentFolderViaShellBrowser(
-        g_readHookCtx.hwnd, g_readHookCtx.path, 520);
-    if (g_readHookCtx.doneEvent)
-        SetEvent(g_readHookCtx.doneEvent);
+    operation->context.hrResult = ReadCurrentFolderViaShellBrowser(
+        operation->context.hwnd, operation->context.path, 520);
+    const HANDLE doneEvent = LoadHookEvent(&operation->context.doneEvent);
+    if (doneEvent)
+        SetEvent(doneEvent);
 
     return CallNextHookEx(nullptr, code, wp, lp);
 }
@@ -389,37 +458,57 @@ static HRESULT ReadOnDialogUiThread(HWND hDlg, WCHAR* outPath, int outPathChars)
     if (!ev)
         return E_FAIL;
 
-    if (!AcquireHookOp())
+    const UINT hookMessage = GetReadHookMessage();
+    if (!hookMessage)
     {
         CloseHandle(ev);
         return E_FAIL;
     }
 
-    ZeroMemory(&g_readHookCtx, sizeof(g_readHookCtx));
-    g_readHookCtx.hwnd = hDlg;
-    g_readHookCtx.doneEvent = ev;
-    g_readHookCtx.hrResult = E_FAIL;
+    auto* operation = static_cast<ReadHookOperation*>(HeapAlloc(
+        GetProcessHeap(), HEAP_ZERO_MEMORY, sizeof(ReadHookOperation)));
+    if (!operation)
+    {
+        CloseHandle(ev);
+        return E_OUTOFMEMORY;
+    }
 
-    InterlockedExchange(&g_readHookArmed, 1);
-    g_readMsgHook = SetWindowsHookExW(WH_GETMESSAGE, ClipboardX_GetMsgProc_Read, g_hDllModule, tidDlg);
-    if (!g_readMsgHook)
+    if (!AcquireHookOp())
+    {
+        HeapFree(GetProcessHeap(), 0, operation);
+        CloseHandle(ev);
+        return E_FAIL;
+    }
+
+    operation->context.hwnd = hDlg;
+    operation->context.doneEvent = ev;
+    operation->context.hrResult = E_FAIL;
+    operation->armed = 1;
+
+    operation->hook = SetWindowsHookExW(
+        WH_GETMESSAGE, ClipboardX_GetMsgProc_Read, g_hDllModule, tidDlg);
+    if (!operation->hook)
     {
         NavLogFmtW(L"SetWindowsHookEx WH_GETMESSAGE read failed err=%lu", (unsigned long)GetLastError());
-        InterlockedExchange(&g_readHookArmed, 0);
-        g_readHookCtx.doneEvent = nullptr;
+        InterlockedExchange(&operation->armed, 0);
+        ClearHookEvent(&operation->context.doneEvent);
+        HeapFree(GetProcessHeap(), 0, operation);
         CloseHandle(ev);
         ReleaseHookOp();
         return E_FAIL;
     }
 
-    if (!PostMessageW(hDlg, WM_NULL, 0, 0))
+    if (!PostMessageW(hDlg, hookMessage,
+            reinterpret_cast<WPARAM>(operation), 0))
     {
-        NavLogFmtW(L"PostMessage WM_NULL read failed err=%lu", (unsigned long)GetLastError());
-        HHOOK hLeft = (HHOOK)InterlockedExchangePointer((PVOID volatile*)&g_readMsgHook, nullptr);
+        NavLogFmtW(L"PostMessage read failed err=%lu", (unsigned long)GetLastError());
+        HHOOK hLeft = (HHOOK)InterlockedExchangePointer(
+            (PVOID volatile*)&operation->hook, nullptr);
         if (hLeft)
             UnhookWindowsHookEx(hLeft);
-        InterlockedExchange(&g_readHookArmed, 0);
-        g_readHookCtx.doneEvent = nullptr;
+        InterlockedExchange(&operation->armed, 0);
+        ClearHookEvent(&operation->context.doneEvent);
+        HeapFree(GetProcessHeap(), 0, operation);
         CloseHandle(ev);
         ReleaseHookOp();
         return E_FAIL;
@@ -429,28 +518,31 @@ static HRESULT ReadOnDialogUiThread(HWND hDlg, WCHAR* outPath, int outPathChars)
     if (w != WAIT_OBJECT_0)
     {
         NavLogFmtW(L"read hook wait %lu (timeout=%d)", (unsigned long)w, w == WAIT_TIMEOUT ? 1 : 0);
-        HHOOK hLeft = (HHOOK)InterlockedExchangePointer((PVOID volatile*)&g_readMsgHook, nullptr);
+        HHOOK hLeft = (HHOOK)InterlockedExchangePointer(
+            (PVOID volatile*)&operation->hook, nullptr);
         if (hLeft)
             UnhookWindowsHookEx(hLeft);
-        InterlockedExchange(&g_readHookArmed, 0);
-        g_readHookCtx.doneEvent = nullptr;
+        InterlockedExchange(&operation->armed, 0);
+        ClearHookEvent(&operation->context.doneEvent);
         ReleaseHookOp();
         return CLIPBOARDX_E_UNSAFE_TO_UNLOAD;
     }
 
     if (!SynchronizeDialogThread(hDlg, 5000))
     {
-        g_readHookCtx.doneEvent = nullptr;
+        ClearHookEvent(&operation->context.doneEvent);
         CloseHandle(ev);
+        HeapFree(GetProcessHeap(), 0, operation);
         ReleaseHookOp();
         return CLIPBOARDX_E_UNSAFE_TO_UNLOAD;
     }
 
-    const HRESULT hr = g_readHookCtx.hrResult;
+    const HRESULT hr = operation->context.hrResult;
     if (SUCCEEDED(hr))
-        wcsncpy_s(outPath, outPathChars, g_readHookCtx.path, _TRUNCATE);
-    g_readHookCtx.doneEvent = nullptr;
+        wcsncpy_s(outPath, outPathChars, operation->context.path, _TRUNCATE);
+    ClearHookEvent(&operation->context.doneEvent);
     CloseHandle(ev);
+    HeapFree(GetProcessHeap(), 0, operation);
     ReleaseHookOp();
     return hr;
 }

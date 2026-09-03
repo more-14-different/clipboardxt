@@ -91,8 +91,11 @@ public partial class App
         var rule = CustomFileDialogRule.CreateFromWindow(hwnd);
         rule.StrategyOrder = CustomFileDialogStore.DefaultStrategyOrder.ToList();
 
-        var ok = Dispatcher.Invoke(() =>
-            FileDialogJumpHelper.TryProbeCustomStrategies(hwnd, probePath, _settings.EnableShellNavigateInject, rule));
+        var ok = await RunCustomFileDialogProbeAsync(
+            hwnd,
+            probePath,
+            _settings.EnableShellNavigateInject,
+            rule);
 
         CustomFileDialogStore.UpsertRule(rule);
 
@@ -104,6 +107,38 @@ public partial class App
             LocalizedMessageBox.Show(msg, "自定义文件对话框", MessageBoxButton.OK,
                 ok ? MessageBoxImage.Information : MessageBoxImage.Warning);
         });
+    }
+
+    private static Task<bool> RunCustomFileDialogProbeAsync(
+        IntPtr hwnd,
+        string probePath,
+        bool allowShellInject,
+        CustomFileDialogRule rule)
+    {
+        var completion = new TaskCompletionSource<bool>(
+            TaskCreationOptions.RunContinuationsAsynchronously);
+        var worker = new Thread(() =>
+        {
+            try
+            {
+                completion.TrySetResult(FileDialogJumpHelper.TryProbeCustomStrategies(
+                    hwnd,
+                    probePath,
+                    allowShellInject,
+                    rule));
+            }
+            catch (Exception ex)
+            {
+                completion.TrySetException(ex);
+            }
+        })
+        {
+            IsBackground = true,
+            Name = "ClipboardX-CustomFileDialog-Probe",
+        };
+        worker.SetApartmentState(ApartmentState.STA);
+        worker.Start();
+        return completion.Task;
     }
 
     private string? ResolveCustomDialogProbePath()
