@@ -1,5 +1,7 @@
 using System.Diagnostics;
 using System.IO;
+using System.Security;
+using System.Text;
 using Microsoft.Win32;
 
 namespace ClipboardManager;
@@ -133,44 +135,56 @@ public static class StartupRegistration
     private static void RegisterScheduledTaskForElevatedStartup(string exePath)
     {
         var userIdentity = $"{Environment.UserDomainName}\\{Environment.UserName}";
-        var arguments = BuildScheduledTaskCreateArguments(exePath, userIdentity);
-        if (RunSchtasks(arguments, 8000, out _) == 0) return;
+        var xmlPath = Path.Combine(Path.GetTempPath(), $"ClipboardX-{Guid.NewGuid():N}.xml");
 
-        // Some Windows/domain configurations reject an explicit /RU. Let
-        // schtasks use the current caller as a compatibility fallback.
-        RunSchtasks(BuildScheduledTaskCreateArguments(exePath, null), 8000, out _);
+        try
+        {
+            File.WriteAllText(xmlPath, BuildTaskXml(exePath, userIdentity), Encoding.Unicode);
+            RunSchtasks(BuildScheduledTaskCreateArguments(xmlPath), 8000, out _);
+        }
+        catch
+        {
+            // Task registration is best effort; never fall back to a command-shell task.
+        }
+        finally
+        {
+            try
+            {
+                File.Delete(xmlPath);
+            }
+            catch
+            {
+                // Best-effort temporary file cleanup.
+            }
+        }
     }
 
     private static void RemoveScheduledTask() =>
         RunSchtasks(BuildScheduledTaskDeleteArguments(), 8000, out _);
 
-    internal static IReadOnlyList<string> BuildScheduledTaskCreateArguments(
-        string exePath,
-        string? userIdentity)
+    internal static string BuildTaskXml(string exePath, string userIdentity)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(exePath);
+        ArgumentException.ThrowIfNullOrWhiteSpace(userIdentity);
 
-        var arguments = new List<string>
-        {
-            "/Create",
-            "/F",
-            "/TN",
-            ScheduledTaskName,
-            "/TR",
-            $"\"{exePath}\"",
-            "/SC",
-            "ONLOGON",
-            "/RL",
-            "HIGHEST"
-        };
+        var escapedPath = SecurityElement.Escape(exePath)!;
+        var escapedUser = SecurityElement.Escape(userIdentity)!;
+        return $"""
+            <?xml version="1.0" encoding="UTF-16"?>
+            <Task version="1.2" xmlns="http://schemas.microsoft.com/windows/2004/02/mit/task">
+              <Principals><Principal id="Author"><UserId>{escapedUser}</UserId><LogonType>InteractiveToken</LogonType><RunLevel>HighestAvailable</RunLevel></Principal></Principals>
+              <Settings><DisallowStartIfOnBatteries>false</DisallowStartIfOnBatteries><StopIfGoingOnBatteries>false</StopIfGoingOnBatteries><StartWhenAvailable>true</StartWhenAvailable><MultipleInstancesPolicy>IgnoreNew</MultipleInstancesPolicy><ExecutionTimeLimit>PT0S</ExecutionTimeLimit></Settings>
+              <Triggers><LogonTrigger><Enabled>true</Enabled><UserId>{escapedUser}</UserId></LogonTrigger></Triggers>
+              <Actions Context="Author"><Exec><Command>{escapedPath}</Command></Exec></Actions>
+            </Task>
+            """;
+    }
 
-        if (!string.IsNullOrWhiteSpace(userIdentity))
-        {
-            arguments.Add("/RU");
-            arguments.Add(userIdentity);
-        }
+    internal static IReadOnlyList<string> BuildScheduledTaskCreateArguments(string xmlPath)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(xmlPath);
 
-        return arguments;
+        return ["/Create", "/F", "/TN", ScheduledTaskName, "/XML", xmlPath];
     }
 
     internal static IReadOnlyList<string> BuildScheduledTaskDeleteArguments() =>
