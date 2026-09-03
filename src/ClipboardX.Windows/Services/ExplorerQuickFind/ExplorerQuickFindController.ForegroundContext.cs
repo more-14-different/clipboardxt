@@ -48,10 +48,7 @@ internal static class ExplorerQuickFindForegroundPolicy
         }
 
         return caret == IntPtr.Zero
-            && left <= 0
-            && top <= 0
-            && right <= 0
-            && bottom <= 0;
+            && !(right > left && bottom > top);
     }
 
     internal static bool IsSequentialParentForeground(

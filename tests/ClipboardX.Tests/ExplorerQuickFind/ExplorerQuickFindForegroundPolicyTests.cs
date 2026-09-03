@@ -8,6 +8,7 @@ public sealed class ExplorerQuickFindForegroundPolicyTests
     [InlineData(0, "", 0, 0, 0, 0, 0, true)]
     [InlineData(0, "", 9, 0, 0, 0, 0, false)]
     [InlineData(0, "", 0, 1, 1, 2, 3, false)]
+    [InlineData(0, "", 0, -5, -5, -4, -4, false)]
     [InlineData(5, "Edit", 0, 0, 0, 0, 0, false)]
     [InlineData(5, "RichEditD2DPT", 0, 0, 0, 0, 0, false)]
     [InlineData(5, "DirectUIHWND", 0, 0, 0, 0, 0, true)]
