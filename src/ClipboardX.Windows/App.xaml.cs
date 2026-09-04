@@ -13,7 +13,7 @@ namespace ClipboardManager;
 
 public partial class App : Application
 {
-    private static Mutex? _mutex;
+    private static SingleInstanceMutex? _mutex;
     private WinForms.NotifyIcon? _trayIcon;
     private long _lastShellForegroundOcclusionBalloonTick;
     private PopupWindow? _popup;
@@ -236,8 +236,8 @@ public partial class App : Application
             }
         }
 
-        _mutex = new Mutex(true, AppPaths.MutexName, out bool isNew);
-        if (!isNew)
+        _mutex = SingleInstanceMutex.Acquire(AppPaths.MutexName);
+        if (!_mutex.OwnsMutex)
         {
             if (_startupFileTransferRequest is { } transferRequest
                 && FileTransferCommand.TrySendToRunningInstance(transferRequest, 1800))
@@ -381,8 +381,8 @@ public partial class App : Application
             _trayIcon.Dispose();
         }
         ShellNavigateLog.FlushPending();
-        _mutex?.ReleaseMutex();
         _mutex?.Dispose();
+        _mutex = null;
         base.OnExit(e);
     }
 }
