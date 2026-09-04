@@ -48,14 +48,73 @@ public sealed class ExplorerQuickFindForegroundPolicyTests
                 new IntPtr(parentWindow)));
     }
 
+    [Fact]
+    public void ExplicitlyScopedSession_KeepsInputWhenHostIsNotExplorerTypingSurface()
+    {
+        var foreground = Context(
+            root: new IntPtr(42),
+            isOwnProcess: false,
+            acceptsTyping: false);
+
+        Assert.False(
+            ExplorerQuickFindForegroundPolicy.ShouldReleaseActiveSessionForTypingContext(
+                foreground,
+                isExplicitlyScoped: true,
+                sequentialInputOwnerConfirmed: false));
+    }
+
+    [Theory]
+    [InlineData(false, false, false, true)]
+    [InlineData(false, false, true, false)]
+    [InlineData(false, true, false, false)]
+    [InlineData(true, false, false, false)]
+    public void ActiveSessionTypingContext_OnlyReleasesUnscopedExternalRejectedFocus(
+        bool isExplicitlyScoped,
+        bool sequentialInputOwnerConfirmed,
+        bool acceptsTyping,
+        bool expected)
+    {
+        var foreground = Context(
+            root: new IntPtr(42),
+            isOwnProcess: false,
+            acceptsTyping: acceptsTyping);
+
+        Assert.Equal(
+            expected,
+            ExplorerQuickFindForegroundPolicy.ShouldReleaseActiveSessionForTypingContext(
+                foreground,
+                isExplicitlyScoped,
+                sequentialInputOwnerConfirmed));
+    }
+
+    [Theory]
+    [InlineData(true, true, false, true)]
+    [InlineData(true, false, true, true)]
+    [InlineData(true, false, false, false)]
+    [InlineData(false, true, true, false)]
+    public void OwnProcessRouting_OnlyRoutesActiveScopedOrSequentialSessions(
+        bool sessionActive,
+        bool isExplicitlyScoped,
+        bool isSequentialParentForeground,
+        bool expected)
+    {
+        Assert.Equal(
+            expected,
+            ExplorerQuickFindForegroundPolicy.ShouldRouteOwnProcessSessionToActiveHandler(
+                sessionActive,
+                isExplicitlyScoped,
+                isSequentialParentForeground));
+    }
+
     private static ExplorerQuickFindForegroundContext Context(
         IntPtr root,
-        bool isOwnProcess) =>
+        bool isOwnProcess,
+        bool acceptsTyping = false) =>
         new(
             ForegroundHwnd: root,
             ForegroundRoot: root,
             ExplorerFrame: IntPtr.Zero,
             IsDesktop: false,
             IsOwnProcess: isOwnProcess,
-            AcceptsTyping: false);
+            AcceptsTyping: acceptsTyping);
 }

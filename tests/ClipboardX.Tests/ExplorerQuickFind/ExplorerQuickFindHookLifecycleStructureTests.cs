@@ -45,7 +45,7 @@ public sealed class ExplorerQuickFindHookLifecycleStructureTests
     }
 
     [Fact]
-    public void ActiveExplorerSession_ReleasesTypingWhenForegroundSnapshotBecomesEditable()
+    public void ActiveSession_AppliesTypingContextPolicyWithExplicitScopeIdentity()
     {
         var hookSource = ReadControllerPartialSource("ExplorerQuickFindController.Hooks.cs");
         var sessionHandlerStart = hookSource.IndexOf(
@@ -56,9 +56,44 @@ public sealed class ExplorerQuickFindHookLifecycleStructureTests
             StringComparison.Ordinal);
         var sessionHandler = hookSource[sessionHandlerStart..startupProbeStart];
 
-        Assert.Contains("!foreground.AcceptsTyping", sessionHandler);
+        Assert.Contains(
+            "ExplorerQuickFindForegroundPolicy.ShouldReleaseActiveSessionForTypingContext(",
+            sessionHandler);
+        Assert.Contains(
+            "isExplicitlyScoped: _explicitSessionHostRoot != IntPtr.Zero",
+            sessionHandler);
         Assert.Contains("_dispatcher.BeginInvoke(EndSession);", sessionHandler);
         Assert.Contains("return PassThrough();", sessionHandler);
+    }
+
+    [Fact]
+    public void OwnProcessForeground_RoutesExplicitSessionBeforeEscapeFallback()
+    {
+        var hookSource = ReadControllerPartialSource("ExplorerQuickFindController.Hooks.cs");
+        var ownProcessStart = hookSource.IndexOf(
+            "if (foreground.IsOwnProcess)",
+            StringComparison.Ordinal);
+        var activeExternalStart = hookSource.IndexOf(
+            "if (_sessionActive)\n            return HandleSessionKeyInHook(foreground, kb);",
+            ownProcessStart,
+            StringComparison.Ordinal);
+        var ownProcessBranch = hookSource[ownProcessStart..activeExternalStart];
+
+        var routePolicy = ownProcessBranch.IndexOf(
+            "ExplorerQuickFindForegroundPolicy.ShouldRouteOwnProcessSessionToActiveHandler(",
+            StringComparison.Ordinal);
+        var escapeFallback = ownProcessBranch.IndexOf(
+            "if (_sessionActive && kb.vkCode == Win32.VK_ESCAPE)",
+            StringComparison.Ordinal);
+
+        Assert.True(routePolicy >= 0);
+        Assert.True(escapeFallback > routePolicy);
+        Assert.Contains(
+            "isExplicitlyScoped: _explicitSessionHostRoot != IntPtr.Zero",
+            ownProcessBranch);
+        Assert.Contains(
+            "return HandleSessionKeyInHook(foreground, kb);",
+            ownProcessBranch);
     }
 
     [Fact]

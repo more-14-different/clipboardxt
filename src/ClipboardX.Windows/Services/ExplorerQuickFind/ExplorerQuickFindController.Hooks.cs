@@ -189,10 +189,13 @@ public sealed partial class ExplorerQuickFindController : IDisposable
 
         if (foreground.IsOwnProcess)
         {
-            // A NOACTIVATE Quick Find opened above Ctrl+G can leave the Ctrl+G
-            // window as the real foreground. That exact sequential parent is
-            // dormant, so the child must continue consuming its typing.
-            if (_sessionActive && IsSequentialParentForeground(foreground))
+            // A scoped NOACTIVATE Quick Find may be opened from a ClipboardX
+            // settings window or above a dormant Ctrl+G parent. Route both
+            // through the active handler so it can validate the exact host root.
+            if (ExplorerQuickFindForegroundPolicy.ShouldRouteOwnProcessSessionToActiveHandler(
+                    _sessionActive,
+                    isExplicitlyScoped: _explicitSessionHostRoot != IntPtr.Zero,
+                    isSequentialParentForeground: IsSequentialParentForeground(foreground)))
                 return HandleSessionKeyInHook(foreground, kb);
 
             // 弹窗自身获得前台时，仍需拦截 Escape 关闭会话
@@ -231,7 +234,10 @@ public sealed partial class ExplorerQuickFindController : IDisposable
             return PassThrough();
         }
 
-        if (!foreground.IsOwnProcess && !foreground.AcceptsTyping)
+        if (ExplorerQuickFindForegroundPolicy.ShouldReleaseActiveSessionForTypingContext(
+                foreground,
+                isExplicitlyScoped: _explicitSessionHostRoot != IntPtr.Zero,
+                sequentialInputOwnerConfirmed))
         {
             _dispatcher.BeginInvoke(EndSession);
             return PassThrough();

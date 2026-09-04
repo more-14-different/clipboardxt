@@ -57,6 +57,22 @@ internal static class ExplorerQuickFindForegroundPolicy
         sequentialParentWindow != IntPtr.Zero
         && foreground.IsOwnProcess
         && foreground.ForegroundRoot == sequentialParentWindow;
+
+    internal static bool ShouldReleaseActiveSessionForTypingContext(
+        ExplorerQuickFindForegroundContext foreground,
+        bool isExplicitlyScoped,
+        bool sequentialInputOwnerConfirmed) =>
+        !isExplicitlyScoped
+        && !sequentialInputOwnerConfirmed
+        && !foreground.IsOwnProcess
+        && !foreground.AcceptsTyping;
+
+    internal static bool ShouldRouteOwnProcessSessionToActiveHandler(
+        bool sessionActive,
+        bool isExplicitlyScoped,
+        bool isSequentialParentForeground) =>
+        sessionActive
+        && (isExplicitlyScoped || isSequentialParentForeground);
 }
 
 public sealed partial class ExplorerQuickFindController
