@@ -45,6 +45,9 @@ public partial class PopupWindow : Window
     private void ShowPopup()
     {
         var pendingInputTicket = BeginPendingPanelInput(PanelInputOwner.Clipboard);
+        // 全局提示音会让主钩子常驻；此后安装的 AHK/Kanata/Quick Find 钩子会排在它前面。
+        // 每次显式打开都重新取得钩子链首位，确保 NOACTIVATE 面板而非原前台窗口收到输入。
+        ReinstallKeyboardHookForPanelInput();
         try
         {
             ShowPopupCore(pendingInputTicket);

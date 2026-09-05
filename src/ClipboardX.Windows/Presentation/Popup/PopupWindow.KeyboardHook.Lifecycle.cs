@@ -42,6 +42,20 @@ public partial class PopupWindow : Window
         });
     }
 
+    /// <summary>
+    /// A visible no-activate panel must be the newest low-level keyboard hook owner.
+    /// The background clipboard-sound hook can live for the whole process, while AHK,
+    /// Kanata companions, Quick Find, or other launchers may install hooks after it.
+    /// Reinstalling at the start of every explicit clipboard session puts this panel
+    /// back at the head of the hook chain and also repairs handles silently retired
+    /// by Windows after a low-level-hook timeout.
+    /// </summary>
+    private void ReinstallKeyboardHookForPanelInput()
+    {
+        UninstallKeyboardHook();
+        InstallKeyboardHook();
+    }
+
     private void UninstallKeyboardHook()
     {
         if (_keyboardHook != IntPtr.Zero)

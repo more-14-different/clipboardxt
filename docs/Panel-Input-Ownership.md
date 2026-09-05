@@ -107,6 +107,16 @@ key; a non-zero return from `CallNextHookEx` belongs to a downstream hook and
 must never be reclassified as ClipboardX ownership. Explicit passthrough chords
 and input owned by a later overlay are not tracked.
 
+The clipboard hook may remain installed while the panel is hidden so global
+copy/paste sounds and batch state can be observed. Because Windows invokes the
+newest low-level hook first, every explicit clipboard-panel session reinstalls
+that hook immediately after publishing its pending input owner. This lets the
+visible no-activate panel reclaim priority from hooks installed later by AHK,
+Kanata companions, Quick Find, or other launchers, and replaces a hook handle
+that Windows may have silently retired after a callback timeout. Standalone
+folder pickers already get the same effective behavior from their per-session
+hook lifecycle.
+
 ## komorebi-shortcuts-tauri nesting
 
 ClipboardX and `komorebi-shortcuts-tauri` may be opened in either order. Both

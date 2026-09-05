@@ -26,6 +26,29 @@ public sealed class PopupKeyboardHookOwnershipStructureTests
         Assert.Contains("Win32.SendInput(1, [altUp]", methodRegion);
     }
 
+    [Fact]
+    public void OpeningClipboardPanel_ReinstallsHookToClaimNewestInputOwnership()
+    {
+        var visibilitySource = ReadSource("PopupWindow.PopupVisibility.Toggle.cs");
+        var lifecycleSource = ReadSource("PopupWindow.KeyboardHook.Lifecycle.cs");
+
+        var beginPending = visibilitySource.IndexOf(
+            "BeginPendingPanelInput(PanelInputOwner.Clipboard)",
+            StringComparison.Ordinal);
+        var reclaimHook = visibilitySource.IndexOf(
+            "ReinstallKeyboardHookForPanelInput();",
+            beginPending,
+            StringComparison.Ordinal);
+        var showCore = visibilitySource.IndexOf(
+            "ShowPopupCore(pendingInputTicket);",
+            reclaimHook,
+            StringComparison.Ordinal);
+
+        Assert.True(beginPending >= 0 && reclaimHook > beginPending && showCore > reclaimHook);
+        Assert.Contains("private void ReinstallKeyboardHookForPanelInput()", lifecycleSource);
+        Assert.Contains("UninstallKeyboardHook();\n        InstallKeyboardHook();", lifecycleSource);
+    }
+
     private static string ReadSource(string fileName) =>
         File.ReadAllText(Path.Combine(
                 FindRepositoryRoot(),
