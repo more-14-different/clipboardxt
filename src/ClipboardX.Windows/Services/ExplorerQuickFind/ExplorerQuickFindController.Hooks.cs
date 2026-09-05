@@ -64,6 +64,8 @@ public sealed partial class ExplorerQuickFindController : IDisposable
                 kb.vkCode,
                 out var forwardKeyUpToNextHook))
         {
+            if (kb.vkCode is Win32.VK_UP or Win32.VK_DOWN)
+                _dispatcher.BeginInvoke(() => EndVerticalNavigationKeyUp(kb.vkCode));
             if (forwardKeyUpToNextHook)
                 Win32.CallNextHookEx(_hook, nCode, wParam, lParam);
             return (IntPtr)1;
@@ -264,12 +266,12 @@ public sealed partial class ExplorerQuickFindController : IDisposable
 
         // Match Ctrl+G's list ownership: once Quick Find is active, vertical
         // navigation belongs to this panel even when a lower AHK/Quicker hook
-        // also observes arrow keys. Swallow the complete Down/Up pair so the
-        // Explorer list underneath cannot react to the release either.
+        // also observes arrow keys. The owned repeat loop does not depend on
+        // suppressed native repeat events continuing to reach this hook.
         if (!ctrl && !alt && !win
             && kb.vkCode is Win32.VK_UP or Win32.VK_DOWN)
         {
-            _dispatcher.BeginInvoke(() => ProcessSessionKey(kb.vkCode, shift));
+            _dispatcher.BeginInvoke(() => BeginVerticalNavigationKeyDown(kb.vkCode, shift));
             return SuppressPhysicalKeyDown(kb.vkCode);
         }
 

@@ -87,16 +87,22 @@ public sealed partial class ExplorerQuickFindController : IDisposable
     internal void SetClipboardOverlayActive(bool active)
     {
         _clipboardOverlayActive = active && HasVisibleSession;
+        if (_clipboardOverlayActive)
+            StopVerticalNavigationRepeat();
     }
 
     internal void SetTargetFolderOverlayActive(bool active)
     {
         _targetFolderOverlayActive = active && HasVisibleSession;
+        if (_targetFolderOverlayActive)
+            StopVerticalNavigationRepeat();
     }
 
     internal void SetExternalLauncherOverlayActive(bool active)
     {
         _externalLauncherOverlayActive = active;
+        if (_externalLauncherOverlayActive)
+            StopVerticalNavigationRepeat();
     }
 
     internal bool TryInsertClipboardText(string text)

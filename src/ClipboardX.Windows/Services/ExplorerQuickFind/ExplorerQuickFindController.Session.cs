@@ -432,6 +432,7 @@ public sealed partial class ExplorerQuickFindController : IDisposable
     private void ResetSessionState(bool releaseSequentialParent = true)
     {
         Interlocked.Increment(ref _sessionRequestGeneration);
+        StopVerticalNavigationRepeat();
         _clipboardOverlayActive = false;
         _targetFolderOverlayActive = false;
         _session = false;

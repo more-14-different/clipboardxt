@@ -125,9 +125,27 @@ public sealed class ExplorerQuickFindHookLifecycleStructureTests
         Assert.DoesNotContain("var downstreamResult = PassThrough();", sessionHandler);
         Assert.DoesNotContain("if (downstreamResult != IntPtr.Zero)", sessionHandler);
         Assert.Contains(
-            "ProcessSessionKey(kb.vkCode, shift));\n            return SuppressPhysicalKeyDown(kb.vkCode);",
+            "BeginVerticalNavigationKeyDown(kb.vkCode, shift));\n            return SuppressPhysicalKeyDown(kb.vkCode);",
             sessionHandler);
         Assert.Contains("_dispatcher.BeginInvoke(() => AppendChar(ch));", sessionHandler);
+    }
+
+    [Fact]
+    public void ActiveSession_RepeatsOwnedVerticalNavigationUntilMatchingKeyUp()
+    {
+        var hookSource = ReadControllerPartialSource("ExplorerQuickFindController.Hooks.cs");
+        var repeatSource = ReadControllerPartialSource(
+            "ExplorerQuickFindController.NavigationRepeat.cs");
+        var sessionSource = ReadControllerPartialSource("ExplorerQuickFindController.Session.cs");
+
+        Assert.Contains(
+            "_dispatcher.BeginInvoke(() => EndVerticalNavigationKeyUp(kb.vkCode));",
+            hookSource);
+        Assert.Contains("new DispatcherTimer(", repeatSource);
+        Assert.Contains("SystemParameters.KeyboardDelay", repeatSource);
+        Assert.Contains("SystemParameters.KeyboardSpeed", repeatSource);
+        Assert.Contains("ProcessSessionKey(", repeatSource);
+        Assert.Contains("StopVerticalNavigationRepeat();", sessionSource);
     }
 
     [Fact]
