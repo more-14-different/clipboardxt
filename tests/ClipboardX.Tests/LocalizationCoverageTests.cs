@@ -27,6 +27,8 @@ public class LocalizationCoverageTests
     [InlineData("快捷键 Ctrl+G（文件对话框跳转）注册失败，可能与其他软件冲突")]
     [InlineData("批量模式切换快捷键 Alt+/ 注册失败，已恢复原快捷键")]
     [InlineData("识别图片中的文字需要 Windows 的「English (United States)」OCR 组件（约几十 MB，从 Windows 更新下载）。")]
+    [InlineData("常用 3")]
+    [InlineData("常用3")]
     public void DynamicUiText_HasCompleteEnglishTranslation(string source)
     {
         var translated = EnglishTranslations.Translate(source, english: true);

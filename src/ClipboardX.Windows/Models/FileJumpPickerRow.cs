@@ -115,11 +115,7 @@ public sealed class FileJumpPickerRow : INotifyPropertyChanged
     {
         var chips = new List<SearchMetadataChip>();
         if (IsRecentFolder)
-            chips.Add(new SearchMetadataChip(
-                $"{UiLanguage.T("常用")} x {UseCount}",
-                false,
-                IsSpecial: true,
-                Tone: "Recent"));
+            chips.Add(SearchMetadataChip.CreateRecent(UseCount, isSpecial: true));
         if (!IsNonSearchableSourceLabel(SourceLabel))
             AddTag(chips, SourceLabel, spec);
         if (!string.IsNullOrWhiteSpace(ExternalSource))

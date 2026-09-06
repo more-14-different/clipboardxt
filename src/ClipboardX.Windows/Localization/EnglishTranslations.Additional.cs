@@ -112,6 +112,7 @@ internal static partial class EnglishTranslations
             "^批量模式切换快捷键 (.+) 注册失败，已恢复原快捷键$",
             "Batch-mode shortcut $1 could not be registered; the previous shortcut was restored.");
         value = System.Text.RegularExpressions.Regex.Replace(value, "^(\\d+) 条结果$", "$1 results");
+        value = System.Text.RegularExpressions.Regex.Replace(value, "^常用 ?(\\d+)$", "Recent $1");
         value = System.Text.RegularExpressions.Regex.Replace(value, "^(\\d+) 个文件$", "$1 files");
         value = System.Text.RegularExpressions.Regex.Replace(value, "^(\\d+)×(\\d+) 图片$", "$1×$2 image");
         value = System.Text.RegularExpressions.Regex.Replace(value, "^(\\d+) 项$", "$1 items");

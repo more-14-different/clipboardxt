@@ -14,7 +14,14 @@ public sealed record SearchMetadataChip(
     bool IsMatch,
     bool IsSpecial = false,
     bool IsWebUrl = false,
-    string Tone = "");
+    string Tone = "")
+{
+    public static string FormatRecentText(int count) =>
+        UiLanguage.IsEnglish ? $"Recent {Math.Max(1, count)}" : $"常用 {Math.Max(1, count)}";
+
+    public static SearchMetadataChip CreateRecent(int count, bool isSpecial = false) =>
+        new(FormatRecentText(count), false, IsSpecial: isSpecial, Tone: "Recent");
+}
 
 public partial class ClipboardEntry : INotifyPropertyChanged
 {

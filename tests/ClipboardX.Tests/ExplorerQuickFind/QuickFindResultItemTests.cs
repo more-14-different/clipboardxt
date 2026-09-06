@@ -63,7 +63,7 @@ public sealed class QuickFindResultItemTests
 
             item.ApplyMetadata(data.Snapshot());
 
-            Assert.Contains(item.MetadataChips, chip => chip.Tone == "Recent" && chip.Text.EndsWith("x 2"));
+            Assert.Contains(item.MetadataChips, chip => chip.Tone == "Recent" && chip.Text == SearchMetadataChip.FormatRecentText(2));
         }
         finally
         {

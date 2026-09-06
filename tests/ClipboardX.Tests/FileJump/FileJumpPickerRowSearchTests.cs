@@ -30,7 +30,7 @@ public sealed class FileJumpPickerRowSearchTests
 
         Assert.True(row.IsFavorite);
         Assert.True(row.IsRecentFolder);
-        Assert.Contains(row.MetadataChips, chip => chip.Tone == "Recent" && chip.Text.EndsWith("x 6"));
+        Assert.Contains(row.MetadataChips, chip => chip.Tone == "Recent" && chip.Text == SearchMetadataChip.FormatRecentText(6));
         Assert.Contains(row.MetadataChips, chip => chip.Text == "work");
     }
 
@@ -45,9 +45,27 @@ public sealed class FileJumpPickerRowSearchTests
             useCount: 3,
             externalSource: "ahk的win-c");
 
-        Assert.Contains(row.MetadataChips, chip => chip.Tone == "Recent" && chip.Text.EndsWith("x 3"));
+        Assert.Contains(row.MetadataChips, chip => chip.Tone == "Recent" && chip.Text == SearchMetadataChip.FormatRecentText(3));
         Assert.Contains(row.MetadataChips, chip => chip.Text == "ahk的win-c");
         Assert.True(row.MatchesSearch("ahk的win-c"));
+    }
+
+    [Fact]
+    public void FormatRecentText_AdaptsToLanguage()
+    {
+        var prev = UiLanguage.Current;
+        try
+        {
+            UiLanguage.Set(UiLanguage.Chinese);
+            Assert.Equal("常用 3", SearchMetadataChip.FormatRecentText(3));
+
+            UiLanguage.Set(UiLanguage.English);
+            Assert.Equal("Recent 3", SearchMetadataChip.FormatRecentText(3));
+        }
+        finally
+        {
+            UiLanguage.Set(prev);
+        }
     }
 
     [Theory]
