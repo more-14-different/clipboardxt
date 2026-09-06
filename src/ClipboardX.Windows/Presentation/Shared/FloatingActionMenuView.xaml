@@ -1,0 +1,23 @@
+<UserControl x:Class="ClipboardManager.FloatingActionMenuView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:local="clr-namespace:ClipboardManager">
+    <UserControl.Resources>
+        <ResourceDictionary>
+            <ResourceDictionary.MergedDictionaries>
+                <ResourceDictionary Source="SharedPopupStyles.xaml"/>
+            </ResourceDictionary.MergedDictionaries>
+        </ResourceDictionary>
+    </UserControl.Resources>
+
+    <Border Background="{DynamicResource SurfaceBrush}"
+            CornerRadius="8"
+            Padding="4"
+            BorderThickness="1"
+            BorderBrush="{DynamicResource ThemeBorder}">
+        <Border.Effect>
+            <DropShadowEffect BlurRadius="12" ShadowDepth="2" Opacity="0.4"/>
+        </Border.Effect>
+        <StackPanel x:Name="ItemsHost"/>
+    </Border>
+</UserControl>

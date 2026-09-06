@@ -26,23 +26,4 @@ namespace ClipboardManager;
 
 public partial class PopupWindow
 {
-    private void CtxPaste_Click(object sender, MouseButtonEventArgs e) => ActivateCtxPaste();
-
-    private void CtxLinePaste_Click(object sender, MouseButtonEventArgs e) => ActivateCtxLinePaste();
-
-    private void CtxSoftLinePaste_Click(object sender, MouseButtonEventArgs e) => ActivateCtxSoftLinePaste();
-
-    private void CtxOpenUrls_Click(object sender, MouseButtonEventArgs e) => ActivateCtxOpenUrls();
-
-    private void CtxPasteAsFile_Click(object sender, MouseButtonEventArgs e) => ActivateCtxPasteAsFile();
-
-    private void CtxExportTo_Click(object sender, MouseButtonEventArgs e) => ActivateCtxExportTo();
-
-    private void CtxPasteJsonFile_Click(object sender, MouseButtonEventArgs e) => ActivateCtxPasteJsonFile();
-
-    private void CtxShortcut_Click(object sender, MouseButtonEventArgs e) => ActivateCtxShortcut();
-
-    private void CtxStar_Click(object sender, MouseButtonEventArgs e) => ActivateCtxStar();
-
-    private void CtxDelete_Click(object sender, MouseButtonEventArgs e) => ActivateCtxDelete();
 }

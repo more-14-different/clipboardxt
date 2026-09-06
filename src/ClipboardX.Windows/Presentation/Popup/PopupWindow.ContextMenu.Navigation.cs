@@ -37,7 +37,6 @@ public partial class PopupWindow
         // 常驻跟随态只展示焦点项所在位置，不能为定位而破坏 Ctrl/Shift 多选；
         // 显式右键或 Alt 进入菜单时则沿用原来的“上下文项成为操作项”语义。
         SyncContextMenuForEntry(entry, selectEntry: activateNavigation);
-        RebuildContextMenuNav();
         if (ContextMenuController.Count == 0) return;
 
         ItemsList.ScrollIntoView(entry);
@@ -81,23 +80,6 @@ public partial class PopupWindow
             EntryPreviewPopup,
             detailsVisibleOverride ?? EntryPreviewPopup.IsOpen,
             gap: 8);
-    }
-
-    private void RebuildContextMenuNav()
-    {
-        ContextMenuController.Rebuild([
-            (CtxPasteBorder, ActivateCtxPaste),
-            (CtxLinePasteBorder, ActivateCtxLinePaste),
-            (CtxSoftLinePasteBorder, ActivateCtxSoftLinePaste),
-            (CtxOpenUrlsBorder, ActivateCtxOpenUrls),
-            (CtxPasteAsFileBorder, ActivateCtxPasteAsFile),
-            (CtxExportToBorder, ActivateCtxExportTo),
-            (CtxPasteJsonFileBorder, ActivateCtxPasteJsonFile),
-            (CtxEditTextBorder, ActivateCtxEditText),
-            (CtxStarBorder, ActivateCtxStar),
-            (CtxShortcutBorder, ActivateCtxShortcut),
-            (CtxDeleteBorder, ActivateCtxDelete)
-        ]);
     }
 
     private void ApplyContextMenuHighlight() => ContextMenuController.ApplyHighlight();

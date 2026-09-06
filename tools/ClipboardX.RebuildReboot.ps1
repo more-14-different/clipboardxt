@@ -90,7 +90,11 @@ function Stop-LauncherHosts {
 function Stop-ClipboardXProcesses {
     $names = @("ClipboardX", "ClipboardX-clipboard", "ClipboardX-filejump")
     foreach ($name in $names) {
-        Get-Process $name -ErrorAction SilentlyContinue | Stop-Process -Force -ErrorAction SilentlyContinue
+        $procs = @(Get-Process $name -ErrorAction SilentlyContinue)
+        if ($procs.Count -gt 0) {
+            $procs | Stop-Process -Force -ErrorAction SilentlyContinue
+            $procs | Wait-Process -Timeout 5 -ErrorAction SilentlyContinue
+        }
     }
 }
 

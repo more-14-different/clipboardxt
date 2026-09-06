@@ -206,105 +206,135 @@ public partial class ExplorerQuickFindWindow
     private void SyncResultActionPanel()
     {
         var selected = GetFocusedResultItem();
-        CtxActivateResult.IsEnabled = selected != null;
-        CtxOpenResult.IsEnabled = selected != null;
-        CtxOpenHelix.IsEnabled = selected != null;
-        CtxOpenZed.IsEnabled = selected != null;
-        CtxCopyTo.IsEnabled = GetSelectedFullPaths().Count > 0;
-        CtxMoveTo.IsEnabled = CtxCopyTo.IsEnabled;
-        CtxCopyToGesture.Text = _settings?.ExplorerCopyToHotkeyDisplayName ?? "Ctrl+Alt+D";
-        CtxMoveToGesture.Text = _settings?.ExplorerMoveToHotkeyDisplayName ?? "Ctrl+Alt+M";
-        CtxActivateResultText.Text = UiLanguage.T(
+        var selectedCount = GetSelectedFullPaths().Count;
+        var hasSelection = selected != null;
+        var hasTransferSelection = selectedCount > 0;
+
+        var copyGesture = _settings?.ExplorerCopyToHotkeyDisplayName ?? "Ctrl+Alt+D";
+        var moveGesture = _settings?.ExplorerMoveToHotkeyDisplayName ?? "Ctrl+Alt+M";
+        var activateLabel = UiLanguage.T(
             _settings?.ExplorerQuickFindOpenMode == "DirectOpen"
                 ? "↗ 直接打开"
                 : "⌖ 在资源管理器中定位");
-        CtxToggleFavorite.IsEnabled = selected != null;
-        CtxToggleFavoriteText.Text = UiLanguage.T(selected?.IsFavorite == true
+        var favLabel = UiLanguage.T(selected?.IsFavorite == true
             ? "移除收藏"
             : "加入收藏");
-        CtxRemoveRecent.IsEnabled = selected?.IsRecent == true;
 
-        ActionMenuController.Rebuild([
-            (CtxOpenResult, () => CtxOpenResult_Click(this, new RoutedEventArgs())),
-            (CtxActivateResult, () => CtxActivateResult_Click(this, new RoutedEventArgs())),
-            (CtxOpenHelix, () => CtxOpenHelix_Click(this, new RoutedEventArgs())),
-            (CtxOpenZed, () => CtxOpenZed_Click(this, new RoutedEventArgs())),
-            (CtxCopyTo, () => CtxCopyTo_Click(this, new RoutedEventArgs())),
-            (CtxMoveTo, () => CtxMoveTo_Click(this, new RoutedEventArgs())),
-            (CtxToggleFavorite, () => CtxToggleFavorite_Click(this, new RoutedEventArgs())),
-            (CtxRemoveRecent, () => CtxRemoveRecent_Click(this, new RoutedEventArgs()))
-        ]);
+        var items = new List<FloatingActionItem>
+        {
+            // Group 0: Primary open actions
+            new(
+                id: "open_result",
+                text: "直接打开（默认方式）",
+                group: 0,
+                iconKind: CommandIconKind.File,
+                gesture: "Enter",
+                isEnabled: hasSelection,
+                action: ExecuteOpenResult),
+            new(
+                id: "activate_result",
+                text: activateLabel,
+                group: 0,
+                iconKind: CommandIconKind.Folder,
+                gesture: "Ctrl+Enter",
+                isEnabled: hasSelection,
+                action: ExecuteActivateResult),
+            new(
+                id: "open_helix",
+                text: "用 Helix 打开",
+                group: 0,
+                iconKind: CommandIconKind.Text,
+                gesture: "Alt+H",
+                isEnabled: hasSelection,
+                action: ExecuteOpenHelix),
+            new(
+                id: "open_zed",
+                text: "用 Zed 打开",
+                group: 0,
+                iconKind: CommandIconKind.Edit,
+                gesture: "Alt+Z",
+                isEnabled: hasSelection,
+                action: ExecuteOpenZed),
+
+            // Group 1: Transfers
+            new(
+                id: "copy_to",
+                text: "ClipboardX 复制到…",
+                group: 1,
+                gesture: copyGesture,
+                isEnabled: hasTransferSelection,
+                action: () => RequestFileTransfer(ShellFileTransferOperation.Copy)),
+            new(
+                id: "move_to",
+                text: "ClipboardX 移动到…",
+                group: 1,
+                gesture: moveGesture,
+                isEnabled: hasTransferSelection,
+                action: () => RequestFileTransfer(ShellFileTransferOperation.Move)),
+
+            // Group 2: Favorites & Recents
+            new(
+                id: "toggle_fav",
+                text: favLabel,
+                group: 2,
+                iconKind: CommandIconKind.Favorite,
+                isEnabled: hasSelection,
+                action: ExecuteToggleFavorite),
+            new(
+                id: "remove_recent",
+                text: "移除常用记录",
+                group: 2,
+                iconKind: CommandIconKind.Delete,
+                isEnabled: selected?.IsRecent == true,
+                action: ExecuteRemoveRecent),
+        };
+
+        ResultActionMenuView.SetItems(items);
     }
 
-    private void CtxToggleFavorite_Click(object sender, RoutedEventArgs e)
+    private void ExecuteToggleFavorite()
     {
-        e.Handled = true;
-        if (!CtxToggleFavorite.IsEnabled) return;
         var path = GetSelectedFullPath();
         if (!string.IsNullOrEmpty(path))
             FavoriteToggleRequested?.Invoke(path);
     }
 
-    private void CtxRemoveRecent_Click(object sender, RoutedEventArgs e)
+    private void ExecuteRemoveRecent()
     {
-        e.Handled = true;
-        if (!CtxRemoveRecent.IsEnabled) return;
         var path = GetSelectedFullPath();
         if (!string.IsNullOrEmpty(path))
             RecentRemoveRequested?.Invoke(path);
     }
 
-    private void CtxActivateResult_Click(object sender, RoutedEventArgs e)
+    private void ExecuteActivateResult()
     {
-        e.Handled = true;
-        if (!CtxActivateResult.IsEnabled) return;
         var path = GetSelectedFullPath();
         if (!string.IsNullOrEmpty(path))
             ItemRevealRequested?.Invoke(path);
     }
 
-    private void CtxOpenHelix_Click(object sender, RoutedEventArgs e)
+    private void ExecuteOpenHelix()
     {
-        e.Handled = true;
-        if (!CtxOpenHelix.IsEnabled) return;
         var path = GetSelectedFullPath();
         if (!string.IsNullOrEmpty(path))
             OpenHelixRequested?.Invoke(path);
     }
 
-    private void CtxOpenZed_Click(object sender, RoutedEventArgs e)
+    private void ExecuteOpenZed()
     {
-        e.Handled = true;
-        if (!CtxOpenZed.IsEnabled) return;
         var path = GetSelectedFullPath();
         if (!string.IsNullOrEmpty(path))
             OpenZedRequested?.Invoke(path);
     }
 
-    private void CtxOpenResult_Click(object sender, RoutedEventArgs e)
+    private void ExecuteOpenResult()
     {
-        e.Handled = true;
-        if (!CtxOpenResult.IsEnabled) return;
         var path = GetSelectedFullPath();
         if (!string.IsNullOrEmpty(path))
         {
             ItemDefaultOpenRequested?.Invoke(path);
             ItemActivated?.Invoke(path);
         }
-    }
-
-    private void CtxCopyTo_Click(object sender, RoutedEventArgs e)
-    {
-        e.Handled = true;
-        if (CtxCopyTo.IsEnabled)
-            RequestFileTransfer(ShellFileTransferOperation.Copy);
-    }
-
-    private void CtxMoveTo_Click(object sender, RoutedEventArgs e)
-    {
-        e.Handled = true;
-        if (CtxMoveTo.IsEnabled)
-            RequestFileTransfer(ShellFileTransferOperation.Move);
     }
 
     internal void RequestFileTransfer(ShellFileTransferOperation operation)

@@ -41,56 +41,39 @@ public partial class PopupWindow
         if (selectedEntries.Count == 0)
             selectedEntries.Add(entry);
         var policy = ClipboardContextMenuPolicy.Evaluate(selectedEntries, GetBatchMode());
-        CtxStarText.Text = entry.IsStarred ? "取消收藏" : "收藏";
-        CtxStarBorder.Visibility = entry.IsQuickPaste ? Visibility.Collapsed : Visibility.Visible;
-        CtxShortcutText.Text = !string.IsNullOrWhiteSpace(entry.ShortcutPhrase) ? "修改快捷短语" : "设为快捷短语";
-        CtxLinePasteBorder.Visibility = policy.ShowLinePaste
-            ? Visibility.Visible
-            : Visibility.Collapsed;
-        CtxSoftLinePasteBorder.Visibility = policy.ShowSoftLinePaste
-            ? Visibility.Visible
-            : Visibility.Collapsed;
-        CtxOpenUrlsBorder.Visibility = policy.ShowOpenUrls
-            ? Visibility.Visible
-            : Visibility.Collapsed;
-        CtxPasteAsFileBorder.Visibility = policy.ShowPasteAsFile
-            ? Visibility.Visible
-            : Visibility.Collapsed;
-        CtxExportToBorder.Visibility = policy.ShowPasteAsFile
-            ? Visibility.Visible
-            : Visibility.Collapsed;
-        CtxPasteJsonFileBorder.Visibility = entry.Type == EntryType.Text && IsWellFormedJson(entry.TextContent)
-            ? Visibility.Visible
-            : Visibility.Collapsed;
-        CtxEditTextBorder.Visibility = entry.Type == EntryType.Text
-            ? Visibility.Visible
-            : Visibility.Collapsed;
-        if (_appSettings != null)
-        {
-            CtxPasteHotkeyText.Text = _appSettings.ClipboardPasteHotkeyDisplayName;
-            CtxPasteAsFileHotkeyText.Text = _appSettings.ClipboardPasteAsFileHotkeyDisplayName;
-            CtxExportToHotkeyText.Text = _appSettings.ClipboardExportToHotkeyDisplayName;
-            CtxPasteJsonHotkeyText.Text = _appSettings.ClipboardPasteJsonHotkeyDisplayName;
-            CtxEditTextHotkeyText.Text = _appSettings.ClipboardEditTextHotkeyDisplayName;
-            CtxShortcutHotkeyText.Text = _appSettings.ClipboardShortcutPhraseHotkeyDisplayName;
-            CtxStarHotkeyText.Text = _appSettings.StarToggleHotkeyDisplayName;
-            CtxDeleteHotkeyText.Text = _appSettings.ClipboardDeleteHotkeyDisplayName + " ×2";
-        }
 
-        var group1Visible = CtxPasteBorder.Visibility == Visibility.Visible
-            || CtxLinePasteBorder.Visibility == Visibility.Visible
-            || CtxSoftLinePasteBorder.Visibility == Visibility.Visible
-            || CtxOpenUrlsBorder.Visibility == Visibility.Visible;
-        var group2Visible = CtxPasteAsFileBorder.Visibility == Visibility.Visible
-            || CtxExportToBorder.Visibility == Visibility.Visible
-            || CtxPasteJsonFileBorder.Visibility == Visibility.Visible;
-        var group3Visible = CtxEditTextBorder.Visibility == Visibility.Visible
-            || CtxShortcutBorder.Visibility == Visibility.Visible
-            || CtxStarBorder.Visibility == Visibility.Visible;
-        var group4Visible = CtxDeleteBorder.Visibility == Visibility.Visible;
+        var pasteHotkey = _appSettings?.ClipboardPasteHotkeyDisplayName;
+        var pasteAsFileHotkey = _appSettings?.ClipboardPasteAsFileHotkeyDisplayName;
+        var exportToHotkey = _appSettings?.ClipboardExportToHotkeyDisplayName;
+        var pasteJsonHotkey = _appSettings?.ClipboardPasteJsonHotkeyDisplayName;
+        var editTextHotkey = _appSettings?.ClipboardEditTextHotkeyDisplayName;
+        var shortcutHotkey = _appSettings?.ClipboardShortcutPhraseHotkeyDisplayName;
+        var starHotkey = _appSettings?.StarToggleHotkeyDisplayName;
+        var deleteHotkey = _appSettings != null ? _appSettings.ClipboardDeleteHotkeyDisplayName + " ×2" : "Del ×2";
 
-        CtxPasteFileSep.Visibility = (group1Visible && group2Visible) ? Visibility.Visible : Visibility.Collapsed;
-        CtxFileEditSep.Visibility = (group3Visible && (group1Visible || group2Visible)) ? Visibility.Visible : Visibility.Collapsed;
-        CtxEditDeleteSep.Visibility = (group4Visible && (group1Visible || group2Visible || group3Visible)) ? Visibility.Visible : Visibility.Collapsed;
+        var starText = entry.IsStarred ? "取消收藏" : "收藏";
+        var shortcutText = !string.IsNullOrWhiteSpace(entry.ShortcutPhrase) ? "修改快捷短语" : "设为快捷短语";
+        var isJson = entry.Type == EntryType.Text && IsWellFormedJson(entry.TextContent);
+
+        ContextMenuView.SetItems([
+            // Group 0: 基础粘贴
+            new("paste", "粘贴", pasteHotkey, CommandIconKind.Paste, group: 0, ActivateCtxPaste),
+            new("line_paste", "↵ 逐项换行粘贴", "Alt+Enter", null, group: 0, ActivateCtxLinePaste, isVisible: policy.ShowLinePaste),
+            new("soft_line_paste", "↲ 逐项软换行粘贴", "Shift+Enter", null, group: 0, ActivateCtxSoftLinePaste, isVisible: policy.ShowSoftLinePaste),
+            new("open_urls", "打开所选网址", "Alt+Shift+Enter", CommandIconKind.OpenUrl, group: 0, ActivateCtxOpenUrls, isVisible: policy.ShowOpenUrls),
+
+            // Group 1: 文件与流转导出
+            new("paste_as_file", "作为文件粘贴（资源管理器）", pasteAsFileHotkey, CommandIconKind.Folder, group: 1, ActivateCtxPasteAsFile, isVisible: policy.ShowPasteAsFile),
+            new("export_to", "导出到…", exportToHotkey, CommandIconKind.Folder, group: 1, ActivateCtxExportTo, isVisible: policy.ShowPasteAsFile),
+            new("paste_json_file", "粘贴为 JSON 文件（资源管理器）", pasteJsonHotkey, CommandIconKind.Json, group: 1, ActivateCtxPasteJsonFile, isVisible: isJson),
+
+            // Group 2: 条目编辑与短语收藏
+            new("edit_text", "编辑文本", editTextHotkey, CommandIconKind.Edit, group: 2, ActivateCtxEditText, isVisible: entry.Type == EntryType.Text),
+            new("shortcut", shortcutText, shortcutHotkey, CommandIconKind.QuickPhrase, group: 2, ActivateCtxShortcut),
+            new("star", starText, starHotkey, CommandIconKind.Favorite, group: 2, ActivateCtxStar, isVisible: !entry.IsQuickPaste),
+
+            // Group 3: 危险删除操作
+            new("delete", "删除", deleteHotkey, CommandIconKind.Delete, group: 3, ActivateCtxDelete, isDestructive: true)
+        ]);
     }
 }

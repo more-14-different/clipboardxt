@@ -60,6 +60,7 @@ public partial class FileDialogJumpPickerWindow : FloatingOverlayWindowBase
             request => ApplyExternalRefreshNow(request.Candidates, request.PreferredPath));
 
         InitializeComponent();
+        JumpActionMenuView.BindPopup(JumpActionPopup);
         SearchBox.AttachEditor(_searchEditor);
         SearchBox.SearchTextChanged += (sender, text) =>
         {

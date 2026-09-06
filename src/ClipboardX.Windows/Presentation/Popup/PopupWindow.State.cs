@@ -116,7 +116,7 @@ public partial class PopupWindow
     private bool _winVIntercepted;
     private FloatingActionMenuController? _contextMenuController;
     internal FloatingActionMenuController ContextMenuController =>
-        _contextMenuController ??= new(ContextPopup);
+        ContextMenuView?.Controller ?? (_contextMenuController ??= new(ContextPopup));
     private readonly FloatingPopupNativeBoundary _floatingPopupBoundary = new();
     /// <summary>
     /// 右侧条目操作面板默认只跟随当前焦点项展示；显式按 Alt/右键或左右方向键后才进入菜单键盘导航，

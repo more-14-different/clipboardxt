@@ -16,9 +16,12 @@ public partial class FileDialogJumpPickerWindow
     private void SyncJumpActionPanel()
     {
         var row = GetFocusedRow();
-        CtxCommitSelection.IsEnabled = row != null;
-        CtxTransferPath.IsEnabled = row != null;
-        CtxCommitSelectionText.Text = UiLanguage.T(
+        var canQuickFind = !IsTargetFolderMode
+            && ItemsList.SelectedItems.Count == 1
+            && row != null
+            && Directory.Exists(row.Path);
+
+        var commitText = UiLanguage.T(
             IsTargetFolderMode
                 ? _purpose.ActionLabel()
                 : _isStandaloneMode
@@ -26,50 +29,49 @@ public partial class FileDialogJumpPickerWindow
                 : _autoForegroundStickyMode
                     ? "切换目录"
                     : "跳转到目录");
-        CtxTransferPath.Visibility = IsTargetFolderMode ? Visibility.Collapsed : Visibility.Visible;
-        CtxTransferPathText.Text = UiLanguage.T(
-            _isStandaloneMode ? "粘贴路径" : "复制路径");
-        CtxCopyTo.Visibility = CanRequestFileTransfer ? Visibility.Visible : Visibility.Collapsed;
-        CtxMoveTo.Visibility = CtxCopyTo.Visibility;
-        CtxCopyTo.IsEnabled = GetSelectedPaths().Count > 0;
-        CtxMoveTo.IsEnabled = CtxCopyTo.IsEnabled;
-        CtxCopyToGesture.Text = _settings.ExplorerCopyToHotkeyDisplayName;
-        CtxMoveToGesture.Text = _settings.ExplorerMoveToHotkeyDisplayName;
-        var canQuickFind = !IsTargetFolderMode
-            && ItemsList.SelectedItems.Count == 1
-            && row != null
-            && Directory.Exists(row.Path);
-        CtxExplorerQuickFind.Visibility = IsTargetFolderMode ? Visibility.Collapsed : Visibility.Visible;
-        CtxExplorerQuickFind.IsEnabled = canQuickFind;
-        CtxExplorerQuickFindGesture.Text = _settings.ExplorerQuickFindHotkeyDisplayName;
-        CtxAddFavorite.Visibility = row is { IsFavorite: false } ? Visibility.Visible : Visibility.Collapsed;
-        CtxRemoveFavorite.Visibility = row is { IsFavorite: true } ? Visibility.Visible : Visibility.Collapsed;
-        CtxEditPhrase.Visibility = row is { IsFavorite: true } ? Visibility.Visible : Visibility.Collapsed;
-        CtxRemoveRecentFolder.Visibility = row is { IsRecentFolder: true } ? Visibility.Visible : Visibility.Collapsed;
-        CtxAddFavoriteGesture.Text = _settings.FileJumpFavoriteHotkeyDisplayName;
-        CtxRemoveFavoriteGesture.Text = _settings.FileJumpFavoriteHotkeyDisplayName;
-        CtxEditPhraseGesture.Text = _settings.FileJumpEditPhraseHotkeyDisplayName;
-        CtxRemoveRecentFolderGesture.Text = _settings.FileJumpRemoveRecentHotkeyDisplayName;
 
-        var g1 = CtxCommitSelection.Visibility == Visibility.Visible || CtxTransferPath.Visibility == Visibility.Visible;
-        var g2 = CtxCopyTo.Visibility == Visibility.Visible || CtxMoveTo.Visibility == Visibility.Visible || CtxExplorerQuickFind.Visibility == Visibility.Visible;
-        var g3 = CtxAddFavorite.Visibility == Visibility.Visible || CtxRemoveFavorite.Visibility == Visibility.Visible || CtxEditPhrase.Visibility == Visibility.Visible;
-        var g4 = CtxRemoveRecentFolder.Visibility == Visibility.Visible;
+        var transferText = UiLanguage.T(_isStandaloneMode ? "粘贴路径" : "复制路径");
+        var hasTransferSelection = GetSelectedPaths().Count > 0;
 
-        JumpSep1.Visibility = (g1 && g2) ? Visibility.Visible : Visibility.Collapsed;
-        JumpSep2.Visibility = (g3 && (g1 || g2)) ? Visibility.Visible : Visibility.Collapsed;
-        JumpSep3.Visibility = (g4 && (g1 || g2 || g3)) ? Visibility.Visible : Visibility.Collapsed;
+        JumpActionMenuView.SetItems([
+            // Group 0: 核心动作 / 路径流转
+            new("commit", commitText, "Enter", CommandIconKind.Folder, group: 0,
+                () => CtxCommitSelection_Click(this, new RoutedEventArgs()),
+                isEnabled: row != null),
+            new("transfer", transferText, "Ctrl+Enter", CommandIconKind.Paste, group: 0,
+                () => CtxTransferPath_Click(this, new RoutedEventArgs()),
+                isVisible: !IsTargetFolderMode,
+                isEnabled: row != null),
 
-        JumpActionMenuController.Rebuild([
-            (CtxCommitSelection, () => CtxCommitSelection_Click(this, new RoutedEventArgs())),
-            (CtxTransferPath, () => CtxTransferPath_Click(this, new RoutedEventArgs())),
-            (CtxCopyTo, () => CtxCopyTo_Click(this, new RoutedEventArgs())),
-            (CtxMoveTo, () => CtxMoveTo_Click(this, new RoutedEventArgs())),
-            (CtxExplorerQuickFind, () => CtxExplorerQuickFind_Click(this, new RoutedEventArgs())),
-            (CtxAddFavorite, () => CtxAddFavorite_Click(this, new RoutedEventArgs())),
-            (CtxRemoveFavorite, () => CtxRemoveFavorite_Click(this, new RoutedEventArgs())),
-            (CtxEditPhrase, () => CtxEditPhrase_Click(this, new RoutedEventArgs())),
-            (CtxRemoveRecentFolder, () => CtxRemoveRecentFolder_Click(this, new RoutedEventArgs()))
+            // Group 1: 外部流转 / 筛选
+            new("copy_to", "ClipboardX 复制到…", _settings.ExplorerCopyToHotkeyDisplayName, null, group: 1,
+                () => CtxCopyTo_Click(this, new RoutedEventArgs()),
+                isVisible: CanRequestFileTransfer,
+                isEnabled: hasTransferSelection),
+            new("move_to", "ClipboardX 移动到…", _settings.ExplorerMoveToHotkeyDisplayName, null, group: 1,
+                () => CtxMoveTo_Click(this, new RoutedEventArgs()),
+                isVisible: CanRequestFileTransfer,
+                isEnabled: hasTransferSelection),
+            new("quick_find", "在此文件夹中筛选…", _settings.ExplorerQuickFindHotkeyDisplayName, CommandIconKind.Search, group: 1,
+                () => CtxExplorerQuickFind_Click(this, new RoutedEventArgs()),
+                isVisible: !IsTargetFolderMode,
+                isEnabled: canQuickFind),
+
+            // Group 2: 收藏与短语
+            new("add_favorite", "加入收藏", _settings.FileJumpFavoriteHotkeyDisplayName, CommandIconKind.Favorite, group: 2,
+                () => CtxAddFavorite_Click(this, new RoutedEventArgs()),
+                isVisible: row is { IsFavorite: false }),
+            new("remove_favorite", "移除收藏", _settings.FileJumpFavoriteHotkeyDisplayName, CommandIconKind.Favorite, group: 2,
+                () => CtxRemoveFavorite_Click(this, new RoutedEventArgs()),
+                isVisible: row is { IsFavorite: true }),
+            new("edit_phrase", "修改关键词…", _settings.FileJumpEditPhraseHotkeyDisplayName, CommandIconKind.Edit, group: 2,
+                () => CtxEditPhrase_Click(this, new RoutedEventArgs()),
+                isVisible: row is { IsFavorite: true }),
+
+            // Group 3: 常用记录
+            new("remove_recent", "移除常用路径", _settings.FileJumpRemoveRecentHotkeyDisplayName, CommandIconKind.Delete, group: 3,
+                () => CtxRemoveRecentFolder_Click(this, new RoutedEventArgs()),
+                isVisible: row is { IsRecentFolder: true })
         ]);
     }
 

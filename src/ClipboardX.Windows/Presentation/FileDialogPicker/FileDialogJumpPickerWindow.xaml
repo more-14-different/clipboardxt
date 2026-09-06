@@ -246,82 +246,9 @@
                StaysOpen="True"
                Opened="JumpAuxiliaryPopup_Opened"
                Closed="JumpAuxiliaryPopup_Closed">
-            <Border Background="{DynamicResource SurfaceBrush}" CornerRadius="8"
-                    Padding="4" BorderThickness="1"
-                    BorderBrush="{DynamicResource ThemeBorder}"
-                    PreviewMouseDown="JumpAuxiliaryPopup_PreviewMouseDown">
-                <Border.Effect>
-                    <DropShadowEffect BlurRadius="12" ShadowDepth="2" Opacity="0.4"/>
-                </Border.Effect>
-                <StackPanel>
-                    <Border x:Name="CtxCommitSelection" Style="{StaticResource FloatingActionRowStyle}"
-                            MouseLeftButtonUp="CtxCommitSelection_Click">
-                        <Grid MinWidth="280"><Grid.ColumnDefinitions><ColumnDefinition Width="Auto"/><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
-                            <Image Source="{local:SvgIcon Kind=Folder}" Width="16" Height="16" Margin="0,0,8,0"/>
-                            <TextBlock x:Name="CtxCommitSelectionText" Grid.Column="1" Text="打开" Style="{StaticResource FloatingActionLabelStyle}"/>
-                            <TextBlock Grid.Column="2" Text="Enter" Style="{StaticResource FloatingActionGestureStyle}"/>
-                        </Grid>
-                    </Border>
-                    <Border x:Name="CtxTransferPath" Style="{StaticResource FloatingActionRowStyle}"
-                            MouseLeftButtonUp="CtxTransferPath_Click">
-                        <Grid MinWidth="280"><Grid.ColumnDefinitions><ColumnDefinition Width="Auto"/><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
-                            <Image Source="{local:SvgIcon Kind=Paste}" Width="16" Height="16" Margin="0,0,8,0"/>
-                            <TextBlock x:Name="CtxTransferPathText" Grid.Column="1" Text="粘贴路径" Style="{StaticResource FloatingActionLabelStyle}"/>
-                            <TextBlock Grid.Column="2" Text="Ctrl+Enter" Style="{StaticResource FloatingActionGestureStyle}"/>
-                        </Grid>
-                    </Border>
-                    <Border x:Name="JumpSep1" Style="{StaticResource FloatingActionSeparatorStyle}"/>
-                    <Border x:Name="CtxCopyTo" Style="{StaticResource FloatingActionRowStyle}" MouseLeftButtonUp="CtxCopyTo_Click">
-                        <Grid MinWidth="280"><Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
-                            <TextBlock Text="ClipboardX 复制到…" Style="{StaticResource FloatingActionLabelStyle}"/>
-                            <TextBlock x:Name="CtxCopyToGesture" Grid.Column="1" Text="Ctrl+Alt+D" Style="{StaticResource FloatingActionGestureStyle}"/>
-                        </Grid>
-                    </Border>
-                    <Border x:Name="CtxMoveTo" Style="{StaticResource FloatingActionRowStyle}" MouseLeftButtonUp="CtxMoveTo_Click">
-                        <Grid MinWidth="280"><Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
-                            <TextBlock Text="ClipboardX 移动到…" Style="{StaticResource FloatingActionLabelStyle}"/>
-                            <TextBlock x:Name="CtxMoveToGesture" Grid.Column="1" Text="Ctrl+Alt+M" Style="{StaticResource FloatingActionGestureStyle}"/>
-                        </Grid>
-                    </Border>
-                    <Border x:Name="CtxExplorerQuickFind" Style="{StaticResource FloatingActionRowStyle}" MouseLeftButtonUp="CtxExplorerQuickFind_Click">
-                        <Grid MinWidth="280"><Grid.ColumnDefinitions><ColumnDefinition Width="Auto"/><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
-                            <Image Source="{local:SvgIcon Kind=Search}" Width="16" Height="16" Margin="0,0,8,0"/>
-                            <TextBlock Grid.Column="1" Text="在此文件夹中筛选…" Style="{StaticResource FloatingActionLabelStyle}"/>
-                            <TextBlock x:Name="CtxExplorerQuickFindGesture" Grid.Column="2" Text="Ctrl+Alt+L" Style="{StaticResource FloatingActionGestureStyle}"/>
-                        </Grid>
-                    </Border>
-                    <Border x:Name="JumpSep2" Style="{StaticResource FloatingActionSeparatorStyle}"/>
-                    <Border x:Name="CtxAddFavorite" Style="{StaticResource FloatingActionRowStyle}" MouseLeftButtonUp="CtxAddFavorite_Click">
-                        <Grid MinWidth="280"><Grid.ColumnDefinitions><ColumnDefinition Width="Auto"/><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
-                            <Image Source="{local:SvgIcon Kind=Favorite}" Width="16" Height="16" Margin="0,0,8,0"/>
-                            <TextBlock Grid.Column="1" Text="加入收藏" Style="{StaticResource FloatingActionLabelStyle}"/>
-                            <TextBlock x:Name="CtxAddFavoriteGesture" Grid.Column="2" Style="{StaticResource FloatingActionGestureStyle}"/>
-                        </Grid>
-                    </Border>
-                    <Border x:Name="CtxRemoveFavorite" Style="{StaticResource FloatingActionRowStyle}" MouseLeftButtonUp="CtxRemoveFavorite_Click">
-                        <Grid MinWidth="280"><Grid.ColumnDefinitions><ColumnDefinition Width="Auto"/><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
-                            <Image Source="{local:SvgIcon Kind=Favorite}" Width="16" Height="16" Margin="0,0,8,0"/>
-                            <TextBlock Grid.Column="1" Text="移除收藏" Style="{StaticResource FloatingActionLabelStyle}"/>
-                            <TextBlock x:Name="CtxRemoveFavoriteGesture" Grid.Column="2" Style="{StaticResource FloatingActionGestureStyle}"/>
-                        </Grid>
-                    </Border>
-                    <Border x:Name="CtxEditPhrase" Style="{StaticResource FloatingActionRowStyle}" MouseLeftButtonUp="CtxEditPhrase_Click">
-                        <Grid MinWidth="280"><Grid.ColumnDefinitions><ColumnDefinition Width="Auto"/><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
-                            <Image Source="{local:SvgIcon Kind=Edit}" Width="16" Height="16" Margin="0,0,8,0"/>
-                            <TextBlock Grid.Column="1" Text="修改关键词…" Style="{StaticResource FloatingActionLabelStyle}"/>
-                            <TextBlock x:Name="CtxEditPhraseGesture" Grid.Column="2" Style="{StaticResource FloatingActionGestureStyle}"/>
-                        </Grid>
-                    </Border>
-                    <Border x:Name="JumpSep3" Style="{StaticResource FloatingActionSeparatorStyle}"/>
-                    <Border x:Name="CtxRemoveRecentFolder" Style="{StaticResource FloatingActionRowStyle}" MouseLeftButtonUp="CtxRemoveRecentFolder_Click">
-                        <Grid MinWidth="280"><Grid.ColumnDefinitions><ColumnDefinition Width="Auto"/><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
-                            <Image Source="{local:SvgIcon Kind=Delete}" Width="16" Height="16" Margin="0,0,8,0"/>
-                            <TextBlock Grid.Column="1" Text="移除常用路径" Style="{StaticResource FloatingActionLabelStyle}"/>
-                            <TextBlock x:Name="CtxRemoveRecentFolderGesture" Grid.Column="2" Style="{StaticResource FloatingActionGestureStyle}"/>
-                        </Grid>
-                    </Border>
-                </StackPanel>
-            </Border>
+            <local:FloatingActionMenuView x:Name="JumpActionMenuView"
+                                          MinMenuWidth="280"
+                                          PreviewMouseDown="JumpAuxiliaryPopup_PreviewMouseDown"/>
         </Popup>
         <Popup x:Name="JumpPreviewPopup"
                AllowsTransparency="True"

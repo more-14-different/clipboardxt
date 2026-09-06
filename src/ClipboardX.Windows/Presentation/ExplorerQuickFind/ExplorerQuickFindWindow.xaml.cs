@@ -32,7 +32,7 @@ public partial class ExplorerQuickFindWindow : FloatingOverlayWindowBase
     private QuickFindResultItem? _hitFocusItem;
     private FloatingActionMenuController? _actionMenuController;
     internal FloatingActionMenuController ActionMenuController =>
-        _actionMenuController ??= new(ResultActionPopup);
+        ResultActionMenuView?.Controller ?? (_actionMenuController ??= new(ResultActionPopup));
 
     private const string DefaultHint = "↑↓ / Ctrl+HJKL 选择 · Shift 扩展多选 · PgUp/PgDn 翻页";
 
@@ -46,6 +46,7 @@ public partial class ExplorerQuickFindWindow : FloatingOverlayWindowBase
     {
         _searchEditor = searchEditor;
         InitializeComponent();
+        ResultActionMenuView.BindPopup(ResultActionPopup);
         SearchBox.AttachEditor(_searchEditor);
         SearchBox.AlwaysVisible = true;
         QuickFindPrimaryHints.ItemsSource = new[]
