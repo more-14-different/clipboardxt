@@ -235,6 +235,24 @@
                             <TextBlock Grid.Column="2" Text="Ctrl+Enter" Foreground="{DynamicResource MutedText}" FontSize="11"/>
                         </Grid>
                     </Border>
+                    <Border x:Name="CtxOpenHelix" Style="{StaticResource FloatingActionRowStyle}"
+                            MouseLeftButtonUp="CtxOpenHelix_Click">
+                        <Grid MinWidth="280">
+                            <Grid.ColumnDefinitions><ColumnDefinition Width="Auto"/><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+                            <Image Source="{local:SvgIcon Kind=Text}" Width="16" Height="16" Margin="0,0,8,0"/>
+                            <TextBlock Grid.Column="1" Text="用 Helix 打开" Foreground="{DynamicResource PrimaryText}"/>
+                            <TextBlock Grid.Column="2" Text="Alt+H" Foreground="{DynamicResource MutedText}" FontSize="11"/>
+                        </Grid>
+                    </Border>
+                    <Border x:Name="CtxOpenZed" Style="{StaticResource FloatingActionRowStyle}"
+                            MouseLeftButtonUp="CtxOpenZed_Click">
+                        <Grid MinWidth="280">
+                            <Grid.ColumnDefinitions><ColumnDefinition Width="Auto"/><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+                            <Image Source="{local:SvgIcon Kind=Edit}" Width="16" Height="16" Margin="0,0,8,0"/>
+                            <TextBlock Grid.Column="1" Text="用 Zed 打开" Foreground="{DynamicResource PrimaryText}"/>
+                            <TextBlock Grid.Column="2" Text="Alt+Z" Foreground="{DynamicResource MutedText}" FontSize="11"/>
+                        </Grid>
+                    </Border>
                     <Border Height="1" Background="{DynamicResource ThemeSeparator}" Margin="4,2"/>
                     <Border x:Name="CtxCopyTo" Style="{StaticResource FloatingActionRowStyle}"
                             MouseLeftButtonUp="CtxCopyTo_Click">

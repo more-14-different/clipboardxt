@@ -287,6 +287,8 @@ public sealed partial class ExplorerQuickFindController : IDisposable
                 w.FavoriteToggleRequested -= OnFavoriteToggleRequested;
                 w.RecentRemoveRequested -= OnRecentRemoveRequested;
                 w.FileTransferRequested -= OnFileTransferRequested;
+                w.OpenHelixRequested -= OnOpenHelixRequested;
+                w.OpenZedRequested -= OnOpenZedRequested;
                 w.FilterModeChanged -= OnFilterModeChanged;
                 try { w.Close(); } catch { }
             }

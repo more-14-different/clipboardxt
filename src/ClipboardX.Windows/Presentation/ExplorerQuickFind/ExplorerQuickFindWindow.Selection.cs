@@ -196,6 +196,8 @@ public partial class ExplorerQuickFindWindow : Window
         var selected = GetFocusedResultItem();
         CtxActivateResult.IsEnabled = selected != null;
         CtxOpenResult.IsEnabled = selected != null;
+        CtxOpenHelix.IsEnabled = selected != null;
+        CtxOpenZed.IsEnabled = selected != null;
         CtxCopyTo.IsEnabled = GetSelectedFullPaths().Count > 0;
         CtxMoveTo.IsEnabled = CtxCopyTo.IsEnabled;
         CtxCopyToGesture.Text = _settings?.ExplorerCopyToHotkeyDisplayName ?? "Ctrl+Alt+D";
@@ -236,6 +238,24 @@ public partial class ExplorerQuickFindWindow : Window
         var path = GetSelectedFullPath();
         if (!string.IsNullOrEmpty(path))
             ItemRevealRequested?.Invoke(path);
+    }
+
+    private void CtxOpenHelix_Click(object sender, RoutedEventArgs e)
+    {
+        e.Handled = true;
+        if (!CtxOpenHelix.IsEnabled) return;
+        var path = GetSelectedFullPath();
+        if (!string.IsNullOrEmpty(path))
+            OpenHelixRequested?.Invoke(path);
+    }
+
+    private void CtxOpenZed_Click(object sender, RoutedEventArgs e)
+    {
+        e.Handled = true;
+        if (!CtxOpenZed.IsEnabled) return;
+        var path = GetSelectedFullPath();
+        if (!string.IsNullOrEmpty(path))
+            OpenZedRequested?.Invoke(path);
     }
 
     private void CtxOpenResult_Click(object sender, RoutedEventArgs e)

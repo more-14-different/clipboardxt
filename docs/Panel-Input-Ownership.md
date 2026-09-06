@@ -168,3 +168,17 @@ item updates its use count and last-used timestamp; favorites and frequent
 items can participate in a later query even when Everything did not return
 them in its capped first page. Search text and the active category remain
 session-only operation state when panel-state remembering is enabled.
+
+## Shortcut design philosophy: Global hotkeys vs. scoped subpanel shortcuts
+
+ClipboardX maintains a clear distinction between global hotkeys and local, panel-scoped shortcuts:
+
+1. **Global hotkeys (`Ctrl+Alt+L`, `Ctrl+G`, `Ctrl+Alt+V`)**:
+   - Registered system-wide and active regardless of which foreground application has focus.
+   - Use 3-key modifier combinations (`Ctrl+Alt+<Key>`) to avoid intercepting or conflicting with foreground editors, terminal emulators, shells, games, and OS shortcuts.
+
+2. **Scoped subpanel shortcuts (`Ctrl+D`, `Alt+H`, `Alt+Z`, `Ctrl+Enter`)**:
+   - Active only while a specific ClipboardX panel (such as the Explorer Quick Find panel or Ctrl+G Jump Picker) is visible and explicitly holds keyboard input ownership.
+   - Because the active panel exclusively captures keyboard input through its dedicated low-level hook and sequential lease stack, background applications never receive these strokes.
+   - Consequently, subpanel actions can safely employ simpler, ergonomic 2-key chords (such as `Alt+H` for Helix, `Alt+Z` for Zed, `Ctrl+D` for copy target selection) without collision risks.
+

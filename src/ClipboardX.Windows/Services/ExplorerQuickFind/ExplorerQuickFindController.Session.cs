@@ -298,6 +298,8 @@ public sealed partial class ExplorerQuickFindController : IDisposable
         _window.ItemActivated += OnItemActivated;
         _window.ItemDefaultOpenRequested += OnItemDefaultOpenRequested;
         _window.ItemRevealRequested += OnItemRevealRequested;
+        _window.OpenHelixRequested += OnOpenHelixRequested;
+        _window.OpenZedRequested += OnOpenZedRequested;
         _window.FavoriteToggleRequested += OnFavoriteToggleRequested;
         _window.RecentRemoveRequested += OnRecentRemoveRequested;
         _window.FileTransferRequested += OnFileTransferRequested;
@@ -313,6 +315,8 @@ public sealed partial class ExplorerQuickFindController : IDisposable
             w.ItemActivated -= OnItemActivated;
             w.ItemDefaultOpenRequested -= OnItemDefaultOpenRequested;
             w.ItemRevealRequested -= OnItemRevealRequested;
+            w.OpenHelixRequested -= OnOpenHelixRequested;
+            w.OpenZedRequested -= OnOpenZedRequested;
             w.FavoriteToggleRequested -= OnFavoriteToggleRequested;
             w.RecentRemoveRequested -= OnRecentRemoveRequested;
             w.FileTransferRequested -= OnFileTransferRequested;
@@ -355,6 +359,36 @@ public sealed partial class ExplorerQuickFindController : IDisposable
         var path = _window?.GetSelectedFullPath();
         if (!string.IsNullOrEmpty(path))
             OnItemDefaultOpenRequested(path);
+    }
+
+    private void OnOpenHelixRequested(string fullPath)
+    {
+        if (string.IsNullOrWhiteSpace(fullPath)) return;
+        _itemData.RecordUse(fullPath);
+        EndSession(rememberQuery: false);
+        _ = Task.Run(() => ExternalEditorLauncher.OpenWithHelix(fullPath));
+    }
+
+    private void OpenSelectedWithHelix()
+    {
+        var path = _window?.GetSelectedFullPath();
+        if (!string.IsNullOrEmpty(path))
+            OnOpenHelixRequested(path);
+    }
+
+    private void OnOpenZedRequested(string fullPath)
+    {
+        if (string.IsNullOrWhiteSpace(fullPath)) return;
+        _itemData.RecordUse(fullPath);
+        EndSession(rememberQuery: false);
+        _ = Task.Run(() => ExternalEditorLauncher.OpenWithZed(fullPath));
+    }
+
+    private void OpenSelectedWithZed()
+    {
+        var path = _window?.GetSelectedFullPath();
+        if (!string.IsNullOrEmpty(path))
+            OnOpenZedRequested(path);
     }
 
     private void OnFavoriteToggleRequested(string fullPath)

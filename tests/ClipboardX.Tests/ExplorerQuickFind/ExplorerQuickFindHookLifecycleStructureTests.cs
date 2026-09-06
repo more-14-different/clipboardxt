@@ -273,6 +273,24 @@ public sealed class ExplorerQuickFindHookLifecycleStructureTests
         Assert.Contains("OpenSelectedWithDefaultApp();", returnSection);
     }
 
+    [Fact]
+    public void AltHAndAltZ_RoutesToOpenHelixAndZedRespectively()
+    {
+        var hookSource = ReadControllerPartialSource("ExplorerQuickFindController.Hooks.cs");
+        var sessionSource = ReadControllerPartialSource("ExplorerQuickFindController.Session.cs");
+
+        Assert.Contains("!ctrl && alt && !win && kb.vkCode == 0x48", hookSource);
+        Assert.Contains("_dispatcher.BeginInvoke(OpenSelectedWithHelix);", hookSource);
+
+        Assert.Contains("!ctrl && alt && !win && kb.vkCode == 0x5A", hookSource);
+        Assert.Contains("_dispatcher.BeginInvoke(OpenSelectedWithZed);", hookSource);
+
+        Assert.Contains("OpenSelectedWithHelix()", sessionSource);
+        Assert.Contains("ExternalEditorLauncher.OpenWithHelix(", sessionSource);
+        Assert.Contains("OpenSelectedWithZed()", sessionSource);
+        Assert.Contains("ExternalEditorLauncher.OpenWithZed(", sessionSource);
+    }
+
     private static string ReadControllerSource() =>
         File.ReadAllText(ControllerPath()).ReplaceLineEndings("\n");
 

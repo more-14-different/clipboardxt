@@ -1,0 +1,36 @@
+using System.IO;
+using ClipboardManager;
+
+namespace ClipboardX.Tests.ExplorerQuickFind;
+
+public sealed class ExternalEditorLauncherTests
+{
+    [Fact]
+    public void ResolveZedPath_ReturnsNonEmptyPath()
+    {
+        var zed = ExternalEditorLauncher.ResolveZedPath();
+        Assert.False(string.IsNullOrWhiteSpace(zed));
+        // If E:\Text_editor\Zed\Zed.exe exists, it must return that exact GUI executable
+        if (File.Exists(@"E:\Text_editor\Zed\Zed.exe"))
+        {
+            Assert.Equal(@"E:\Text_editor\Zed\Zed.exe", zed);
+        }
+    }
+
+    [Fact]
+    public void ResolveRioPath_IfScoopShimExists_ReturnsIt()
+    {
+        if (File.Exists(@"E:\Scoop\shims\rio.exe"))
+        {
+            var rio = ExternalEditorLauncher.ResolveRioPath();
+            Assert.Equal(@"E:\Scoop\shims\rio.exe", rio);
+        }
+    }
+
+    [Fact]
+    public void ResolveHelixPath_ReturnsNonEmpty()
+    {
+        var hx = ExternalEditorLauncher.ResolveHelixPath();
+        Assert.False(string.IsNullOrWhiteSpace(hx));
+    }
+}

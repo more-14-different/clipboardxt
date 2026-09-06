@@ -183,6 +183,7 @@ internal static partial class EnglishTranslations
         ["在资源管理器中定位当前项。"] = "Locate the current item in File Explorer.",
         ["直接打开（默认方式）"] = "Open Directly (Default App)",
         ["使用系统默认方式直接打开当前项。"] = "Open the current item directly with its default app.",
+        ["使用 Helix 或 Zed 打开当前项。"] = "Open the current item with Helix or Zed.",
         ["直达"] = "Quick select",
         ["直接定位列表前九项。"] = "Directly locate one of the first nine results.",
         ["资源管理器 · everything 筛选项"] = "File Explorer · Everything Filter",

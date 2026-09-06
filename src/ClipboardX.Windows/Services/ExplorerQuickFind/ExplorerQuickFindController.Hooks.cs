@@ -302,6 +302,18 @@ public sealed partial class ExplorerQuickFindController : IDisposable
             return SuppressPhysicalKeyDown(kb.vkCode, forwardKeyUpToNextHook: true);
         }
 
+        if (!ctrl && alt && !win && kb.vkCode == 0x48) // Alt+H: Helix
+        {
+            _dispatcher.BeginInvoke(OpenSelectedWithHelix);
+            return SuppressPhysicalKeyDown(kb.vkCode, forwardKeyUpToNextHook: true);
+        }
+
+        if (!ctrl && alt && !win && kb.vkCode == 0x5A) // Alt+Z: Zed
+        {
+            _dispatcher.BeginInvoke(OpenSelectedWithZed);
+            return SuppressPhysicalKeyDown(kb.vkCode, forwardKeyUpToNextHook: true);
+        }
+
         if (!ctrl && !alt && !win && kb.vkCode == 0x09)
         {
             _dispatcher.BeginInvoke(() => CycleFilterMode(shift ? -1 : 1));
