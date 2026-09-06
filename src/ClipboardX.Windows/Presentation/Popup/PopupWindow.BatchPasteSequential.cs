@@ -24,7 +24,7 @@ using ClipboardManager.Models;
 
 namespace ClipboardManager;
 
-public partial class PopupWindow : Window
+public partial class PopupWindow
 {
     /// <summary>连续段之间最小让步：仅作为下限，真正的等待由 <see cref="WaitForTargetClipboardConsumeAsync"/> 决定。
     /// 早期硬编码 22ms 在 Word 接收图片 OLE（常需 100~300ms）场景下会出现「漏粘上一段、当前段被粘两次」的伪重复。</summary>

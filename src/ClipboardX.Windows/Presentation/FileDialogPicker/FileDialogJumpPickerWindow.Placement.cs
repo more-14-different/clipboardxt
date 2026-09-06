@@ -20,7 +20,7 @@ using Orientation = System.Windows.Controls.Orientation;
 
 namespace ClipboardManager;
 
-public partial class FileDialogJumpPickerWindow : Window
+public partial class FileDialogJumpPickerWindow
 {    private void FileDialogJumpPickerWindow_SourceInitialized(object? sender, EventArgs e)
     {
         _loadedTick = Environment.TickCount64;

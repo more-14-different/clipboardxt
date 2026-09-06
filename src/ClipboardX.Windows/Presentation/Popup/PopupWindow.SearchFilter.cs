@@ -2,7 +2,7 @@ using System.Windows;
 
 namespace ClipboardManager;
 
-public partial class PopupWindow : Window
+public partial class PopupWindow
 {
     private SearchFilterCriteria CaptureSearchFilterCriteria() => new(
         _searchText,

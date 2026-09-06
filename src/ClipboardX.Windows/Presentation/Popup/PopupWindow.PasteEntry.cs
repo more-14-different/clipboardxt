@@ -24,7 +24,7 @@ using ClipboardManager.Models;
 
 namespace ClipboardManager;
 
-public partial class PopupWindow : Window
+public partial class PopupWindow
 {
     /// <param name="sequentialSegmentIndex">≥0 表示连续粘贴中的第几段（无段间延时）；-1 表示单次粘贴（保留对焦/剪贴板/回波延时）。</param>
     /// <param name="sendNewlineAfterTextWhenAltEnterBatch">多选且由 Alt+Enter 触发时：每一小段为文本则写入剪贴板时在末尾追加系统换行（不再发键盘回车）。</param>

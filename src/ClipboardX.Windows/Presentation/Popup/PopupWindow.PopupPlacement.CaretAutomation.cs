@@ -5,7 +5,7 @@ using System.Windows;
 
 namespace ClipboardManager;
 
-public partial class PopupWindow : Window
+public partial class PopupWindow
 {
     private readonly record struct CaretAutomationResult(
         bool Ok,

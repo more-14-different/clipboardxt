@@ -25,7 +25,7 @@ using ClipboardManager.Services;
 
 namespace ClipboardManager;
 
-public partial class PopupWindow : Window
+public partial class PopupWindow
 {
     /// <summary>多张图片 / 文件 / 图+文混合：图片落盘为 PNG，与文件路径合成同一个 FileDropList，一次 SetClipboard + 一次粘贴。
     /// 这是替代「逐张 SetImage 串行粘贴」的核心稳态路径——目标程序（Word/微信/邮件等）会把 FileDropList 中每个图片当作单独图片插入，

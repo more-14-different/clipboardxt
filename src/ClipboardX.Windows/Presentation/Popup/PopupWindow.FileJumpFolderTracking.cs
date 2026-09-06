@@ -5,7 +5,7 @@ using ClipboardManager.Models;
 
 namespace ClipboardManager;
 
-public partial class PopupWindow : Window
+public partial class PopupWindow
 {
     /// <summary>对话框成为前台后分层短等再读路径：先快试，读不到再逐段补等（总上限接近原先单次长等）。</summary>
     private void ScheduleSnapshotFolderFromDialog(IntPtr dialogHwnd)

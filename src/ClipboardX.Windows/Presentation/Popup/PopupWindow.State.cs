@@ -25,7 +25,7 @@ using ClipboardManager.Services;
 
 namespace ClipboardManager;
 
-public partial class PopupWindow : Window
+public partial class PopupWindow
 {
     private const int HotkeyId = 9001;
     private const int HotkeyJumpLastFolderId = 9002;
@@ -52,7 +52,6 @@ public partial class PopupWindow : Window
     private ClipboardEntry? _selectionOutlineFocusEntry;
     private readonly CyclicMenuNavigator<(Border Row, Action Activate)> _batchMenuNav = new();
 
-    private IntPtr _hwnd;
     private IntPtr _targetWindow;
     private IntPtr _keyboardHook;
     private long _keyboardHookForwardCount;
@@ -102,19 +101,6 @@ public partial class PopupWindow : Window
     private readonly SearchRefreshController _searchRefresh = new();
     private bool _searchColdArchives = true;
 
-    /// <summary>列表内 <see cref="SearchHighlightTextBlock"/> 绑定用：当前搜索词（Trim），随 <see cref="UpdateSearchUI"/> 更新。</summary>
-    public static readonly DependencyProperty HighlightSearchQueryProperty = DependencyProperty.Register(
-        nameof(HighlightSearchQuery),
-        typeof(string),
-        typeof(PopupWindow),
-        new PropertyMetadata(""));
-
-    public string HighlightSearchQuery
-    {
-        get => (string)GetValue(HighlightSearchQueryProperty);
-        set => SetValue(HighlightSearchQueryProperty, value ?? "");
-    }
-
     private EntryType? _typeFilter;
     private bool _quickPhraseOnly;
     private ClipboardEntry? _contextEntry;
@@ -157,8 +143,6 @@ public partial class PopupWindow : Window
     private long _pendingPanelInputForegroundHwnd;
     private string _panelModifierKey = "Ctrl";
     private bool _isDragging;
-    private bool _userHasResized;
-    private bool _isResizing;
     private Win32.POINT _dragLastPt;
     /// <summary>鼠标钩拖动节流及 Shell/DWM 位置漂移校正状态。</summary>
     private readonly PopupDragPositionTracker _dragPosition = new();

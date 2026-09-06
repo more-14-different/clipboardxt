@@ -2,7 +2,7 @@ using System.Windows;
 
 namespace ClipboardManager;
 
-public partial class PopupWindow : Window
+public partial class PopupWindow
 {
     private bool TryHandleGlobalKeyboardHookBeforePopup(
         int nCode,

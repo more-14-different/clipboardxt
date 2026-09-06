@@ -24,7 +24,7 @@ using ClipboardManager.Models;
 
 namespace ClipboardManager;
 
-public partial class PopupWindow : Window
+public partial class PopupWindow
 {
     /// <summary>记录一次自写后的剪贴板序列号与时间戳，供 OnClipboardUpdate 回波识别兜底。</summary>
     private void MarkSelfWroteClipboard()

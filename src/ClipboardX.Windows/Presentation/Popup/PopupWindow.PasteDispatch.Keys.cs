@@ -24,7 +24,7 @@ using ClipboardManager.Models;
 
 namespace ClipboardManager;
 
-public partial class PopupWindow : Window
+public partial class PopupWindow
 {
     /// <summary>非文本路径仍复用相同的目标窗口 heuristics。</summary>
     private void SendPasteToTarget()

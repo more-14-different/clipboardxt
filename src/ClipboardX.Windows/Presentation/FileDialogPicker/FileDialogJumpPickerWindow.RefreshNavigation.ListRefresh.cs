@@ -8,7 +8,7 @@ using ClipboardManager.Models;
 
 namespace ClipboardManager;
 
-public partial class FileDialogJumpPickerWindow : Window
+public partial class FileDialogJumpPickerWindow
 {
     private void ApplyNavigateKeepOpenListRefresh(string committedPath, List<FileJumpCandidate> fresh)
     {

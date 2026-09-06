@@ -3,7 +3,7 @@ using System.Windows;
 
 namespace ClipboardManager;
 
-public partial class PopupWindow : Window
+public partial class PopupWindow
 {
     /// <summary>
     /// 开始菜单/搜索等 Shell 前台时，光标与插入点位置不可靠，不跟随；固定在当前显示器工作区左上，减少与居中 Shell 重叠。

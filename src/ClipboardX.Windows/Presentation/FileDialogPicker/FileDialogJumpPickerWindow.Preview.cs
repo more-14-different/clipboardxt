@@ -8,7 +8,7 @@ using Media = System.Windows.Media;
 
 namespace ClipboardManager;
 
-public partial class FileDialogJumpPickerWindow : Window
+public partial class FileDialogJumpPickerWindow
 {
     private void CloseJumpPreviewBubble()
     {

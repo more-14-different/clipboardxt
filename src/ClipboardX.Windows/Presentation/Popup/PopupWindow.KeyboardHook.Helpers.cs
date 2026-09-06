@@ -3,7 +3,7 @@ using System.Windows;
 
 namespace ClipboardManager;
 
-public partial class PopupWindow : Window
+public partial class PopupWindow
 {
     private static bool IsMenuAltVk(uint vk) =>
         vk == 0x12 || vk == 0xA4 || vk == 0xA5;

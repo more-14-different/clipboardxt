@@ -21,7 +21,7 @@ using Orientation = System.Windows.Controls.Orientation;
 
 namespace ClipboardManager;
 
-public partial class FileDialogJumpPickerWindow : Window
+public partial class FileDialogJumpPickerWindow
 {
     private void ItemsList_SelectionChanged(object sender, SelectionChangedEventArgs e)
     {

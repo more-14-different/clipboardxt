@@ -3,7 +3,7 @@ using ClipboardManager.Services;
 
 namespace ClipboardManager;
 
-public partial class PopupWindow : Window
+public partial class PopupWindow
 {
     private uint _globalCopySoundKeyDown;
     private uint _globalPasteSoundKeyDown;

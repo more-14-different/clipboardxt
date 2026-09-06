@@ -13,7 +13,7 @@ using MouseEventArgs = System.Windows.Input.MouseEventArgs;
 
 namespace ClipboardManager;
 
-public partial class ExplorerQuickFindWindow : Window
+public partial class ExplorerQuickFindWindow
 {
     private void CacheBrushes()
     {
@@ -43,10 +43,8 @@ public partial class ExplorerQuickFindWindow : Window
     public void RefreshSearchEditor()
     {
         CacheBrushes();
-        SearchMouseController.Render(_primaryBrush!, _highlightBrush!);
-        SearchCountText.Text = ResultsList.Items.Count > 0
-            ? $"{ResultsList.Items.Count} 条结果"
-            : "";
+        SearchBox.UpdateSearchUI();
+        SearchBox.SetResultCount(ResultsList.Items.Count);
     }
 
     internal int FirstVisibleIndex => _firstVisibleIndex;
@@ -126,32 +124,8 @@ public partial class ExplorerQuickFindWindow : Window
         CountLabel.Text = items.Count > 0
             ? (countLine ?? $"{items.Count} 项")
             : "";
-        SearchCountText.Text = items.Count > 0 ? $"{items.Count} 条结果" : "";
+        SearchBox.SetResultCount(items.Count);
         HintLabel.Text = string.IsNullOrEmpty(status) ? DefaultHint : status;
         QueueAuxiliaryPopupSync();
     }
-
-    private SearchEditorMouseController SearchMouseController =>
-        _searchMouseController ??= new(
-            SearchTextBlock,
-            _searchEditor,
-            RefreshSearchEditor,
-            IsPhysicalShiftDown);
-
-    private static bool IsPhysicalShiftDown() =>
-        (Win32.GetAsyncKeyState(0x10) & 0x8000) != 0
-        || (Win32.GetAsyncKeyState(0xA0) & 0x8000) != 0
-        || (Win32.GetAsyncKeyState(0xA1) & 0x8000) != 0;
-
-    private void SearchTextBlock_PreviewMouseLeftButtonDown(object sender, MouseButtonEventArgs e) =>
-        SearchMouseController.PreviewMouseLeftButtonDown(e);
-
-    private void SearchTextBlock_PreviewMouseMove(object sender, MouseEventArgs e) =>
-        SearchMouseController.PreviewMouseMove(e);
-
-    private void SearchTextBlock_PreviewMouseLeftButtonUp(object sender, MouseButtonEventArgs e) =>
-        SearchMouseController.PreviewMouseLeftButtonUp(e);
-
-    private void SearchTextBlock_LostMouseCapture(object sender, MouseEventArgs e) =>
-        _searchMouseController?.LostMouseCapture();
 }

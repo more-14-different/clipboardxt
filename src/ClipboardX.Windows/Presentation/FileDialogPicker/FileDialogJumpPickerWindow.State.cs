@@ -52,7 +52,6 @@ public partial class FileDialogJumpPickerWindow
     private volatile bool _suppressJumpHookForExternalLauncher;
     private volatile bool _suppressJumpHookForExplorerQuickFind;
     private volatile bool _suppressJumpHookForTargetFolderPicker;
-    private IntPtr _hwnd;
     private bool _isOurSetWindowPosForPicker;
     private bool _lockJumpPickerNomove;
     private IntPtr _jumpPickerMouseHook;
@@ -97,21 +96,7 @@ public partial class FileDialogJumpPickerWindow
     private int _searchCaretIndex => _searchEditor.CaretIndex;
     private int _searchSelectionAnchor => _searchEditor.SelectionAnchor;
     private volatile bool _hasSearchText;
-    private bool _userHasResized;
-    private bool _isResizing;
     private long _loadedTick;
-
-    public static readonly DependencyProperty HighlightSearchQueryProperty = DependencyProperty.Register(
-        nameof(HighlightSearchQuery),
-        typeof(string),
-        typeof(FileDialogJumpPickerWindow),
-        new PropertyMetadata(""));
-
-    public string HighlightSearchQuery
-    {
-        get => (string)GetValue(HighlightSearchQueryProperty);
-        set => SetValue(HighlightSearchQueryProperty, value ?? "");
-    }
 
     private FileJumpPickerFilterMode _filterMode = FileJumpPickerFilterMode.All;
     private int _firstVisibleIndex;

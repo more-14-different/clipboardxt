@@ -8,7 +8,7 @@ using KeyCommandContext = ClipboardManager.FileJumpPickerKeyCommandResolver.Cont
 
 namespace ClipboardManager;
 
-public partial class FileDialogJumpPickerWindow : Window
+public partial class FileDialogJumpPickerWindow
 {
     private KeyCommand ResolveKeyCommand(uint vk, uint scan)
     {

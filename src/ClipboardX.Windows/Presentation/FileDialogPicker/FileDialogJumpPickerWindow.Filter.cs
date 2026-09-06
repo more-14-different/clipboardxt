@@ -4,7 +4,7 @@ using System.Windows.Controls;
 
 namespace ClipboardManager;
 
-public partial class FileDialogJumpPickerWindow : Window
+public partial class FileDialogJumpPickerWindow
 {
     private void ToggleFavoritesFilter(int direction = 1)
     {

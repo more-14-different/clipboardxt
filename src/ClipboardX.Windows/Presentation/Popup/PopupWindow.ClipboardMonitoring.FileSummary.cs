@@ -24,7 +24,7 @@ using ClipboardManager.Models;
 
 namespace ClipboardManager;
 
-public partial class PopupWindow : Window
+public partial class PopupWindow
 {
     /// <summary>日志用：只记录路径数量和首路径；不得为日志逐项访问文件系统。</summary>
     private static string SummarizeFileDropForLog(string[] paths)

@@ -24,7 +24,7 @@ using ClipboardManager.Models;
 
 namespace ClipboardManager;
 
-public partial class PopupWindow : Window
+public partial class PopupWindow
 {
     /// <summary>
     /// 第二层非剪贴板文本插入：对支持 UIA ValuePattern 的控件，按当前选区重建完整文本再 SetValue。

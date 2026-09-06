@@ -24,7 +24,7 @@ using ClipboardManager.Models;
 
 namespace ClipboardManager;
 
-public partial class PopupWindow : Window
+public partial class PopupWindow
 {
     private ClipboardEntry? _entryTextEditTarget;
     /// <summary>打开「编辑文本」前记录的原宿主 HWND，关闭编辑后用于恢复键盘焦点（宿主内光标位置由系统保留）。</summary>

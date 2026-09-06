@@ -24,11 +24,17 @@ using ClipboardManager.Models;
 
 namespace ClipboardManager;
 
-public partial class PopupWindow : Window
+public partial class PopupWindow : FloatingOverlayWindowBase
 {
     public PopupWindow()
     {
         InitializeComponent();
+        SearchBox.AttachEditor(_searchEditor);
+        SearchBox.SearchTextChanged += (sender, text) =>
+        {
+            SetCurrentValue(HighlightSearchQueryProperty, text.Trim());
+            RefreshFilterForSearchInput();
+        };
         FileJumpPickerOpenCoordinator? pickerOpen = null;
         pickerOpen = new FileJumpPickerOpenCoordinator(new FileJumpOneShotTimer(), action =>
         {

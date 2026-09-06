@@ -4,7 +4,7 @@ using ClipboardManager.Services;
 
 namespace ClipboardManager;
 
-public partial class PopupWindow : Window
+public partial class PopupWindow
 {
     /// <summary>延时后打开跳转列表；与快捷键共用。</summary>
     /// <param name="armHotkeyDoubleTap">true 时参与「短时间内第二次快捷键直跳」探测。</param>

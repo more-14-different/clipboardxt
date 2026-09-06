@@ -10,7 +10,7 @@ using System.Windows.Threading;
 
 namespace ClipboardManager;
 
-public partial class FileDialogJumpPickerWindow : Window
+public partial class FileDialogJumpPickerWindow
 {
     private void BuildMasterList()
     {

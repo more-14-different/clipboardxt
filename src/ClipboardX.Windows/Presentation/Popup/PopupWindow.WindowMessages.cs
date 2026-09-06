@@ -24,62 +24,22 @@ using ClipboardManager.Models;
 
 namespace ClipboardManager;
 
-public partial class PopupWindow : Window
+public partial class PopupWindow
 {
+    protected override bool ShouldActivateOnMouse() => TextEntryEditPopup.IsOpen;
+
+    protected override void OnWindowSizeMoveEnded()
+    {
+        base.OnWindowSizeMoveEnded();
+        SavePopupSize();
+    }
+
     #region Window Message Hook
 
     private IntPtr WndProc(IntPtr hwnd, int msg, IntPtr wParam, IntPtr lParam, ref bool handled)
     {
         switch (msg)
         {
-            case Win32.WM_NCHITTEST:
-                var htResult = WindowResizeHelper.HandleNcHitTest(_hwnd, lParam, 16, ref handled);
-                if (handled) return htResult;
-                break;
-
-            case Win32.WM_SIZING:
-                if (WindowResizeHelper.HandleWmSizing(_hwnd, wParam, lParam,
-                    MinWidth > 0 ? MinWidth : 280, 1200,
-                    MinHeight > 0 ? MinHeight : 200, MaxHeight > 0 ? MaxHeight : 900,
-                    _userHasResized))
-                {
-                    _userHasResized = true;
-                    Dispatcher.BeginInvoke(() => SizeToContent = SizeToContent.Manual);
-                }
-                _isResizing = true;
-                var sizingRc = Marshal.PtrToStructure<Win32.RECT>(lParam);
-                Dispatcher.BeginInvoke(() =>
-                {
-                    var src = HwndSource.FromHwnd(_hwnd);
-                    double sx = src?.CompositionTarget != null ? src.CompositionTarget.TransformFromDevice.M11 : 1;
-                    double sy = src?.CompositionTarget != null ? src.CompositionTarget.TransformFromDevice.M22 : 1;
-                    double w = (sizingRc.Right - sizingRc.Left) * sx;
-                    double h = (sizingRc.Bottom - sizingRc.Top) * sy;
-                    if (w > 0 && h > 0)
-                    {
-                        Width = w;
-                        Height = h;
-                        MaxHeight = Math.Max(MaxHeight, h);
-                    }
-                });
-                handled = true;
-                return IntPtr.Zero;
-
-            case Win32.WM_ENTERSIZEMOVE:
-                _isResizing = true;
-                break;
-
-            case Win32.WM_EXITSIZEMOVE:
-                _isResizing = false;
-                SavePopupSize();
-                break;
-
-            case Win32.WM_MOUSEACTIVATE:
-                handled = true;
-                return TextEntryEditPopup.IsOpen
-                    ? new IntPtr(Win32.MA_ACTIVATE)
-                    : new IntPtr(Win32.MA_NOACTIVATE);
-
             case Win32.WM_DPICHANGED:
                 // 允许紧随其后的 WINDOWPOSCHANGING 带上位置/尺寸，否则会与 WM_DPICHANGED 建议矩形冲突，跨屏缩放时表现为突然缩放、位置漂移。
                 _positionMutation.AllowDpiMoves(8);

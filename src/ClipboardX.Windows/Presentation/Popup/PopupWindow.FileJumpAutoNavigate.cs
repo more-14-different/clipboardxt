@@ -7,7 +7,7 @@ using ClipboardManager.Models;
 
 namespace ClipboardManager;
 
-public partial class PopupWindow : Window
+public partial class PopupWindow
 {
     /// <summary>
     /// 「自动跳转到最佳路径」开 + 「自动弹列表」关：对话框到前台后采集候选并直跳首条，不弹列表。

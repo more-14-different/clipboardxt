@@ -1,4 +1,4 @@
-<Window x:Class="ClipboardManager.FileDialogJumpPickerWindow"
+<local:FloatingOverlayWindowBase x:Class="ClipboardManager.FileDialogJumpPickerWindow"
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:local="clr-namespace:ClipboardManager"
@@ -17,13 +17,13 @@
         ShowActivated="True"
         Title="ClipboardX — 跳转到文件夹">
 
-    <Window.Resources>
+    <local:FloatingOverlayWindowBase.Resources>
         <ResourceDictionary>
             <ResourceDictionary.MergedDictionaries>
                 <ResourceDictionary Source="../Shared/SharedPopupStyles.xaml"/>
             </ResourceDictionary.MergedDictionaries>
         </ResourceDictionary>
-    </Window.Resources>
+    </local:FloatingOverlayWindowBase.Resources>
 
     <Grid>
         <Border x:Name="MainBorder" Background="{DynamicResource PopupBgBrush}" CornerRadius="12" Margin="16">
@@ -72,27 +72,7 @@
 
                 <Border Grid.Row="1" Height="1" VerticalAlignment="Bottom" Background="{DynamicResource ThemeSeparator}"/>
 
-                <Border x:Name="SearchBarPanel" Grid.Row="2" Visibility="Collapsed"
-                        Margin="8,8,8,4" Padding="10,8" Background="{DynamicResource SurfaceBrush}" CornerRadius="8">
-                    <Grid>
-                        <Grid.ColumnDefinitions>
-                            <ColumnDefinition Width="Auto"/>
-                            <ColumnDefinition Width="*"/>
-                            <ColumnDefinition Width="Auto"/>
-                        </Grid.ColumnDefinitions>
-                        <Image Source="{local:SvgIcon Kind=Search}" Width="15" Height="15"
-                               Margin="0,0,8,0" VerticalAlignment="Center"/>
-                        <TextBlock x:Name="SearchTextBlock" Grid.Column="1" Foreground="{DynamicResource PrimaryText}"
-                                   FontSize="13" VerticalAlignment="Center" Background="Transparent" Cursor="IBeam"
-                                   Focusable="False"
-                                   PreviewMouseLeftButtonDown="SearchTextBlock_PreviewMouseLeftButtonDown"
-                                   PreviewMouseLeftButtonUp="SearchTextBlock_PreviewMouseLeftButtonUp"
-                                   PreviewMouseMove="SearchTextBlock_PreviewMouseMove"
-                                   LostMouseCapture="SearchTextBlock_LostMouseCapture"/>
-                        <TextBlock x:Name="SearchCountText" Grid.Column="2" Foreground="{DynamicResource SecondaryText}"
-                                   FontSize="11" VerticalAlignment="Center" Margin="8,0,0,0"/>
-                    </Grid>
-                </Border>
+                <local:PanelSearchBox x:Name="SearchBox" Grid.Row="2"/>
 
                 <Border Grid.Row="3" Margin="10,7,10,0" Padding="10,7,10,0">
                     <Grid>
@@ -398,4 +378,4 @@
         <Line X1="7" Y1="11" X2="11" Y2="7" Stroke="{DynamicResource SecondaryText}" StrokeThickness="1"/>
     </Canvas>
     </Grid>
-</Window>
+</local:FloatingOverlayWindowBase>

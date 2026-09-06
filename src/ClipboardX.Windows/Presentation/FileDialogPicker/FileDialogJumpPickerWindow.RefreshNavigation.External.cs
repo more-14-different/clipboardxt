@@ -6,7 +6,7 @@ using System.Windows;
 
 namespace ClipboardManager;
 
-public partial class FileDialogJumpPickerWindow : Window
+public partial class FileDialogJumpPickerWindow
 {
     /// <summary>
     /// 外部文件管理器路径变化后，刷新当前候选列表并尽量保持用户关注的路径选中。

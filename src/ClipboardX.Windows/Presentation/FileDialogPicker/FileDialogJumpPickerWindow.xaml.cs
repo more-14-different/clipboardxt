@@ -8,7 +8,7 @@ using ClipboardManager.Services;
 namespace ClipboardManager;
 
 /// <summary>文件对话框跳转：检索、方向键、主键+数字、收藏，交互对齐主剪贴板面板。</summary>
-public partial class FileDialogJumpPickerWindow : Window
+public partial class FileDialogJumpPickerWindow : FloatingOverlayWindowBase
 {
     public FileDialogJumpPickerWindow(
         IReadOnlyList<FileJumpCandidate> collectorItems,
@@ -30,6 +30,7 @@ public partial class FileDialogJumpPickerWindow : Window
         _settings = settings;
         _autoForegroundStickyMode = autoForegroundStickyMode;
         _isStandaloneMode = standaloneTargetHwnd != IntPtr.Zero || purpose != TargetFolderPickerPurpose.Navigate;
+        AutoApplyNoActivateStyle = _isStandaloneMode;
         _standaloneTargetHwnd = standaloneTargetHwnd;
         _standalonePasteCallback = standalonePasteCallback;
         _dialogCopyCallback = dialogCopyCallback;
@@ -59,6 +60,13 @@ public partial class FileDialogJumpPickerWindow : Window
             request => ApplyExternalRefreshNow(request.Candidates, request.PreferredPath));
 
         InitializeComponent();
+        SearchBox.AttachEditor(_searchEditor);
+        SearchBox.SearchTextChanged += (sender, text) =>
+        {
+            _hasSearchText = _searchEditor.HasText;
+            SetCurrentValue(HighlightSearchQueryProperty, text.Trim());
+            ScheduleSearchRefresh();
+        };
         ItemsList.SelectionMode = CanUseMultipleSelection
             ? System.Windows.Controls.SelectionMode.Extended
             : System.Windows.Controls.SelectionMode.Single;

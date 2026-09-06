@@ -2,7 +2,7 @@ using System.Windows;
 
 namespace ClipboardManager;
 
-public partial class PopupWindow : Window
+public partial class PopupWindow
 {
     /// <summary>
     /// 当前键盘焦点是否落在该文件对话框根窗口内（含微信主窗前台 +

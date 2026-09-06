@@ -4,7 +4,7 @@ using Brush = System.Windows.Media.Brush;
 
 namespace ClipboardManager;
 
-public partial class PopupWindow : Window
+public partial class PopupWindow
 {
     private void RefreshPhraseEditDisplay()
     {

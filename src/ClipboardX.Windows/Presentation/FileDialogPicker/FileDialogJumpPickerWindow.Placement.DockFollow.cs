@@ -4,7 +4,7 @@ using System.Windows;
 
 namespace ClipboardManager;
 
-public partial class FileDialogJumpPickerWindow : Window
+public partial class FileDialogJumpPickerWindow
 {
     private void DockFollowTick(bool force = false)
     {

@@ -25,7 +25,7 @@ using ClipboardManager.Services;
 
 namespace ClipboardManager;
 
-public partial class PopupWindow : Window
+public partial class PopupWindow
 {
 #if CLIPX_CLIPBOARD
     /// <summary>批量队列推剪贴板时：已关模式、队列为空或队首已换则不得再覆盖系统剪贴板（避免 FIFO/LIFO 异步写回盖住用户刚复制的内容）。</summary>

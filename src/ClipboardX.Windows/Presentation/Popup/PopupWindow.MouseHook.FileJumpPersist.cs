@@ -4,7 +4,7 @@ using System.Windows.Threading;
 
 namespace ClipboardManager;
 
-public partial class PopupWindow : Window
+public partial class PopupWindow
 {
 #if CLIPX_FILEJUMP
     private void InstallFileJumpPersistFolderHook()

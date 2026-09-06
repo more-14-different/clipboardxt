@@ -24,7 +24,7 @@ using ClipboardManager.Models;
 
 namespace ClipboardManager;
 
-public partial class PopupWindow : Window
+public partial class PopupWindow
 {
     private const int ClipbrdECantOpenHResult = unchecked((int)0x800401D0);
 

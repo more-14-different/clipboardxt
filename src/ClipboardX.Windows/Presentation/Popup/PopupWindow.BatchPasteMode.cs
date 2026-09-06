@@ -3,7 +3,7 @@ using System.Windows.Controls;
 
 namespace ClipboardManager;
 
-public partial class PopupWindow : Window
+public partial class PopupWindow
 {
     private void BatchModeTabs_SelectionChanged(object sender, SelectionChangedEventArgs e)
     {

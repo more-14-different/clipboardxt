@@ -2,7 +2,7 @@ using System.Windows;
 
 namespace ClipboardManager;
 
-public partial class PopupWindow : Window
+public partial class PopupWindow
 {
     /// <summary>前台可能是跳转列表窗；此时仍应对背后文件对话框取路径、导航。</summary>
     private IntPtr ResolveFileJumpTargetHwndInternal(IntPtr fgNow)

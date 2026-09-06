@@ -24,7 +24,7 @@ using ClipboardManager.Models;
 
 namespace ClipboardManager;
 
-public partial class PopupWindow : Window
+public partial class PopupWindow
 {
     /// <summary>纯文本多选：拼成一段一次 SetClipboard + 一次粘贴，等价于逐条贴接在一起，但无 N 次剪贴板轮询与段间等待。</summary>
     private async Task RunAllTextBatchSingleClipboardAsync(

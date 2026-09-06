@@ -7,7 +7,7 @@ using SearchEditCommandKind = ClipboardManager.SearchEditKeyCommandResolver.Comm
 
 namespace ClipboardManager;
 
-public partial class PopupWindow : Window
+public partial class PopupWindow
 {
     private void ApplyMainKeyCommand(MainCommand command)
     {

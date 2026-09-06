@@ -24,7 +24,7 @@ using ClipboardManager.Models;
 
 namespace ClipboardManager;
 
-public partial class PopupWindow : Window
+public partial class PopupWindow
 {
     /// <summary>
     /// 当前前台是否为开始菜单、搜索等 Shell 全屏层；用于相对 Z 序与定时刷新。

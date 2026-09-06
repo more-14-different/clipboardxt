@@ -25,7 +25,7 @@ using ClipboardManager.Services;
 
 namespace ClipboardManager;
 
-public partial class PopupWindow : Window
+public partial class PopupWindow
 {
     private static BitmapSource? LoadEntryPreviewBitmap(ClipboardEntry entry, int imageFileIndex = 0)
     {

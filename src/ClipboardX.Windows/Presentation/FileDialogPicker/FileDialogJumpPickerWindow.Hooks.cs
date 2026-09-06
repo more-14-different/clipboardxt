@@ -20,7 +20,7 @@ using Orientation = System.Windows.Controls.Orientation;
 
 namespace ClipboardManager;
 
-public partial class FileDialogJumpPickerWindow : Window
+public partial class FileDialogJumpPickerWindow
 {
     internal static bool TryClaimOwnerDestroyHook(ref IntPtr registeredHook, IntPtr callbackHook) =>
         callbackHook != IntPtr.Zero

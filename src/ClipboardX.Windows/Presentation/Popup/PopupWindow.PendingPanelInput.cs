@@ -2,7 +2,7 @@ using System.Windows;
 
 namespace ClipboardManager;
 
-public partial class PopupWindow : Window
+public partial class PopupWindow
 {
     private const int PendingPanelInputTimeoutMs = 2_000;
 

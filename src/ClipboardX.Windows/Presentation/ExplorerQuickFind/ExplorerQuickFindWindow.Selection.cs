@@ -13,7 +13,7 @@ using Brush = System.Windows.Media.Brush;
 
 namespace ClipboardManager;
 
-public partial class ExplorerQuickFindWindow : Window
+public partial class ExplorerQuickFindWindow
 {
     public void MoveSelection(int delta, bool extendSelection = false)
     {

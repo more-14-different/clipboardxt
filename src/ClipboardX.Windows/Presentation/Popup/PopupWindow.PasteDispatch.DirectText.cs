@@ -24,7 +24,7 @@ using ClipboardManager.Models;
 
 namespace ClipboardManager;
 
-public partial class PopupWindow : Window
+public partial class PopupWindow
 {
     /// <summary>文本回退路径：完全绕过系统剪贴板，直接向目标窗口注入 Unicode 按键。</summary>
     private static bool TryDirectTypeTextToTarget(string text)
