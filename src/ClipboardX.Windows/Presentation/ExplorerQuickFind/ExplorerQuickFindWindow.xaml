@@ -131,7 +131,8 @@
                          PreviewMouseLeftButtonDown="ResultsList_OnPreviewMouseLeftButtonDown"
                          PreviewMouseLeftButtonUp="ResultsList_OnPreviewMouseLeftButtonUp"
                          PreviewMouseRightButtonUp="ResultsList_OnPreviewMouseRightButtonUp"
-                         ScrollViewer.HorizontalScrollBarVisibility="Disabled">
+                         ScrollViewer.HorizontalScrollBarVisibility="Disabled"
+                         ScrollViewer.ScrollChanged="ResultsList_ScrollChanged">
                     <ListBox.ItemTemplate>
                         <DataTemplate DataType="{x:Type local:QuickFindResultItem}">
                             <Grid ToolTip="{Binding FullPath}">

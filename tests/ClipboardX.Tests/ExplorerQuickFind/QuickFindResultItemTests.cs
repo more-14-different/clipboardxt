@@ -208,4 +208,21 @@ public sealed class QuickFindResultItemTests
         Assert.False(item.UseMutedLocationText);
         Assert.Equal("docs", item.LocationHighlightQuery);
     }
+
+    [Fact]
+    public void QuickIndexLabel_RaisesPropertyChangedWhenChanged()
+    {
+        const string root = @"C:\work";
+        var item = QuickFindResultItem.FromFullPaths([@"C:\work\test.txt"], root).Single();
+        var raised = false;
+        item.PropertyChanged += (_, e) =>
+        {
+            if (e.PropertyName == nameof(QuickFindResultItem.QuickIndexLabel))
+                raised = true;
+        };
+
+        item.QuickIndexLabel = "1";
+        Assert.True(raised);
+        Assert.Equal("1", item.QuickIndexLabel);
+    }
 }

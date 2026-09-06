@@ -49,6 +49,60 @@ public partial class ExplorerQuickFindWindow : Window
             : "";
     }
 
+    internal int FirstVisibleIndex => _firstVisibleIndex;
+    private int _firstVisibleIndex;
+    private int _prevQuickIndexFirstVisible = -1;
+
+    private ScrollViewer? GetListScrollViewer()
+    {
+        if (VisualTreeHelper.GetChildrenCount(ResultsList) == 0) return null;
+        var border = VisualTreeHelper.GetChild(ResultsList, 0) as Decorator;
+        return border?.Child as ScrollViewer;
+    }
+
+    private void ResultsList_ScrollChanged(object sender, ScrollChangedEventArgs e)
+    {
+        if (e.VerticalChange == 0 || ResultsList.Items.Count == 0) return;
+        var sv = GetListScrollViewer();
+        if (sv == null) return;
+
+        double itemHeight = sv.ExtentHeight / ResultsList.Items.Count;
+        if (itemHeight <= 0) return;
+
+        int newFirstVisible = Math.Max(0, (int)(sv.VerticalOffset / itemHeight));
+        if (newFirstVisible == _firstVisibleIndex) return;
+
+        _firstVisibleIndex = newFirstVisible;
+        AssignVisibleQuickIndices(newFirstVisible);
+    }
+
+    private void AssignVisibleQuickIndices(int firstVisible)
+    {
+        var items = ResultsList.ItemsSource as IReadOnlyList<QuickFindResultItem>
+            ?? ResultsList.Items.Cast<QuickFindResultItem>().ToList();
+        var count = items.Count;
+        if (count == 0)
+        {
+            _prevQuickIndexFirstVisible = firstVisible;
+            return;
+        }
+
+        var oldFirst = _prevQuickIndexFirstVisible;
+        _prevQuickIndexFirstVisible = firstVisible;
+
+        int newLast = Math.Min(firstVisible + 8, count - 1);
+        int oldLast = oldFirst >= 0 ? Math.Min(oldFirst + 8, count - 1) : -1;
+
+        int rangeStart = Math.Max(0, Math.Min(firstVisible, oldFirst >= 0 ? oldFirst : firstVisible));
+        int rangeEnd = Math.Max(newLast, oldLast);
+
+        for (int i = rangeStart; i <= rangeEnd; i++)
+        {
+            int rel = i - firstVisible + 1;
+            items[i].QuickIndexLabel = rel is >= 1 and <= 9 ? rel.ToString() : "";
+        }
+    }
+
     public void SetResults(
         IReadOnlyList<QuickFindResultItem> items,
         string? status,
@@ -58,10 +112,11 @@ public partial class ExplorerQuickFindWindow : Window
         CacheBrushes();
         SetSelectionOutlineFocus(null);
         SetHitFocus(null);
-        for (int idx = 0; idx < items.Count; idx++)
-            items[idx].QuickIndexLabel = idx < 9 ? (idx + 1).ToString() : "";
+        _firstVisibleIndex = 0;
+        _prevQuickIndexFirstVisible = -1;
 
         ResultsList.ItemsSource = items;
+        AssignVisibleQuickIndices(0);
         _selectionCursor.Reset();
         SetCurrentValue(HighlightSearchQueryProperty, highlightNeedle ?? "");
 

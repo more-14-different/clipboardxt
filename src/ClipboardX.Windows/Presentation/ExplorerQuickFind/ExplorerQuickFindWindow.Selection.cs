@@ -88,9 +88,21 @@ public partial class ExplorerQuickFindWindow : Window
 
     public string? GetFullPathByIndex(int index)
     {
-        if (index < 0 || index >= ResultsList.Items.Count) return null;
-        if (ResultsList.Items[index] is QuickFindResultItem { FullPath: { Length: > 0 } path })
-            return path;
+        var targetLabel = (index + 1).ToString();
+        var items = ResultsList.ItemsSource as IReadOnlyList<QuickFindResultItem>
+            ?? ResultsList.Items.Cast<QuickFindResultItem>().ToList();
+
+        var match = items.FirstOrDefault(i => i.QuickIndexLabel == targetLabel);
+        if (match != null && !string.IsNullOrEmpty(match.FullPath))
+            return match.FullPath;
+
+        int targetIdx = _firstVisibleIndex + index;
+        if (targetIdx >= 0 && targetIdx < items.Count && !string.IsNullOrEmpty(items[targetIdx].FullPath))
+            return items[targetIdx].FullPath;
+
+        if (index >= 0 && index < items.Count && !string.IsNullOrEmpty(items[index].FullPath))
+            return items[index].FullPath;
+
         return null;
     }
 

@@ -451,10 +451,7 @@ public sealed partial class ExplorerQuickFindController : IDisposable
         if (!_session || _window == null) return;
         var path = _window.GetFullPathByIndex(index);
         if (string.IsNullOrEmpty(path)) return;
-        _itemData.RecordUse(path);
-        var frame = _sessionExplorerFrame;
-        EndSession(rememberQuery: false);
-        _ = Task.Run(() => NavigateAndSelect(frame, path!, _settings.ExplorerQuickFindOpenMode));
+        OnItemDefaultOpenRequested(path);
     }
 
     private void EndSession() => EndSession(rememberQuery: true);

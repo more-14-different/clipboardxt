@@ -291,6 +291,32 @@ public sealed class ExplorerQuickFindHookLifecycleStructureTests
         Assert.Contains("ExternalEditorLauncher.OpenWithZed(", sessionSource);
     }
 
+    [Fact]
+    public void CtrlNumberKeys_RouteToDefaultOpenAction()
+    {
+        var hookSource = ReadControllerPartialSource("ExplorerQuickFindController.Hooks.cs");
+        var sessionSource = ReadControllerPartialSource("ExplorerQuickFindController.Session.cs");
+
+        Assert.Contains("ctrl && !alt && !win && kb.vkCode >= 0x31 && kb.vkCode <= 0x39", hookSource);
+        Assert.Contains("_dispatcher.BeginInvoke(() => QuickSelectAndActivate(idx));", hookSource);
+
+        var methodStart = sessionSource.IndexOf("private void QuickSelectAndActivate(int index)", StringComparison.Ordinal);
+        Assert.True(methodStart >= 0);
+        var method = sessionSource[methodStart..(methodStart + 250)];
+        Assert.Contains("OnItemDefaultOpenRequested(path);", method);
+        Assert.DoesNotContain("NavigateAndSelect(", method);
+    }
+
+    [Fact]
+    public void QuickFindPlacement_EnforcesScreenWorkAreaCollisionClamping()
+    {
+        var placementSource = ReadControllerPartialSource("..\\..\\Presentation\\ExplorerQuickFind\\ExplorerQuickFindWindow.Placement.cs");
+
+        Assert.Contains("ClampDimension(", placementSource);
+        Assert.Contains("IsDesktopWindow(", placementSource);
+        Assert.Contains("EnsureWithinScreenBounds()", placementSource);
+    }
+
     private static string ReadControllerSource() =>
         File.ReadAllText(ControllerPath()).ReplaceLineEndings("\n");
 

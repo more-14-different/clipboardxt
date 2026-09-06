@@ -69,6 +69,7 @@ public partial class ExplorerQuickFindWindow : Window
             new PanelHintItem("Ctrl+1～9", "直达", "直接定位列表前九项。", PanelHintTone.Navigation),
         };
         Loaded += (_, _) => CacheBrushes();
+        SizeChanged += (_, _) => EnsureWithinScreenBounds();
         IsVisibleChanged += (_, e) =>
         {
             if (e.NewValue is false)

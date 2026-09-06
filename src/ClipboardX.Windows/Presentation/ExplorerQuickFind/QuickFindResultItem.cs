@@ -49,7 +49,18 @@ public sealed class QuickFindResultItem : INotifyPropertyChanged
     public string RelativePath { get; init; } = "";
     public bool IsDirectory { get; init; }
     public bool IsDirectChild { get; init; }
-    public string QuickIndexLabel { get; set; } = "";
+    private string _quickIndexLabel = "";
+
+    public string QuickIndexLabel
+    {
+        get => _quickIndexLabel;
+        set
+        {
+            if (_quickIndexLabel == value) return;
+            _quickIndexLabel = value;
+            PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(QuickIndexLabel)));
+        }
+    }
     public bool IsFavorite { get; private set; }
     public bool IsRecent { get; private set; }
     public int UseCount { get; private set; }
