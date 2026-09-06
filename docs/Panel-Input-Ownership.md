@@ -145,7 +145,10 @@ editing, navigation, success, and close rules without offering each key back to
 lower hooks or dormant parent panels. Known later overlays use an explicit
 overlay gate, rather than a non-zero downstream hook result, to suspend Quick
 Find. Consumed Quick Find keys suppress delivery to the inactive target window
-while forwarding the paired key-up through the hook chain.
+while forwarding the paired key-up through the hook chain. Both direct-typing
+and explicit-hotkey sessions reinstall the Quick Find hook immediately before
+showing the no-activate panel, reclaiming priority from keyboard tools installed
+later in the process lifetime.
 While komorebi owns a reverse overlay lease, the selected ClipboardX panel's
 hook passes keyboard input until the lease ends. If no ClipboardX editor is
 visible, the lease captures an input-only guard: text output falls back as

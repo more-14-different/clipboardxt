@@ -87,6 +87,13 @@ public sealed partial class ExplorerQuickFindController : IDisposable
         Volatile.Write(ref _sessionInitializationDeadlineTick, 0);
         _sessionActive = true;
 
+        if (!ReinstallKeyboardHookForSessionInput())
+        {
+            ResetSessionState();
+            _window?.Hide();
+            return;
+        }
+
         EnsureWindow();
         _window!.SetFilterMode((int)_itemFilter);
         _window.SetQueryText(_sessionFolderDisplay, _typing, TypingHighlightNeedle(_typing));
@@ -171,6 +178,13 @@ public sealed partial class ExplorerQuickFindController : IDisposable
             foreach (var c in _pendingChars)
                 _searchEditor.Insert(c);
             _pendingChars.Clear();
+        }
+
+        if (!ReinstallKeyboardHookForSessionInput())
+        {
+            ResetSessionState();
+            _window?.Hide();
+            return;
         }
 
         EnsureWindow();

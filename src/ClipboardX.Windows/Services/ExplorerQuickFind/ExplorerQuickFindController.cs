@@ -196,6 +196,53 @@ public sealed partial class ExplorerQuickFindController : IDisposable
         TryAppendLog("键盘钩已安装（专用钩子线程）");
     }
 
+    /// <summary>
+    /// Reclaims the head of the low-level keyboard-hook chain for a newly visible
+    /// no-activate Quick Find session. Other keyboard tools can install hooks after
+    /// ClipboardX starts; replacing this hook at session publication prevents those
+    /// older owners from forwarding arrow keys to the focused window underneath.
+    /// </summary>
+    private bool ReinstallKeyboardHookForSessionInput()
+    {
+        var error = 0;
+        var unhookError = 0;
+        InvokeOnHookThread(() =>
+        {
+            // Install first so a transient SetWindowsHookEx failure leaves the
+            // existing hook in place. This dispatcher owns the hook callbacks,
+            // therefore no callback can run between installation and replacement.
+            var replacement = Win32.SetWindowsHookEx(
+                Win32.WH_KEYBOARD_LL,
+                Thunk,
+                Win32.GetModuleHandle(null),
+                0);
+            if (replacement == IntPtr.Zero)
+            {
+                error = Marshal.GetLastWin32Error();
+                return;
+            }
+
+            var previous = _hook;
+            _hook = replacement;
+            if (previous != IntPtr.Zero
+                && !Win32.UnhookWindowsHookEx(previous))
+            {
+                unhookError = Marshal.GetLastWin32Error();
+            }
+        });
+
+        if (error != 0)
+        {
+            LogDiag($"Quick Find 会话键盘钩重装失败 Win32={error}");
+            TryAppendLog($"会话键盘钩重装失败 Win32={error}");
+            return false;
+        }
+
+        if (unhookError != 0)
+            LogDiag($"Quick Find 旧键盘钩卸载失败 Win32={unhookError}");
+        return true;
+    }
+
     public void Dispose()
     {
         var unhookError = 0;

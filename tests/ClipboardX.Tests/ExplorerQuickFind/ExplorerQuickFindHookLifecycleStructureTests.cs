@@ -17,6 +17,34 @@ public sealed class ExplorerQuickFindHookLifecycleStructureTests
     }
 
     [Fact]
+    public void EachVisibleSession_ReinstallsHookToClaimNewestInputOwnership()
+    {
+        var controllerSource = ReadControllerSource();
+        var sessionSource = ReadControllerPartialSource("ExplorerQuickFindController.Session.cs");
+
+        Assert.Contains("private bool ReinstallKeyboardHookForSessionInput()", controllerSource);
+        Assert.Contains("var replacement = Win32.SetWindowsHookEx(", controllerSource);
+        Assert.Contains("Win32.UnhookWindowsHookEx(previous)", controllerSource);
+
+        var scopedStart = sessionSource.IndexOf(
+            "internal void OpenScopedFolder(",
+            StringComparison.Ordinal);
+        var typedStart = sessionSource.IndexOf(
+            "private async void BeginSessionAsync(",
+            scopedStart,
+            StringComparison.Ordinal);
+        var processKeyStart = sessionSource.IndexOf(
+            "private void ProcessSessionKey(",
+            typedStart,
+            StringComparison.Ordinal);
+        var scopedSession = sessionSource[scopedStart..typedStart];
+        var typedSession = sessionSource[typedStart..processKeyStart];
+
+        AssertSessionReclaimsHookBeforeShowing(scopedSession, "_sessionActive = true;");
+        AssertSessionReclaimsHookBeforeShowing(typedSession, "_session = true;");
+    }
+
+    [Fact]
     public void LowLevelKeyboardHook_ReadsEventDrivenForegroundSnapshot()
     {
         var hookSource = ReadControllerPartialSource("ExplorerQuickFindController.Hooks.cs");
@@ -232,6 +260,20 @@ public sealed class ExplorerQuickFindHookLifecycleStructureTests
 
     private static string ReadControllerSource() =>
         File.ReadAllText(ControllerPath()).ReplaceLineEndings("\n");
+
+    private static void AssertSessionReclaimsHookBeforeShowing(
+        string source,
+        string publicationMarker)
+    {
+        var publish = source.IndexOf(publicationMarker, StringComparison.Ordinal);
+        var reclaim = source.IndexOf(
+            "ReinstallKeyboardHookForSessionInput()",
+            publish,
+            StringComparison.Ordinal);
+        var show = source.IndexOf("EnsureWindow();", reclaim, StringComparison.Ordinal);
+
+        Assert.True(publish >= 0 && reclaim > publish && show > reclaim);
+    }
 
     private static string ReadControllerPartialSource(string fileName) =>
         File.ReadAllText(Path.Combine(Path.GetDirectoryName(ControllerPath())!, fileName))
