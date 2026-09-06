@@ -115,6 +115,22 @@ public partial class FileDialogJumpPickerWindow
         if (KeyboardFocusIsExternalEditable())
             return Win32.CallNextHookEx(_jumpKeyboardHook, nCode, wParam, lParam);
 
+        if (JumpActionMenuController.IsNavigationActive)
+        {
+            if (JumpActionMenuController.TryHandleMenuKey(kb.vkCode, out _))
+                return SuppressPhysicalKeyDown(kb.vkCode);
+        }
+
+        var modifiers = FileJumpPickerHotkeyMatcher.Capture();
+        if (!modifiers.Control && !modifiers.Alt && !modifiers.Shift
+            && (kb.vkCode == Win32.VK_LEFT || kb.vkCode == Win32.VK_RIGHT)
+            && JumpActionMenuController.CanActivateFromMain(kb.vkCode, SearchBox.Editor))
+        {
+            Dispatcher.BeginInvoke(() => JumpActionMenuController.ActivateNavigation(),
+                DispatcherPriority.Input);
+            return SuppressPhysicalKeyDown(kb.vkCode);
+        }
+
         try
         {
             var command = ResolveKeyCommand(kb.vkCode, kb.scanCode);

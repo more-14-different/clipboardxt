@@ -30,6 +30,9 @@ public partial class ExplorerQuickFindWindow : FloatingOverlayWindowBase
     private readonly SelectionCursorController _selectionCursor = new();
     private QuickFindResultItem? _selectionOutlineFocusItem;
     private QuickFindResultItem? _hitFocusItem;
+    private FloatingActionMenuController? _actionMenuController;
+    internal FloatingActionMenuController ActionMenuController =>
+        _actionMenuController ??= new(ResultActionPopup);
 
     private const string DefaultHint = "↑↓ / Ctrl+HJKL 选择 · Shift 扩展多选 · PgUp/PgDn 翻页";
 
@@ -86,6 +89,7 @@ public partial class ExplorerQuickFindWindow : FloatingOverlayWindowBase
 
     internal void DismissTransientPopups()
     {
+        _actionMenuController?.DeactivateNavigation();
         ResultActionPopup.IsOpen = false;
         ResultDetailsPopup.IsOpen = false;
     }

@@ -143,27 +143,10 @@ public partial class PopupWindow
         if (altPhy)
             _menuAltGesture.MarkCloseGestureCombination();
 
-        switch (kb.vkCode)
-        {
-            case Win32.VK_UP:
-                Dispatcher.BeginInvoke(() => MoveContextMenuHighlight(-1));
-                result = (IntPtr)1;
-                return true;
-            case Win32.VK_DOWN:
-                Dispatcher.BeginInvoke(() => MoveContextMenuHighlight(1));
-                result = (IntPtr)1;
-                return true;
-            case Win32.VK_RETURN:
-                Dispatcher.BeginInvoke(ActivateContextMenuHighlight);
-                result = (IntPtr)1;
-                return true;
-            case Win32.VK_ESCAPE:
-                Dispatcher.BeginInvoke(DeactivateContextMenuNavigation);
-                result = (IntPtr)1;
-                return true;
-            default:
-                result = (IntPtr)1;
-                return true;
-        }
+        if (ContextMenuController.TryHandleMenuKey(kb.vkCode, out result))
+            return true;
+
+        result = (IntPtr)1;
+        return true;
     }
 }

@@ -38,20 +38,19 @@ public partial class PopupWindow
         // 显式右键或 Alt 进入菜单时则沿用原来的“上下文项成为操作项”语义。
         SyncContextMenuForEntry(entry, selectEntry: activateNavigation);
         RebuildContextMenuNav();
-        if (_contextMenuNav.Count == 0) return;
+        if (ContextMenuController.Count == 0) return;
 
         ItemsList.ScrollIntoView(entry);
         ItemsList.UpdateLayout();
 
-        _isContextMenuNavigationActive = activateNavigation;
         _menuAltGesture.CancelCloseGesture();
         PositionEntryAuxiliaryPopups(entry);
         ContextPopup.IsOpen = true;
         PositionEntryAuxiliaryPopups(entry);
         if (activateNavigation)
-            ApplyContextMenuHighlight();
+            ContextMenuController.ActivateNavigation();
         else
-            ClearContextMenuHighlight();
+            ContextMenuController.DeactivateNavigation();
     }
 
     private void FollowContextMenuToFocusedItem()
@@ -86,71 +85,39 @@ public partial class PopupWindow
 
     private void RebuildContextMenuNav()
     {
-        _contextMenuNav.Clear();
-        void Add(Border b, Action a)
-        {
-            if (b.Visibility == Visibility.Visible)
-                _contextMenuNav.Add((b, a));
-        }
-
-        Add(CtxPasteBorder, ActivateCtxPaste);
-        Add(CtxLinePasteBorder, ActivateCtxLinePaste);
-        Add(CtxSoftLinePasteBorder, ActivateCtxSoftLinePaste);
-        Add(CtxOpenUrlsBorder, ActivateCtxOpenUrls);
-        Add(CtxPasteAsFileBorder, ActivateCtxPasteAsFile);
-        Add(CtxExportToBorder, ActivateCtxExportTo);
-        Add(CtxPasteJsonFileBorder, ActivateCtxPasteJsonFile);
-        Add(CtxEditTextBorder, ActivateCtxEditText);
-        Add(CtxStarBorder, ActivateCtxStar);
-        Add(CtxShortcutBorder, ActivateCtxShortcut);
-        Add(CtxDeleteBorder, ActivateCtxDelete);
+        ContextMenuController.Rebuild([
+            (CtxPasteBorder, ActivateCtxPaste),
+            (CtxLinePasteBorder, ActivateCtxLinePaste),
+            (CtxSoftLinePasteBorder, ActivateCtxSoftLinePaste),
+            (CtxOpenUrlsBorder, ActivateCtxOpenUrls),
+            (CtxPasteAsFileBorder, ActivateCtxPasteAsFile),
+            (CtxExportToBorder, ActivateCtxExportTo),
+            (CtxPasteJsonFileBorder, ActivateCtxPasteJsonFile),
+            (CtxEditTextBorder, ActivateCtxEditText),
+            (CtxStarBorder, ActivateCtxStar),
+            (CtxShortcutBorder, ActivateCtxShortcut),
+            (CtxDeleteBorder, ActivateCtxDelete)
+        ]);
     }
 
-    private void ApplyContextMenuHighlight()
-    {
-        var hi = FindResource("SelectedBrush") as Brush ?? System.Windows.Media.Brushes.LightGray;
-        for (int i = 0; i < _contextMenuNav.Count; i++)
-        {
-            var row = _contextMenuNav.Items[i].Row;
-            if (_contextMenuNav.IsSelected(i))
-                row.Background = hi;
-            else
-                row.ClearValue(Border.BackgroundProperty);
-        }
-    }
+    private void ApplyContextMenuHighlight() => ContextMenuController.ApplyHighlight();
 
-    private void ClearContextMenuHighlight()
-    {
-        foreach (var (row, _) in _contextMenuNav.Items)
-            row.ClearValue(Border.BackgroundProperty);
-    }
+    private void ClearContextMenuHighlight() => ContextMenuController.ClearHighlight();
 
-    private void MoveContextMenuHighlight(int delta)
-    {
-        if (!_contextMenuNav.Move(delta)) return;
-        ApplyContextMenuHighlight();
-    }
+    private void MoveContextMenuHighlight(int delta) => ContextMenuController.MoveHighlight(delta);
 
-    private void ActivateContextMenuHighlight()
-    {
-        if (_contextMenuNav.TryGetSelected(out var selected))
-            selected.Activate();
-    }
+    private void ActivateContextMenuHighlight() => ContextMenuController.ExecuteSelected();
 
     private void CloseContextMenuPopup()
     {
-        _isContextMenuNavigationActive = false;
-        ClearContextMenuHighlight();
-        _contextMenuNav.Clear();
+        ContextMenuController.DeactivateNavigation();
         ContextPopup.IsOpen = false;
         _menuAltGesture.CancelCloseGesture();
     }
 
     private void DeactivateContextMenuNavigation()
     {
-        _isContextMenuNavigationActive = false;
-        ClearContextMenuHighlight();
-        _contextMenuNav.Clear();
+        ContextMenuController.DeactivateNavigation();
         _menuAltGesture.CancelCloseGesture();
     }
 }

@@ -223,6 +223,17 @@ public partial class ExplorerQuickFindWindow
             ? "移除收藏"
             : "加入收藏");
         CtxRemoveRecent.IsEnabled = selected?.IsRecent == true;
+
+        ActionMenuController.Rebuild([
+            (CtxOpenResult, () => CtxOpenResult_Click(this, new RoutedEventArgs())),
+            (CtxActivateResult, () => CtxActivateResult_Click(this, new RoutedEventArgs())),
+            (CtxOpenHelix, () => CtxOpenHelix_Click(this, new RoutedEventArgs())),
+            (CtxOpenZed, () => CtxOpenZed_Click(this, new RoutedEventArgs())),
+            (CtxCopyTo, () => CtxCopyTo_Click(this, new RoutedEventArgs())),
+            (CtxMoveTo, () => CtxMoveTo_Click(this, new RoutedEventArgs())),
+            (CtxToggleFavorite, () => CtxToggleFavorite_Click(this, new RoutedEventArgs())),
+            (CtxRemoveRecent, () => CtxRemoveRecent_Click(this, new RoutedEventArgs()))
+        ]);
     }
 
     private void CtxToggleFavorite_Click(object sender, RoutedEventArgs e)

@@ -43,6 +43,9 @@ public partial class FileDialogJumpPickerWindow
     private readonly FileJumpDialogNavigationCoordinator _dialogNavigationCoordinator;
     private readonly FileJumpExternalRefreshCoordinator _externalRefreshCoordinator;
     private readonly FloatingPopupNativeBoundary _auxiliaryPopupBoundary = new();
+    private FloatingActionMenuController? _jumpActionMenuController;
+    internal FloatingActionMenuController JumpActionMenuController =>
+        _jumpActionMenuController ??= new(JumpActionPopup);
 
     private IntPtr _jumpKeyboardHook;
     private readonly ConsumedKeyReleaseTracker _consumedKeyReleases = new();

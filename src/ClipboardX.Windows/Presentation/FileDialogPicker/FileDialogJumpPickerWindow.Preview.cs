@@ -63,6 +63,7 @@ public partial class FileDialogJumpPickerWindow
             }
             else
             {
+                JumpActionMenuController.DeactivateNavigation();
                 JumpActionPopup.IsOpen = false;
                 JumpPreviewPopup.IsOpen = false;
             }

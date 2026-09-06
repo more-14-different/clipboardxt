@@ -86,6 +86,15 @@ public partial class PopupWindow
             Dispatcher.BeginInvoke(() => NavigatePreviewImage(delta));
             return (IntPtr)1;
         }
+
+        if (!ctrlHeld && !altHeld && !shiftHeld
+            && kb.vkCode is Win32.VK_LEFT or Win32.VK_RIGHT
+            && ContextMenuController.CanActivateFromMain(kb.vkCode, SearchBox.Editor))
+        {
+            Dispatcher.BeginInvoke(OpenContextMenuFromKeyboard);
+            return (IntPtr)1;
+        }
+
         var command = PopupMainKeyCommandResolver.Resolve(new PopupMainKeyCommandResolver.Context(
             kb.vkCode,
             ctrlHeld,

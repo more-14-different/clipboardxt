@@ -50,6 +50,18 @@ public partial class FileDialogJumpPickerWindow
         CtxRemoveFavoriteGesture.Text = _settings.FileJumpFavoriteHotkeyDisplayName;
         CtxEditPhraseGesture.Text = _settings.FileJumpEditPhraseHotkeyDisplayName;
         CtxRemoveRecentFolderGesture.Text = _settings.FileJumpRemoveRecentHotkeyDisplayName;
+
+        JumpActionMenuController.Rebuild([
+            (CtxCommitSelection, () => CtxCommitSelection_Click(this, new RoutedEventArgs())),
+            (CtxTransferPath, () => CtxTransferPath_Click(this, new RoutedEventArgs())),
+            (CtxCopyTo, () => CtxCopyTo_Click(this, new RoutedEventArgs())),
+            (CtxMoveTo, () => CtxMoveTo_Click(this, new RoutedEventArgs())),
+            (CtxExplorerQuickFind, () => CtxExplorerQuickFind_Click(this, new RoutedEventArgs())),
+            (CtxAddFavorite, () => CtxAddFavorite_Click(this, new RoutedEventArgs())),
+            (CtxRemoveFavorite, () => CtxRemoveFavorite_Click(this, new RoutedEventArgs())),
+            (CtxEditPhrase, () => CtxEditPhrase_Click(this, new RoutedEventArgs())),
+            (CtxRemoveRecentFolder, () => CtxRemoveRecentFolder_Click(this, new RoutedEventArgs()))
+        ]);
     }
 
     private void CtxCommitSelection_Click(object sender, RoutedEventArgs e)

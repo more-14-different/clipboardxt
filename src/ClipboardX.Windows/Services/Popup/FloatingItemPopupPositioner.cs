@@ -10,6 +10,33 @@ namespace ClipboardManager;
 
 internal static class FloatingItemPopupPositioner
 {
+    public static readonly DependencyProperty PopupSideProperty = DependencyProperty.RegisterAttached(
+        "PopupSide",
+        typeof(FloatingItemPopupPlacementCalculator.PopupSide),
+        typeof(FloatingItemPopupPositioner),
+        new PropertyMetadata(FloatingItemPopupPlacementCalculator.PopupSide.Right, OnPopupSideChanged));
+
+    public static readonly DependencyProperty ActionMenuControllerProperty = DependencyProperty.RegisterAttached(
+        "ActionMenuController",
+        typeof(FloatingActionMenuController),
+        typeof(FloatingItemPopupPositioner),
+        new PropertyMetadata(null));
+
+    internal static void SetPopupSide(Popup popup, FloatingItemPopupPlacementCalculator.PopupSide side) =>
+        popup.SetValue(PopupSideProperty, side);
+
+    internal static FloatingItemPopupPlacementCalculator.PopupSide GetPopupSide(Popup popup) =>
+        (FloatingItemPopupPlacementCalculator.PopupSide)popup.GetValue(PopupSideProperty);
+
+    private static void OnPopupSideChanged(DependencyObject d, DependencyPropertyChangedEventArgs e)
+    {
+        if (d is Popup popup && e.NewValue is FloatingItemPopupPlacementCalculator.PopupSide side)
+        {
+            var controller = popup.GetValue(ActionMenuControllerProperty) as FloatingActionMenuController;
+            controller?.UpdateSide(side);
+        }
+    }
+
     private sealed class NativePositionState
     {
         internal int Version;
@@ -104,9 +131,13 @@ internal static class FloatingItemPopupPositioner
             detailsVisible && detailsPopup != null,
             gap);
 
+        SetPopupSide(actionsPopup, layout.Actions.Side);
         Apply(actionsPopup, anchor, anchorTopLeft, layout.Actions.Bounds, toDevice);
         if (detailsVisible && detailsPopup != null && layout.Details is { } details)
+        {
+            SetPopupSide(detailsPopup, details.Side);
             Apply(detailsPopup, anchor, anchorTopLeft, details.Bounds, toDevice);
+        }
     }
 
     private static FloatingItemPopupPlacementCalculator.SizeD Measure(
