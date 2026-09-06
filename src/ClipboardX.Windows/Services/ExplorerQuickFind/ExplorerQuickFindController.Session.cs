@@ -214,13 +214,7 @@ public sealed partial class ExplorerQuickFindController : IDisposable
                 return;
 
             case Win32.VK_RETURN:
-                var path = _window?.GetSelectedFullPath();
-                var frame = _sessionExplorerFrame;
-                if (string.IsNullOrEmpty(path))
-                    return;
-                _itemData.RecordUse(path);
-                EndSession(rememberQuery: false);
-                _ = Task.Run(() => NavigateAndSelect(frame, path!, _settings.ExplorerQuickFindOpenMode));
+                OpenSelectedWithDefaultApp();
                 return;
 
             case Win32.VK_UP:
@@ -303,6 +297,7 @@ public sealed partial class ExplorerQuickFindController : IDisposable
         _window.UserClosed += OnWindowClosed;
         _window.ItemActivated += OnItemActivated;
         _window.ItemDefaultOpenRequested += OnItemDefaultOpenRequested;
+        _window.ItemRevealRequested += OnItemRevealRequested;
         _window.FavoriteToggleRequested += OnFavoriteToggleRequested;
         _window.RecentRemoveRequested += OnRecentRemoveRequested;
         _window.FileTransferRequested += OnFileTransferRequested;
@@ -317,6 +312,7 @@ public sealed partial class ExplorerQuickFindController : IDisposable
             w.UserClosed -= OnWindowClosed;
             w.ItemActivated -= OnItemActivated;
             w.ItemDefaultOpenRequested -= OnItemDefaultOpenRequested;
+            w.ItemRevealRequested -= OnItemRevealRequested;
             w.FavoriteToggleRequested -= OnFavoriteToggleRequested;
             w.RecentRemoveRequested -= OnRecentRemoveRequested;
             w.FileTransferRequested -= OnFileTransferRequested;
@@ -328,13 +324,22 @@ public sealed partial class ExplorerQuickFindController : IDisposable
         ResetSessionState();
     }
 
-    private void OnItemActivated(string fullPath)
+    private void OnItemActivated(string fullPath) => OnItemDefaultOpenRequested(fullPath);
+
+    private void OnItemRevealRequested(string fullPath)
     {
         if (string.IsNullOrEmpty(fullPath)) return;
         _itemData.RecordUse(fullPath);
         var frame = _sessionExplorerFrame;
         EndSession(rememberQuery: false);
         _ = Task.Run(() => NavigateAndSelect(frame, fullPath, _settings.ExplorerQuickFindOpenMode));
+    }
+
+    private void RevealSelectedInFolder()
+    {
+        var path = _window?.GetSelectedFullPath();
+        if (!string.IsNullOrEmpty(path))
+            OnItemRevealRequested(path);
     }
 
     private void OnItemDefaultOpenRequested(string fullPath)

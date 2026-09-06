@@ -258,6 +258,21 @@ public sealed class ExplorerQuickFindHookLifecycleStructureTests
         Assert.DoesNotContain("ExplorerPathResolveOptions.CachedRead", method);
     }
 
+    [Fact]
+    public void EnterAndCtrlEnter_RoutesToOpenAndRevealRespectively()
+    {
+        var hookSource = ReadControllerPartialSource("ExplorerQuickFindController.Hooks.cs");
+        var sessionSource = ReadControllerPartialSource("ExplorerQuickFindController.Session.cs");
+
+        Assert.Contains("ctrl && !alt && !win && kb.vkCode == Win32.VK_RETURN", hookSource);
+        Assert.Contains("_dispatcher.BeginInvoke(RevealSelectedInFolder);", hookSource);
+
+        var returnCase = sessionSource.IndexOf("case Win32.VK_RETURN:", StringComparison.Ordinal);
+        Assert.True(returnCase >= 0);
+        var returnSection = sessionSource[returnCase..(returnCase + 120)];
+        Assert.Contains("OpenSelectedWithDefaultApp();", returnSection);
+    }
+
     private static string ReadControllerSource() =>
         File.ReadAllText(ControllerPath()).ReplaceLineEndings("\n");
 

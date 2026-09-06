@@ -1047,7 +1047,7 @@
                         <Setter Property="ToolTipService.BetweenShowDelay" Value="0" />
                     </Style>
                     <sys:String x:Key="ExperimentalFeaturesIntro">下列功能依赖外部组件或全局键盘钩子等，可能与部分环境不兼容。默认关闭，确认需要后再开启。</sys:String>
-                    <sys:String x:Key="ExperimentalExplorerEv_Body">在系统资源管理器、焦点不在地址栏/搜索框时，直接键入字符：用 voidtools Everything 将结果限定在当前文件夹（含子文件夹），小窗列出匹配项；Enter 在资源管理器中定位选中项。需本机已安装并运行 Everything；依赖 Everything64.dll（通常随 Everything 安装）。</sys:String>
+                    <sys:String x:Key="ExperimentalExplorerEv_Body">在系统资源管理器、焦点不在地址栏/搜索框时，直接键入字符：用 voidtools Everything 将结果限定在当前文件夹（含子文件夹），小窗列出匹配项；Enter 直接打开选中项，Ctrl+Enter 在资源管理器中定位。需本机已安装并运行 Everything；依赖 Everything64.dll（通常随 Everything 安装）。</sys:String>
                     <ToolTip x:Key="ExperimentalTipExplorerEv" x:Shared="False" MaxWidth="420" Padding="10,8"
                              Background="{DynamicResource SurfaceBrush}" BorderBrush="{DynamicResource ThemeBorder}"
                              BorderThickness="1">

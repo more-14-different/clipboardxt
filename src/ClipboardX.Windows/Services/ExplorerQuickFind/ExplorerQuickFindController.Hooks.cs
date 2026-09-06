@@ -284,7 +284,7 @@ public sealed partial class ExplorerQuickFindController : IDisposable
 
         if (ctrl && !alt && !win && kb.vkCode == Win32.VK_RETURN)
         {
-            _dispatcher.BeginInvoke(OpenSelectedWithDefaultApp);
+            _dispatcher.BeginInvoke(RevealSelectedInFolder);
             return SuppressPhysicalKeyDown(kb.vkCode, forwardKeyUpToNextHook: true);
         }
 

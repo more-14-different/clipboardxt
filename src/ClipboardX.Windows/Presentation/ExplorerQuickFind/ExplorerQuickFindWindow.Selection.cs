@@ -145,7 +145,10 @@ public partial class ExplorerQuickFindWindow : Window
         }
         var path = GetSelectedFullPath();
         if (!string.IsNullOrEmpty(path))
+        {
+            ItemDefaultOpenRequested?.Invoke(path!);
             ItemActivated?.Invoke(path!);
+        }
     }
 
     private void ResultsList_OnPreviewMouseRightButtonUp(object sender, MouseButtonEventArgs e)
@@ -232,7 +235,7 @@ public partial class ExplorerQuickFindWindow : Window
         if (!CtxActivateResult.IsEnabled) return;
         var path = GetSelectedFullPath();
         if (!string.IsNullOrEmpty(path))
-            ItemActivated?.Invoke(path);
+            ItemRevealRequested?.Invoke(path);
     }
 
     private void CtxOpenResult_Click(object sender, RoutedEventArgs e)
@@ -241,7 +244,10 @@ public partial class ExplorerQuickFindWindow : Window
         if (!CtxOpenResult.IsEnabled) return;
         var path = GetSelectedFullPath();
         if (!string.IsNullOrEmpty(path))
+        {
             ItemDefaultOpenRequested?.Invoke(path);
+            ItemActivated?.Invoke(path);
+        }
     }
 
     private void CtxCopyTo_Click(object sender, RoutedEventArgs e)

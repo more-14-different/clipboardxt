@@ -61,8 +61,8 @@ public partial class ExplorerQuickFindWindow : Window
         QuickFindPrimaryHints.ItemsSource = new[]
         {
             new PanelHintItem("输入", "筛选", "筛选当前路径，并按需补充全盘结果。", PanelHintTone.Search),
-            new PanelHintItem("Enter / Click", "定位", "在资源管理器中定位当前项。", PanelHintTone.Action),
-            new PanelHintItem("Ctrl+Enter", "打开", "使用系统默认方式直接打开当前项。", PanelHintTone.Action),
+            new PanelHintItem("Enter / Click", "打开", "使用系统默认方式直接打开当前项。", PanelHintTone.Action),
+            new PanelHintItem("Ctrl+Enter", "定位", "在资源管理器中定位当前项。", PanelHintTone.Action),
             new PanelHintItem("Ctrl/Shift+Click", "多选", "切换单项或连续选择多个文件与文件夹。", PanelHintTone.Navigation),
             new PanelHintItem("Ctrl+Alt+D / M", "复制 / 移动", "将完整选区送入目标目录面板。", PanelHintTone.Transfer),
             new PanelHintItem("Ctrl+1～9", "直达", "直接定位列表前九项。", PanelHintTone.Navigation),
@@ -98,6 +98,7 @@ public partial class ExplorerQuickFindWindow : Window
     /// <summary>用户在列表中点击了某项，携带完整路径。</summary>
     public event Action<string>? ItemActivated;
     public event Action<string>? ItemDefaultOpenRequested;
+    public event Action<string>? ItemRevealRequested;
     public event Action<string>? FavoriteToggleRequested;
     public event Action<string>? RecentRemoveRequested;
     internal event Action<ShellFileTransferOperation, IReadOnlyList<string>>? FileTransferRequested;

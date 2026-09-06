@@ -217,21 +217,21 @@
                     <DropShadowEffect BlurRadius="12" ShadowDepth="2" Opacity="0.4"/>
                 </Border.Effect>
                 <StackPanel>
-                    <Border x:Name="CtxActivateResult" Style="{StaticResource FloatingActionRowStyle}"
-                            MouseLeftButtonUp="CtxActivateResult_Click">
-                        <Grid MinWidth="280">
-                            <Grid.ColumnDefinitions><ColumnDefinition Width="Auto"/><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
-                            <Image Source="{local:SvgIcon Kind=Folder}" Width="16" Height="16" Margin="0,0,8,0"/>
-                            <TextBlock x:Name="CtxActivateResultText" Grid.Column="1" Text="在资源管理器中定位" Foreground="{DynamicResource PrimaryText}"/>
-                            <TextBlock Grid.Column="2" Text="Enter" Foreground="{DynamicResource MutedText}" FontSize="11"/>
-                        </Grid>
-                    </Border>
                     <Border x:Name="CtxOpenResult" Style="{StaticResource FloatingActionRowStyle}"
                             MouseLeftButtonUp="CtxOpenResult_Click">
                         <Grid MinWidth="280">
                             <Grid.ColumnDefinitions><ColumnDefinition Width="Auto"/><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
                             <Image Source="{local:SvgIcon Kind=File}" Width="16" Height="16" Margin="0,0,8,0"/>
                             <TextBlock Grid.Column="1" Text="直接打开（默认方式）" Foreground="{DynamicResource PrimaryText}"/>
+                            <TextBlock Grid.Column="2" Text="Enter" Foreground="{DynamicResource MutedText}" FontSize="11"/>
+                        </Grid>
+                    </Border>
+                    <Border x:Name="CtxActivateResult" Style="{StaticResource FloatingActionRowStyle}"
+                            MouseLeftButtonUp="CtxActivateResult_Click">
+                        <Grid MinWidth="280">
+                            <Grid.ColumnDefinitions><ColumnDefinition Width="Auto"/><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+                            <Image Source="{local:SvgIcon Kind=Folder}" Width="16" Height="16" Margin="0,0,8,0"/>
+                            <TextBlock x:Name="CtxActivateResultText" Grid.Column="1" Text="在资源管理器中定位" Foreground="{DynamicResource PrimaryText}"/>
                             <TextBlock Grid.Column="2" Text="Ctrl+Enter" Foreground="{DynamicResource MutedText}" FontSize="11"/>
                         </Grid>
                     </Border>
