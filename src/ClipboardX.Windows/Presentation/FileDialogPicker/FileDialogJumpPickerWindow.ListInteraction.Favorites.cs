@@ -51,6 +51,15 @@ public partial class FileDialogJumpPickerWindow
         CtxEditPhraseGesture.Text = _settings.FileJumpEditPhraseHotkeyDisplayName;
         CtxRemoveRecentFolderGesture.Text = _settings.FileJumpRemoveRecentHotkeyDisplayName;
 
+        var g1 = CtxCommitSelection.Visibility == Visibility.Visible || CtxTransferPath.Visibility == Visibility.Visible;
+        var g2 = CtxCopyTo.Visibility == Visibility.Visible || CtxMoveTo.Visibility == Visibility.Visible || CtxExplorerQuickFind.Visibility == Visibility.Visible;
+        var g3 = CtxAddFavorite.Visibility == Visibility.Visible || CtxRemoveFavorite.Visibility == Visibility.Visible || CtxEditPhrase.Visibility == Visibility.Visible;
+        var g4 = CtxRemoveRecentFolder.Visibility == Visibility.Visible;
+
+        JumpSep1.Visibility = (g1 && g2) ? Visibility.Visible : Visibility.Collapsed;
+        JumpSep2.Visibility = (g3 && (g1 || g2)) ? Visibility.Visible : Visibility.Collapsed;
+        JumpSep3.Visibility = (g4 && (g1 || g2 || g3)) ? Visibility.Visible : Visibility.Collapsed;
+
         JumpActionMenuController.Rebuild([
             (CtxCommitSelection, () => CtxCommitSelection_Click(this, new RoutedEventArgs())),
             (CtxTransferPath, () => CtxTransferPath_Click(this, new RoutedEventArgs())),

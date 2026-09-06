@@ -76,5 +76,21 @@ public partial class PopupWindow
             CtxStarHotkeyText.Text = _appSettings.StarToggleHotkeyDisplayName;
             CtxDeleteHotkeyText.Text = _appSettings.ClipboardDeleteHotkeyDisplayName + " ×2";
         }
+
+        var group1Visible = CtxPasteBorder.Visibility == Visibility.Visible
+            || CtxLinePasteBorder.Visibility == Visibility.Visible
+            || CtxSoftLinePasteBorder.Visibility == Visibility.Visible
+            || CtxOpenUrlsBorder.Visibility == Visibility.Visible;
+        var group2Visible = CtxPasteAsFileBorder.Visibility == Visibility.Visible
+            || CtxExportToBorder.Visibility == Visibility.Visible
+            || CtxPasteJsonFileBorder.Visibility == Visibility.Visible;
+        var group3Visible = CtxEditTextBorder.Visibility == Visibility.Visible
+            || CtxShortcutBorder.Visibility == Visibility.Visible
+            || CtxStarBorder.Visibility == Visibility.Visible;
+        var group4Visible = CtxDeleteBorder.Visibility == Visibility.Visible;
+
+        CtxPasteFileSep.Visibility = (group1Visible && group2Visible) ? Visibility.Visible : Visibility.Collapsed;
+        CtxFileEditSep.Visibility = (group3Visible && (group1Visible || group2Visible)) ? Visibility.Visible : Visibility.Collapsed;
+        CtxEditDeleteSep.Visibility = (group4Visible && (group1Visible || group2Visible || group3Visible)) ? Visibility.Visible : Visibility.Collapsed;
     }
 }
