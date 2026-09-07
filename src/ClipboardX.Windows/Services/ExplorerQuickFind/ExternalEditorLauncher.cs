@@ -106,55 +106,57 @@ internal static class ExternalEditorLauncher
         return null;
     }
 
-    internal static bool OpenWithHelix(string targetFullPath)
+    internal static bool OpenWithHelix(string targetFullPath) =>
+        OpenWithHelix([targetFullPath]);
+
+    internal static bool OpenWithHelix(IReadOnlyList<string> paths)
     {
-        if (string.IsNullOrWhiteSpace(targetFullPath))
+        if (paths == null || paths.Count == 0)
+            return false;
+
+        var validPaths = paths
+            .Where(p => !string.IsNullOrWhiteSpace(p) && (File.Exists(p) || Directory.Exists(p)))
+            .Select(Path.GetFullPath)
+            .Distinct(StringComparer.OrdinalIgnoreCase)
+            .ToList();
+
+        if (validPaths.Count == 0)
             return false;
 
         try
         {
-            var workDir = Directory.Exists(targetFullPath)
-                ? targetFullPath
-                : Path.GetDirectoryName(targetFullPath) ?? "";
+            var dirs = validPaths.Where(Directory.Exists).ToList();
+            var files = validPaths.Where(File.Exists).ToList();
 
-            var rio = ResolveRioPath();
-            if (!string.IsNullOrEmpty(rio))
+            // Case 1: Only files -> open all in single Helix instance (Helix bufferline handles multi-file tabs)
+            if (dirs.Count == 0 && files.Count > 0)
             {
-                var psi = new ProcessStartInfo
-                {
-                    FileName = rio,
-                    Arguments = $"-e hx \"{targetFullPath}\"",
-                    WorkingDirectory = workDir,
-                    UseShellExecute = false,
-                };
-                Process.Start(psi);
-                return true;
+                var workDir = Path.GetDirectoryName(files[0]) ?? "";
+                return OpenHelixSingleOrFiles(files, workDir);
             }
 
-            var wt = ProbePath("wt.exe");
-            if (!string.IsNullOrEmpty(wt))
+            // Case 2: Only 1 directory and NO files -> open that directory in Helix
+            if (dirs.Count == 1 && files.Count == 0)
             {
-                var psi = new ProcessStartInfo
-                {
-                    FileName = wt,
-                    Arguments = $"hx \"{targetFullPath}\"",
-                    WorkingDirectory = workDir,
-                    UseShellExecute = true,
-                };
-                Process.Start(psi);
-                return true;
+                return OpenHelixSingleOrFiles(dirs, dirs[0]);
             }
 
-            var hx = ResolveHelixPath();
-            var fallbackPsi = new ProcessStartInfo
+            // Case 3: Multiple directories OR mixed directories and files:
+            // Assemble tab specifications so everything opens in the SAME Rio terminal instance across tabs!
+            var tabs = new List<TerminalTabSpec>();
+            foreach (var dir in dirs)
             {
-                FileName = hx,
-                Arguments = $"\"{targetFullPath}\"",
-                WorkingDirectory = workDir,
-                UseShellExecute = true,
-            };
-            Process.Start(fallbackPsi);
-            return true;
+                tabs.Add(new TerminalTabSpec(dir, "hx ."));
+            }
+
+            if (files.Count > 0)
+            {
+                var fileWorkDir = Path.GetDirectoryName(files[0]) ?? "";
+                var fileArgs = string.Join(" ", files.Select(f => $"\"{f}\""));
+                tabs.Add(new TerminalTabSpec(fileWorkDir, $"hx {fileArgs}"));
+            }
+
+            return OpenTerminalTabsBatch(tabs);
         }
         catch (Exception ex)
         {
@@ -163,22 +165,78 @@ internal static class ExternalEditorLauncher
         }
     }
 
-    internal static bool OpenWithZed(string targetFullPath)
+    private static bool OpenHelixSingleOrFiles(IReadOnlyList<string> paths, string workDir)
     {
-        if (string.IsNullOrWhiteSpace(targetFullPath))
+        var targetArgs = string.Join(" ", paths.Select(p => $"\"{p}\""));
+        var rio = ResolveRioPath();
+        if (!string.IsNullOrEmpty(rio))
+        {
+            var psi = new ProcessStartInfo
+            {
+                FileName = rio,
+                Arguments = $"-e hx {targetArgs}",
+                WorkingDirectory = workDir,
+                UseShellExecute = false,
+            };
+            Process.Start(psi);
+            return true;
+        }
+
+        var wt = ProbePath("wt.exe");
+        if (!string.IsNullOrEmpty(wt))
+        {
+            var psi = new ProcessStartInfo
+            {
+                FileName = wt,
+                Arguments = $"hx {targetArgs}",
+                WorkingDirectory = workDir,
+                UseShellExecute = true,
+            };
+            Process.Start(psi);
+            return true;
+        }
+
+        var hx = ResolveHelixPath();
+        var fallbackPsi = new ProcessStartInfo
+        {
+            FileName = hx,
+            Arguments = targetArgs,
+            WorkingDirectory = workDir,
+            UseShellExecute = true,
+        };
+        Process.Start(fallbackPsi);
+        return true;
+    }
+
+    internal static bool OpenWithZed(string targetFullPath) =>
+        OpenWithZed([targetFullPath]);
+
+    internal static bool OpenWithZed(IReadOnlyList<string> paths)
+    {
+        if (paths == null || paths.Count == 0)
+            return false;
+
+        var validPaths = paths
+            .Where(p => !string.IsNullOrWhiteSpace(p) && (File.Exists(p) || Directory.Exists(p)))
+            .Select(Path.GetFullPath)
+            .Distinct(StringComparer.OrdinalIgnoreCase)
+            .ToList();
+
+        if (validPaths.Count == 0)
             return false;
 
         try
         {
-            var workDir = Directory.Exists(targetFullPath)
-                ? targetFullPath
-                : Path.GetDirectoryName(targetFullPath) ?? "";
+            var workDir = Directory.Exists(validPaths[0])
+                ? validPaths[0]
+                : Path.GetDirectoryName(validPaths[0]) ?? "";
 
             var zedPath = ResolveZedPath();
+            var targetArgs = string.Join(" ", validPaths.Select(p => $"\"{p}\""));
             var psi = new ProcessStartInfo
             {
                 FileName = zedPath,
-                Arguments = $"\"{targetFullPath}\"",
+                Arguments = targetArgs,
                 WorkingDirectory = workDir,
                 UseShellExecute = true,
             };
@@ -198,6 +256,8 @@ internal static class ExternalEditorLauncher
     internal static bool OpenWithAgy(IReadOnlyList<string> folderPaths) =>
         OpenTerminalBatch(folderPaths, "agy --dangerously-skip-permissions");
 
+    internal sealed record TerminalTabSpec(string WorkingDirectory, string Command);
+
     internal static bool OpenTerminalBatch(IReadOnlyList<string> folderPaths, string command)
     {
         if (folderPaths == null || folderPaths.Count == 0 || string.IsNullOrWhiteSpace(command))
@@ -212,27 +272,36 @@ internal static class ExternalEditorLauncher
         if (validDirs.Count == 0)
             return false;
 
+        var tabs = validDirs.Select(d => new TerminalTabSpec(d, command)).ToList();
+        return OpenTerminalTabsBatch(tabs);
+    }
+
+    internal static bool OpenTerminalTabsBatch(IReadOnlyList<TerminalTabSpec> tabs)
+    {
+        if (tabs == null || tabs.Count == 0)
+            return false;
+
         try
         {
             var rio = ResolveRioPath();
             if (!string.IsNullOrEmpty(rio))
             {
-                return OpenWithRio(rio, validDirs, command);
+                return OpenWithRio(rio, tabs);
             }
 
             var wt = ProbePath("wt.exe");
             if (!string.IsNullOrEmpty(wt))
             {
-                return OpenWithWindowsTerminal(wt, validDirs, command);
+                return OpenWithWindowsTerminal(wt, tabs);
             }
 
-            foreach (var dir in validDirs)
+            foreach (var tab in tabs)
             {
                 var psi = new ProcessStartInfo
                 {
                     FileName = "pwsh.exe",
-                    Arguments = $"-NoLogo -NoExit -Command \"{command}\"",
-                    WorkingDirectory = dir,
+                    Arguments = $"-NoLogo -NoExit -Command \"{tab.Command}\"",
+                    WorkingDirectory = tab.WorkingDirectory,
                     UseShellExecute = true,
                 };
                 Process.Start(psi);
@@ -241,26 +310,26 @@ internal static class ExternalEditorLauncher
         }
         catch (Exception ex)
         {
-            ClipboardDiagnosticsLog.Write($"OpenTerminalBatch failed: {ex.Message}");
+            ClipboardDiagnosticsLog.Write($"OpenTerminalTabsBatch failed: {ex.Message}");
             return false;
         }
     }
 
-    private static bool OpenWithRio(string rioPath, IReadOnlyList<string> dirs, string command)
+    private static bool OpenWithRio(string rioPath, IReadOnlyList<TerminalTabSpec> tabs)
     {
-        var firstDir = dirs[0];
-        var escapedCommand = command.Replace("\"", "\\\"");
+        var firstTab = tabs[0];
+        var escapedCommand = firstTab.Command.Replace("\"", "\\\"");
 
         var psi = new ProcessStartInfo
         {
             FileName = rioPath,
-            Arguments = $"-w \"{firstDir}\" -e pwsh -NoLogo -NoExit -Command \"{escapedCommand}\"",
-            WorkingDirectory = firstDir,
+            Arguments = $"-w \"{firstTab.WorkingDirectory}\" -e pwsh -NoLogo -NoExit -Command \"{escapedCommand}\"",
+            WorkingDirectory = firstTab.WorkingDirectory,
             UseShellExecute = false,
         };
 
         var process = Process.Start(psi);
-        if (process == null || dirs.Count == 1)
+        if (process == null || tabs.Count == 1)
             return true;
 
         _ = Task.Run(async () =>
@@ -298,9 +367,9 @@ internal static class ExternalEditorLauncher
 
                 await Task.Delay(500);
 
-                for (int i = 1; i < dirs.Count; i++)
+                for (int i = 1; i < tabs.Count; i++)
                 {
-                    var dir = dirs[i];
+                    var tab = tabs[i];
                     Win32.SetForegroundWindow(rioHwnd);
                     await Task.Delay(150);
 
@@ -308,8 +377,8 @@ internal static class ExternalEditorLauncher
 
                     await Task.Delay(400);
 
-                    var escapedDir = dir.Replace("'", "''");
-                    var tabScript = $"Set-Location -LiteralPath '{escapedDir}'; {command}\r";
+                    var escapedDir = tab.WorkingDirectory.Replace("'", "''");
+                    var tabScript = $"Set-Location -LiteralPath '{escapedDir}'; {tab.Command}\r";
                     SendUnicodeString(tabScript);
                 }
             }
@@ -322,23 +391,24 @@ internal static class ExternalEditorLauncher
         return true;
     }
 
-    private static bool OpenWithWindowsTerminal(string wtPath, IReadOnlyList<string> dirs, string command)
+    private static bool OpenWithWindowsTerminal(string wtPath, IReadOnlyList<TerminalTabSpec> tabs)
     {
-        var escapedCommand = command.Replace("\"", "\\\"");
         var args = new StringBuilder();
-        for (int i = 0; i < dirs.Count; i++)
+        for (int i = 0; i < tabs.Count; i++)
         {
+            var tab = tabs[i];
+            var escapedCommand = tab.Command.Replace("\"", "\\\"");
             if (i > 0)
                 args.Append(" ; new-tab ");
 
-            args.Append($"-d \"{dirs[i]}\" pwsh -NoLogo -NoExit -Command \"{escapedCommand}\"");
+            args.Append($"-d \"{tab.WorkingDirectory}\" pwsh -NoLogo -NoExit -Command \"{escapedCommand}\"");
         }
 
         var psi = new ProcessStartInfo
         {
             FileName = wtPath,
             Arguments = args.ToString(),
-            WorkingDirectory = dirs[0],
+            WorkingDirectory = tabs[0].WorkingDirectory,
             UseShellExecute = true,
         };
         Process.Start(psi);

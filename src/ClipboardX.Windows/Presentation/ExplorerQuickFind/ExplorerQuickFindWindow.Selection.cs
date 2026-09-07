@@ -219,9 +219,11 @@ public partial class ExplorerQuickFindWindow
     private void SyncResultActionPanel()
     {
         var selected = GetFocusedResultItem();
-        var selectedCount = GetSelectedFullPaths().Count;
-        var hasSelection = selected != null;
+        var selectedFullPaths = GetSelectedFullPaths();
+        var selectedCount = selectedFullPaths.Count;
+        var hasSelection = selected != null || selectedCount > 0;
         var hasTransferSelection = selectedCount > 0;
+        var isBatchSelection = selectedCount > 1;
 
         var copyGesture = _settings?.ExplorerCopyToHotkeyDisplayName ?? "Ctrl+Alt+D";
         var moveGesture = _settings?.ExplorerMoveToHotkeyDisplayName ?? "Ctrl+Alt+M";
@@ -232,6 +234,15 @@ public partial class ExplorerQuickFindWindow
         var favLabel = UiLanguage.T(selected?.IsFavorite == true
             ? "移除收藏"
             : "加入收藏");
+
+        var helixLabel = isBatchSelection
+            ? $"{UiLanguage.T("用 Helix 打开 (批量)")} ({selectedCount})"
+            : UiLanguage.T("用 Helix 打开");
+        var zedLabel = isBatchSelection
+            ? $"{UiLanguage.T("用 Zed 打开 (批量)")} ({selectedCount})"
+            : UiLanguage.T("用 Zed 打开");
+        var helixIcon = isBatchSelection ? CommandIconKind.Batch : CommandIconKind.Text;
+        var zedIcon = isBatchSelection ? CommandIconKind.Batch : CommandIconKind.Edit;
 
         var selectedFolders = GetSelectedFolderPaths();
         var hasFolderSelection = selectedFolders.Count > 0;
@@ -266,17 +277,17 @@ public partial class ExplorerQuickFindWindow
                 action: ExecuteActivateResult),
             new(
                 id: "open_helix",
-                text: "用 Helix 打开",
+                text: helixLabel,
                 group: 0,
-                iconKind: CommandIconKind.Text,
+                iconKind: helixIcon,
                 gesture: "Alt+H",
                 isEnabled: hasSelection,
                 action: ExecuteOpenHelix),
             new(
                 id: "open_zed",
-                text: "用 Zed 打开",
+                text: zedLabel,
                 group: 0,
-                iconKind: CommandIconKind.Edit,
+                iconKind: zedIcon,
                 gesture: "Alt+Z",
                 isEnabled: hasSelection,
                 action: ExecuteOpenZed),
@@ -356,16 +367,16 @@ public partial class ExplorerQuickFindWindow
 
     private void ExecuteOpenHelix()
     {
-        var path = GetSelectedFullPath();
-        if (!string.IsNullOrEmpty(path))
-            OpenHelixRequested?.Invoke(path);
+        var paths = GetSelectedFullPaths();
+        if (paths.Count > 0)
+            OpenHelixRequested?.Invoke(paths);
     }
 
     private void ExecuteOpenZed()
     {
-        var path = GetSelectedFullPath();
-        if (!string.IsNullOrEmpty(path))
-            OpenZedRequested?.Invoke(path);
+        var paths = GetSelectedFullPaths();
+        if (paths.Count > 0)
+            OpenZedRequested?.Invoke(paths);
     }
 
     private void ExecuteOpenCodexResume()

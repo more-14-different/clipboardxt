@@ -37,6 +37,15 @@ public partial class FileDialogJumpPickerWindow
         var hasFolderSelection = selectedFolders.Count > 0;
         var isBatchFolder = selectedFolders.Count > 1;
 
+        var helixLabel = isBatchFolder
+            ? $"{UiLanguage.T("用 Helix 打开 (批量)")} ({selectedFolders.Count})"
+            : UiLanguage.T("用 Helix 打开");
+        var zedLabel = isBatchFolder
+            ? $"{UiLanguage.T("用 Zed 打开 (批量)")} ({selectedFolders.Count})"
+            : UiLanguage.T("用 Zed 打开");
+        var helixIcon = isBatchFolder ? CommandIconKind.Batch : CommandIconKind.Text;
+        var zedIcon = isBatchFolder ? CommandIconKind.Batch : CommandIconKind.Edit;
+
         var codexLabel = isBatchFolder
             ? $"{UiLanguage.T("codex resume (批量)")} ({selectedFolders.Count})"
             : "codex resume";
@@ -54,14 +63,14 @@ public partial class FileDialogJumpPickerWindow
                 () => CtxTransferPath_Click(this, new RoutedEventArgs()),
                 isVisible: !IsTargetFolderMode,
                 isEnabled: row != null),
-            new("open_helix", UiLanguage.T("用 Helix 打开"), "Alt+H", CommandIconKind.Text, group: 0,
+            new("open_helix", helixLabel, "Alt+H", helixIcon, group: 0,
                 ExecuteOpenHelix,
-                isVisible: !IsTargetFolderMode,
-                isEnabled: row != null),
-            new("open_zed", UiLanguage.T("用 Zed 打开"), "Alt+Z", CommandIconKind.Edit, group: 0,
+                isVisible: !IsTargetFolderMode && hasFolderSelection,
+                isEnabled: hasFolderSelection),
+            new("open_zed", zedLabel, "Alt+Z", zedIcon, group: 0,
                 ExecuteOpenZed,
-                isVisible: !IsTargetFolderMode,
-                isEnabled: row != null),
+                isVisible: !IsTargetFolderMode && hasFolderSelection,
+                isEnabled: hasFolderSelection),
             new("codex_resume", codexLabel, null, terminalIcon, group: 0,
                 ExecuteOpenCodexResume,
                 isVisible: !IsTargetFolderMode && hasFolderSelection,
@@ -121,27 +130,39 @@ public partial class FileDialogJumpPickerWindow
     {
         if (IsTargetFolderMode) return;
         FlushPendingSearchRefresh();
-        if (GetFocusedRow() is not { } row) return;
-        OpenFolderWithExternalEditor(row.Path, isHelix: true);
+        var paths = GetSelectedFolderPaths();
+        if (paths.Count == 0) return;
+        OpenFoldersWithExternalEditor(paths, isHelix: true);
     }
 
     private void ExecuteOpenZed()
     {
         if (IsTargetFolderMode) return;
         FlushPendingSearchRefresh();
-        if (GetFocusedRow() is not { } row) return;
-        OpenFolderWithExternalEditor(row.Path, isHelix: false);
+        var paths = GetSelectedFolderPaths();
+        if (paths.Count == 0) return;
+        OpenFoldersWithExternalEditor(paths, isHelix: false);
     }
 
-    private void OpenFolderWithExternalEditor(string path, bool isHelix)
+    private void OpenFoldersWithExternalEditor(IReadOnlyList<string> paths, bool isHelix)
     {
-        if (!TryNormalizeExistingCommitPath(path, out var normalizedPath))
+        var validPaths = new List<string>();
+        foreach (var path in paths)
         {
-            ShowUnavailableFolderWarning(path);
+            if (TryNormalizeExistingCommitPath(path, out var normalizedPath))
+            {
+                _settings.RecordRecentFolderUse(normalizedPath);
+                validPaths.Add(normalizedPath);
+            }
+        }
+
+        if (validPaths.Count == 0)
+        {
+            if (paths.Count > 0)
+                ShowUnavailableFolderWarning(paths[0]);
             return;
         }
 
-        _settings.RecordRecentFolderUse(normalizedPath);
         _dialogNavigationCoordinator.Invalidate();
         _suppressJumpHook = true;
         Close();
@@ -149,11 +170,14 @@ public partial class FileDialogJumpPickerWindow
         _ = Task.Run(() =>
         {
             if (isHelix)
-                ExternalEditorLauncher.OpenWithHelix(normalizedPath);
+                ExternalEditorLauncher.OpenWithHelix(validPaths);
             else
-                ExternalEditorLauncher.OpenWithZed(normalizedPath);
+                ExternalEditorLauncher.OpenWithZed(validPaths);
         });
     }
+
+    private void OpenFolderWithExternalEditor(string path, bool isHelix) =>
+        OpenFoldersWithExternalEditor([path], isHelix);
 
     internal IReadOnlyList<string> GetSelectedFolderPaths()
     {

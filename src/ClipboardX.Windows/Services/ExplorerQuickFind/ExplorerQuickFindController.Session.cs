@@ -365,34 +365,36 @@ public sealed partial class ExplorerQuickFindController : IDisposable
             OnItemDefaultOpenRequested(path);
     }
 
-    private void OnOpenHelixRequested(string fullPath)
+    private void OnOpenHelixRequested(IReadOnlyList<string> paths)
     {
-        if (string.IsNullOrWhiteSpace(fullPath)) return;
-        _itemData.RecordUse(fullPath);
+        if (paths == null || paths.Count == 0) return;
+        foreach (var p in paths)
+            _itemData.RecordUse(p);
         EndSession(rememberQuery: false);
-        _ = Task.Run(() => ExternalEditorLauncher.OpenWithHelix(fullPath));
+        _ = Task.Run(() => ExternalEditorLauncher.OpenWithHelix(paths));
     }
 
     private void OpenSelectedWithHelix()
     {
-        var path = _window?.GetSelectedFullPath();
-        if (!string.IsNullOrEmpty(path))
-            OnOpenHelixRequested(path);
+        var paths = _window?.GetSelectedFullPaths();
+        if (paths != null && paths.Count > 0)
+            OnOpenHelixRequested(paths);
     }
 
-    private void OnOpenZedRequested(string fullPath)
+    private void OnOpenZedRequested(IReadOnlyList<string> paths)
     {
-        if (string.IsNullOrWhiteSpace(fullPath)) return;
-        _itemData.RecordUse(fullPath);
+        if (paths == null || paths.Count == 0) return;
+        foreach (var p in paths)
+            _itemData.RecordUse(p);
         EndSession(rememberQuery: false);
-        _ = Task.Run(() => ExternalEditorLauncher.OpenWithZed(fullPath));
+        _ = Task.Run(() => ExternalEditorLauncher.OpenWithZed(paths));
     }
 
     private void OpenSelectedWithZed()
     {
-        var path = _window?.GetSelectedFullPath();
-        if (!string.IsNullOrEmpty(path))
-            OnOpenZedRequested(path);
+        var paths = _window?.GetSelectedFullPaths();
+        if (paths != null && paths.Count > 0)
+            OnOpenZedRequested(paths);
     }
 
     private void OnOpenCodexResumeRequested(IReadOnlyList<string> paths)

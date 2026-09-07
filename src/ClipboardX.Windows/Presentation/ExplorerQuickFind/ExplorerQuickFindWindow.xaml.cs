@@ -81,8 +81,8 @@ public partial class ExplorerQuickFindWindow : FloatingOverlayWindowBase
     public event Action<string>? ItemActivated;
     public event Action<string>? ItemDefaultOpenRequested;
     public event Action<string>? ItemRevealRequested;
-    public event Action<string>? OpenHelixRequested;
-    public event Action<string>? OpenZedRequested;
+    public event Action<IReadOnlyList<string>>? OpenHelixRequested;
+    public event Action<IReadOnlyList<string>>? OpenZedRequested;
     public event Action<IReadOnlyList<string>>? OpenCodexResumeRequested;
     public event Action<IReadOnlyList<string>>? OpenAgyRequested;
     public event Action<string>? FavoriteToggleRequested;

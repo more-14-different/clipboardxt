@@ -44,9 +44,20 @@ public sealed class ExternalEditorLauncherTests
     }
 
     [Fact]
-    public void OpenTerminalBatch_WithNonExistentPath_ReturnsFalse()
+    public void OpenWithHelix_WithNullOrEmptyOrNonExistent_ReturnsFalse()
     {
+        Assert.False(ExternalEditorLauncher.OpenWithHelix((IReadOnlyList<string>)null!));
+        Assert.False(ExternalEditorLauncher.OpenWithHelix([]));
         var nonExistent = Path.Combine(Path.GetTempPath(), Guid.NewGuid().ToString("N"));
-        Assert.False(ExternalEditorLauncher.OpenTerminalBatch([nonExistent], "codex resume"));
+        Assert.False(ExternalEditorLauncher.OpenWithHelix([nonExistent]));
+    }
+
+    [Fact]
+    public void OpenWithZed_WithNullOrEmptyOrNonExistent_ReturnsFalse()
+    {
+        Assert.False(ExternalEditorLauncher.OpenWithZed((IReadOnlyList<string>)null!));
+        Assert.False(ExternalEditorLauncher.OpenWithZed([]));
+        var nonExistent = Path.Combine(Path.GetTempPath(), Guid.NewGuid().ToString("N"));
+        Assert.False(ExternalEditorLauncher.OpenWithZed([nonExistent]));
     }
 }
