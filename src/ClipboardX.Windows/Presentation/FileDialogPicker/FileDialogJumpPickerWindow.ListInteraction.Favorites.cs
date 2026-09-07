@@ -33,6 +33,18 @@ public partial class FileDialogJumpPickerWindow
         var transferText = UiLanguage.T(_isStandaloneMode ? "粘贴路径" : "复制路径");
         var hasTransferSelection = GetSelectedPaths().Count > 0;
 
+        var selectedFolders = GetSelectedFolderPaths();
+        var hasFolderSelection = selectedFolders.Count > 0;
+        var isBatchFolder = selectedFolders.Count > 1;
+
+        var codexLabel = isBatchFolder
+            ? $"{UiLanguage.T("codex resume (批量)")} ({selectedFolders.Count})"
+            : "codex resume";
+        var agyLabel = isBatchFolder
+            ? $"{UiLanguage.T("agy --dangerously-skip-permissions (批量)")} ({selectedFolders.Count})"
+            : "agy --dangerously-skip-permissions";
+        var terminalIcon = isBatchFolder ? CommandIconKind.Batch : CommandIconKind.Terminal;
+
         JumpActionMenuView.SetItems([
             // Group 0: 核心动作 / 路径流转
             new("commit", commitText, "Enter", CommandIconKind.Folder, group: 0,
@@ -50,6 +62,14 @@ public partial class FileDialogJumpPickerWindow
                 ExecuteOpenZed,
                 isVisible: !IsTargetFolderMode,
                 isEnabled: row != null),
+            new("codex_resume", codexLabel, null, terminalIcon, group: 0,
+                ExecuteOpenCodexResume,
+                isVisible: !IsTargetFolderMode && hasFolderSelection,
+                isEnabled: hasFolderSelection),
+            new("agy_skip_permissions", agyLabel, null, terminalIcon, group: 0,
+                ExecuteOpenAgy,
+                isVisible: !IsTargetFolderMode && hasFolderSelection,
+                isEnabled: hasFolderSelection),
 
             // Group 1: 外部流转 / 筛选
             new("copy_to", "ClipboardX 复制到…", _settings.ExplorerCopyToHotkeyDisplayName, null, group: 1,
@@ -133,6 +153,62 @@ public partial class FileDialogJumpPickerWindow
             else
                 ExternalEditorLauncher.OpenWithZed(normalizedPath);
         });
+    }
+
+    internal IReadOnlyList<string> GetSelectedFolderPaths()
+    {
+        var selectedPaths = GetSelectedPaths();
+        if (selectedPaths.Count == 0 && GetFocusedRow() is { } focused)
+            selectedPaths = [focused.Path];
+
+        return selectedPaths
+            .Where(p => !string.IsNullOrWhiteSpace(p) && Directory.Exists(p))
+            .Distinct(StringComparer.OrdinalIgnoreCase)
+            .ToList();
+    }
+
+    private void ExecuteOpenCodexResume()
+    {
+        if (IsTargetFolderMode) return;
+        FlushPendingSearchRefresh();
+        var paths = GetSelectedFolderPaths();
+        if (paths.Count == 0) return;
+        OpenFoldersInTerminal(paths, "codex resume");
+    }
+
+    private void ExecuteOpenAgy()
+    {
+        if (IsTargetFolderMode) return;
+        FlushPendingSearchRefresh();
+        var paths = GetSelectedFolderPaths();
+        if (paths.Count == 0) return;
+        OpenFoldersInTerminal(paths, "agy --dangerously-skip-permissions");
+    }
+
+    private void OpenFoldersInTerminal(IReadOnlyList<string> paths, string command)
+    {
+        var validPaths = new List<string>();
+        foreach (var path in paths)
+        {
+            if (TryNormalizeExistingCommitPath(path, out var normalizedPath))
+            {
+                _settings.RecordRecentFolderUse(normalizedPath);
+                validPaths.Add(normalizedPath);
+            }
+        }
+
+        if (validPaths.Count == 0)
+        {
+            if (paths.Count > 0)
+                ShowUnavailableFolderWarning(paths[0]);
+            return;
+        }
+
+        _dialogNavigationCoordinator.Invalidate();
+        _suppressJumpHook = true;
+        Close();
+
+        _ = Task.Run(() => ExternalEditorLauncher.OpenTerminalBatch(validPaths, command));
     }
 
     private void CtxCopyTo_Click(object sender, RoutedEventArgs e) =>

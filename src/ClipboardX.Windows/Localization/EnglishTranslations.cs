@@ -50,6 +50,8 @@ internal static partial class EnglishTranslations
         ["复制一些文本即可开始"] = "Copy some text to get started",
         ["跳转到文件夹"] = "Jump to Folder",
         ["核心操作"] = "Core Actions",
+        ["codex resume (批量)"] = "codex resume (batch)",
+        ["agy --dangerously-skip-permissions (批量)"] = "agy --dangerously-skip-permissions (batch)",
         ["辅助操作"] = "More Actions",
         ["展开完整快捷键说明"] = "Show the complete shortcut guide",
         ["剪贴板面板 · 快捷键指南"] = "Clipboard Panel · Shortcut Guide",

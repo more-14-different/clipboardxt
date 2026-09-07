@@ -28,6 +28,7 @@ public enum CommandIconKind
     Image,
     File,
     Filter,
+    Terminal,
 }
 
 /// <summary>Color SVG command logos rendered once and shared as frozen WPF images.</summary>
@@ -70,6 +71,7 @@ public static class CommandIconSvg
             CommandIconKind.Image => ("#EC4899", ImageGlyph),
             CommandIconKind.File => ("#1687E8", FileGlyph),
             CommandIconKind.Filter => ("#06A77D", FilterGlyph),
+            CommandIconKind.Terminal => ("#10B981", TerminalGlyph),
             _ => ("#64748B", EmptyGlyph),
         };
 
@@ -112,6 +114,7 @@ public static class CommandIconSvg
     private const string ImageGlyph = "<rect x=\"55\" y=\"62\" width=\"146\" height=\"132\" rx=\"15\" fill=\"none\" stroke=\"#fff\" stroke-width=\"15\"/><circle cx=\"101\" cy=\"103\" r=\"14\" fill=\"#fff\"/><path d=\"M70 176l43-44 28 27 20-21 25 38\" fill=\"none\" stroke=\"#fff\" stroke-width=\"15\" stroke-linejoin=\"round\"/>";
     private const string FileGlyph = "<path d=\"M77 53h70l35 35v115H77zM147 53v36h35\" fill=\"none\" stroke=\"#fff\" stroke-width=\"15\" stroke-linejoin=\"round\"/><path d=\"M101 128h57M101 159h57\" stroke=\"#fff\" stroke-width=\"13\" stroke-linecap=\"round\"/>";
     private const string FilterGlyph = "<path d=\"M55 66h146l-56 63v57l-34 20v-77z\" fill=\"none\" stroke=\"#fff\" stroke-width=\"16\" stroke-linejoin=\"round\"/>";
+    private const string TerminalGlyph = "<path d=\"M68 96l44 32-44 32M132 160h56\" fill=\"none\" stroke=\"#fff\" stroke-width=\"16\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/>";
 }
 
 [MarkupExtensionReturnType(typeof(ImageSource))]

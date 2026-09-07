@@ -33,4 +33,20 @@ public sealed class ExternalEditorLauncherTests
         var hx = ExternalEditorLauncher.ResolveHelixPath();
         Assert.False(string.IsNullOrWhiteSpace(hx));
     }
+
+    [Fact]
+    public void OpenTerminalBatch_WithNullOrEmpty_ReturnsFalse()
+    {
+        Assert.False(ExternalEditorLauncher.OpenTerminalBatch(null!, "codex resume"));
+        Assert.False(ExternalEditorLauncher.OpenTerminalBatch([], "codex resume"));
+        Assert.False(ExternalEditorLauncher.OpenTerminalBatch(["C:\\Windows"], ""));
+        Assert.False(ExternalEditorLauncher.OpenTerminalBatch(["C:\\Windows"], "   "));
+    }
+
+    [Fact]
+    public void OpenTerminalBatch_WithNonExistentPath_ReturnsFalse()
+    {
+        var nonExistent = Path.Combine(Path.GetTempPath(), Guid.NewGuid().ToString("N"));
+        Assert.False(ExternalEditorLauncher.OpenTerminalBatch([nonExistent], "codex resume"));
+    }
 }

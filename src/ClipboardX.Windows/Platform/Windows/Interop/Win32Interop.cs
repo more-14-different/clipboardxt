@@ -72,6 +72,7 @@ internal static partial class Win32
     public const ushort VK_Z = 0x5A;
     public const ushort VK_G = 0x47;
     public const ushort VK_Q = 0x51;
+    public const ushort VK_T = 0x54;
     /// <summary>Keyboard「/ ?」键（US），RegisterHotKey 与 <see cref="AppSettings.BatchModeCycleHotkeyKey"/> 等使用。</summary>
     public const ushort VK_OEM_2 = 0xBF;
     public const uint VK_BACK = 0x08;

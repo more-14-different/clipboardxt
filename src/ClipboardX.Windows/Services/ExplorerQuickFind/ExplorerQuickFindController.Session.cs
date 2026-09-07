@@ -300,6 +300,8 @@ public sealed partial class ExplorerQuickFindController : IDisposable
         _window.ItemRevealRequested += OnItemRevealRequested;
         _window.OpenHelixRequested += OnOpenHelixRequested;
         _window.OpenZedRequested += OnOpenZedRequested;
+        _window.OpenCodexResumeRequested += OnOpenCodexResumeRequested;
+        _window.OpenAgyRequested += OnOpenAgyRequested;
         _window.FavoriteToggleRequested += OnFavoriteToggleRequested;
         _window.RecentRemoveRequested += OnRecentRemoveRequested;
         _window.FileTransferRequested += OnFileTransferRequested;
@@ -317,6 +319,8 @@ public sealed partial class ExplorerQuickFindController : IDisposable
             w.ItemRevealRequested -= OnItemRevealRequested;
             w.OpenHelixRequested -= OnOpenHelixRequested;
             w.OpenZedRequested -= OnOpenZedRequested;
+            w.OpenCodexResumeRequested -= OnOpenCodexResumeRequested;
+            w.OpenAgyRequested -= OnOpenAgyRequested;
             w.FavoriteToggleRequested -= OnFavoriteToggleRequested;
             w.RecentRemoveRequested -= OnRecentRemoveRequested;
             w.FileTransferRequested -= OnFileTransferRequested;
@@ -389,6 +393,24 @@ public sealed partial class ExplorerQuickFindController : IDisposable
         var path = _window?.GetSelectedFullPath();
         if (!string.IsNullOrEmpty(path))
             OnOpenZedRequested(path);
+    }
+
+    private void OnOpenCodexResumeRequested(IReadOnlyList<string> paths)
+    {
+        if (paths == null || paths.Count == 0) return;
+        foreach (var p in paths)
+            _itemData.RecordUse(p);
+        EndSession(rememberQuery: false);
+        _ = Task.Run(() => ExternalEditorLauncher.OpenWithCodexResume(paths));
+    }
+
+    private void OnOpenAgyRequested(IReadOnlyList<string> paths)
+    {
+        if (paths == null || paths.Count == 0) return;
+        foreach (var p in paths)
+            _itemData.RecordUse(p);
+        EndSession(rememberQuery: false);
+        _ = Task.Run(() => ExternalEditorLauncher.OpenWithAgy(paths));
     }
 
     private void OnFavoriteToggleRequested(string fullPath)

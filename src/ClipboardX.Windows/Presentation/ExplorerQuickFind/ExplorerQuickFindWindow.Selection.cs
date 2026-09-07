@@ -86,6 +86,19 @@ public partial class ExplorerQuickFindWindow
             ResultsList.SelectedItems.Cast<QuickFindResultItem>().Select(item => item.FullPath),
             GetSelectedFullPath());
 
+    public IReadOnlyList<string> GetSelectedFolderPaths()
+    {
+        var selectedItems = ResultsList.SelectedItems.Cast<QuickFindResultItem>().ToList();
+        if (selectedItems.Count == 0 && GetFocusedResultItem() is { } focused)
+            selectedItems.Add(focused);
+
+        return selectedItems
+            .Where(i => i.IsDirectory || Directory.Exists(i.FullPath))
+            .Select(i => i.FullPath)
+            .Distinct(StringComparer.OrdinalIgnoreCase)
+            .ToList();
+    }
+
     public string? GetFullPathByIndex(int index)
     {
         var targetLabel = (index + 1).ToString();
@@ -220,6 +233,18 @@ public partial class ExplorerQuickFindWindow
             ? "移除收藏"
             : "加入收藏");
 
+        var selectedFolders = GetSelectedFolderPaths();
+        var hasFolderSelection = selectedFolders.Count > 0;
+        var isBatchFolder = selectedFolders.Count > 1;
+
+        var codexLabel = isBatchFolder
+            ? $"{UiLanguage.T("codex resume (批量)")} ({selectedFolders.Count})"
+            : "codex resume";
+        var agyLabel = isBatchFolder
+            ? $"{UiLanguage.T("agy --dangerously-skip-permissions (批量)")} ({selectedFolders.Count})"
+            : "agy --dangerously-skip-permissions";
+        var terminalIcon = isBatchFolder ? CommandIconKind.Batch : CommandIconKind.Terminal;
+
         var items = new List<FloatingActionItem>
         {
             // Group 0: Primary open actions
@@ -255,6 +280,22 @@ public partial class ExplorerQuickFindWindow
                 gesture: "Alt+Z",
                 isEnabled: hasSelection,
                 action: ExecuteOpenZed),
+            new(
+                id: "codex_resume",
+                text: codexLabel,
+                group: 0,
+                iconKind: terminalIcon,
+                isVisible: hasFolderSelection,
+                isEnabled: hasFolderSelection,
+                action: ExecuteOpenCodexResume),
+            new(
+                id: "agy_skip_permissions",
+                text: agyLabel,
+                group: 0,
+                iconKind: terminalIcon,
+                isVisible: hasFolderSelection,
+                isEnabled: hasFolderSelection,
+                action: ExecuteOpenAgy),
 
             // Group 1: Transfers
             new(
@@ -325,6 +366,20 @@ public partial class ExplorerQuickFindWindow
         var path = GetSelectedFullPath();
         if (!string.IsNullOrEmpty(path))
             OpenZedRequested?.Invoke(path);
+    }
+
+    private void ExecuteOpenCodexResume()
+    {
+        var paths = GetSelectedFolderPaths();
+        if (paths.Count > 0)
+            OpenCodexResumeRequested?.Invoke(paths);
+    }
+
+    private void ExecuteOpenAgy()
+    {
+        var paths = GetSelectedFolderPaths();
+        if (paths.Count > 0)
+            OpenAgyRequested?.Invoke(paths);
     }
 
     private void ExecuteOpenResult()
