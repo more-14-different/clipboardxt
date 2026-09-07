@@ -253,12 +253,10 @@ public partial class FileDialogJumpPickerWindow
         int newFirstVisible = Math.Max(0, (int)(sv.VerticalOffset / itemHeight));
         if (newFirstVisible == _firstVisibleIndex) return;
 
-        int relSelection = Math.Max(0, ItemsList.SelectedIndex - _firstVisibleIndex);
+        // 仅同步当前首行与快速跳转序号显示。勿在此处改写 SelectedIndex：
+        // 方向键 / Ctrl+J/K/L + ScrollIntoView 会先更新选中再滚动；若在此处按「旧首行 + 新选中」重新推算并写入 SelectedIndex，
+        // 会把选中项错误推向更深处（导致掉出视口），并在持续按键时引发失控滚动。
         _firstVisibleIndex = newFirstVisible;
-
-        int newSel = Math.Clamp(newFirstVisible + relSelection, 0, _displayRows.Count - 1);
-        ItemsList.SelectedIndex = newSel;
-        _selectionCursor.SetMouseAnchor(_displayRows.Count, newSel);
 
         AssignVisibleQuickIndices(newFirstVisible);
         SyncJumpPreviewWithSelection();
