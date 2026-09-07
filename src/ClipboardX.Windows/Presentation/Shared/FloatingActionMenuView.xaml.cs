@@ -11,7 +11,8 @@ namespace ClipboardManager;
 
 /// <summary>
 /// 通用浮动菜单视图控件。
-/// 统一管理外层边框投影、行项渲染、基于分组的智能分割线计算，以及与 FloatingActionMenuController 的自动同步。
+/// 统一管理外层边框投影、行项渲染、基于分组的智能分割线计算、多级二级菜单生命周期，
+/// 以及与 FloatingActionMenuController 的自动同步。
 /// </summary>
 public partial class FloatingActionMenuView : UserControl
 {
@@ -27,9 +28,17 @@ public partial class FloatingActionMenuView : UserControl
         set => SetValue(MinMenuWidthProperty, value);
     }
 
+    public bool IsSubMenu { get; set; }
+
     internal FloatingActionMenuController? Controller { get; private set; }
 
-    private List<(Border Row, Action Action)> _currentNavItems = new();
+    private FloatingActionMenuView? _parentView;
+    private Popup? _subMenuPopup;
+    private FloatingActionMenuView? _subMenuView;
+    private FrameworkElement? _auxiliaryHost;
+    private Popup? _auxiliaryDetailsPopup;
+
+    private List<FloatingActionMenuController.ActionRowItem> _currentNavItems = new();
     private List<FloatingActionItem> _currentItems = new();
 
     public IReadOnlyList<FloatingActionItem> CurrentItems => _currentItems;
@@ -39,6 +48,12 @@ public partial class FloatingActionMenuView : UserControl
         InitializeComponent();
     }
 
+    public void SetAuxiliaryContext(FrameworkElement? host, Popup? detailsPopup)
+    {
+        _auxiliaryHost = host;
+        _auxiliaryDetailsPopup = detailsPopup;
+    }
+
     /// <summary>
     /// 绑定宿主 Popup，并初始化键盘/左右穿梭控制器。
     /// </summary>
@@ -46,9 +61,98 @@ public partial class FloatingActionMenuView : UserControl
     {
         if (popup == null) throw new ArgumentNullException(nameof(popup));
         Controller = new FloatingActionMenuController(popup);
+        popup.Closed += (_, _) => CloseSubMenu();
         if (_currentNavItems.Count > 0)
         {
             Controller.Rebuild(_currentNavItems);
+        }
+    }
+
+    private void EnsureSubMenu()
+    {
+        if (IsSubMenu || _subMenuPopup != null) return;
+
+        _subMenuPopup = new Popup
+        {
+            AllowsTransparency = true,
+            PopupAnimation = PopupAnimation.Fade,
+            StaysOpen = true,
+            Placement = PlacementMode.Custom
+        };
+
+        _subMenuView = new FloatingActionMenuView
+        {
+            IsSubMenu = true,
+            _parentView = this,
+            MinMenuWidth = Math.Max(200, MinMenuWidth - 30)
+        };
+
+        _subMenuPopup.Child = _subMenuView;
+        _subMenuView.BindPopup(_subMenuPopup);
+
+        if (Controller != null && _subMenuView.Controller != null)
+        {
+            Controller.ConnectChildController(
+                _subMenuView.Controller,
+                showSubMenu: (row, subItems) => ShowSubMenu(row, subItems),
+                closeSubMenu: () => CloseSubMenu(),
+                isSubMenuOpen: () => _subMenuPopup?.IsOpen == true);
+        }
+    }
+
+    private void ShowSubMenu(Border row, IReadOnlyList<FloatingActionItem> subItems)
+    {
+        if (IsSubMenu || _subMenuPopup == null || _subMenuView == null) return;
+
+        _subMenuView.SetItems(subItems);
+
+        var preferredSide = Controller?.CurrentSide ?? FloatingItemPopupPlacementCalculator.PopupSide.Right;
+
+        var placement = FloatingSubMenuPositioner.Position(
+            row,
+            this,
+            _subMenuPopup,
+            preferredSide,
+            _auxiliaryHost,
+            _auxiliaryDetailsPopup);
+
+        Controller?.UpdateSubMenuSide(placement.Side);
+        _subMenuView.Controller?.UpdateSide(placement.Side);
+
+        if (!_subMenuPopup.IsOpen)
+            _subMenuPopup.IsOpen = true;
+
+        FloatingSubMenuPositioner.Position(
+            row,
+            this,
+            _subMenuPopup,
+            preferredSide,
+            _auxiliaryHost,
+            _auxiliaryDetailsPopup);
+
+        // Requirement Content c: 二级菜单在 floating 显示 其子条目们 的同时，也高亮其中的 默认条目。
+        _subMenuView.Controller?.SelectIndex(0);
+        _subMenuView.Controller?.ApplyHighlight();
+    }
+
+    private void CloseSubMenu()
+    {
+        if (_subMenuPopup != null && _subMenuPopup.IsOpen)
+        {
+            _subMenuPopup.IsOpen = false;
+        }
+    }
+
+    internal void CloseSubMenuAndParent()
+    {
+        CloseSubMenu();
+        if (_parentView != null)
+        {
+            _parentView.CloseSubMenuAndParent();
+        }
+        else if (Controller?.MenuPopup != null)
+        {
+            Controller.MenuPopup.IsOpen = false;
         }
     }
 
@@ -64,8 +168,13 @@ public partial class FloatingActionMenuView : UserControl
         var visibleItems = _currentItems.Where(i => i.IsVisible).ToList();
         if (visibleItems.Count == 0)
         {
-            Controller?.Rebuild([]);
+            Controller?.Rebuild(Array.Empty<FloatingActionMenuController.ActionRowItem>());
             return;
+        }
+
+        if (!IsSubMenu && visibleItems.Any(i => i.HasSubItems))
+        {
+            EnsureSubMenu();
         }
 
         var groups = visibleItems
@@ -94,17 +203,23 @@ public partial class FloatingActionMenuView : UserControl
                 var row = CreateRowElement(item);
                 ItemsHost.Children.Add(row);
 
-                var action = item.Action;
-                if (action != null)
-                {
-                    _currentNavItems.Add((row, () =>
+                var action = item.Action ?? (item.HasSubItems && item.SubItems is { Count: > 0 } subs ? subs[0].Action : null);
+                var visibleSubItems = item.SubItems?.Where(s => s.IsVisible).ToList();
+
+                _currentNavItems.Add(new FloatingActionMenuController.ActionRowItem(
+                    row,
+                    () =>
                     {
                         if (item.IsEnabled)
                         {
-                            action();
+                            action?.Invoke();
+                            if (IsSubMenu)
+                            {
+                                CloseSubMenuAndParent();
+                            }
                         }
-                    }));
-                }
+                    },
+                    visibleSubItems));
             }
         }
 
@@ -120,6 +235,7 @@ public partial class FloatingActionMenuView : UserControl
         var grid = new Grid { MinWidth = MinMenuWidth };
         grid.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
         grid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
+        grid.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
         grid.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
 
         if (item.IconKind.HasValue || item.IsBatch)
@@ -179,14 +295,50 @@ public partial class FloatingActionMenuView : UserControl
             grid.Children.Add(gesture);
         }
 
+        if (item.HasSubItems)
+        {
+            var arrow = new TextBlock
+            {
+                Text = "›",
+                FontSize = 14,
+                FontWeight = FontWeights.SemiBold,
+                Margin = new Thickness(8, 0, 2, 0),
+                VerticalAlignment = VerticalAlignment.Center
+            };
+            Grid.SetColumn(arrow, 3);
+            arrow.SetResourceReference(TextBlock.StyleProperty, "FloatingActionGestureStyle");
+            grid.Children.Add(arrow);
+        }
+
         row.Child = grid;
+
+        row.MouseEnter += (s, e) =>
+        {
+            if (IsSubMenu && _parentView?.Controller != null && Controller != null)
+            {
+                int idx = _currentNavItems.FindIndex(n => n.Row == row);
+                if (idx >= 0)
+                {
+                    _parentView.Controller.ActivateChildFromMouse(Controller, idx);
+                }
+            }
+            else if (!IsSubMenu)
+            {
+                Controller?.NotifyChildDeactivated();
+            }
+        };
 
         row.MouseLeftButtonUp += (s, e) =>
         {
             e.Handled = true;
-            if (item.IsEnabled && item.Action != null)
+            if (item.IsEnabled)
             {
-                item.Action();
+                var act = item.Action ?? (item.HasSubItems && item.SubItems is { Count: > 0 } subs ? subs[0].Action : null);
+                act?.Invoke();
+                if (IsSubMenu)
+                {
+                    CloseSubMenuAndParent();
+                }
             }
         };
 

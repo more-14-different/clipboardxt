@@ -67,25 +67,63 @@ public partial class PopupWindow
         var starLabel = UiLanguage.FormatBatch(starText, batchCount);
         var deleteText = UiLanguage.FormatBatch("删除", batchCount);
 
-        ContextMenuView.SetItems([
-            // Group 0: 基础粘贴
-            new("paste", pasteText, pasteHotkey, CommandIconKind.Paste, group: 0, ActivateCtxPaste, isBatch: isBatch),
-            new("line_paste", linePasteText, "Alt+Enter", null, group: 0, ActivateCtxLinePaste, isVisible: policy.ShowLinePaste, isBatch: isBatch),
-            new("soft_line_paste", softLinePasteText, "Shift+Enter", null, group: 0, ActivateCtxSoftLinePaste, isVisible: policy.ShowSoftLinePaste, isBatch: isBatch),
-            new("open_urls", openUrlsText, "Alt+Shift+Enter", CommandIconKind.OpenUrl, group: 0, ActivateCtxOpenUrls, isVisible: policy.ShowOpenUrls, isBatch: isBatch),
+        var menuItems = new List<FloatingActionItem>();
 
-            // Group 1: 文件与流转导出
-            new("paste_as_file", pasteAsFileText, pasteAsFileHotkey, CommandIconKind.Folder, group: 1, ActivateCtxPasteAsFile, isVisible: policy.ShowPasteAsFile, isBatch: isBatch),
-            new("export_to", exportToText, exportToHotkey, CommandIconKind.Folder, group: 1, ActivateCtxExportTo, isVisible: policy.ShowPasteAsFile, isBatch: isBatch),
-            new("paste_json_file", "粘贴为 JSON 文件（资源管理器）", pasteJsonHotkey, CommandIconKind.Json, group: 1, ActivateCtxPasteJsonFile, isVisible: isJson),
+        // Group 0: 基础粘贴
+        menuItems.Add(new("paste", pasteText, pasteHotkey, CommandIconKind.Paste, group: 0, ActivateCtxPaste, isBatch: isBatch));
 
-            // Group 2: 条目编辑与短语收藏
-            new("edit_text", "编辑文本", editTextHotkey, CommandIconKind.Edit, group: 2, ActivateCtxEditText, isVisible: entry.Type == EntryType.Text && !isBatch),
-            new("shortcut", shortcutText, shortcutHotkey, CommandIconKind.QuickPhrase, group: 2, ActivateCtxShortcut, isVisible: !isBatch),
-            new("star", starLabel, starHotkey, CommandIconKind.Favorite, group: 2, ActivateCtxStar, isVisible: !entry.IsQuickPaste, isBatch: isBatch),
+        var linePasteSubItems = new List<FloatingActionItem>();
+        if (policy.ShowLinePaste)
+            linePasteSubItems.Add(new("line_paste", linePasteText, "Alt+Enter", null, group: 0, ActivateCtxLinePaste, isBatch: isBatch));
+        if (policy.ShowSoftLinePaste)
+            linePasteSubItems.Add(new("soft_line_paste", softLinePasteText, "Shift+Enter", null, group: 0, ActivateCtxSoftLinePaste, isBatch: isBatch));
 
-            // Group 3: 危险删除操作
-            new("delete", deleteText, deleteHotkey, CommandIconKind.Delete, group: 3, ActivateCtxDelete, isDestructive: true, isBatch: isBatch)
-        ]);
+        if (linePasteSubItems.Count > 1)
+        {
+            menuItems.Add(new("line_paste_group", UiLanguage.FormatBatch("逐项粘贴", batchCount), null, CommandIconKind.Paste, group: 0, isBatch: isBatch, subItems: linePasteSubItems));
+        }
+        else if (linePasteSubItems.Count == 1)
+        {
+            menuItems.Add(linePasteSubItems[0]);
+        }
+
+        if (policy.ShowOpenUrls)
+        {
+            menuItems.Add(new("open_urls", openUrlsText, "Alt+Shift+Enter", CommandIconKind.OpenUrl, group: 0, ActivateCtxOpenUrls, isBatch: isBatch));
+        }
+
+        // Group 1: 文件与流转导出
+        var fileExportSubItems = new List<FloatingActionItem>();
+        if (policy.ShowPasteAsFile)
+        {
+            fileExportSubItems.Add(new("paste_as_file", pasteAsFileText, pasteAsFileHotkey, CommandIconKind.Folder, group: 1, ActivateCtxPasteAsFile, isBatch: isBatch));
+            fileExportSubItems.Add(new("export_to", exportToText, exportToHotkey, CommandIconKind.Folder, group: 1, ActivateCtxExportTo, isBatch: isBatch));
+        }
+        if (isJson)
+        {
+            fileExportSubItems.Add(new("paste_json_file", "粘贴为 JSON 文件（资源管理器）", pasteJsonHotkey, CommandIconKind.Json, group: 1, ActivateCtxPasteJsonFile));
+        }
+
+        if (fileExportSubItems.Count > 1)
+        {
+            menuItems.Add(new("file_export_group", UiLanguage.FormatBatch("文件导出", batchCount), null, CommandIconKind.Folder, group: 1, isBatch: isBatch, subItems: fileExportSubItems));
+        }
+        else if (fileExportSubItems.Count == 1)
+        {
+            menuItems.Add(fileExportSubItems[0]);
+        }
+
+        // Group 2: 条目编辑与短语收藏
+        if (entry.Type == EntryType.Text && !isBatch)
+            menuItems.Add(new("edit_text", "编辑文本", editTextHotkey, CommandIconKind.Edit, group: 2, ActivateCtxEditText));
+        if (!isBatch)
+            menuItems.Add(new("shortcut", shortcutText, shortcutHotkey, CommandIconKind.QuickPhrase, group: 2, ActivateCtxShortcut));
+        if (!entry.IsQuickPaste)
+            menuItems.Add(new("star", starLabel, starHotkey, CommandIconKind.Favorite, group: 2, ActivateCtxStar, isBatch: isBatch));
+
+        // Group 3: 危险删除操作
+        menuItems.Add(new("delete", deleteText, deleteHotkey, CommandIconKind.Delete, group: 3, ActivateCtxDelete, isDestructive: true, isBatch: isBatch));
+
+        ContextMenuView.SetItems(menuItems);
     }
 }

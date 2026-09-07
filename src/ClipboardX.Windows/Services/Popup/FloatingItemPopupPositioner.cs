@@ -132,6 +132,10 @@ internal static class FloatingItemPopupPositioner
             gap);
 
         SetPopupSide(actionsPopup, layout.Actions.Side);
+        if (actionsPopup.Child is FloatingActionMenuView menuView)
+        {
+            menuView.SetAuxiliaryContext(host, detailsPopup);
+        }
         Apply(actionsPopup, anchor, anchorTopLeft, layout.Actions.Bounds, toDevice);
         if (detailsVisible && detailsPopup != null && layout.Details is { } details)
         {

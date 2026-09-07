@@ -18,6 +18,8 @@ public sealed record FloatingActionItem
     public bool IsEnabled { get; init; } = true;
     public bool IsDestructive { get; init; } = false;
     public bool IsBatch { get; init; } = false;
+    public System.Collections.Generic.IReadOnlyList<FloatingActionItem>? SubItems { get; init; }
+    public bool HasSubItems => SubItems != null && SubItems.Count > 0;
 
     public FloatingActionItem()
     {
@@ -33,17 +35,19 @@ public sealed record FloatingActionItem
         bool isVisible = true,
         bool isEnabled = true,
         bool isDestructive = false,
-        bool isBatch = false)
+        bool isBatch = false,
+        System.Collections.Generic.IReadOnlyList<FloatingActionItem>? subItems = null)
     {
         Id = id;
         Text = text;
         Gesture = gesture;
         IconKind = iconKind;
         Group = group;
-        Action = action;
+        Action = action ?? (subItems != null && subItems.Count > 0 ? subItems[0].Action : null);
         IsVisible = isVisible;
         IsEnabled = isEnabled;
         IsDestructive = isDestructive;
         IsBatch = isBatch;
+        SubItems = subItems;
     }
 }

@@ -308,77 +308,111 @@ public partial class ExplorerQuickFindWindow
                 isBatch: isBatchSelection,
                 action: ExecuteOpenZed),
             new(
-                id: "open_rio",
+                id: "open_rio_group",
                 text: rioLabel,
                 group: 0,
                 iconKind: CommandIconKind.Terminal,
                 isVisible: hasFolderSelection,
                 isEnabled: hasFolderSelection,
                 isBatch: isBatchFolder,
-                action: ExecuteOpenRio),
+                subItems:
+                [
+                    new(
+                        id: "open_rio",
+                        text: rioLabel,
+                        iconKind: CommandIconKind.Terminal,
+                        isVisible: hasFolderSelection,
+                        isEnabled: hasFolderSelection,
+                        isBatch: isBatchFolder,
+                        action: ExecuteOpenRio),
+                    new(
+                        id: "open_rio_admin",
+                        text: rioAdminLabel,
+                        iconKind: CommandIconKind.Terminal,
+                        isVisible: hasFolderSelection,
+                        isEnabled: hasFolderSelection,
+                        isBatch: isBatchFolder,
+                        action: ExecuteOpenRioAdmin)
+                ]),
             new(
-                id: "open_rio_admin",
-                text: rioAdminLabel,
-                group: 0,
-                iconKind: CommandIconKind.Terminal,
-                isVisible: hasFolderSelection,
-                isEnabled: hasFolderSelection,
-                isBatch: isBatchFolder,
-                action: ExecuteOpenRioAdmin),
-            new(
-                id: "codex_resume",
+                id: "codex_resume_group",
                 text: codexLabel,
                 group: 0,
                 iconKind: CommandIconKind.Terminal,
                 isVisible: hasFolderSelection,
                 isEnabled: hasFolderSelection,
                 isBatch: isBatchFolder,
-                action: ExecuteOpenCodexResume),
+                subItems:
+                [
+                    new(
+                        id: "codex_resume",
+                        text: codexLabel,
+                        iconKind: CommandIconKind.Terminal,
+                        isVisible: hasFolderSelection,
+                        isEnabled: hasFolderSelection,
+                        isBatch: isBatchFolder,
+                        action: ExecuteOpenCodexResume),
+                    new(
+                        id: "codex_resume_admin",
+                        text: codexAdminLabel,
+                        iconKind: CommandIconKind.Terminal,
+                        isVisible: hasFolderSelection,
+                        isEnabled: hasFolderSelection,
+                        isBatch: isBatchFolder,
+                        action: ExecuteOpenCodexResumeAdmin)
+                ]),
             new(
-                id: "codex_resume_admin",
-                text: codexAdminLabel,
-                group: 0,
-                iconKind: CommandIconKind.Terminal,
-                isVisible: hasFolderSelection,
-                isEnabled: hasFolderSelection,
-                isBatch: isBatchFolder,
-                action: ExecuteOpenCodexResumeAdmin),
-            new(
-                id: "agy_skip_permissions",
+                id: "agy_skip_permissions_group",
                 text: agyLabel,
                 group: 0,
                 iconKind: CommandIconKind.Terminal,
                 isVisible: hasFolderSelection,
                 isEnabled: hasFolderSelection,
                 isBatch: isBatchFolder,
-                action: ExecuteOpenAgy),
-            new(
-                id: "agy_skip_permissions_admin",
-                text: agyAdminLabel,
-                group: 0,
-                iconKind: CommandIconKind.Terminal,
-                isVisible: hasFolderSelection,
-                isEnabled: hasFolderSelection,
-                isBatch: isBatchFolder,
-                action: ExecuteOpenAgyAdmin),
+                subItems:
+                [
+                    new(
+                        id: "agy_skip_permissions",
+                        text: agyLabel,
+                        iconKind: CommandIconKind.Terminal,
+                        isVisible: hasFolderSelection,
+                        isEnabled: hasFolderSelection,
+                        isBatch: isBatchFolder,
+                        action: ExecuteOpenAgy),
+                    new(
+                        id: "agy_skip_permissions_admin",
+                        text: agyAdminLabel,
+                        iconKind: CommandIconKind.Terminal,
+                        isVisible: hasFolderSelection,
+                        isEnabled: hasFolderSelection,
+                        isBatch: isBatchFolder,
+                        action: ExecuteOpenAgyAdmin)
+                ]),
 
             // Group 1: Transfers
             new(
-                id: "copy_to",
-                text: copyLabel,
+                id: "file_transfer_group",
+                text: UiLanguage.FormatBatch("文件流转", selectedCount),
                 group: 1,
-                gesture: copyGesture,
                 isEnabled: hasTransferSelection,
                 isBatch: isBatchSelection,
-                action: () => RequestFileTransfer(ShellFileTransferOperation.Copy)),
-            new(
-                id: "move_to",
-                text: moveLabel,
-                group: 1,
-                gesture: moveGesture,
-                isEnabled: hasTransferSelection,
-                isBatch: isBatchSelection,
-                action: () => RequestFileTransfer(ShellFileTransferOperation.Move)),
+                subItems:
+                [
+                    new(
+                        id: "copy_to",
+                        text: copyLabel,
+                        gesture: copyGesture,
+                        isEnabled: hasTransferSelection,
+                        isBatch: isBatchSelection,
+                        action: () => RequestFileTransfer(ShellFileTransferOperation.Copy)),
+                    new(
+                        id: "move_to",
+                        text: moveLabel,
+                        gesture: moveGesture,
+                        isEnabled: hasTransferSelection,
+                        isBatch: isBatchSelection,
+                        action: () => RequestFileTransfer(ShellFileTransferOperation.Move))
+                ]),
 
             // Group 2: Favorites & Recents
             new(
