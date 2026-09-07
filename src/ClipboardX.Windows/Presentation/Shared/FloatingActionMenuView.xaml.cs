@@ -60,8 +60,15 @@ public partial class FloatingActionMenuView : UserControl
     public void BindPopup(Popup popup)
     {
         if (popup == null) throw new ArgumentNullException(nameof(popup));
-        Controller = new FloatingActionMenuController(popup);
+        Controller = new FloatingActionMenuController(popup, this);
         popup.Closed += (_, _) => CloseSubMenu();
+        if (_subMenuView?.Controller != null)
+        {
+            Controller.ConnectChildController(
+                _subMenuView.Controller,
+                showSubMenu: (row, subItems) => ShowSubMenu(row, subItems),
+                closeSubMenu: () => CloseSubMenu());
+        }
         if (_currentNavItems.Count > 0)
         {
             Controller.Rebuild(_currentNavItems);
@@ -95,9 +102,114 @@ public partial class FloatingActionMenuView : UserControl
             Controller.ConnectChildController(
                 _subMenuView.Controller,
                 showSubMenu: (row, subItems) => ShowSubMenu(row, subItems),
-                closeSubMenu: () => CloseSubMenu(),
-                isSubMenuOpen: () => _subMenuPopup?.IsOpen == true);
+                closeSubMenu: () => CloseSubMenu());
         }
+    }
+
+    public static bool MatchesGesture(string? gesture, uint vkCode, bool ctrl, bool alt, bool shift)
+    {
+        if (string.IsNullOrWhiteSpace(gesture)) return false;
+
+        var parts = gesture.Split('+', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
+        if (parts.Length == 0) return false;
+
+        bool reqCtrl = false;
+        bool reqAlt = false;
+        bool reqShift = false;
+        string? keyToken = null;
+
+        foreach (var part in parts)
+        {
+            if (string.Equals(part, "Ctrl", StringComparison.OrdinalIgnoreCase)
+                || string.Equals(part, "Control", StringComparison.OrdinalIgnoreCase))
+                reqCtrl = true;
+            else if (string.Equals(part, "Alt", StringComparison.OrdinalIgnoreCase))
+                reqAlt = true;
+            else if (string.Equals(part, "Shift", StringComparison.OrdinalIgnoreCase))
+                reqShift = true;
+            else
+                keyToken = part;
+        }
+
+        if (ctrl != reqCtrl || alt != reqAlt || shift != reqShift)
+            return false;
+
+        if (string.IsNullOrEmpty(keyToken))
+            return false;
+
+        if (keyToken.Length == 1)
+        {
+            char ch = char.ToUpperInvariant(keyToken[0]);
+            if (ch is >= 'A' and <= 'Z' or >= '0' and <= '9')
+                return vkCode == (uint)ch;
+        }
+
+        if (string.Equals(keyToken, "Enter", StringComparison.OrdinalIgnoreCase)
+            || string.Equals(keyToken, "Return", StringComparison.OrdinalIgnoreCase))
+            return vkCode == Win32.VK_RETURN;
+
+        if (string.Equals(keyToken, "Delete", StringComparison.OrdinalIgnoreCase)
+            || string.Equals(keyToken, "Del", StringComparison.OrdinalIgnoreCase))
+            return vkCode == Win32.VK_DELETE;
+
+        if (string.Equals(keyToken, "F1", StringComparison.OrdinalIgnoreCase))
+            return vkCode == Win32.VK_F1;
+
+        return false;
+    }
+
+    /// <summary>
+    /// 无论条目位于一级菜单还是二级子菜单，只要配置了快捷键且按键匹配，均可直接触发执行。
+    /// </summary>
+    public bool TryExecuteGesture(uint vkCode, bool ctrl, bool alt, bool shift)
+    {
+        foreach (var item in _currentItems)
+        {
+            if (!item.IsVisible || !item.IsEnabled) continue;
+
+            if (MatchesGesture(item.Gesture, vkCode, ctrl, alt, shift))
+            {
+                var action = item.Action ?? (item.HasSubItems && item.SubItems is { Count: > 0 } subs ? subs[0].Action : null);
+                if (action != null)
+                {
+                    RunOnDispatcher(() =>
+                    {
+                        action();
+                        CloseSubMenuAndParent();
+                    });
+                    return true;
+                }
+            }
+
+            if (item.SubItems != null)
+            {
+                foreach (var sub in item.SubItems)
+                {
+                    if (sub.IsVisible && sub.IsEnabled && MatchesGesture(sub.Gesture, vkCode, ctrl, alt, shift))
+                    {
+                        if (sub.Action != null)
+                        {
+                            RunOnDispatcher(() =>
+                            {
+                                sub.Action();
+                                CloseSubMenuAndParent();
+                            });
+                            return true;
+                        }
+                    }
+                }
+            }
+        }
+
+        return false;
+    }
+
+    private void RunOnDispatcher(Action action)
+    {
+        if (Dispatcher.CheckAccess())
+            action();
+        else
+            Dispatcher.BeginInvoke(action);
     }
 
     private void ShowSubMenu(Border row, IReadOnlyList<FloatingActionItem> subItems)

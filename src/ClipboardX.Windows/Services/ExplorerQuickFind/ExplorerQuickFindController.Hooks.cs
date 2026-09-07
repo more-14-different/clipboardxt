@@ -372,6 +372,12 @@ public sealed partial class ExplorerQuickFindController : IDisposable
             }
         }
 
+        if (_window != null && _window.ResultActionMenuView.TryExecuteGesture(kb.vkCode, ctrl, alt, shift))
+        {
+            _dispatcher.BeginInvoke(EndSession);
+            return SuppressPhysicalKeyDown(kb.vkCode, forwardKeyUpToNextHook: true);
+        }
+
         if (ctrl || alt || win)
         {
             _dispatcher.BeginInvoke(EndSession);

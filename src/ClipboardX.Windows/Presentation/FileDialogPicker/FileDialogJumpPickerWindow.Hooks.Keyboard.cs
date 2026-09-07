@@ -143,6 +143,11 @@ public partial class FileDialogJumpPickerWindow
                     DispatcherPriority.Input);
                 return SuppressPhysicalKeyDown(kb.vkCode);
             }
+
+            if (JumpActionMenuView.TryExecuteGesture(kb.vkCode, modifiers.Control, modifiers.Alt, modifiers.Shift))
+            {
+                return SuppressPhysicalKeyDown(kb.vkCode);
+            }
         }
         catch
         {

@@ -103,12 +103,10 @@ public sealed class FloatingSubMenuNavigationTests
                 new FloatingActionMenuController.ActionRowItem(subRow1, () => sub1Executed = true)
             ]);
 
-            bool subMenuOpen = true;
             l1Controller.ConnectChildController(
                 l2Controller,
-                showSubMenu: (_, _) => subMenuOpen = true,
-                closeSubMenu: () => subMenuOpen = false,
-                isSubMenuOpen: () => subMenuOpen);
+                showSubMenu: (_, _) => { },
+                closeSubMenu: () => { });
 
             var parentRow = new Border();
             l1Controller.Rebuild([
@@ -162,12 +160,10 @@ public sealed class FloatingSubMenuNavigationTests
                 new FloatingActionMenuController.ActionRowItem(subRow1, () => { })
             ]);
 
-            bool subMenuOpen = true;
             l1Controller.ConnectChildController(
                 l2Controller,
-                showSubMenu: (_, _) => subMenuOpen = true,
-                closeSubMenu: () => subMenuOpen = false,
-                isSubMenuOpen: () => subMenuOpen);
+                showSubMenu: (_, _) => { },
+                closeSubMenu: () => { });
 
             var parentRow = new Border();
             l1Controller.Rebuild([
@@ -220,12 +216,10 @@ public sealed class FloatingSubMenuNavigationTests
                 new FloatingActionMenuController.ActionRowItem(subRow1, () => { })
             ]);
 
-            bool subMenuOpen = true;
             l1Controller.ConnectChildController(
                 l2Controller,
-                showSubMenu: (_, _) => subMenuOpen = true,
-                closeSubMenu: () => subMenuOpen = false,
-                isSubMenuOpen: () => subMenuOpen);
+                showSubMenu: (_, _) => { },
+                closeSubMenu: () => { });
 
             var parentRow = new Border();
             l1Controller.Rebuild([
@@ -240,10 +234,62 @@ public sealed class FloatingSubMenuNavigationTests
             l1Controller.TryHandleMenuKey(Win32.VK_RIGHT, out _);
             Assert.True(l2Controller.IsNavigationActive);
 
-            // 按 Escape 退出二级菜单，焦点回到一级菜单
+            // 在子菜单中按 Escape：退回一级菜单
             Assert.True(l1Controller.TryHandleMenuKey(Win32.VK_ESCAPE, out _));
             Assert.False(l2Controller.IsNavigationActive);
             Assert.True(l1Controller.IsNavigationActive);
+        });
+    }
+
+    [Fact]
+    public void MatchesGesture_ParsesAndMatchesVariousKeyCombinations()
+    {
+        // Alt+H
+        Assert.True(FloatingActionMenuView.MatchesGesture("Alt+H", 0x48, ctrl: false, alt: true, shift: false));
+        Assert.False(FloatingActionMenuView.MatchesGesture("Alt+H", 0x48, ctrl: true, alt: true, shift: false));
+        Assert.False(FloatingActionMenuView.MatchesGesture("Alt+H", 0x5A, ctrl: false, alt: true, shift: false));
+
+        // Alt+Z
+        Assert.True(FloatingActionMenuView.MatchesGesture("Alt+Z", 0x5A, ctrl: false, alt: true, shift: false));
+
+        // Ctrl+Alt+D
+        Assert.True(FloatingActionMenuView.MatchesGesture("Ctrl+Alt+D", 0x44, ctrl: true, alt: true, shift: false));
+
+        // Alt+Enter
+        Assert.True(FloatingActionMenuView.MatchesGesture("Alt+Enter", Win32.VK_RETURN, ctrl: false, alt: true, shift: false));
+    }
+
+    [Fact]
+    public void TryExecuteGesture_ExecutesNestedSubItemDirectlyEvenIfSubMenuClosed()
+    {
+        RunInSta(() =>
+        {
+            var menuView = new FloatingActionMenuView();
+            bool helixExecuted = false;
+            bool zedExecuted = false;
+
+            var items = new List<FloatingActionItem>
+            {
+                new(
+                    id: "open_editor_group",
+                    text: "用 Zed 打开",
+                    subItems:
+                    [
+                        new("open_zed", "用 Zed 打开", gesture: "Alt+Z", action: () => zedExecuted = true),
+                        new("open_helix", "用 Helix 打开", gesture: "Alt+H", action: () => helixExecuted = true)
+                    ])
+            };
+
+            menuView.SetItems(items);
+
+            // 即使二级菜单未展开，按下 Alt+H 必须直接触发 Helix 命令！
+            Assert.True(menuView.TryExecuteGesture(0x48, ctrl: false, alt: true, shift: false));
+            Assert.True(helixExecuted);
+            Assert.False(zedExecuted);
+
+            // 按下 Alt+Z 必须直接触发 Zed 命令！
+            Assert.True(menuView.TryExecuteGesture(0x5A, ctrl: false, alt: true, shift: false));
+            Assert.True(zedExecuted);
         });
     }
 

@@ -290,23 +290,33 @@ public partial class ExplorerQuickFindWindow
                 isBatch: isBatchSelection,
                 action: ExecuteActivateResult),
             new(
-                id: "open_helix",
-                text: helixLabel,
-                group: 0,
-                iconKind: CommandIconKind.Text,
-                gesture: "Alt+H",
-                isEnabled: hasSelection,
-                isBatch: isBatchSelection,
-                action: ExecuteOpenHelix),
-            new(
-                id: "open_zed",
+                id: "open_editor_group",
                 text: zedLabel,
                 group: 0,
                 iconKind: CommandIconKind.Edit,
-                gesture: "Alt+Z",
                 isEnabled: hasSelection,
                 isBatch: isBatchSelection,
-                action: ExecuteOpenZed),
+                subItems:
+                [
+                    new(
+                        id: "open_zed",
+                        text: zedLabel,
+                        group: 0,
+                        iconKind: CommandIconKind.Edit,
+                        gesture: "Alt+Z",
+                        isEnabled: hasSelection,
+                        isBatch: isBatchSelection,
+                        action: ExecuteOpenZed),
+                    new(
+                        id: "open_helix",
+                        text: helixLabel,
+                        group: 0,
+                        iconKind: CommandIconKind.Text,
+                        gesture: "Alt+H",
+                        isEnabled: hasSelection,
+                        isBatch: isBatchSelection,
+                        action: ExecuteOpenHelix)
+                ]),
             new(
                 id: "open_rio_group",
                 text: rioLabel,

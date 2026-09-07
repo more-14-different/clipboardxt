@@ -20,9 +20,11 @@ internal sealed class FloatingActionMenuController
     internal sealed record ActionRowItem(Border Row, Action Action, IReadOnlyList<FloatingActionItem>? SubItems = null);
 
     private readonly Popup _menuPopup;
+    private readonly FloatingActionMenuView? _menuView;
     private readonly CyclicMenuNavigator<ActionRowItem> _navigator = new();
     private volatile bool _isNavigationActive;
     private volatile bool _isOpen;
+    private volatile bool _isSubMenuOpen;
     private volatile int _itemCount;
     private volatile FloatingItemPopupPlacementCalculator.PopupSide _currentSide =
         FloatingItemPopupPlacementCalculator.PopupSide.Right;
@@ -33,12 +35,13 @@ internal sealed class FloatingActionMenuController
     private FloatingActionMenuController? _activeChildController;
     private Action<Border, IReadOnlyList<FloatingActionItem>>? _showSubMenu;
     private Action? _closeSubMenu;
-    private Func<bool>? _isSubMenuOpen;
-    private FloatingItemPopupPlacementCalculator.PopupSide _subMenuSide =
+    private volatile FloatingItemPopupPlacementCalculator.PopupSide _subMenuSide =
         FloatingItemPopupPlacementCalculator.PopupSide.Right;
 
     public Popup MenuPopup => _menuPopup;
     public bool IsNavigationActive => _isNavigationActive;
+    public bool IsOpen => _isOpen;
+    public bool IsSubMenuOpen => _isSubMenuOpen;
     public int Count => _itemCount;
     public FloatingItemPopupPlacementCalculator.PopupSide CurrentSide => _currentSide;
     public FloatingItemPopupPlacementCalculator.PopupSide SubMenuSide => _subMenuSide;
@@ -47,9 +50,10 @@ internal sealed class FloatingActionMenuController
     public event Action? Activated;
     public event Action? Deactivated;
 
-    public FloatingActionMenuController(Popup menuPopup)
+    public FloatingActionMenuController(Popup menuPopup, FloatingActionMenuView? menuView = null)
     {
         _menuPopup = menuPopup ?? throw new ArgumentNullException(nameof(menuPopup));
+        _menuView = menuView;
         _isOpen = menuPopup.IsOpen;
         _currentSide = FloatingItemPopupPositioner.GetPopupSide(menuPopup);
         menuPopup.SetValue(FloatingItemPopupPositioner.ActionMenuControllerProperty, this);
@@ -57,6 +61,7 @@ internal sealed class FloatingActionMenuController
         _menuPopup.Closed += (_, _) =>
         {
             _isOpen = false;
+            _isSubMenuOpen = false;
             DeactivateNavigation();
         };
     }
@@ -64,14 +69,12 @@ internal sealed class FloatingActionMenuController
     public void ConnectChildController(
         FloatingActionMenuController child,
         Action<Border, IReadOnlyList<FloatingActionItem>> showSubMenu,
-        Action closeSubMenu,
-        Func<bool> isSubMenuOpen)
+        Action closeSubMenu)
     {
         _childController = child ?? throw new ArgumentNullException(nameof(child));
         child._parentController = this;
         _showSubMenu = showSubMenu;
         _closeSubMenu = closeSubMenu;
-        _isSubMenuOpen = isSubMenuOpen;
     }
 
     public void UpdateSide(FloatingItemPopupPlacementCalculator.PopupSide side)
@@ -114,7 +117,6 @@ internal sealed class FloatingActionMenuController
         });
     }
 
-    // 兼容原有二元元组重载
     public void Rebuild(IEnumerable<(Border Row, Action Action)> items)
     {
         var converted = new List<ActionRowItem>();
@@ -138,7 +140,6 @@ internal sealed class FloatingActionMenuController
 
                 if (_parentController == null)
                 {
-                    // 一级菜单下鼠标悬浮激活视觉高亮，展开二级菜单（若有）
                     _activeChildController?.DeactivateNavigation();
                     _activeChildController = null;
                 }
@@ -182,10 +183,12 @@ internal sealed class FloatingActionMenuController
             {
                 if (selected.SubItems is { Count: > 0 } subItems)
                 {
+                    _isSubMenuOpen = true;
                     _showSubMenu?.Invoke(selected.Row, subItems);
                 }
                 else
                 {
+                    _isSubMenuOpen = false;
                     _closeSubMenu?.Invoke();
                 }
             }
@@ -202,6 +205,7 @@ internal sealed class FloatingActionMenuController
             }
             if (_parentController == null)
             {
+                _isSubMenuOpen = false;
                 _closeSubMenu?.Invoke();
             }
         });
@@ -232,6 +236,7 @@ internal sealed class FloatingActionMenuController
     {
         if (!_isNavigationActive) return;
         _isNavigationActive = false;
+        _isSubMenuOpen = false;
         RunOnDispatcher(() =>
         {
             if (_activeChildController != null)
@@ -254,9 +259,11 @@ internal sealed class FloatingActionMenuController
             return;
         }
 
+        // 立即在调用线程更新选择索引，防止高频钩子与 UI 调度产生状态不同步
+        _navigator.Move(delta);
+
         RunOnDispatcher(() =>
         {
-            if (!_navigator.Move(delta)) return;
             ApplyHighlight();
         });
     }
@@ -317,10 +324,6 @@ internal sealed class FloatingActionMenuController
             ? vkCode == Win32.VK_LEFT
             : vkCode == Win32.VK_RIGHT;
 
-    /// <summary>
-    /// 判断主面板按下方向键时，是否满足进入浮层菜单的流转条件。
-    /// 当有搜索框且正在输入时，优先保证文字光标移动；只有在到达对应边界或无搜索词时才流转。
-    /// </summary>
     public bool CanActivateFromMain(uint vkCode, SearchEditorState? searchEditor)
     {
         if (!_isOpen || _itemCount == 0)
@@ -345,7 +348,7 @@ internal sealed class FloatingActionMenuController
     }
 
     /// <summary>
-    /// 处理菜单激活状态下的键盘输入（上下导航、回车激活、Esc退出、多级对称方向键流转）。
+    /// 处理菜单激活状态下的键盘输入（快捷键透传执行、上下导航、回车激活、Esc退出、多级对称方向键流转）。
     /// </summary>
     public bool TryHandleMenuKey(uint vkCode, out IntPtr result)
     {
@@ -353,14 +356,25 @@ internal sealed class FloatingActionMenuController
         if (!_isNavigationActive)
             return false;
 
-        // 如果二级子菜单处于激活导航状态，优先委托子菜单控制器处理
+        // 1. 全局快捷键感知：如果在任意层级菜单匹配到快捷键手势，直接触发
+        bool ctrl = (Win32.GetAsyncKeyState(0x11) & 0x8000) != 0 || (Win32.GetAsyncKeyState(0x14) & 0x8000) != 0;
+        bool alt = (Win32.GetAsyncKeyState(0x12) & 0x8000) != 0 || (Win32.GetAsyncKeyState(0xA4) & 0x8000) != 0 || (Win32.GetAsyncKeyState(0xA5) & 0x8000) != 0;
+        bool shift = (Win32.GetAsyncKeyState(0x10) & 0x8000) != 0 || (Win32.GetAsyncKeyState(0xA0) & 0x8000) != 0 || (Win32.GetAsyncKeyState(0xA1) & 0x8000) != 0;
+
+        if (_menuView != null && _menuView.TryExecuteGesture(vkCode, ctrl, alt, shift))
+        {
+            result = (IntPtr)1;
+            return true;
+        }
+
+        // 2. 如果二级子菜单处于激活导航状态，优先委托子菜单控制器处理
         if (_activeChildController != null && _activeChildController.IsNavigationActive)
         {
             if (_activeChildController.TryHandleMenuKey(vkCode, out result))
                 return true;
         }
 
-        // 如果本控制器是二级子菜单控制器：检查是否按下了指向父级菜单（Level 1）的方向键或 Esc
+        // 3. 如果本控制器是二级子菜单控制器：检查是否按下了指向父级菜单（Level 1）的方向键或 Esc
         if (_parentController != null)
         {
             if (IsKeyMovingTowardParent(vkCode) || vkCode == Win32.VK_ESCAPE)
@@ -391,22 +405,27 @@ internal sealed class FloatingActionMenuController
             }
         }
 
-        // 一级菜单控制器处理：
-        // 1. 如果按下的键指向二级子菜单，且当前项有子菜单：进入子菜单并直接跳过默认首项（选中第 2 项，即 index 1）
+        // 4. 一级菜单控制器处理：
+        // 4.1 如果按下的键指向二级子菜单，且当前项拥有子菜单：直接进入子菜单并跳过默认首项（选中第 2 项，即 index 1）
         if (IsKeyMovingTowardSubMenu(vkCode)
-            && _childController != null
-            && _isSubMenuOpen?.Invoke() == true
             && _navigator.TryGetSelected(out var selectedItem)
             && selectedItem.SubItems is { Count: > 0 } subItems)
         {
             int targetIndex = subItems.Count > 1 ? 1 : 0;
-            _childController.ActivateNavigation(targetIndex);
             _activeChildController = _childController;
+            _isSubMenuOpen = true;
+
+            RunOnDispatcher(() =>
+            {
+                _showSubMenu?.Invoke(selectedItem.Row, subItems);
+                _childController?.ActivateNavigation(targetIndex);
+            });
+
             result = (IntPtr)1;
             return true;
         }
 
-        // 2. 如果按下的键指向主面板：退出一级菜单，光标流转回主面板
+        // 4.2 如果按下的键指向主面板：退出一级菜单，光标流转回主面板
         if (IsKeyMovingTowardMain(vkCode))
         {
             DeactivateNavigation();
