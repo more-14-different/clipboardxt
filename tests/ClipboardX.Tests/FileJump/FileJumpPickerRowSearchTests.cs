@@ -23,6 +23,41 @@ public sealed class FileJumpPickerRowSearchTests
     }
 
     [Fact]
+    public void OrderForDisplay_PinsPreferredContextPathToTop()
+    {
+        var mostRecent = new FileJumpPickerRow("常用", @"D:\Recent", false,
+            isRecentFolder: true, recentRank: 0);
+        var olderFavorite = new FileJumpPickerRow("常用", @"D:\FavoriteRecent", true,
+            isRecentFolder: true, recentRank: 1, favoriteRank: 0);
+        var contextOnly = new FileJumpPickerRow("explorer", @"D:\Context", false,
+            contextRank: 0);
+
+        var ordered = FileJumpPickerRowOrdering.OrderForDisplay(
+            [olderFavorite, mostRecent, contextOnly],
+            preferredPath: @"D:\Context").ToList();
+
+        Assert.Equal(contextOnly, ordered[0]);
+        Assert.Equal(mostRecent, ordered[1]);
+        Assert.Equal(olderFavorite, ordered[2]);
+    }
+
+    [Fact]
+    public void OrderForDisplay_PinsPreferredFavoriteToTop()
+    {
+        var mostRecent = new FileJumpPickerRow("常用", @"D:\Recent", false,
+            isRecentFolder: true, recentRank: 0);
+        var favoriteOnly = new FileJumpPickerRow("收藏", @"D:\FavoriteOnly", true,
+            favoriteRank: 1);
+
+        var ordered = FileJumpPickerRowOrdering.OrderForDisplay(
+            [mostRecent, favoriteOnly],
+            preferredPath: @"D:\FavoriteOnly").ToList();
+
+        Assert.Equal(favoriteOnly, ordered[0]);
+        Assert.Equal(mostRecent, ordered[1]);
+    }
+
+    [Fact]
     public void FavoriteRecentRow_ShowsCommonTagWithoutLosingFavorite()
     {
         var row = new FileJumpPickerRow("收藏", @"D:\Both", true, "work",

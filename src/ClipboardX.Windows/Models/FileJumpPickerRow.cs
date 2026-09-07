@@ -241,11 +241,14 @@ public sealed class FileJumpPickerRow : INotifyPropertyChanged
 internal static class FileJumpPickerRowOrdering
 {
     /// <summary>
-    /// 全部视图：常用路径严格按 MRU；随后是仅收藏路径；最后是本次上下文候选。
+    /// 全部视图：若指定了首选目标（preferredPath）则置顶（编号为 1）；随后常用路径严格按 MRU；随后是仅收藏路径；最后是本次上下文候选。
     /// 收藏标签不改变常用路径之间的先后次序。
     /// </summary>
-    public static IOrderedEnumerable<FileJumpPickerRow> OrderForDisplay(IEnumerable<FileJumpPickerRow> rows) =>
-        rows.OrderByDescending(r => r.IsRecentFolder)
+    public static IOrderedEnumerable<FileJumpPickerRow> OrderForDisplay(
+        IEnumerable<FileJumpPickerRow> rows,
+        string? preferredPath = null) =>
+        rows.OrderByDescending(r => !string.IsNullOrEmpty(preferredPath) && string.Equals(r.Path, preferredPath, StringComparison.OrdinalIgnoreCase))
+            .ThenByDescending(r => r.IsRecentFolder)
             .ThenBy(r => r.IsRecentFolder ? r.RecentRank : int.MaxValue)
             .ThenByDescending(r => r.IsFavorite)
             .ThenBy(r => r.IsFavorite ? r.FavoriteRank : int.MaxValue)

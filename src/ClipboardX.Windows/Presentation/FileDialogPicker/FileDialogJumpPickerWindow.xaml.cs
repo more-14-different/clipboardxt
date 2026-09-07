@@ -106,25 +106,18 @@ public partial class FileDialogJumpPickerWindow : FloatingOverlayWindowBase
             preferPath = _collectorSnapshot[preferSelectedIndex].Path;
 
         BuildMasterList();
-        RefreshFilter();
+
         var restoredPath = rememberedState?.SelectedKey;
         if (!string.IsNullOrEmpty(restoredPath)
-            && !_displayRows.Any(row =>
+            && !_masterRows.Any(row =>
                 string.Equals(row.Path, restoredPath, StringComparison.OrdinalIgnoreCase)))
         {
             restoredPath = null;
         }
-        var pathToSelect = restoredPath ?? preferPath;
-        if (!string.IsNullOrEmpty(pathToSelect))
-        {
-            var index = _displayRows.ToList().FindIndex(row =>
-                string.Equals(row.Path, pathToSelect, StringComparison.OrdinalIgnoreCase));
-            if (index >= 0)
-            {
-                ItemsList.SelectedIndex = index;
-                ItemsList.ScrollIntoView(ItemsList.SelectedItem);
-            }
-        }
+
+        // 优先采纳本次探测/传入的候选目标（如当前前台资源管理器或全局首个收藏）；无明确候选时才回退至历史记忆路径。
+        var pathToSelect = !string.IsNullOrEmpty(preferPath) ? preferPath : restoredPath;
+        RefreshFilter(preferPath: pathToSelect);
 
         Closed += FileDialogJumpPickerWindow_Closed;
         Activated += FileDialogJumpPickerWindow_Activated;

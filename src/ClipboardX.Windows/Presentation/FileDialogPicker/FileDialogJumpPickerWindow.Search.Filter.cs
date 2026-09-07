@@ -131,7 +131,8 @@ public partial class FileDialogJumpPickerWindow
             if (!spec.IsEmpty)
                 seq = seq.Where(r => r.MatchesSearch(query));
 
-            var sorted = FileJumpPickerRowOrdering.OrderForDisplay(seq);
+            var preferredForOrder = spec.IsEmpty ? preferPath : null;
+            var sorted = FileJumpPickerRowOrdering.OrderForDisplay(seq, preferredForOrder);
 
             foreach (var r in sorted)
             {

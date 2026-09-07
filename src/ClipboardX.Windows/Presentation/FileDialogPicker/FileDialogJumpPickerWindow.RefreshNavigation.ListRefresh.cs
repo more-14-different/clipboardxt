@@ -17,7 +17,7 @@ public partial class FileDialogJumpPickerWindow
         _collectorSnapshot.AddRange(fresh);
 
         BuildMasterList();
-        RefreshFilter(scrollSelection: false);
+        RefreshFilter(preferPath: committedPath, scrollSelection: false);
         var i = _displayRows.ToList().FindIndex(r =>
             string.Equals(r.Path, committedPath, StringComparison.OrdinalIgnoreCase));
         if (i >= 0)

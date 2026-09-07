@@ -188,6 +188,24 @@ public partial class FileDialogJumpPickerWindow
 
         Opacity = 1.0;
         _isPickerReadyForMouseHook = true;
+        if (ItemsList.SelectedItem != null)
+        {
+            ItemsList.ScrollIntoView(ItemsList.SelectedItem);
+            var sv = GetListScrollViewer();
+            if (sv != null && _displayRows.Count > 0)
+            {
+                double itemHeight = sv.ExtentHeight / _displayRows.Count;
+                if (itemHeight > 0)
+                {
+                    int firstVisible = Math.Max(0, (int)(sv.VerticalOffset / itemHeight));
+                    if (firstVisible != _firstVisibleIndex)
+                    {
+                        _firstVisibleIndex = firstVisible;
+                        AssignVisibleQuickIndices(firstVisible);
+                    }
+                }
+            }
+        }
         SyncJumpPreviewWithSelection();
         if (!_autoForegroundStickyMode)
             InstallJumpPickerOutsideHooks();
