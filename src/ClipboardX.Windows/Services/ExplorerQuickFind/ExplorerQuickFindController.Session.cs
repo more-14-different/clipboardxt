@@ -475,6 +475,48 @@ public sealed partial class ExplorerQuickFindController : IDisposable
         _ = Task.Run(() => ExternalEditorLauncher.OpenWithAgy(paths, elevated: true));
     }
 
+    private void OpenSelectedWithRio()
+    {
+        var paths = _window?.GetSelectedFolderPaths();
+        if (paths != null && paths.Count > 0)
+            OnOpenRioRequested(paths);
+    }
+
+    private void OpenSelectedWithRioAdmin()
+    {
+        var paths = _window?.GetSelectedFolderPaths();
+        if (paths != null && paths.Count > 0)
+            OnOpenRioAdminRequested(paths);
+    }
+
+    private void OpenSelectedWithCodexResume()
+    {
+        var paths = _window?.GetSelectedFolderPaths();
+        if (paths != null && paths.Count > 0)
+            OnOpenCodexResumeRequested(paths);
+    }
+
+    private void OpenSelectedWithCodexResumeAdmin()
+    {
+        var paths = _window?.GetSelectedFolderPaths();
+        if (paths != null && paths.Count > 0)
+            OnOpenCodexResumeAdminRequested(paths);
+    }
+
+    private void OpenSelectedWithAgy()
+    {
+        var paths = _window?.GetSelectedFolderPaths();
+        if (paths != null && paths.Count > 0)
+            OnOpenAgyRequested(paths);
+    }
+
+    private void OpenSelectedWithAgyAdmin()
+    {
+        var paths = _window?.GetSelectedFolderPaths();
+        if (paths != null && paths.Count > 0)
+            OnOpenAgyAdminRequested(paths);
+    }
+
     private void OnFavoriteToggleRequested(IReadOnlyList<string> paths)
     {
         if (paths == null || paths.Count == 0) return;

@@ -28,6 +28,12 @@ internal static class FileJumpPickerKeyCommandResolver
         InsertCharacter,
         OpenHelix,
         OpenZed,
+        OpenRio,
+        OpenRioAdmin,
+        OpenCodexResume,
+        OpenCodexResumeAdmin,
+        OpenAgy,
+        OpenAgyAdmin,
     }
 
     internal readonly record struct Context(
@@ -70,14 +76,32 @@ internal static class FileJumpPickerKeyCommandResolver
         if (context.Shift && !context.Ctrl && !context.Alt && key == Win32.VK_DELETE)
             return new Command(CommandKind.CutSearchSelection);
 
-        if (context.Alt && !context.Ctrl && !context.Shift)
+        if (context.Alt && !context.Ctrl)
         {
-            if (key is >= 0x31 and <= 0x33)
-                return new Command(CommandKind.SelectFilter, (int)(key - 0x31));
-            if (key == 0x48) // Alt+H: Helix
-                return new Command(CommandKind.OpenHelix);
-            if (key == 0x5A) // Alt+Z: Zed
-                return new Command(CommandKind.OpenZed);
+            if (!context.Shift)
+            {
+                if (key is >= 0x31 and <= 0x33)
+                    return new Command(CommandKind.SelectFilter, (int)(key - 0x31));
+                if (key == 0x48) // Alt+H: Helix
+                    return new Command(CommandKind.OpenHelix);
+                if (key == 0x5A) // Alt+Z: Zed
+                    return new Command(CommandKind.OpenZed);
+                if (key == 0x52) // Alt+R: Rio
+                    return new Command(CommandKind.OpenRio);
+                if (key == 0x43) // Alt+C: Codex
+                    return new Command(CommandKind.OpenCodexResume);
+                if (key == 0x41) // Alt+A: Agy
+                    return new Command(CommandKind.OpenAgy);
+            }
+            else
+            {
+                if (key == 0x52) // Alt+Shift+R: Rio Admin
+                    return new Command(CommandKind.OpenRioAdmin);
+                if (key == 0x43) // Alt+Shift+C: Codex Admin
+                    return new Command(CommandKind.OpenCodexResumeAdmin);
+                if (key == 0x41) // Alt+Shift+A: Agy Admin
+                    return new Command(CommandKind.OpenAgyAdmin);
+            }
         }
 
         if (context.PanelModifierMatch)

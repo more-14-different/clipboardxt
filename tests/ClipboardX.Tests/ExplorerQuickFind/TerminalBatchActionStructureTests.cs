@@ -33,6 +33,13 @@ public sealed class TerminalBatchActionStructureTests
         Assert.Contains("CommandIconKind.Terminal", selectionSource);
         Assert.Contains("isBatch: isBatchSelection", selectionSource);
 
+        Assert.Contains("gesture: \"Alt+R\"", selectionSource);
+        Assert.Contains("gesture: \"Alt+Shift+R\"", selectionSource);
+        Assert.Contains("gesture: \"Alt+C\"", selectionSource);
+        Assert.Contains("gesture: \"Alt+Shift+C\"", selectionSource);
+        Assert.Contains("gesture: \"Alt+A\"", selectionSource);
+        Assert.Contains("gesture: \"Alt+Shift+A\"", selectionSource);
+
         Assert.Contains("public event Action<IReadOnlyList<string>>? OpenRioRequested;", windowSource);
         Assert.Contains("public event Action<IReadOnlyList<string>>? OpenRioAdminRequested;", windowSource);
         Assert.Contains("public event Action<IReadOnlyList<string>>? OpenHelixRequested;", windowSource);
@@ -86,6 +93,12 @@ public sealed class TerminalBatchActionStructureTests
         Assert.Contains("\"codex_resume_admin\"", source);
         Assert.Contains("\"agy_skip_permissions\"", source);
         Assert.Contains("\"agy_skip_permissions_admin\"", source);
+        Assert.Contains("\"Alt+R\"", source);
+        Assert.Contains("\"Alt+Shift+R\"", source);
+        Assert.Contains("\"Alt+C\"", source);
+        Assert.Contains("\"Alt+Shift+C\"", source);
+        Assert.Contains("\"Alt+A\"", source);
+        Assert.Contains("\"Alt+Shift+A\"", source);
         Assert.Contains("ExternalEditorLauncher.OpenTerminalBatch(validPaths, command, elevated)", source);
         Assert.Contains("ExternalEditorLauncher.OpenWithHelix(validPaths)", source);
         Assert.Contains("ExternalEditorLauncher.OpenWithZed(validPaths)", source);

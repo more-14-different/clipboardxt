@@ -142,6 +142,24 @@ public partial class FileDialogJumpPickerWindow
             case KeyCommandKind.OpenZed:
                 ExecuteOpenZed();
                 break;
+            case KeyCommandKind.OpenRio:
+                ExecuteOpenRio();
+                break;
+            case KeyCommandKind.OpenRioAdmin:
+                ExecuteOpenRioAdmin();
+                break;
+            case KeyCommandKind.OpenCodexResume:
+                ExecuteOpenCodexResume();
+                break;
+            case KeyCommandKind.OpenCodexResumeAdmin:
+                ExecuteOpenCodexResumeAdmin();
+                break;
+            case KeyCommandKind.OpenAgy:
+                ExecuteOpenAgy();
+                break;
+            case KeyCommandKind.OpenAgyAdmin:
+                ExecuteOpenAgyAdmin();
+                break;
         }
     }
 

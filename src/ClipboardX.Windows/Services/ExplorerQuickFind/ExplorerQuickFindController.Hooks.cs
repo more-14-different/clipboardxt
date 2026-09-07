@@ -328,6 +328,42 @@ public sealed partial class ExplorerQuickFindController : IDisposable
             return SuppressPhysicalKeyDown(kb.vkCode, forwardKeyUpToNextHook: true);
         }
 
+        if (!ctrl && alt && !win && !shift && kb.vkCode == 0x52) // Alt+R: Rio
+        {
+            _dispatcher.BeginInvoke(OpenSelectedWithRio);
+            return SuppressPhysicalKeyDown(kb.vkCode, forwardKeyUpToNextHook: true);
+        }
+
+        if (!ctrl && alt && !win && shift && kb.vkCode == 0x52) // Alt+Shift+R: Rio Admin
+        {
+            _dispatcher.BeginInvoke(OpenSelectedWithRioAdmin);
+            return SuppressPhysicalKeyDown(kb.vkCode, forwardKeyUpToNextHook: true);
+        }
+
+        if (!ctrl && alt && !win && !shift && kb.vkCode == 0x43) // Alt+C: Codex Resume
+        {
+            _dispatcher.BeginInvoke(OpenSelectedWithCodexResume);
+            return SuppressPhysicalKeyDown(kb.vkCode, forwardKeyUpToNextHook: true);
+        }
+
+        if (!ctrl && alt && !win && shift && kb.vkCode == 0x43) // Alt+Shift+C: Codex Resume Admin
+        {
+            _dispatcher.BeginInvoke(OpenSelectedWithCodexResumeAdmin);
+            return SuppressPhysicalKeyDown(kb.vkCode, forwardKeyUpToNextHook: true);
+        }
+
+        if (!ctrl && alt && !win && !shift && kb.vkCode == 0x41) // Alt+A: Agy
+        {
+            _dispatcher.BeginInvoke(OpenSelectedWithAgy);
+            return SuppressPhysicalKeyDown(kb.vkCode, forwardKeyUpToNextHook: true);
+        }
+
+        if (!ctrl && alt && !win && shift && kb.vkCode == 0x41) // Alt+Shift+A: Agy Admin
+        {
+            _dispatcher.BeginInvoke(OpenSelectedWithAgyAdmin);
+            return SuppressPhysicalKeyDown(kb.vkCode, forwardKeyUpToNextHook: true);
+        }
+
         if (!ctrl && !alt && !win && kb.vkCode == 0x09)
         {
             if (!_consumedKeyReleases.IsKeyDown(kb.vkCode))

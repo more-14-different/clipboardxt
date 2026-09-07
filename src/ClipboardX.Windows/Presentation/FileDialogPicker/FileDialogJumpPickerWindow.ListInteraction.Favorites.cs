@@ -112,12 +112,12 @@ public partial class FileDialogJumpPickerWindow
                 isBatch: isBatchFolder,
                 subItems:
                 [
-                    new("open_rio", rioLabel, null, CommandIconKind.Terminal, group: 0,
+                    new("open_rio", rioLabel, "Alt+R", CommandIconKind.Terminal, group: 0,
                         ExecuteOpenRio,
                         isVisible: !IsTargetFolderMode && hasFolderSelection,
                         isEnabled: hasFolderSelection,
                         isBatch: isBatchFolder),
-                    new("open_rio_admin", rioAdminLabel, null, CommandIconKind.Terminal, group: 0,
+                    new("open_rio_admin", rioAdminLabel, "Alt+Shift+R", CommandIconKind.Terminal, group: 0,
                         ExecuteOpenRioAdmin,
                         isVisible: !IsTargetFolderMode && hasFolderSelection,
                         isEnabled: hasFolderSelection,
@@ -129,12 +129,12 @@ public partial class FileDialogJumpPickerWindow
                 isBatch: isBatchFolder,
                 subItems:
                 [
-                    new("codex_resume", codexLabel, null, CommandIconKind.Terminal, group: 0,
+                    new("codex_resume", codexLabel, "Alt+C", CommandIconKind.Terminal, group: 0,
                         ExecuteOpenCodexResume,
                         isVisible: !IsTargetFolderMode && hasFolderSelection,
                         isEnabled: hasFolderSelection,
                         isBatch: isBatchFolder),
-                    new("codex_resume_admin", codexAdminLabel, null, CommandIconKind.Terminal, group: 0,
+                    new("codex_resume_admin", codexAdminLabel, "Alt+Shift+C", CommandIconKind.Terminal, group: 0,
                         ExecuteOpenCodexResumeAdmin,
                         isVisible: !IsTargetFolderMode && hasFolderSelection,
                         isEnabled: hasFolderSelection,
@@ -146,12 +146,12 @@ public partial class FileDialogJumpPickerWindow
                 isBatch: isBatchFolder,
                 subItems:
                 [
-                    new("agy_skip_permissions", agyLabel, null, CommandIconKind.Terminal, group: 0,
+                    new("agy_skip_permissions", agyLabel, "Alt+A", CommandIconKind.Terminal, group: 0,
                         ExecuteOpenAgy,
                         isVisible: !IsTargetFolderMode && hasFolderSelection,
                         isEnabled: hasFolderSelection,
                         isBatch: isBatchFolder),
-                    new("agy_skip_permissions_admin", agyAdminLabel, null, CommandIconKind.Terminal, group: 0,
+                    new("agy_skip_permissions_admin", agyAdminLabel, "Alt+Shift+A", CommandIconKind.Terminal, group: 0,
                         ExecuteOpenAgyAdmin,
                         isVisible: !IsTargetFolderMode && hasFolderSelection,
                         isEnabled: hasFolderSelection,

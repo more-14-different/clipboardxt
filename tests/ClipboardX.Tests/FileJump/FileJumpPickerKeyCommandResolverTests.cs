@@ -36,9 +36,23 @@ public sealed class FileJumpPickerKeyCommandResolverTests
     [Theory]
     [InlineData(0x48u, (int)CommandKind.OpenHelix)]
     [InlineData(0x5Au, (int)CommandKind.OpenZed)]
-    public void Resolve_MapsAltHAndAltZToExternalEditorCommands(uint key, int expected)
+    [InlineData(0x52u, (int)CommandKind.OpenRio)]
+    [InlineData(0x43u, (int)CommandKind.OpenCodexResume)]
+    [InlineData(0x41u, (int)CommandKind.OpenAgy)]
+    public void Resolve_MapsAltKeysToExternalEditorAndTerminalCommands(uint key, int expected)
     {
         var command = Resolve(CreateContext(key, alt: true));
+
+        Assert.Equal((CommandKind)expected, command.Kind);
+    }
+
+    [Theory]
+    [InlineData(0x52u, (int)CommandKind.OpenRioAdmin)]
+    [InlineData(0x43u, (int)CommandKind.OpenCodexResumeAdmin)]
+    [InlineData(0x41u, (int)CommandKind.OpenAgyAdmin)]
+    public void Resolve_MapsAltShiftKeysToAdminTerminalCommands(uint key, int expected)
+    {
+        var command = Resolve(CreateContext(key, alt: true, shift: true));
 
         Assert.Equal((CommandKind)expected, command.Kind);
     }
