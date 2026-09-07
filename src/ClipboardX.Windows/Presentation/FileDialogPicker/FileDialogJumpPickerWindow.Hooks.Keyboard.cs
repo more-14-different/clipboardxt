@@ -136,6 +136,9 @@ public partial class FileDialogJumpPickerWindow
             var command = ResolveKeyCommand(kb.vkCode, kb.scanCode);
             if (command.IsHandled)
             {
+                if (kb.vkCode == 0x09 && _consumedKeyReleases.IsKeyDown(0x09))
+                    return SuppressPhysicalKeyDown(kb.vkCode);
+
                 Dispatcher.BeginInvoke(() => ApplyKeyCommand(command),
                     DispatcherPriority.Input);
                 return SuppressPhysicalKeyDown(kb.vkCode);

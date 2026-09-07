@@ -59,4 +59,28 @@ public sealed class ConsumedKeyReleaseTrackerTests
         Assert.False(tracker.TryConsumeKeyUp(Win32.VK_UP));
         Assert.False(tracker.TryConsumeKeyUp(Win32.VK_DOWN));
     }
+
+    [Fact]
+    public void IsKeyDown_ReflectsKeyHoldStateAccurately()
+    {
+        var tracker = new ConsumedKeyReleaseTracker();
+
+        Assert.False(tracker.IsKeyDown(Win32.VK_TAB));
+
+        tracker.NoteKeyDown(Win32.VK_TAB);
+        Assert.True(tracker.IsKeyDown(Win32.VK_TAB));
+
+        // Auto-repeat note should keep it true
+        tracker.NoteKeyDown(Win32.VK_TAB);
+        Assert.True(tracker.IsKeyDown(Win32.VK_TAB));
+
+        Assert.True(tracker.TryConsumeKeyUp(Win32.VK_TAB));
+        Assert.False(tracker.IsKeyDown(Win32.VK_TAB));
+
+        // Clear should reset IsKeyDown
+        tracker.NoteKeyDown(Win32.VK_TAB);
+        Assert.True(tracker.IsKeyDown(Win32.VK_TAB));
+        tracker.Clear();
+        Assert.False(tracker.IsKeyDown(Win32.VK_TAB));
+    }
 }

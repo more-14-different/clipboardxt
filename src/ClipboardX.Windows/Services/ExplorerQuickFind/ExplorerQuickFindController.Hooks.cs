@@ -330,7 +330,8 @@ public sealed partial class ExplorerQuickFindController : IDisposable
 
         if (!ctrl && !alt && !win && kb.vkCode == 0x09)
         {
-            _dispatcher.BeginInvoke(() => CycleFilterMode(shift ? -1 : 1));
+            if (!_consumedKeyReleases.IsKeyDown(kb.vkCode))
+                _dispatcher.BeginInvoke(() => CycleFilterMode(shift ? -1 : 1));
             return SuppressPhysicalKeyDown(kb.vkCode, forwardKeyUpToNextHook: true);
         }
 

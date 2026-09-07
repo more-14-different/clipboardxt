@@ -17,7 +17,7 @@ public partial class PopupWindow
     /// 刷新后希望选中的行（0-based，对应当前列表）。删除条目时传「被删项在原列表中的索引」，则选中同一位置（由下一项顶替），删最后一项则选中新末项。
     /// 其他场景省略或传 null，默认选中第 0 条。
     /// </param>
-    private void RefreshFilter(int? preferSelectListIndex = null)
+    private void RefreshFilter(int? preferSelectListIndex = null, bool resetDisplayItems = false)
     {
         _searchRefresh.Invalidate();
         var query = _searchText;
@@ -28,7 +28,7 @@ public partial class PopupWindow
             100,
             _quickPhraseOnly,
             _searchColdArchives);
-        ApplyFilterResults(query, spec, dbItems, preferSelectListIndex);
+        ApplyFilterResults(query, spec, dbItems, preferSelectListIndex, resetDisplayItems);
     }
 
     private async void RefreshFilterForSearchInput()
@@ -79,7 +79,8 @@ public partial class PopupWindow
         string query,
         SearchQuerySpec spec,
         List<ClipboardEntry> dbItems,
-        int? preferSelectListIndex)
+        int? preferSelectListIndex,
+        bool resetDisplayItems = false)
     {
         CloseEntryPreviewBubble();
         ClearPendingDelete();
@@ -127,7 +128,7 @@ public partial class PopupWindow
             nextDisplayItems.Add(item);
         }
 
-        ReplaceDisplayItems(nextDisplayItems);
+        ReplaceDisplayItems(nextDisplayItems, resetDisplayItems);
 
         UpdateSearchMetadataPreviews(spec);
         UpdateEmptyState();
@@ -150,13 +151,23 @@ public partial class PopupWindow
         _searchRefresh.MarkApplied(CaptureSearchFilterCriteria());
     }
 
-    private void ReplaceDisplayItems(IReadOnlyList<ClipboardEntry> next)
+    private void ReplaceDisplayItems(IReadOnlyList<ClipboardEntry> next, bool resetImmediately = false)
     {
-        var commonCount = next.Count(item => _displayItems.Contains(item));
         var comparisonSize = Math.Max(next.Count, _displayItems.Count);
         if (comparisonSize == 0) return;
 
-        // 大幅变化时一次 Reset 更便宜；相邻查询通常高度重合，使用 Move/Insert/Remove 保留容器与高亮缓存。
+        // 分类切换或大幅变化时一次 Reset 更便宜；相邻查询通常高度重合，使用 Move/Insert/Remove 保留容器与高亮缓存。
+        if (resetImmediately)
+        {
+            using var bulk = _displayItems.BeginBulkUpdate();
+            _displayItems.Clear();
+            foreach (var item in next)
+                _displayItems.Add(item);
+            return;
+        }
+
+        var existingSet = _displayItems.ToHashSet();
+        var commonCount = next.Count(existingSet.Contains);
         if (commonCount * 3 < comparisonSize)
         {
             using var bulk = _displayItems.BeginBulkUpdate();

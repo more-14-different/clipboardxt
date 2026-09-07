@@ -95,6 +95,9 @@ public partial class PopupWindow
             return (IntPtr)1;
         }
 
+        if (!altHeld && kb.vkCode == 0x09 && _consumedKeyReleases.IsKeyDown(0x09))
+            return (IntPtr)1;
+
         var command = PopupMainKeyCommandResolver.Resolve(new PopupMainKeyCommandResolver.Context(
             kb.vkCode,
             ctrlHeld,

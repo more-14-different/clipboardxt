@@ -20,6 +20,12 @@ internal sealed class ConsumedKeyReleaseTracker
         }
     }
 
+    public bool IsKeyDown(uint virtualKey)
+    {
+        lock (_gate)
+            return _keys.ContainsKey(virtualKey);
+    }
+
     public bool TryConsumeKeyUp(uint virtualKey) =>
         TryConsumeKeyUp(virtualKey, out _);
 

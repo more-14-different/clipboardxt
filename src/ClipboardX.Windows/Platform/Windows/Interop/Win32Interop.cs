@@ -76,6 +76,7 @@ internal static partial class Win32
     /// <summary>Keyboard「/ ?」键（US），RegisterHotKey 与 <see cref="AppSettings.BatchModeCycleHotkeyKey"/> 等使用。</summary>
     public const ushort VK_OEM_2 = 0xBF;
     public const uint VK_BACK = 0x08;
+    public const uint VK_TAB = 0x09;
     public const uint VK_UP = 0x26;
     public const uint VK_DOWN = 0x28;
     public const uint VK_LEFT = 0x25;

@@ -26,8 +26,11 @@ namespace ClipboardManager;
 
 public partial class PopupWindow
 {
+    private bool _isUpdatingTypeFilterUi;
+
     private void TypeFilterTabs_SelectionChanged(object sender, SelectionChangedEventArgs e)
     {
+        if (_isUpdatingTypeFilterUi) return;
         if (e.Source == TypeFilterTabs)
             SelectTypeFilterTab(TypeFilterTabs.SelectedIndex);
     }
@@ -67,7 +70,7 @@ public partial class PopupWindow
         _quickPhraseOnly = quickPhraseOnly;
         _typeFilter = typeFilter;
         UpdateTypeFilterUi();
-        RefreshFilter();
+        RefreshFilter(resetDisplayItems: true);
     }
 
     private void ToggleQuickPhraseFilter()
@@ -78,7 +81,17 @@ public partial class PopupWindow
     private void UpdateTypeFilterUi()
     {
         if (TypeFilterTabs.SelectedIndex != CurrentTypeFilterTabIndex)
-            TypeFilterTabs.SelectedIndex = CurrentTypeFilterTabIndex;
+        {
+            _isUpdatingTypeFilterUi = true;
+            try
+            {
+                TypeFilterTabs.SelectedIndex = CurrentTypeFilterTabIndex;
+            }
+            finally
+            {
+                _isUpdatingTypeFilterUi = false;
+            }
+        }
     }
 
     private void PasteByIndex(int index)
