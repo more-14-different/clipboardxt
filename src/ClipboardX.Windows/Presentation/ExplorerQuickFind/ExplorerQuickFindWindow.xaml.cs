@@ -81,10 +81,14 @@ public partial class ExplorerQuickFindWindow : FloatingOverlayWindowBase
     public event Action<string>? ItemActivated;
     public event Action<IReadOnlyList<string>>? ItemDefaultOpenRequested;
     public event Action<IReadOnlyList<string>>? ItemRevealRequested;
+    public event Action<IReadOnlyList<string>>? OpenRioRequested;
+    public event Action<IReadOnlyList<string>>? OpenRioAdminRequested;
     public event Action<IReadOnlyList<string>>? OpenHelixRequested;
     public event Action<IReadOnlyList<string>>? OpenZedRequested;
     public event Action<IReadOnlyList<string>>? OpenCodexResumeRequested;
+    public event Action<IReadOnlyList<string>>? OpenCodexResumeAdminRequested;
     public event Action<IReadOnlyList<string>>? OpenAgyRequested;
+    public event Action<IReadOnlyList<string>>? OpenAgyAdminRequested;
     public event Action<IReadOnlyList<string>>? FavoriteToggleRequested;
     public event Action<IReadOnlyList<string>>? RecentRemoveRequested;
     internal event Action<ShellFileTransferOperation, IReadOnlyList<string>>? FileTransferRequested;

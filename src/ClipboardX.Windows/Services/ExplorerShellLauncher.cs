@@ -21,9 +21,22 @@ internal static class ExplorerShellLauncher
         object? shellApplication = null;
         try
         {
-            if (!TryGetDesktopFolderView(out folderView) || folderView == null)
+            if (TryGetDesktopFolderView(out folderView) && folderView != null)
+            {
+                shellApplication = ((IShellFolderViewDual)folderView).Application;
+            }
+            else
+            {
+                var shellType = Type.GetTypeFromProgID("Shell.Application");
+                if (shellType != null)
+                {
+                    shellApplication = Activator.CreateInstance(shellType);
+                }
+            }
+
+            if (shellApplication == null)
                 return false;
-            shellApplication = ((IShellFolderViewDual)folderView).Application;
+
             var shellDispatch = (IShellDispatch2)shellApplication;
             shellDispatch.ShellExecute(
                 executable,

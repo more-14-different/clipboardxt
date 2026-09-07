@@ -44,6 +44,42 @@ public sealed class ExternalEditorLauncherTests
     }
 
     [Fact]
+    public void OpenWithRio_WithNullOrEmptyOrNonExistent_ReturnsFalse()
+    {
+        Assert.False(ExternalEditorLauncher.OpenWithRio(null!, elevated: false));
+        Assert.False(ExternalEditorLauncher.OpenWithRio([], elevated: false));
+        Assert.False(ExternalEditorLauncher.OpenWithRio(null!, elevated: true));
+        Assert.False(ExternalEditorLauncher.OpenWithRio([], elevated: true));
+        var nonExistent = Path.Combine(Path.GetTempPath(), Guid.NewGuid().ToString("N"));
+        Assert.False(ExternalEditorLauncher.OpenWithRio([nonExistent], elevated: false));
+        Assert.False(ExternalEditorLauncher.OpenWithRio([nonExistent], elevated: true));
+    }
+
+    [Fact]
+    public void OpenWithCodexResume_WithNullOrEmptyOrNonExistent_ReturnsFalse()
+    {
+        Assert.False(ExternalEditorLauncher.OpenWithCodexResume(null!, elevated: false));
+        Assert.False(ExternalEditorLauncher.OpenWithCodexResume([], elevated: false));
+        Assert.False(ExternalEditorLauncher.OpenWithCodexResume(null!, elevated: true));
+        Assert.False(ExternalEditorLauncher.OpenWithCodexResume([], elevated: true));
+        var nonExistent = Path.Combine(Path.GetTempPath(), Guid.NewGuid().ToString("N"));
+        Assert.False(ExternalEditorLauncher.OpenWithCodexResume([nonExistent], elevated: false));
+        Assert.False(ExternalEditorLauncher.OpenWithCodexResume([nonExistent], elevated: true));
+    }
+
+    [Fact]
+    public void OpenWithAgy_WithNullOrEmptyOrNonExistent_ReturnsFalse()
+    {
+        Assert.False(ExternalEditorLauncher.OpenWithAgy(null!, elevated: false));
+        Assert.False(ExternalEditorLauncher.OpenWithAgy([], elevated: false));
+        Assert.False(ExternalEditorLauncher.OpenWithAgy(null!, elevated: true));
+        Assert.False(ExternalEditorLauncher.OpenWithAgy([], elevated: true));
+        var nonExistent = Path.Combine(Path.GetTempPath(), Guid.NewGuid().ToString("N"));
+        Assert.False(ExternalEditorLauncher.OpenWithAgy([nonExistent], elevated: false));
+        Assert.False(ExternalEditorLauncher.OpenWithAgy([nonExistent], elevated: true));
+    }
+
+    [Fact]
     public void OpenWithHelix_WithNullOrEmptyOrNonExistent_ReturnsFalse()
     {
         Assert.False(ExternalEditorLauncher.OpenWithHelix((IReadOnlyList<string>)null!));

@@ -257,8 +257,12 @@ public partial class ExplorerQuickFindWindow
         var hasFolderSelection = folderCount > 0;
         var isBatchFolder = folderCount > 1;
 
+        var rioLabel = UiLanguage.FormatBatch("Rio 终端", folderCount);
+        var rioAdminLabel = UiLanguage.FormatBatch("Rio 终端 (管理员)", folderCount);
         var codexLabel = UiLanguage.FormatBatch("codex resume", folderCount);
+        var codexAdminLabel = UiLanguage.FormatBatch("codex resume (管理员)", folderCount);
         var agyLabel = UiLanguage.FormatBatch("agy --dangerously-skip-permissions", folderCount);
+        var agyAdminLabel = UiLanguage.FormatBatch("agy --dangerously-skip-permissions (管理员)", folderCount);
 
         var openResultLabel = UiLanguage.FormatBatch("直接打开（默认方式）", selectedCount);
         var copyLabel = UiLanguage.FormatBatch("ClipboardX 复制到…", selectedCount);
@@ -304,6 +308,24 @@ public partial class ExplorerQuickFindWindow
                 isBatch: isBatchSelection,
                 action: ExecuteOpenZed),
             new(
+                id: "open_rio",
+                text: rioLabel,
+                group: 0,
+                iconKind: CommandIconKind.Terminal,
+                isVisible: hasFolderSelection,
+                isEnabled: hasFolderSelection,
+                isBatch: isBatchFolder,
+                action: ExecuteOpenRio),
+            new(
+                id: "open_rio_admin",
+                text: rioAdminLabel,
+                group: 0,
+                iconKind: CommandIconKind.Terminal,
+                isVisible: hasFolderSelection,
+                isEnabled: hasFolderSelection,
+                isBatch: isBatchFolder,
+                action: ExecuteOpenRioAdmin),
+            new(
                 id: "codex_resume",
                 text: codexLabel,
                 group: 0,
@@ -313,6 +335,15 @@ public partial class ExplorerQuickFindWindow
                 isBatch: isBatchFolder,
                 action: ExecuteOpenCodexResume),
             new(
+                id: "codex_resume_admin",
+                text: codexAdminLabel,
+                group: 0,
+                iconKind: CommandIconKind.Terminal,
+                isVisible: hasFolderSelection,
+                isEnabled: hasFolderSelection,
+                isBatch: isBatchFolder,
+                action: ExecuteOpenCodexResumeAdmin),
+            new(
                 id: "agy_skip_permissions",
                 text: agyLabel,
                 group: 0,
@@ -321,6 +352,15 @@ public partial class ExplorerQuickFindWindow
                 isEnabled: hasFolderSelection,
                 isBatch: isBatchFolder,
                 action: ExecuteOpenAgy),
+            new(
+                id: "agy_skip_permissions_admin",
+                text: agyAdminLabel,
+                group: 0,
+                iconKind: CommandIconKind.Terminal,
+                isVisible: hasFolderSelection,
+                isEnabled: hasFolderSelection,
+                isBatch: isBatchFolder,
+                action: ExecuteOpenAgyAdmin),
 
             // Group 1: Transfers
             new(
@@ -420,6 +460,20 @@ public partial class ExplorerQuickFindWindow
             OpenZedRequested?.Invoke(paths);
     }
 
+    private void ExecuteOpenRio()
+    {
+        var paths = GetSelectedFolderPaths();
+        if (paths.Count > 0)
+            OpenRioRequested?.Invoke(paths);
+    }
+
+    private void ExecuteOpenRioAdmin()
+    {
+        var paths = GetSelectedFolderPaths();
+        if (paths.Count > 0)
+            OpenRioAdminRequested?.Invoke(paths);
+    }
+
     private void ExecuteOpenCodexResume()
     {
         var paths = GetSelectedFolderPaths();
@@ -427,11 +481,25 @@ public partial class ExplorerQuickFindWindow
             OpenCodexResumeRequested?.Invoke(paths);
     }
 
+    private void ExecuteOpenCodexResumeAdmin()
+    {
+        var paths = GetSelectedFolderPaths();
+        if (paths.Count > 0)
+            OpenCodexResumeAdminRequested?.Invoke(paths);
+    }
+
     private void ExecuteOpenAgy()
     {
         var paths = GetSelectedFolderPaths();
         if (paths.Count > 0)
             OpenAgyRequested?.Invoke(paths);
+    }
+
+    private void ExecuteOpenAgyAdmin()
+    {
+        var paths = GetSelectedFolderPaths();
+        if (paths.Count > 0)
+            OpenAgyAdminRequested?.Invoke(paths);
     }
 
     private void ExecuteOpenResult()

@@ -298,10 +298,14 @@ public sealed partial class ExplorerQuickFindController : IDisposable
         _window.ItemActivated += OnItemActivated;
         _window.ItemDefaultOpenRequested += OnItemDefaultOpenRequested;
         _window.ItemRevealRequested += OnItemRevealRequested;
+        _window.OpenRioRequested += OnOpenRioRequested;
+        _window.OpenRioAdminRequested += OnOpenRioAdminRequested;
         _window.OpenHelixRequested += OnOpenHelixRequested;
         _window.OpenZedRequested += OnOpenZedRequested;
         _window.OpenCodexResumeRequested += OnOpenCodexResumeRequested;
+        _window.OpenCodexResumeAdminRequested += OnOpenCodexResumeAdminRequested;
         _window.OpenAgyRequested += OnOpenAgyRequested;
+        _window.OpenAgyAdminRequested += OnOpenAgyAdminRequested;
         _window.FavoriteToggleRequested += OnFavoriteToggleRequested;
         _window.RecentRemoveRequested += OnRecentRemoveRequested;
         _window.FileTransferRequested += OnFileTransferRequested;
@@ -317,10 +321,14 @@ public sealed partial class ExplorerQuickFindController : IDisposable
             w.ItemActivated -= OnItemActivated;
             w.ItemDefaultOpenRequested -= OnItemDefaultOpenRequested;
             w.ItemRevealRequested -= OnItemRevealRequested;
+            w.OpenRioRequested -= OnOpenRioRequested;
+            w.OpenRioAdminRequested -= OnOpenRioAdminRequested;
             w.OpenHelixRequested -= OnOpenHelixRequested;
             w.OpenZedRequested -= OnOpenZedRequested;
             w.OpenCodexResumeRequested -= OnOpenCodexResumeRequested;
+            w.OpenCodexResumeAdminRequested -= OnOpenCodexResumeAdminRequested;
             w.OpenAgyRequested -= OnOpenAgyRequested;
+            w.OpenAgyAdminRequested -= OnOpenAgyAdminRequested;
             w.FavoriteToggleRequested -= OnFavoriteToggleRequested;
             w.RecentRemoveRequested -= OnRecentRemoveRequested;
             w.FileTransferRequested -= OnFileTransferRequested;
@@ -413,13 +421,40 @@ public sealed partial class ExplorerQuickFindController : IDisposable
             OnOpenZedRequested(paths);
     }
 
+    private void OnOpenRioRequested(IReadOnlyList<string> paths)
+    {
+        if (paths == null || paths.Count == 0) return;
+        foreach (var p in paths)
+            _itemData.RecordUse(p);
+        EndSession(rememberQuery: false);
+        _ = Task.Run(() => ExternalEditorLauncher.OpenWithRio(paths, elevated: false));
+    }
+
+    private void OnOpenRioAdminRequested(IReadOnlyList<string> paths)
+    {
+        if (paths == null || paths.Count == 0) return;
+        foreach (var p in paths)
+            _itemData.RecordUse(p);
+        EndSession(rememberQuery: false);
+        _ = Task.Run(() => ExternalEditorLauncher.OpenWithRio(paths, elevated: true));
+    }
+
     private void OnOpenCodexResumeRequested(IReadOnlyList<string> paths)
     {
         if (paths == null || paths.Count == 0) return;
         foreach (var p in paths)
             _itemData.RecordUse(p);
         EndSession(rememberQuery: false);
-        _ = Task.Run(() => ExternalEditorLauncher.OpenWithCodexResume(paths));
+        _ = Task.Run(() => ExternalEditorLauncher.OpenWithCodexResume(paths, elevated: false));
+    }
+
+    private void OnOpenCodexResumeAdminRequested(IReadOnlyList<string> paths)
+    {
+        if (paths == null || paths.Count == 0) return;
+        foreach (var p in paths)
+            _itemData.RecordUse(p);
+        EndSession(rememberQuery: false);
+        _ = Task.Run(() => ExternalEditorLauncher.OpenWithCodexResume(paths, elevated: true));
     }
 
     private void OnOpenAgyRequested(IReadOnlyList<string> paths)
@@ -428,7 +463,16 @@ public sealed partial class ExplorerQuickFindController : IDisposable
         foreach (var p in paths)
             _itemData.RecordUse(p);
         EndSession(rememberQuery: false);
-        _ = Task.Run(() => ExternalEditorLauncher.OpenWithAgy(paths));
+        _ = Task.Run(() => ExternalEditorLauncher.OpenWithAgy(paths, elevated: false));
+    }
+
+    private void OnOpenAgyAdminRequested(IReadOnlyList<string> paths)
+    {
+        if (paths == null || paths.Count == 0) return;
+        foreach (var p in paths)
+            _itemData.RecordUse(p);
+        EndSession(rememberQuery: false);
+        _ = Task.Run(() => ExternalEditorLauncher.OpenWithAgy(paths, elevated: true));
     }
 
     private void OnFavoriteToggleRequested(IReadOnlyList<string> paths)

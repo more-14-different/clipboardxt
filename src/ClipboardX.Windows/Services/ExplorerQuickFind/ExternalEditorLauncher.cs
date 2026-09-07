@@ -250,17 +250,23 @@ internal static class ExternalEditorLauncher
         }
     }
 
-    internal static bool OpenWithCodexResume(IReadOnlyList<string> folderPaths) =>
-        OpenTerminalBatch(folderPaths, "codex resume");
+    internal static bool OpenWithRio(IReadOnlyList<string> folderPaths, bool elevated = false) =>
+        OpenTerminalBatch(folderPaths, null, elevated);
 
-    internal static bool OpenWithAgy(IReadOnlyList<string> folderPaths) =>
-        OpenTerminalBatch(folderPaths, "agy --dangerously-skip-permissions");
+    internal static bool OpenWithCodexResume(IReadOnlyList<string> folderPaths, bool elevated = false) =>
+        OpenTerminalBatch(folderPaths, "codex resume", elevated);
 
-    internal sealed record TerminalTabSpec(string WorkingDirectory, string Command);
+    internal static bool OpenWithAgy(IReadOnlyList<string> folderPaths, bool elevated = false) =>
+        OpenTerminalBatch(folderPaths, "agy --dangerously-skip-permissions", elevated);
 
-    internal static bool OpenTerminalBatch(IReadOnlyList<string> folderPaths, string command)
+    internal sealed record TerminalTabSpec(string WorkingDirectory, string? Command);
+
+    internal static bool OpenTerminalBatch(IReadOnlyList<string> folderPaths, string? command = null, bool elevated = false)
     {
-        if (folderPaths == null || folderPaths.Count == 0 || string.IsNullOrWhiteSpace(command))
+        if (folderPaths == null || folderPaths.Count == 0)
+            return false;
+
+        if (command != null && string.IsNullOrWhiteSpace(command))
             return false;
 
         var validDirs = folderPaths
@@ -273,10 +279,10 @@ internal static class ExternalEditorLauncher
             return false;
 
         var tabs = validDirs.Select(d => new TerminalTabSpec(d, command)).ToList();
-        return OpenTerminalTabsBatch(tabs);
+        return OpenTerminalTabsBatch(tabs, elevated);
     }
 
-    internal static bool OpenTerminalTabsBatch(IReadOnlyList<TerminalTabSpec> tabs)
+    internal static bool OpenTerminalTabsBatch(IReadOnlyList<TerminalTabSpec> tabs, bool elevated = false)
     {
         if (tabs == null || tabs.Count == 0)
             return false;
@@ -286,27 +292,16 @@ internal static class ExternalEditorLauncher
             var rio = ResolveRioPath();
             if (!string.IsNullOrEmpty(rio))
             {
-                return OpenWithRio(rio, tabs);
+                return OpenWithRio(rio, tabs, elevated);
             }
 
             var wt = ProbePath("wt.exe");
             if (!string.IsNullOrEmpty(wt))
             {
-                return OpenWithWindowsTerminal(wt, tabs);
+                return OpenWithWindowsTerminal(wt, tabs, elevated);
             }
 
-            foreach (var tab in tabs)
-            {
-                var psi = new ProcessStartInfo
-                {
-                    FileName = "pwsh.exe",
-                    Arguments = $"-NoLogo -NoExit -Command \"{tab.Command}\"",
-                    WorkingDirectory = tab.WorkingDirectory,
-                    UseShellExecute = true,
-                };
-                Process.Start(psi);
-            }
-            return true;
+            return OpenWithPowerShellFallback(tabs, elevated);
         }
         catch (Exception ex)
         {
@@ -315,22 +310,91 @@ internal static class ExternalEditorLauncher
         }
     }
 
-    private static bool OpenWithRio(string rioPath, IReadOnlyList<TerminalTabSpec> tabs)
+    private static bool OpenWithRio(string rioPath, IReadOnlyList<TerminalTabSpec> tabs, bool elevated)
     {
         var firstTab = tabs[0];
-        var escapedCommand = firstTab.Command.Replace("\"", "\\\"");
-
-        var psi = new ProcessStartInfo
+        string arguments;
+        if (string.IsNullOrWhiteSpace(firstTab.Command))
         {
-            FileName = rioPath,
-            Arguments = $"-w \"{firstTab.WorkingDirectory}\" -e pwsh -NoLogo -NoExit -Command \"{escapedCommand}\"",
-            WorkingDirectory = firstTab.WorkingDirectory,
-            UseShellExecute = false,
-        };
+            arguments = $"-w \"{firstTab.WorkingDirectory}\"";
+        }
+        else
+        {
+            var escapedCommand = firstTab.Command.Replace("\"", "\\\"");
+            arguments = $"-w \"{firstTab.WorkingDirectory}\" -e pwsh -NoLogo -NoExit -Command \"{escapedCommand}\"";
+        }
 
-        var process = Process.Start(psi);
-        if (process == null || tabs.Count == 1)
+        HashSet<int> existingPids;
+        try
+        {
+            existingPids = Process.GetProcessesByName("rio").Select(p => p.Id).ToHashSet();
+        }
+        catch
+        {
+            existingPids = [];
+        }
+
+        Process? process = null;
+        if (elevated)
+        {
+            var psi = new ProcessStartInfo
+            {
+                FileName = rioPath,
+                Arguments = arguments,
+                WorkingDirectory = firstTab.WorkingDirectory,
+                UseShellExecute = true,
+                Verb = "runas",
+            };
+            try
+            {
+                process = Process.Start(psi);
+            }
+            catch (Exception ex)
+            {
+                ClipboardDiagnosticsLog.Write($"Rio elevated launch cancelled or failed: {ex.Message}");
+                return false;
+            }
+        }
+        else
+        {
+            // Default: Non-Admin.
+            // If current process is elevated, we MUST launch unelevated to avoid inheriting admin rights.
+            if (ProcessElevation.IsCurrentProcessElevated())
+            {
+                if (!Services.ExplorerShellLauncher.TryExecute(
+                    rioPath,
+                    arguments,
+                    firstTab.WorkingDirectory,
+                    hidden: false))
+                {
+                    ClipboardDiagnosticsLog.Write("ExplorerShellLauncher.TryExecute for Rio failed, attempting standard launch");
+                    var psi = new ProcessStartInfo
+                    {
+                        FileName = rioPath,
+                        Arguments = arguments,
+                        WorkingDirectory = firstTab.WorkingDirectory,
+                        UseShellExecute = false,
+                    };
+                    process = Process.Start(psi);
+                }
+            }
+            else
+            {
+                var psi = new ProcessStartInfo
+                {
+                    FileName = rioPath,
+                    Arguments = arguments,
+                    WorkingDirectory = firstTab.WorkingDirectory,
+                    UseShellExecute = false,
+                };
+                process = Process.Start(psi);
+            }
+        }
+
+        if (tabs.Count == 1)
             return true;
+
+        var launchedPid = process?.Id ?? 0;
 
         _ = Task.Run(async () =>
         {
@@ -340,16 +404,28 @@ internal static class ExternalEditorLauncher
                 var sw = Stopwatch.StartNew();
                 while (sw.ElapsedMilliseconds < 3500)
                 {
-                    process.Refresh();
-                    if (process.MainWindowHandle != IntPtr.Zero && Win32.IsWindow(process.MainWindowHandle))
+                    if (process != null)
                     {
-                        rioHwnd = process.MainWindowHandle;
-                        break;
+                        process.Refresh();
+                        if (process.MainWindowHandle != IntPtr.Zero && Win32.IsWindow(process.MainWindowHandle))
+                        {
+                            rioHwnd = process.MainWindowHandle;
+                            break;
+                        }
                     }
 
-                    rioHwnd = FindRioWindow(process.Id);
-                    if (rioHwnd != IntPtr.Zero)
-                        break;
+                    if (launchedPid > 0)
+                    {
+                        rioHwnd = FindRioWindow(launchedPid);
+                        if (rioHwnd != IntPtr.Zero)
+                            break;
+                    }
+                    else
+                    {
+                        rioHwnd = FindNewRioWindow(existingPids);
+                        if (rioHwnd != IntPtr.Zero)
+                            break;
+                    }
 
                     await Task.Delay(150);
                 }
@@ -358,7 +434,7 @@ internal static class ExternalEditorLauncher
                 {
                     var fg = Win32.GetForegroundWindow();
                     Win32.GetWindowThreadProcessId(fg, out var fgPid);
-                    if (IsRioProcess(fgPid, process.Id))
+                    if (launchedPid > 0 ? IsRioProcess(fgPid, launchedPid) : !existingPids.Contains((int)fgPid) && IsRioProcess(fgPid, 0))
                         rioHwnd = fg;
                 }
 
@@ -378,7 +454,9 @@ internal static class ExternalEditorLauncher
                     await Task.Delay(400);
 
                     var escapedDir = tab.WorkingDirectory.Replace("'", "''");
-                    var tabScript = $"Set-Location -LiteralPath '{escapedDir}'; {tab.Command}\r";
+                    var tabScript = string.IsNullOrWhiteSpace(tab.Command)
+                        ? $"Set-Location -LiteralPath '{escapedDir}'\r"
+                        : $"Set-Location -LiteralPath '{escapedDir}'; {tab.Command}\r";
                     SendUnicodeString(tabScript);
                 }
             }
@@ -391,27 +469,114 @@ internal static class ExternalEditorLauncher
         return true;
     }
 
-    private static bool OpenWithWindowsTerminal(string wtPath, IReadOnlyList<TerminalTabSpec> tabs)
+    private static bool OpenWithWindowsTerminal(string wtPath, IReadOnlyList<TerminalTabSpec> tabs, bool elevated)
     {
         var args = new StringBuilder();
         for (int i = 0; i < tabs.Count; i++)
         {
             var tab = tabs[i];
-            var escapedCommand = tab.Command.Replace("\"", "\\\"");
             if (i > 0)
                 args.Append(" ; new-tab ");
 
-            args.Append($"-d \"{tab.WorkingDirectory}\" pwsh -NoLogo -NoExit -Command \"{escapedCommand}\"");
+            if (string.IsNullOrWhiteSpace(tab.Command))
+            {
+                args.Append($"-d \"{tab.WorkingDirectory}\"");
+            }
+            else
+            {
+                var escapedCommand = tab.Command.Replace("\"", "\\\"");
+                args.Append($"-d \"{tab.WorkingDirectory}\" pwsh -NoLogo -NoExit -Command \"{escapedCommand}\"");
+            }
         }
 
-        var psi = new ProcessStartInfo
+        var arguments = args.ToString();
+        var workDir = tabs[0].WorkingDirectory;
+
+        if (elevated)
+        {
+            var psi = new ProcessStartInfo
+            {
+                FileName = wtPath,
+                Arguments = arguments,
+                WorkingDirectory = workDir,
+                UseShellExecute = true,
+                Verb = "runas",
+            };
+            try
+            {
+                Process.Start(psi);
+                return true;
+            }
+            catch (Exception ex)
+            {
+                ClipboardDiagnosticsLog.Write($"Windows Terminal elevated launch failed: {ex.Message}");
+                return false;
+            }
+        }
+
+        if (ProcessElevation.IsCurrentProcessElevated())
+        {
+            if (Services.ExplorerShellLauncher.TryExecute(wtPath, arguments, workDir, hidden: false))
+                return true;
+        }
+
+        var fallbackPsi = new ProcessStartInfo
         {
             FileName = wtPath,
-            Arguments = args.ToString(),
-            WorkingDirectory = tabs[0].WorkingDirectory,
+            Arguments = arguments,
+            WorkingDirectory = workDir,
             UseShellExecute = true,
         };
-        Process.Start(psi);
+        Process.Start(fallbackPsi);
+        return true;
+    }
+
+    private static bool OpenWithPowerShellFallback(IReadOnlyList<TerminalTabSpec> tabs, bool elevated)
+    {
+        foreach (var tab in tabs)
+        {
+            var arguments = string.IsNullOrWhiteSpace(tab.Command)
+                ? "-NoLogo"
+                : $"-NoLogo -NoExit -Command \"{tab.Command}\"";
+
+            if (elevated)
+            {
+                var psi = new ProcessStartInfo
+                {
+                    FileName = "pwsh.exe",
+                    Arguments = arguments,
+                    WorkingDirectory = tab.WorkingDirectory,
+                    UseShellExecute = true,
+                    Verb = "runas",
+                };
+                try
+                {
+                    Process.Start(psi);
+                }
+                catch (Exception ex)
+                {
+                    ClipboardDiagnosticsLog.Write($"PowerShell elevated launch failed: {ex.Message}");
+                    return false;
+                }
+            }
+            else
+            {
+                if (ProcessElevation.IsCurrentProcessElevated())
+                {
+                    if (Services.ExplorerShellLauncher.TryExecute("pwsh.exe", arguments, tab.WorkingDirectory, hidden: false))
+                        continue;
+                }
+
+                var psi = new ProcessStartInfo
+                {
+                    FileName = "pwsh.exe",
+                    Arguments = arguments,
+                    WorkingDirectory = tab.WorkingDirectory,
+                    UseShellExecute = true,
+                };
+                Process.Start(psi);
+            }
+        }
         return true;
     }
 
@@ -432,9 +597,26 @@ internal static class ExternalEditorLauncher
         return found;
     }
 
+    private static IntPtr FindNewRioWindow(HashSet<int> existingPids)
+    {
+        IntPtr found = IntPtr.Zero;
+        Win32.EnumWindows((hwnd, lParam) =>
+        {
+            if (!Win32.IsWindowVisible(hwnd)) return true;
+            Win32.GetWindowThreadProcessId(hwnd, out var pid);
+            if (!existingPids.Contains((int)pid) && IsRioProcess(pid, 0))
+            {
+                found = hwnd;
+                return false;
+            }
+            return true;
+        }, IntPtr.Zero);
+        return found;
+    }
+
     private static bool IsRioProcess(uint pid, int launchedPid)
     {
-        if (pid == (uint)launchedPid) return true;
+        if (launchedPid > 0 && pid == (uint)launchedPid) return true;
         try
         {
             var proc = Process.GetProcessById((int)pid);

@@ -65,8 +65,12 @@ public partial class FileDialogJumpPickerWindow
 
         var helixLabel = UiLanguage.FormatBatch(UiLanguage.T("用 Helix 打开"), folderCount);
         var zedLabel = UiLanguage.FormatBatch(UiLanguage.T("用 Zed 打开"), folderCount);
+        var rioLabel = UiLanguage.FormatBatch("Rio 终端", folderCount);
+        var rioAdminLabel = UiLanguage.FormatBatch("Rio 终端 (管理员)", folderCount);
         var codexLabel = UiLanguage.FormatBatch("codex resume", folderCount);
+        var codexAdminLabel = UiLanguage.FormatBatch("codex resume (管理员)", folderCount);
         var agyLabel = UiLanguage.FormatBatch("agy --dangerously-skip-permissions", folderCount);
+        var agyAdminLabel = UiLanguage.FormatBatch("agy --dangerously-skip-permissions (管理员)", folderCount);
 
         var copyLabel = UiLanguage.FormatBatch("ClipboardX 复制到…", selectedCount);
         var moveLabel = UiLanguage.FormatBatch("ClipboardX 移动到…", selectedCount);
@@ -95,13 +99,33 @@ public partial class FileDialogJumpPickerWindow
                 isVisible: !IsTargetFolderMode && hasFolderSelection,
                 isEnabled: hasFolderSelection,
                 isBatch: isBatchFolder),
+            new("open_rio", rioLabel, null, CommandIconKind.Terminal, group: 0,
+                ExecuteOpenRio,
+                isVisible: !IsTargetFolderMode && hasFolderSelection,
+                isEnabled: hasFolderSelection,
+                isBatch: isBatchFolder),
+            new("open_rio_admin", rioAdminLabel, null, CommandIconKind.Terminal, group: 0,
+                ExecuteOpenRioAdmin,
+                isVisible: !IsTargetFolderMode && hasFolderSelection,
+                isEnabled: hasFolderSelection,
+                isBatch: isBatchFolder),
             new("codex_resume", codexLabel, null, CommandIconKind.Terminal, group: 0,
                 ExecuteOpenCodexResume,
                 isVisible: !IsTargetFolderMode && hasFolderSelection,
                 isEnabled: hasFolderSelection,
                 isBatch: isBatchFolder),
+            new("codex_resume_admin", codexAdminLabel, null, CommandIconKind.Terminal, group: 0,
+                ExecuteOpenCodexResumeAdmin,
+                isVisible: !IsTargetFolderMode && hasFolderSelection,
+                isEnabled: hasFolderSelection,
+                isBatch: isBatchFolder),
             new("agy_skip_permissions", agyLabel, null, CommandIconKind.Terminal, group: 0,
                 ExecuteOpenAgy,
+                isVisible: !IsTargetFolderMode && hasFolderSelection,
+                isEnabled: hasFolderSelection,
+                isBatch: isBatchFolder),
+            new("agy_skip_permissions_admin", agyAdminLabel, null, CommandIconKind.Terminal, group: 0,
+                ExecuteOpenAgyAdmin,
                 isVisible: !IsTargetFolderMode && hasFolderSelection,
                 isEnabled: hasFolderSelection,
                 isBatch: isBatchFolder),
@@ -276,13 +300,40 @@ public partial class FileDialogJumpPickerWindow
             .ToList();
     }
 
+    private void ExecuteOpenRio()
+    {
+        if (IsTargetFolderMode) return;
+        FlushPendingSearchRefresh();
+        var paths = GetSelectedFolderPaths();
+        if (paths.Count == 0) return;
+        OpenFoldersInTerminal(paths, null, elevated: false);
+    }
+
+    private void ExecuteOpenRioAdmin()
+    {
+        if (IsTargetFolderMode) return;
+        FlushPendingSearchRefresh();
+        var paths = GetSelectedFolderPaths();
+        if (paths.Count == 0) return;
+        OpenFoldersInTerminal(paths, null, elevated: true);
+    }
+
     private void ExecuteOpenCodexResume()
     {
         if (IsTargetFolderMode) return;
         FlushPendingSearchRefresh();
         var paths = GetSelectedFolderPaths();
         if (paths.Count == 0) return;
-        OpenFoldersInTerminal(paths, "codex resume");
+        OpenFoldersInTerminal(paths, "codex resume", elevated: false);
+    }
+
+    private void ExecuteOpenCodexResumeAdmin()
+    {
+        if (IsTargetFolderMode) return;
+        FlushPendingSearchRefresh();
+        var paths = GetSelectedFolderPaths();
+        if (paths.Count == 0) return;
+        OpenFoldersInTerminal(paths, "codex resume", elevated: true);
     }
 
     private void ExecuteOpenAgy()
@@ -291,10 +342,19 @@ public partial class FileDialogJumpPickerWindow
         FlushPendingSearchRefresh();
         var paths = GetSelectedFolderPaths();
         if (paths.Count == 0) return;
-        OpenFoldersInTerminal(paths, "agy --dangerously-skip-permissions");
+        OpenFoldersInTerminal(paths, "agy --dangerously-skip-permissions", elevated: false);
     }
 
-    private void OpenFoldersInTerminal(IReadOnlyList<string> paths, string command)
+    private void ExecuteOpenAgyAdmin()
+    {
+        if (IsTargetFolderMode) return;
+        FlushPendingSearchRefresh();
+        var paths = GetSelectedFolderPaths();
+        if (paths.Count == 0) return;
+        OpenFoldersInTerminal(paths, "agy --dangerously-skip-permissions", elevated: true);
+    }
+
+    private void OpenFoldersInTerminal(IReadOnlyList<string> paths, string? command, bool elevated = false)
     {
         var validPaths = new List<string>();
         foreach (var path in paths)
@@ -317,7 +377,7 @@ public partial class FileDialogJumpPickerWindow
         _suppressJumpHook = true;
         Close();
 
-        _ = Task.Run(() => ExternalEditorLauncher.OpenTerminalBatch(validPaths, command));
+        _ = Task.Run(() => ExternalEditorLauncher.OpenTerminalBatch(validPaths, command, elevated));
     }
 
     private void CtxCopyTo_Click(object sender, RoutedEventArgs e) =>

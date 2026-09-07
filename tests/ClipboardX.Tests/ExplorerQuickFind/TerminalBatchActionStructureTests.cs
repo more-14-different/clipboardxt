@@ -22,17 +22,25 @@ public sealed class TerminalBatchActionStructureTests
         Assert.Contains("\"open_zed\"", selectionSource);
         Assert.Contains("UiLanguage.FormatBatch(UiLanguage.T(\"用 Helix 打开\"),", selectionSource);
         Assert.Contains("UiLanguage.FormatBatch(UiLanguage.T(\"用 Zed 打开\"),", selectionSource);
+        Assert.Contains("\"open_rio\"", selectionSource);
+        Assert.Contains("\"open_rio_admin\"", selectionSource);
         Assert.Contains("\"codex_resume\"", selectionSource);
+        Assert.Contains("\"codex_resume_admin\"", selectionSource);
         Assert.Contains("\"agy_skip_permissions\"", selectionSource);
+        Assert.Contains("\"agy_skip_permissions_admin\"", selectionSource);
         Assert.Contains("isVisible: hasFolderSelection", selectionSource);
         Assert.Contains("isEnabled: hasFolderSelection", selectionSource);
         Assert.Contains("CommandIconKind.Terminal", selectionSource);
         Assert.Contains("isBatch: isBatchSelection", selectionSource);
 
+        Assert.Contains("public event Action<IReadOnlyList<string>>? OpenRioRequested;", windowSource);
+        Assert.Contains("public event Action<IReadOnlyList<string>>? OpenRioAdminRequested;", windowSource);
         Assert.Contains("public event Action<IReadOnlyList<string>>? OpenHelixRequested;", windowSource);
         Assert.Contains("public event Action<IReadOnlyList<string>>? OpenZedRequested;", windowSource);
         Assert.Contains("public event Action<IReadOnlyList<string>>? OpenCodexResumeRequested;", windowSource);
+        Assert.Contains("public event Action<IReadOnlyList<string>>? OpenCodexResumeAdminRequested;", windowSource);
         Assert.Contains("public event Action<IReadOnlyList<string>>? OpenAgyRequested;", windowSource);
+        Assert.Contains("public event Action<IReadOnlyList<string>>? OpenAgyAdminRequested;", windowSource);
     }
 
     [Fact]
@@ -42,14 +50,22 @@ public sealed class TerminalBatchActionStructureTests
             "src", "ClipboardX.Windows", "Services", "ExplorerQuickFind", "ExplorerQuickFindController.Session.cs"))
             .ReplaceLineEndings("\n");
 
+        Assert.Contains("w.OpenRioRequested += OnOpenRioRequested;", sessionSource);
+        Assert.Contains("w.OpenRioAdminRequested += OnOpenRioAdminRequested;", sessionSource);
         Assert.Contains("w.OpenHelixRequested += OnOpenHelixRequested;", sessionSource);
         Assert.Contains("w.OpenZedRequested += OnOpenZedRequested;", sessionSource);
         Assert.Contains("w.OpenCodexResumeRequested += OnOpenCodexResumeRequested;", sessionSource);
+        Assert.Contains("w.OpenCodexResumeAdminRequested += OnOpenCodexResumeAdminRequested;", sessionSource);
         Assert.Contains("w.OpenAgyRequested += OnOpenAgyRequested;", sessionSource);
+        Assert.Contains("w.OpenAgyAdminRequested += OnOpenAgyAdminRequested;", sessionSource);
+        Assert.Contains("ExternalEditorLauncher.OpenWithRio(paths, elevated: false)", sessionSource);
+        Assert.Contains("ExternalEditorLauncher.OpenWithRio(paths, elevated: true)", sessionSource);
         Assert.Contains("ExternalEditorLauncher.OpenWithHelix(paths)", sessionSource);
         Assert.Contains("ExternalEditorLauncher.OpenWithZed(paths)", sessionSource);
-        Assert.Contains("ExternalEditorLauncher.OpenWithCodexResume(paths)", sessionSource);
-        Assert.Contains("ExternalEditorLauncher.OpenWithAgy(paths)", sessionSource);
+        Assert.Contains("ExternalEditorLauncher.OpenWithCodexResume(paths, elevated: false)", sessionSource);
+        Assert.Contains("ExternalEditorLauncher.OpenWithCodexResume(paths, elevated: true)", sessionSource);
+        Assert.Contains("ExternalEditorLauncher.OpenWithAgy(paths, elevated: false)", sessionSource);
+        Assert.Contains("ExternalEditorLauncher.OpenWithAgy(paths, elevated: true)", sessionSource);
     }
 
     [Fact]
@@ -64,13 +80,21 @@ public sealed class TerminalBatchActionStructureTests
         Assert.Contains("\"open_zed\"", source);
         Assert.Contains("UiLanguage.FormatBatch(UiLanguage.T(\"用 Helix 打开\"),", source);
         Assert.Contains("UiLanguage.FormatBatch(UiLanguage.T(\"用 Zed 打开\"),", source);
+        Assert.Contains("\"open_rio\"", source);
+        Assert.Contains("\"open_rio_admin\"", source);
         Assert.Contains("\"codex_resume\"", source);
+        Assert.Contains("\"codex_resume_admin\"", source);
         Assert.Contains("\"agy_skip_permissions\"", source);
-        Assert.Contains("ExternalEditorLauncher.OpenTerminalBatch(validPaths, command)", source);
+        Assert.Contains("\"agy_skip_permissions_admin\"", source);
+        Assert.Contains("ExternalEditorLauncher.OpenTerminalBatch(validPaths, command, elevated)", source);
         Assert.Contains("ExternalEditorLauncher.OpenWithHelix(validPaths)", source);
         Assert.Contains("ExternalEditorLauncher.OpenWithZed(validPaths)", source);
-        Assert.Contains("OpenFoldersInTerminal(paths, \"codex resume\");", source);
-        Assert.Contains("OpenFoldersInTerminal(paths, \"agy --dangerously-skip-permissions\");", source);
+        Assert.Contains("OpenFoldersInTerminal(paths, null, elevated: false);", source);
+        Assert.Contains("OpenFoldersInTerminal(paths, null, elevated: true);", source);
+        Assert.Contains("OpenFoldersInTerminal(paths, \"codex resume\", elevated: false);", source);
+        Assert.Contains("OpenFoldersInTerminal(paths, \"codex resume\", elevated: true);", source);
+        Assert.Contains("OpenFoldersInTerminal(paths, \"agy --dangerously-skip-permissions\", elevated: false);", source);
+        Assert.Contains("OpenFoldersInTerminal(paths, \"agy --dangerously-skip-permissions\", elevated: true);", source);
     }
 
     private static string FindRepositoryRoot()
