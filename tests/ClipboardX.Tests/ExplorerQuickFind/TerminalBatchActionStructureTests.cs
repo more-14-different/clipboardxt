@@ -20,14 +20,14 @@ public sealed class TerminalBatchActionStructureTests
         Assert.Contains("public IReadOnlyList<string> GetSelectedFolderPaths()", selectionSource);
         Assert.Contains("\"open_helix\"", selectionSource);
         Assert.Contains("\"open_zed\"", selectionSource);
-        Assert.Contains("UiLanguage.T(\"用 Helix 打开 (批量)\")", selectionSource);
-        Assert.Contains("UiLanguage.T(\"用 Zed 打开 (批量)\")", selectionSource);
+        Assert.Contains("UiLanguage.FormatBatch(UiLanguage.T(\"用 Helix 打开\"),", selectionSource);
+        Assert.Contains("UiLanguage.FormatBatch(UiLanguage.T(\"用 Zed 打开\"),", selectionSource);
         Assert.Contains("\"codex_resume\"", selectionSource);
         Assert.Contains("\"agy_skip_permissions\"", selectionSource);
         Assert.Contains("isVisible: hasFolderSelection", selectionSource);
         Assert.Contains("isEnabled: hasFolderSelection", selectionSource);
         Assert.Contains("CommandIconKind.Terminal", selectionSource);
-        Assert.Contains("CommandIconKind.Batch", selectionSource);
+        Assert.Contains("isBatch: isBatchSelection", selectionSource);
 
         Assert.Contains("public event Action<IReadOnlyList<string>>? OpenHelixRequested;", windowSource);
         Assert.Contains("public event Action<IReadOnlyList<string>>? OpenZedRequested;", windowSource);
@@ -62,8 +62,8 @@ public sealed class TerminalBatchActionStructureTests
         Assert.Contains("internal IReadOnlyList<string> GetSelectedFolderPaths()", source);
         Assert.Contains("\"open_helix\"", source);
         Assert.Contains("\"open_zed\"", source);
-        Assert.Contains("UiLanguage.T(\"用 Helix 打开 (批量)\")", source);
-        Assert.Contains("UiLanguage.T(\"用 Zed 打开 (批量)\")", source);
+        Assert.Contains("UiLanguage.FormatBatch(UiLanguage.T(\"用 Helix 打开\"),", source);
+        Assert.Contains("UiLanguage.FormatBatch(UiLanguage.T(\"用 Zed 打开\"),", source);
         Assert.Contains("\"codex_resume\"", source);
         Assert.Contains("\"agy_skip_permissions\"", source);
         Assert.Contains("ExternalEditorLauncher.OpenTerminalBatch(validPaths, command)", source);

@@ -181,16 +181,25 @@ public partial class PopupWindow
     private void ActivateCtxStar()
     {
         CloseContextMenuPopup();
-        if (_contextEntry == null) return;
-        ItemsList.SelectedItem = _contextEntry;
-        ToggleStarForEntries([_contextEntry]);
+        var selected = ItemsList.SelectedItems.Cast<ClipboardEntry>()
+            .Where(e => _displayItems.Contains(e))
+            .ToList();
+        if (selected.Count == 0 && _contextEntry != null)
+            selected = [_contextEntry];
+        if (selected.Count == 0) return;
+        ToggleStarForEntries(selected);
     }
 
     private void ActivateCtxDelete()
     {
-        var del = _contextEntry;
         CloseContextMenuPopup();
-        if (del != null)
-            RemoveEntry(del);
+        var selected = ItemsList.SelectedItems.Cast<ClipboardEntry>()
+            .Where(e => _displayItems.Contains(e))
+            .ToList();
+        if (selected.Count == 0 && _contextEntry != null)
+            selected = [_contextEntry];
+        if (selected.Count == 0) return;
+        foreach (var entry in selected)
+            RemoveEntry(entry);
     }
 }

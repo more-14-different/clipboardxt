@@ -122,17 +122,40 @@ public partial class FloatingActionMenuView : UserControl
         grid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
         grid.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
 
-        if (item.IconKind.HasValue)
+        if (item.IconKind.HasValue || item.IsBatch)
         {
-            var img = new Image
+            var iconPanel = new StackPanel
             {
-                Width = 16,
-                Height = 16,
-                Margin = new Thickness(0, 0, 8, 0),
-                Source = CommandIconSvg.Get(item.IconKind.Value)
+                Orientation = System.Windows.Controls.Orientation.Horizontal,
+                VerticalAlignment = VerticalAlignment.Center,
+                Margin = new Thickness(0, 0, 8, 0)
             };
-            Grid.SetColumn(img, 0);
-            grid.Children.Add(img);
+
+            if (item.IconKind.HasValue)
+            {
+                var img = new Image
+                {
+                    Width = 16,
+                    Height = 16,
+                    Source = CommandIconSvg.Get(item.IconKind.Value)
+                };
+                iconPanel.Children.Add(img);
+            }
+
+            if (item.IsBatch)
+            {
+                var batchImg = new Image
+                {
+                    Width = 14,
+                    Height = 14,
+                    Margin = item.IconKind.HasValue ? new Thickness(3, 0, 0, 0) : new Thickness(0),
+                    Source = CommandIconSvg.Get(CommandIconKind.Batch)
+                };
+                iconPanel.Children.Add(batchImg);
+            }
+
+            Grid.SetColumn(iconPanel, 0);
+            grid.Children.Add(iconPanel);
         }
 
         var label = new TextBlock

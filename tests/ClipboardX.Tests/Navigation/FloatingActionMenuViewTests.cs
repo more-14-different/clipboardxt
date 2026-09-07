@@ -120,6 +120,25 @@ public sealed class FloatingActionMenuViewTests
         });
     }
 
+    [Fact]
+    public void SetItems_BatchItem_AppendsBatchIconToOriginalIcon()
+    {
+        RunInSta(() =>
+        {
+            var menu = new FloatingActionMenuView();
+            menu.SetItems(new[]
+            {
+                new FloatingActionItem("batch1", "Batch Action", group: 0, iconKind: CommandIconKind.Text, isBatch: true)
+            });
+
+            Assert.Single(menu.ItemsHost.Children);
+            var border = Assert.IsType<Border>(menu.ItemsHost.Children[0]);
+            var grid = Assert.IsType<Grid>(border.Child);
+            var iconPanel = Assert.IsType<StackPanel>(grid.Children[0]);
+            Assert.Equal(2, iconPanel.Children.Count);
+        });
+    }
+
     private static void RunInSta(Action action)
     {
         Exception? error = null;

@@ -68,6 +68,13 @@ internal static class UiLanguage
 
     public static string T(string? source) => EnglishTranslations.Translate(source, IsEnglish);
 
+    public static string FormatBatch(string baseText, int count)
+    {
+        var text = T(baseText);
+        if (count <= 1) return text;
+        return IsEnglish ? $"{text} (batch {count})" : $"{text} (批量 {count})";
+    }
+
     /// <summary>
     /// 更新会在运行时变化的中文源文本，同时刷新本地化缓存。
     /// 直接给 TextBlock.Text 赋无汉字值（例如 FIFO/LIFO）会被旧的 XAML 初始值覆盖。

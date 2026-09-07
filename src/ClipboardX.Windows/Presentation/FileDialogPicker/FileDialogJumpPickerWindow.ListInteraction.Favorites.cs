@@ -16,112 +16,197 @@ public partial class FileDialogJumpPickerWindow
     private void SyncJumpActionPanel()
     {
         var row = GetFocusedRow();
+        var selectedPaths = GetSelectedPaths();
+        var selectedCount = selectedPaths.Count;
+        var isBatchPath = selectedCount > 1;
+
+        var selectedFolders = GetSelectedFolderPaths();
+        var folderCount = selectedFolders.Count;
+        var hasFolderSelection = folderCount > 0;
+        var isBatchFolder = folderCount > 1;
+
+        var selectedRows = ItemsList.SelectedItems.Cast<FileJumpPickerRow>()
+            .Where(r => _displayRows.Contains(r))
+            .ToList();
+        if (selectedRows.Count == 0 && row != null)
+            selectedRows = [row];
+
+        var unfavCount = selectedRows.Count(r => !r.IsFavorite);
+        var favCount = selectedRows.Count(r => r.IsFavorite);
+        var recentCount = selectedRows.Count(r => r.IsRecentFolder);
+
         var canQuickFind = !IsTargetFolderMode
             && ItemsList.SelectedItems.Count == 1
             && row != null
             && Directory.Exists(row.Path);
 
-        var commitText = UiLanguage.T(
-            IsTargetFolderMode
-                ? _purpose.ActionLabel()
-                : _isStandaloneMode
-                ? "打开文件夹"
-                : _autoForegroundStickyMode
-                    ? "切换目录"
-                    : "跳转到目录");
+        string commitText;
+        bool isBatchCommit;
+        if (IsTargetFolderMode)
+        {
+            var baseLabel = _purpose.ActionLabel();
+            commitText = UiLanguage.FormatBatch(baseLabel, selectedCount);
+            isBatchCommit = isBatchPath;
+        }
+        else if (_isStandaloneMode)
+        {
+            commitText = UiLanguage.FormatBatch("打开文件夹", folderCount);
+            isBatchCommit = isBatchFolder;
+        }
+        else
+        {
+            commitText = UiLanguage.T(_autoForegroundStickyMode ? "切换目录" : "跳转到目录");
+            isBatchCommit = false;
+        }
 
-        var transferText = UiLanguage.T(_isStandaloneMode ? "粘贴路径" : "复制路径");
-        var hasTransferSelection = GetSelectedPaths().Count > 0;
+        var transferBaseText = _isStandaloneMode ? "粘贴路径" : "复制路径";
+        var transferText = UiLanguage.FormatBatch(transferBaseText, selectedCount);
+        var hasTransferSelection = selectedCount > 0;
 
-        var selectedFolders = GetSelectedFolderPaths();
-        var hasFolderSelection = selectedFolders.Count > 0;
-        var isBatchFolder = selectedFolders.Count > 1;
+        var helixLabel = UiLanguage.FormatBatch(UiLanguage.T("用 Helix 打开"), folderCount);
+        var zedLabel = UiLanguage.FormatBatch(UiLanguage.T("用 Zed 打开"), folderCount);
+        var codexLabel = UiLanguage.FormatBatch("codex resume", folderCount);
+        var agyLabel = UiLanguage.FormatBatch("agy --dangerously-skip-permissions", folderCount);
 
-        var helixLabel = isBatchFolder
-            ? $"{UiLanguage.T("用 Helix 打开 (批量)")} ({selectedFolders.Count})"
-            : UiLanguage.T("用 Helix 打开");
-        var zedLabel = isBatchFolder
-            ? $"{UiLanguage.T("用 Zed 打开 (批量)")} ({selectedFolders.Count})"
-            : UiLanguage.T("用 Zed 打开");
-        var helixIcon = isBatchFolder ? CommandIconKind.Batch : CommandIconKind.Text;
-        var zedIcon = isBatchFolder ? CommandIconKind.Batch : CommandIconKind.Edit;
-
-        var codexLabel = isBatchFolder
-            ? $"{UiLanguage.T("codex resume (批量)")} ({selectedFolders.Count})"
-            : "codex resume";
-        var agyLabel = isBatchFolder
-            ? $"{UiLanguage.T("agy --dangerously-skip-permissions (批量)")} ({selectedFolders.Count})"
-            : "agy --dangerously-skip-permissions";
-        var terminalIcon = isBatchFolder ? CommandIconKind.Batch : CommandIconKind.Terminal;
+        var copyLabel = UiLanguage.FormatBatch("ClipboardX 复制到…", selectedCount);
+        var moveLabel = UiLanguage.FormatBatch("ClipboardX 移动到…", selectedCount);
+        var addFavLabel = UiLanguage.FormatBatch("加入收藏", unfavCount);
+        var removeFavLabel = UiLanguage.FormatBatch("移除收藏", favCount);
+        var removeRecentLabel = UiLanguage.FormatBatch("移除常用路径", recentCount);
 
         JumpActionMenuView.SetItems([
             // Group 0: 核心动作 / 路径流转
             new("commit", commitText, "Enter", CommandIconKind.Folder, group: 0,
                 () => CtxCommitSelection_Click(this, new RoutedEventArgs()),
-                isEnabled: row != null),
+                isEnabled: row != null,
+                isBatch: isBatchCommit),
             new("transfer", transferText, "Ctrl+Enter", CommandIconKind.Paste, group: 0,
                 () => CtxTransferPath_Click(this, new RoutedEventArgs()),
                 isVisible: !IsTargetFolderMode,
-                isEnabled: row != null),
-            new("open_helix", helixLabel, "Alt+H", helixIcon, group: 0,
+                isEnabled: row != null,
+                isBatch: isBatchPath),
+            new("open_helix", helixLabel, "Alt+H", CommandIconKind.Text, group: 0,
                 ExecuteOpenHelix,
                 isVisible: !IsTargetFolderMode && hasFolderSelection,
-                isEnabled: hasFolderSelection),
-            new("open_zed", zedLabel, "Alt+Z", zedIcon, group: 0,
+                isEnabled: hasFolderSelection,
+                isBatch: isBatchFolder),
+            new("open_zed", zedLabel, "Alt+Z", CommandIconKind.Edit, group: 0,
                 ExecuteOpenZed,
                 isVisible: !IsTargetFolderMode && hasFolderSelection,
-                isEnabled: hasFolderSelection),
-            new("codex_resume", codexLabel, null, terminalIcon, group: 0,
+                isEnabled: hasFolderSelection,
+                isBatch: isBatchFolder),
+            new("codex_resume", codexLabel, null, CommandIconKind.Terminal, group: 0,
                 ExecuteOpenCodexResume,
                 isVisible: !IsTargetFolderMode && hasFolderSelection,
-                isEnabled: hasFolderSelection),
-            new("agy_skip_permissions", agyLabel, null, terminalIcon, group: 0,
+                isEnabled: hasFolderSelection,
+                isBatch: isBatchFolder),
+            new("agy_skip_permissions", agyLabel, null, CommandIconKind.Terminal, group: 0,
                 ExecuteOpenAgy,
                 isVisible: !IsTargetFolderMode && hasFolderSelection,
-                isEnabled: hasFolderSelection),
+                isEnabled: hasFolderSelection,
+                isBatch: isBatchFolder),
 
             // Group 1: 外部流转 / 筛选
-            new("copy_to", "ClipboardX 复制到…", _settings.ExplorerCopyToHotkeyDisplayName, null, group: 1,
+            new("copy_to", copyLabel, _settings.ExplorerCopyToHotkeyDisplayName, null, group: 1,
                 () => CtxCopyTo_Click(this, new RoutedEventArgs()),
                 isVisible: CanRequestFileTransfer,
-                isEnabled: hasTransferSelection),
-            new("move_to", "ClipboardX 移动到…", _settings.ExplorerMoveToHotkeyDisplayName, null, group: 1,
+                isEnabled: hasTransferSelection,
+                isBatch: isBatchPath),
+            new("move_to", moveLabel, _settings.ExplorerMoveToHotkeyDisplayName, null, group: 1,
                 () => CtxMoveTo_Click(this, new RoutedEventArgs()),
                 isVisible: CanRequestFileTransfer,
-                isEnabled: hasTransferSelection),
+                isEnabled: hasTransferSelection,
+                isBatch: isBatchPath),
             new("quick_find", "在此文件夹中筛选…", _settings.ExplorerQuickFindHotkeyDisplayName, CommandIconKind.Search, group: 1,
                 () => CtxExplorerQuickFind_Click(this, new RoutedEventArgs()),
                 isVisible: !IsTargetFolderMode,
                 isEnabled: canQuickFind),
 
             // Group 2: 收藏与短语
-            new("add_favorite", "加入收藏", _settings.FileJumpFavoriteHotkeyDisplayName, CommandIconKind.Favorite, group: 2,
+            new("add_favorite", addFavLabel, _settings.FileJumpFavoriteHotkeyDisplayName, CommandIconKind.Favorite, group: 2,
                 () => CtxAddFavorite_Click(this, new RoutedEventArgs()),
-                isVisible: row is { IsFavorite: false }),
-            new("remove_favorite", "移除收藏", _settings.FileJumpFavoriteHotkeyDisplayName, CommandIconKind.Favorite, group: 2,
+                isVisible: unfavCount > 0,
+                isBatch: unfavCount > 1),
+            new("remove_favorite", removeFavLabel, _settings.FileJumpFavoriteHotkeyDisplayName, CommandIconKind.Favorite, group: 2,
                 () => CtxRemoveFavorite_Click(this, new RoutedEventArgs()),
-                isVisible: row is { IsFavorite: true }),
+                isVisible: favCount > 0,
+                isBatch: favCount > 1),
             new("edit_phrase", "修改关键词…", _settings.FileJumpEditPhraseHotkeyDisplayName, CommandIconKind.Edit, group: 2,
                 () => CtxEditPhrase_Click(this, new RoutedEventArgs()),
-                isVisible: row is { IsFavorite: true }),
+                isVisible: selectedRows.Count == 1 && row is { IsFavorite: true }),
 
             // Group 3: 常用记录
-            new("remove_recent", "移除常用路径", _settings.FileJumpRemoveRecentHotkeyDisplayName, CommandIconKind.Delete, group: 3,
+            new("remove_recent", removeRecentLabel, _settings.FileJumpRemoveRecentHotkeyDisplayName, CommandIconKind.Delete, group: 3,
                 () => CtxRemoveRecentFolder_Click(this, new RoutedEventArgs()),
-                isVisible: row is { IsRecentFolder: true })
+                isVisible: recentCount > 0,
+                isBatch: recentCount > 1)
         ]);
     }
 
     private void CtxCommitSelection_Click(object sender, RoutedEventArgs e)
     {
         FlushPendingSearchRefresh();
-        if (GetFocusedRow() is { } row)
-            CommitSelection(row.Path);
+        if (IsTargetFolderMode)
+        {
+            if (GetFocusedRow() is { } row)
+                CommitSelection(row.Path);
+            return;
+        }
+        if (_isStandaloneMode)
+        {
+            var folderPaths = GetSelectedFolderPaths();
+            if (folderPaths.Count > 1)
+            {
+                var validPaths = new List<string>();
+                foreach (var path in folderPaths)
+                {
+                    if (TryNormalizeExistingCommitPath(path, out var normalizedPath))
+                    {
+                        _settings.RecordRecentFolderUse(normalizedPath);
+                        validPaths.Add(normalizedPath);
+                    }
+                }
+                if (validPaths.Count == 0 && folderPaths.Count > 0)
+                {
+                    ShowUnavailableFolderWarning(folderPaths[0]);
+                    return;
+                }
+                _dialogNavigationCoordinator.Invalidate();
+                _suppressJumpHook = true;
+                Close();
+                _ = Task.Run(() =>
+                {
+                    foreach (var p in validPaths)
+                    {
+                        try
+                        {
+                            System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo
+                            {
+                                FileName = p,
+                                UseShellExecute = true,
+                                Verb = "open"
+                            });
+                        }
+                        catch { }
+                    }
+                });
+                return;
+            }
+        }
+        if (GetFocusedRow() is { } singleRow)
+            CommitSelection(singleRow.Path);
     }
 
     private void CtxTransferPath_Click(object sender, RoutedEventArgs e)
     {
         FlushPendingSearchRefresh();
+        var selectedPaths = GetSelectedPaths();
+        if (selectedPaths.Count > 1)
+        {
+            var combined = string.Join(Environment.NewLine, selectedPaths);
+            CommitNavigateKeepOpen(combined, pasteText: true);
+            return;
+        }
         if (GetFocusedRow() is { } row)
             CommitSelection(row.Path, pasteText: true);
     }
@@ -246,29 +331,62 @@ public partial class FileDialogJumpPickerWindow
 
     private void CtxAddFavorite_Click(object sender, RoutedEventArgs e)
     {
-        if (GetFocusedRow() is not { } row || row.IsFavorite) return;
-        var def = GuessPhraseFromPath(row.Path);
-        var phrase = PromptSimpleText("收藏关键词（用于 everything 筛选）", def);
-        if (phrase == null) return;
-        phrase = phrase.Trim();
-        if (string.IsNullOrEmpty(phrase)) phrase = def;
+        var selectedRows = ItemsList.SelectedItems.Cast<FileJumpPickerRow>()
+            .Where(r => _displayRows.Contains(r))
+            .ToList();
+        if (selectedRows.Count == 0 && GetFocusedRow() is { } focused)
+            selectedRows = [focused];
 
-        _settings.FolderFavorites.RemoveAll(f =>
-            string.Equals(f.Path, row.Path, StringComparison.OrdinalIgnoreCase));
-        _settings.FolderFavorites.Add(new FolderFavoriteEntry { Phrase = phrase, Path = row.Path });
+        var toAdd = selectedRows.Where(r => !r.IsFavorite).ToList();
+        if (toAdd.Count == 0) return;
+
+        if (toAdd.Count == 1)
+        {
+            var row = toAdd[0];
+            var def = GuessPhraseFromPath(row.Path);
+            var phrase = PromptSimpleText("收藏关键词（用于 everything 筛选）", def);
+            if (phrase == null) return;
+            phrase = phrase.Trim();
+            if (string.IsNullOrEmpty(phrase)) phrase = def;
+
+            _settings.FolderFavorites.RemoveAll(f =>
+                string.Equals(f.Path, row.Path, StringComparison.OrdinalIgnoreCase));
+            _settings.FolderFavorites.Add(new FolderFavoriteEntry { Phrase = phrase, Path = row.Path });
+        }
+        else
+        {
+            foreach (var row in toAdd)
+            {
+                _settings.FolderFavorites.RemoveAll(f =>
+                    string.Equals(f.Path, row.Path, StringComparison.OrdinalIgnoreCase));
+                _settings.FolderFavorites.Add(new FolderFavoriteEntry { Phrase = GuessPhraseFromPath(row.Path), Path = row.Path });
+            }
+        }
+
         _settings.Save();
         BuildMasterList();
         RefreshFilter();
-        var i = _displayRows.ToList().FindIndex(r => string.Equals(r.Path, row.Path, StringComparison.OrdinalIgnoreCase));
+        var i = _displayRows.ToList().FindIndex(r => string.Equals(r.Path, toAdd[0].Path, StringComparison.OrdinalIgnoreCase));
         if (i >= 0) ItemsList.SelectedIndex = i;
         SyncJumpPreviewWithSelection();
     }
 
     private void CtxRemoveFavorite_Click(object sender, RoutedEventArgs e)
     {
-        if (GetFocusedRow() is not { } row || !row.IsFavorite) return;
-        _settings.FolderFavorites.RemoveAll(f =>
-            string.Equals(f.Path, row.Path, StringComparison.OrdinalIgnoreCase));
+        var selectedRows = ItemsList.SelectedItems.Cast<FileJumpPickerRow>()
+            .Where(r => _displayRows.Contains(r))
+            .ToList();
+        if (selectedRows.Count == 0 && GetFocusedRow() is { } focused)
+            selectedRows = [focused];
+
+        var toRemove = selectedRows.Where(r => r.IsFavorite).ToList();
+        if (toRemove.Count == 0) return;
+
+        foreach (var row in toRemove)
+        {
+            _settings.FolderFavorites.RemoveAll(f =>
+                string.Equals(f.Path, row.Path, StringComparison.OrdinalIgnoreCase));
+        }
         _settings.Save();
         BuildMasterList();
         RefreshFilter();
@@ -356,11 +474,22 @@ public partial class FileDialogJumpPickerWindow
 
     private void RemoveRecentForCurrentSelection()
     {
-        if (GetFocusedRow() is not { } row || !row.IsRecentFolder) return;
-        _settings.RemoveRecentFileDialogFolder(row.Path);
-        _collectorSnapshot.RemoveAll(c =>
-            c.Label.StartsWith("常用", StringComparison.OrdinalIgnoreCase)
-            && string.Equals(c.Path, row.Path, StringComparison.OrdinalIgnoreCase));
+        var selectedRows = ItemsList.SelectedItems.Cast<FileJumpPickerRow>()
+            .Where(r => _displayRows.Contains(r))
+            .ToList();
+        if (selectedRows.Count == 0 && GetFocusedRow() is { } focused)
+            selectedRows = [focused];
+
+        var recentRows = selectedRows.Where(r => r.IsRecentFolder).ToList();
+        if (recentRows.Count == 0) return;
+
+        foreach (var row in recentRows)
+        {
+            _settings.RemoveRecentFileDialogFolder(row.Path);
+            _collectorSnapshot.RemoveAll(c =>
+                c.Label.StartsWith("常用", StringComparison.OrdinalIgnoreCase)
+                && string.Equals(c.Path, row.Path, StringComparison.OrdinalIgnoreCase));
+        }
         BuildMasterList();
         RefreshFilter();
         SyncJumpPreviewWithSelection();

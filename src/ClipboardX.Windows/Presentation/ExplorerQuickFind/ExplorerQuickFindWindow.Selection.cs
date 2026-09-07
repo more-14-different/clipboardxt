@@ -171,7 +171,7 @@ public partial class ExplorerQuickFindWindow
         var path = GetSelectedFullPath();
         if (!string.IsNullOrEmpty(path))
         {
-            ItemDefaultOpenRequested?.Invoke(path!);
+            ItemDefaultOpenRequested?.Invoke([path!]);
             ItemActivated?.Invoke(path!);
         }
     }
@@ -225,47 +225,56 @@ public partial class ExplorerQuickFindWindow
         var hasTransferSelection = selectedCount > 0;
         var isBatchSelection = selectedCount > 1;
 
+        var selectedItems = ResultsList.SelectedItems.Cast<QuickFindResultItem>().ToList();
+        if (selectedItems.Count == 0 && selected != null)
+            selectedItems.Add(selected);
+
         var copyGesture = _settings?.ExplorerCopyToHotkeyDisplayName ?? "Ctrl+Alt+D";
         var moveGesture = _settings?.ExplorerMoveToHotkeyDisplayName ?? "Ctrl+Alt+M";
-        var activateLabel = UiLanguage.T(
-            _settings?.ExplorerQuickFindOpenMode == "DirectOpen"
-                ? "↗ 直接打开"
-                : "⌖ 在资源管理器中定位");
-        var favLabel = UiLanguage.T(selected?.IsFavorite == true
-            ? "移除收藏"
-            : "加入收藏");
+        var activateBaseLabel = _settings?.ExplorerQuickFindOpenMode == "DirectOpen"
+            ? "↗ 直接打开"
+            : "⌖ 在资源管理器中定位";
+        var activateLabel = UiLanguage.FormatBatch(activateBaseLabel, selectedCount);
 
-        var helixLabel = isBatchSelection
-            ? $"{UiLanguage.T("用 Helix 打开 (批量)")} ({selectedCount})"
-            : UiLanguage.T("用 Helix 打开");
-        var zedLabel = isBatchSelection
-            ? $"{UiLanguage.T("用 Zed 打开 (批量)")} ({selectedCount})"
-            : UiLanguage.T("用 Zed 打开");
-        var helixIcon = isBatchSelection ? CommandIconKind.Batch : CommandIconKind.Text;
-        var zedIcon = isBatchSelection ? CommandIconKind.Batch : CommandIconKind.Edit;
+        var shouldFavorite = selectedItems.Any(i => !i.IsFavorite);
+        var favBaseText = shouldFavorite ? "加入收藏" : "移除收藏";
+        var favCount = shouldFavorite
+            ? selectedItems.Count(i => !i.IsFavorite)
+            : selectedItems.Count(i => i.IsFavorite);
+        var favLabel = UiLanguage.FormatBatch(favBaseText, favCount);
+        var isBatchFav = favCount > 1;
+
+        var recentItems = selectedItems.Where(i => i.IsRecent).ToList();
+        var recentCount = recentItems.Count;
+        var removeRecentLabel = UiLanguage.FormatBatch("移除常用记录", recentCount);
+        var isBatchRecent = recentCount > 1;
+
+        var helixLabel = UiLanguage.FormatBatch(UiLanguage.T("用 Helix 打开"), selectedCount);
+        var zedLabel = UiLanguage.FormatBatch(UiLanguage.T("用 Zed 打开"), selectedCount);
 
         var selectedFolders = GetSelectedFolderPaths();
-        var hasFolderSelection = selectedFolders.Count > 0;
-        var isBatchFolder = selectedFolders.Count > 1;
+        var folderCount = selectedFolders.Count;
+        var hasFolderSelection = folderCount > 0;
+        var isBatchFolder = folderCount > 1;
 
-        var codexLabel = isBatchFolder
-            ? $"{UiLanguage.T("codex resume (批量)")} ({selectedFolders.Count})"
-            : "codex resume";
-        var agyLabel = isBatchFolder
-            ? $"{UiLanguage.T("agy --dangerously-skip-permissions (批量)")} ({selectedFolders.Count})"
-            : "agy --dangerously-skip-permissions";
-        var terminalIcon = isBatchFolder ? CommandIconKind.Batch : CommandIconKind.Terminal;
+        var codexLabel = UiLanguage.FormatBatch("codex resume", folderCount);
+        var agyLabel = UiLanguage.FormatBatch("agy --dangerously-skip-permissions", folderCount);
+
+        var openResultLabel = UiLanguage.FormatBatch("直接打开（默认方式）", selectedCount);
+        var copyLabel = UiLanguage.FormatBatch("ClipboardX 复制到…", selectedCount);
+        var moveLabel = UiLanguage.FormatBatch("ClipboardX 移动到…", selectedCount);
 
         var items = new List<FloatingActionItem>
         {
             // Group 0: Primary open actions
             new(
                 id: "open_result",
-                text: "直接打开（默认方式）",
+                text: openResultLabel,
                 group: 0,
                 iconKind: CommandIconKind.File,
                 gesture: "Enter",
                 isEnabled: hasSelection,
+                isBatch: isBatchSelection,
                 action: ExecuteOpenResult),
             new(
                 id: "activate_result",
@@ -274,54 +283,61 @@ public partial class ExplorerQuickFindWindow
                 iconKind: CommandIconKind.Folder,
                 gesture: "Ctrl+Enter",
                 isEnabled: hasSelection,
+                isBatch: isBatchSelection,
                 action: ExecuteActivateResult),
             new(
                 id: "open_helix",
                 text: helixLabel,
                 group: 0,
-                iconKind: helixIcon,
+                iconKind: CommandIconKind.Text,
                 gesture: "Alt+H",
                 isEnabled: hasSelection,
+                isBatch: isBatchSelection,
                 action: ExecuteOpenHelix),
             new(
                 id: "open_zed",
                 text: zedLabel,
                 group: 0,
-                iconKind: zedIcon,
+                iconKind: CommandIconKind.Edit,
                 gesture: "Alt+Z",
                 isEnabled: hasSelection,
+                isBatch: isBatchSelection,
                 action: ExecuteOpenZed),
             new(
                 id: "codex_resume",
                 text: codexLabel,
                 group: 0,
-                iconKind: terminalIcon,
+                iconKind: CommandIconKind.Terminal,
                 isVisible: hasFolderSelection,
                 isEnabled: hasFolderSelection,
+                isBatch: isBatchFolder,
                 action: ExecuteOpenCodexResume),
             new(
                 id: "agy_skip_permissions",
                 text: agyLabel,
                 group: 0,
-                iconKind: terminalIcon,
+                iconKind: CommandIconKind.Terminal,
                 isVisible: hasFolderSelection,
                 isEnabled: hasFolderSelection,
+                isBatch: isBatchFolder,
                 action: ExecuteOpenAgy),
 
             // Group 1: Transfers
             new(
                 id: "copy_to",
-                text: "ClipboardX 复制到…",
+                text: copyLabel,
                 group: 1,
                 gesture: copyGesture,
                 isEnabled: hasTransferSelection,
+                isBatch: isBatchSelection,
                 action: () => RequestFileTransfer(ShellFileTransferOperation.Copy)),
             new(
                 id: "move_to",
-                text: "ClipboardX 移动到…",
+                text: moveLabel,
                 group: 1,
                 gesture: moveGesture,
                 isEnabled: hasTransferSelection,
+                isBatch: isBatchSelection,
                 action: () => RequestFileTransfer(ShellFileTransferOperation.Move)),
 
             // Group 2: Favorites & Recents
@@ -331,13 +347,15 @@ public partial class ExplorerQuickFindWindow
                 group: 2,
                 iconKind: CommandIconKind.Favorite,
                 isEnabled: hasSelection,
+                isBatch: isBatchFav,
                 action: ExecuteToggleFavorite),
             new(
                 id: "remove_recent",
-                text: "移除常用记录",
+                text: removeRecentLabel,
                 group: 2,
                 iconKind: CommandIconKind.Delete,
-                isEnabled: selected?.IsRecent == true,
+                isEnabled: recentCount > 0,
+                isBatch: isBatchRecent,
                 action: ExecuteRemoveRecent),
         };
 
@@ -346,23 +364,46 @@ public partial class ExplorerQuickFindWindow
 
     private void ExecuteToggleFavorite()
     {
-        var path = GetSelectedFullPath();
-        if (!string.IsNullOrEmpty(path))
-            FavoriteToggleRequested?.Invoke(path);
+        var selectedItems = ResultsList.SelectedItems.Cast<QuickFindResultItem>().ToList();
+        if (selectedItems.Count == 0 && GetFocusedResultItem() is { } focused)
+            selectedItems.Add(focused);
+
+        if (selectedItems.Count == 0) return;
+
+        var shouldFavorite = selectedItems.Any(i => !i.IsFavorite);
+        var targetPaths = selectedItems
+            .Where(i => shouldFavorite ? !i.IsFavorite : i.IsFavorite)
+            .Select(i => i.FullPath)
+            .Where(p => !string.IsNullOrEmpty(p))
+            .Distinct(StringComparer.OrdinalIgnoreCase)
+            .ToList();
+
+        if (targetPaths.Count > 0)
+            FavoriteToggleRequested?.Invoke(targetPaths);
     }
 
     private void ExecuteRemoveRecent()
     {
-        var path = GetSelectedFullPath();
-        if (!string.IsNullOrEmpty(path))
-            RecentRemoveRequested?.Invoke(path);
+        var selectedItems = ResultsList.SelectedItems.Cast<QuickFindResultItem>().ToList();
+        if (selectedItems.Count == 0 && GetFocusedResultItem() is { } focused)
+            selectedItems.Add(focused);
+
+        var paths = selectedItems
+            .Where(i => i.IsRecent)
+            .Select(i => i.FullPath)
+            .Where(p => !string.IsNullOrEmpty(p))
+            .Distinct(StringComparer.OrdinalIgnoreCase)
+            .ToList();
+
+        if (paths.Count > 0)
+            RecentRemoveRequested?.Invoke(paths);
     }
 
     private void ExecuteActivateResult()
     {
-        var path = GetSelectedFullPath();
-        if (!string.IsNullOrEmpty(path))
-            ItemRevealRequested?.Invoke(path);
+        var paths = GetSelectedFullPaths();
+        if (paths.Count > 0)
+            ItemRevealRequested?.Invoke(paths);
     }
 
     private void ExecuteOpenHelix()
@@ -395,12 +436,9 @@ public partial class ExplorerQuickFindWindow
 
     private void ExecuteOpenResult()
     {
-        var path = GetSelectedFullPath();
-        if (!string.IsNullOrEmpty(path))
-        {
-            ItemDefaultOpenRequested?.Invoke(path);
-            ItemActivated?.Invoke(path);
-        }
+        var paths = GetSelectedFullPaths();
+        if (paths.Count > 0)
+            ItemDefaultOpenRequested?.Invoke(paths);
     }
 
     internal void RequestFileTransfer(ShellFileTransferOperation operation)

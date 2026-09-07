@@ -79,14 +79,14 @@ public partial class ExplorerQuickFindWindow : FloatingOverlayWindowBase
 
     /// <summary>用户在列表中点击了某项，携带完整路径。</summary>
     public event Action<string>? ItemActivated;
-    public event Action<string>? ItemDefaultOpenRequested;
-    public event Action<string>? ItemRevealRequested;
+    public event Action<IReadOnlyList<string>>? ItemDefaultOpenRequested;
+    public event Action<IReadOnlyList<string>>? ItemRevealRequested;
     public event Action<IReadOnlyList<string>>? OpenHelixRequested;
     public event Action<IReadOnlyList<string>>? OpenZedRequested;
     public event Action<IReadOnlyList<string>>? OpenCodexResumeRequested;
     public event Action<IReadOnlyList<string>>? OpenAgyRequested;
-    public event Action<string>? FavoriteToggleRequested;
-    public event Action<string>? RecentRemoveRequested;
+    public event Action<IReadOnlyList<string>>? FavoriteToggleRequested;
+    public event Action<IReadOnlyList<string>>? RecentRemoveRequested;
     internal event Action<ShellFileTransferOperation, IReadOnlyList<string>>? FileTransferRequested;
     public event Action<int>? FilterModeChanged;
 

@@ -219,6 +219,8 @@ internal static partial class EnglishTranslations
 
     private static readonly (string Chinese, string English)[] Fragments =
     [
+        ("(批量 ", "(batch "),
+        ("批量 ", "batch "),
         ("无匹配结果", "No matching results"),
         ("按下快捷键…", "Press a shortcut…"),
         ("按下组合键…", "Press a key combination…"),

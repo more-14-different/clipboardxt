@@ -17,6 +17,7 @@ public sealed record FloatingActionItem
     public bool IsVisible { get; init; } = true;
     public bool IsEnabled { get; init; } = true;
     public bool IsDestructive { get; init; } = false;
+    public bool IsBatch { get; init; } = false;
 
     public FloatingActionItem()
     {
@@ -31,7 +32,8 @@ public sealed record FloatingActionItem
         Action? action = null,
         bool isVisible = true,
         bool isEnabled = true,
-        bool isDestructive = false)
+        bool isDestructive = false,
+        bool isBatch = false)
     {
         Id = id;
         Text = text;
@@ -42,5 +44,6 @@ public sealed record FloatingActionItem
         IsVisible = isVisible;
         IsEnabled = isEnabled;
         IsDestructive = isDestructive;
+        IsBatch = isBatch;
     }
 }

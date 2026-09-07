@@ -334,35 +334,51 @@ public sealed partial class ExplorerQuickFindController : IDisposable
 
     private void OnItemActivated(string fullPath) => OnItemDefaultOpenRequested(fullPath);
 
-    private void OnItemRevealRequested(string fullPath)
+    private void OnItemDefaultOpenRequested(string path)
     {
-        if (string.IsNullOrEmpty(fullPath)) return;
-        _itemData.RecordUse(fullPath);
+        if (string.IsNullOrWhiteSpace(path)) return;
+        OnItemDefaultOpenRequested([path]);
+    }
+
+    private void OnItemRevealRequested(IReadOnlyList<string> paths)
+    {
+        if (paths == null || paths.Count == 0) return;
+        foreach (var p in paths)
+            _itemData.RecordUse(p);
         var frame = _sessionExplorerFrame;
         EndSession(rememberQuery: false);
-        _ = Task.Run(() => NavigateAndSelect(frame, fullPath, _settings.ExplorerQuickFindOpenMode));
+        _ = Task.Run(() =>
+        {
+            foreach (var p in paths)
+                NavigateAndSelect(frame, p, _settings.ExplorerQuickFindOpenMode);
+        });
     }
 
     private void RevealSelectedInFolder()
     {
-        var path = _window?.GetSelectedFullPath();
-        if (!string.IsNullOrEmpty(path))
-            OnItemRevealRequested(path);
+        var paths = _window?.GetSelectedFullPaths();
+        if (paths != null && paths.Count > 0)
+            OnItemRevealRequested(paths);
     }
 
-    private void OnItemDefaultOpenRequested(string fullPath)
+    private void OnItemDefaultOpenRequested(IReadOnlyList<string> paths)
     {
-        if (string.IsNullOrWhiteSpace(fullPath)) return;
-        _itemData.RecordUse(fullPath);
+        if (paths == null || paths.Count == 0) return;
+        foreach (var p in paths)
+            _itemData.RecordUse(p);
         EndSession(rememberQuery: false);
-        _ = Task.Run(() => OpenWithDefaultApp(fullPath));
+        _ = Task.Run(() =>
+        {
+            foreach (var p in paths)
+                OpenWithDefaultApp(p);
+        });
     }
 
     private void OpenSelectedWithDefaultApp()
     {
-        var path = _window?.GetSelectedFullPath();
-        if (!string.IsNullOrEmpty(path))
-            OnItemDefaultOpenRequested(path);
+        var paths = _window?.GetSelectedFullPaths();
+        if (paths != null && paths.Count > 0)
+            OnItemDefaultOpenRequested(paths);
     }
 
     private void OnOpenHelixRequested(IReadOnlyList<string> paths)
@@ -415,17 +431,24 @@ public sealed partial class ExplorerQuickFindController : IDisposable
         _ = Task.Run(() => ExternalEditorLauncher.OpenWithAgy(paths));
     }
 
-    private void OnFavoriteToggleRequested(string fullPath)
+    private void OnFavoriteToggleRequested(IReadOnlyList<string> paths)
     {
-        if (string.IsNullOrWhiteSpace(fullPath)) return;
-        _itemData.ToggleFavorite(fullPath);
+        if (paths == null || paths.Count == 0) return;
+        foreach (var p in paths)
+            _itemData.ToggleFavorite(p);
         ScheduleQuery();
     }
 
-    private void OnRecentRemoveRequested(string fullPath)
+    private void OnRecentRemoveRequested(IReadOnlyList<string> paths)
     {
-        if (string.IsNullOrWhiteSpace(fullPath)) return;
-        if (_itemData.RemoveRecent(fullPath))
+        if (paths == null || paths.Count == 0) return;
+        var any = false;
+        foreach (var p in paths)
+        {
+            if (_itemData.RemoveRecent(p))
+                any = true;
+        }
+        if (any)
             ScheduleQuery();
     }
 
@@ -465,9 +488,9 @@ public sealed partial class ExplorerQuickFindController : IDisposable
 
     private void ToggleSelectedFavorite()
     {
-        var path = _window?.GetSelectedFullPath();
-        if (!string.IsNullOrEmpty(path))
-            OnFavoriteToggleRequested(path);
+        var paths = _window?.GetSelectedFullPaths();
+        if (paths != null && paths.Count > 0)
+            OnFavoriteToggleRequested(paths);
     }
 
     private void QuickSelectAndActivate(int index)
