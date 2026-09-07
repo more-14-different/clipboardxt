@@ -136,6 +136,12 @@ public partial class FileDialogJumpPickerWindow
             case KeyCommandKind.InsertCharacter:
                 InsertSearchChar(command.Character);
                 break;
+            case KeyCommandKind.OpenHelix:
+                ExecuteOpenHelix();
+                break;
+            case KeyCommandKind.OpenZed:
+                ExecuteOpenZed();
+                break;
         }
     }
 

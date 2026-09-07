@@ -26,6 +26,8 @@ internal static class FileJumpPickerKeyCommandResolver
         TogglePreview,
         Escape,
         InsertCharacter,
+        OpenHelix,
+        OpenZed,
     }
 
     internal readonly record struct Context(
@@ -68,8 +70,15 @@ internal static class FileJumpPickerKeyCommandResolver
         if (context.Shift && !context.Ctrl && !context.Alt && key == Win32.VK_DELETE)
             return new Command(CommandKind.CutSearchSelection);
 
-        if (context.Alt && !context.Ctrl && !context.Shift && key is >= 0x31 and <= 0x33)
-            return new Command(CommandKind.SelectFilter, (int)(key - 0x31));
+        if (context.Alt && !context.Ctrl && !context.Shift)
+        {
+            if (key is >= 0x31 and <= 0x33)
+                return new Command(CommandKind.SelectFilter, (int)(key - 0x31));
+            if (key == 0x48) // Alt+H: Helix
+                return new Command(CommandKind.OpenHelix);
+            if (key == 0x5A) // Alt+Z: Zed
+                return new Command(CommandKind.OpenZed);
+        }
 
         if (context.PanelModifierMatch)
         {

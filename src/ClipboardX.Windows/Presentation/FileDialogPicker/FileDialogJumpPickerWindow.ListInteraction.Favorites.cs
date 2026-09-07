@@ -42,6 +42,14 @@ public partial class FileDialogJumpPickerWindow
                 () => CtxTransferPath_Click(this, new RoutedEventArgs()),
                 isVisible: !IsTargetFolderMode,
                 isEnabled: row != null),
+            new("open_helix", UiLanguage.T("用 Helix 打开"), "Alt+H", CommandIconKind.Text, group: 0,
+                ExecuteOpenHelix,
+                isVisible: !IsTargetFolderMode,
+                isEnabled: row != null),
+            new("open_zed", UiLanguage.T("用 Zed 打开"), "Alt+Z", CommandIconKind.Edit, group: 0,
+                ExecuteOpenZed,
+                isVisible: !IsTargetFolderMode,
+                isEnabled: row != null),
 
             // Group 1: 外部流转 / 筛选
             new("copy_to", "ClipboardX 复制到…", _settings.ExplorerCopyToHotkeyDisplayName, null, group: 1,
@@ -87,6 +95,44 @@ public partial class FileDialogJumpPickerWindow
         FlushPendingSearchRefresh();
         if (GetFocusedRow() is { } row)
             CommitSelection(row.Path, pasteText: true);
+    }
+
+    private void ExecuteOpenHelix()
+    {
+        if (IsTargetFolderMode) return;
+        FlushPendingSearchRefresh();
+        if (GetFocusedRow() is not { } row) return;
+        OpenFolderWithExternalEditor(row.Path, isHelix: true);
+    }
+
+    private void ExecuteOpenZed()
+    {
+        if (IsTargetFolderMode) return;
+        FlushPendingSearchRefresh();
+        if (GetFocusedRow() is not { } row) return;
+        OpenFolderWithExternalEditor(row.Path, isHelix: false);
+    }
+
+    private void OpenFolderWithExternalEditor(string path, bool isHelix)
+    {
+        if (!TryNormalizeExistingCommitPath(path, out var normalizedPath))
+        {
+            ShowUnavailableFolderWarning(path);
+            return;
+        }
+
+        _settings.RecordRecentFolderUse(normalizedPath);
+        _dialogNavigationCoordinator.Invalidate();
+        _suppressJumpHook = true;
+        Close();
+
+        _ = Task.Run(() =>
+        {
+            if (isHelix)
+                ExternalEditorLauncher.OpenWithHelix(normalizedPath);
+            else
+                ExternalEditorLauncher.OpenWithZed(normalizedPath);
+        });
     }
 
     private void CtxCopyTo_Click(object sender, RoutedEventArgs e) =>

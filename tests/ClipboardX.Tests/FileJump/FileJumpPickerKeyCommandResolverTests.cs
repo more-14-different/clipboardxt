@@ -34,6 +34,16 @@ public sealed class FileJumpPickerKeyCommandResolverTests
     }
 
     [Theory]
+    [InlineData(0x48u, (int)CommandKind.OpenHelix)]
+    [InlineData(0x5Au, (int)CommandKind.OpenZed)]
+    public void Resolve_MapsAltHAndAltZToExternalEditorCommands(uint key, int expected)
+    {
+        var command = Resolve(CreateContext(key, alt: true));
+
+        Assert.Equal((CommandKind)expected, command.Kind);
+    }
+
+    [Theory]
     [InlineData(0x31u, (int)CommandKind.JumpQuickIndex, 1)]
     [InlineData(0x69u, (int)CommandKind.JumpQuickIndex, 9)]
     [InlineData(0x09u, (int)CommandKind.ToggleFavoritesFilter, 0)]
