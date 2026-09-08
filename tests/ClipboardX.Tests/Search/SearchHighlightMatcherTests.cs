@@ -60,6 +60,30 @@ public sealed class SearchHighlightMatcherTests
         Assert.Equal([(1, 3)], ranges);
     }
 
+    [Theory]
+    [InlineData(PinyinFilterModes.Ziranma, "bkgk")]
+    [InlineData(PinyinFilterModes.Microsoft, "bkgk")]
+    [InlineData(PinyinFilterModes.Sogou, "bkgk")]
+    [InlineData(PinyinFilterModes.IntelligentAbc, "bkgk")]
+    [InlineData(PinyinFilterModes.PinyinJiajia, "bdgd")]
+    [InlineData(PinyinFilterModes.Ziguang, "bqgq")]
+    public void GetRanges_MapsCommonShuangpinCodesToSourceCharacters(string mode, string token)
+    {
+        var ranges = SearchHighlightMatcher.GetRanges("前报告后", [token], mode);
+
+        Assert.Equal([(1, 3)], ranges);
+    }
+
+    [Theory]
+    [InlineData(PinyinFilterModes.Microsoft)]
+    [InlineData(PinyinFilterModes.Ziguang)]
+    public void GetRanges_MapsSemicolonFinalToSourceCharacter(string mode)
+    {
+        var ranges = SearchHighlightMatcher.GetRanges("前行后", ["x;"], mode);
+
+        Assert.Equal([(1, 2)], ranges);
+    }
+
     [Fact]
     public void GetRanges_MergesAdjacentTextAndPinyinMatches()
     {

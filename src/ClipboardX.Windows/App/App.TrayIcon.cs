@@ -26,58 +26,35 @@ public partial class App : Application
             Dispatcher.BeginInvoke(() => OpenSettings()));
 #if CLIPX_CLIPBOARD
         var pinyinMenu = new WinForms.ToolStripMenuItem("中文过滤");
-        var traditionalPinyinItem = new WinForms.ToolStripMenuItem("传统拼音")
-        {
-            CheckOnClick = false,
-            ToolTipText = "使用全拼和首字母过滤中文，例如 nihao / nh。"
-        };
-        var xiaohePinyinItem = new WinForms.ToolStripMenuItem("小鹤双拼")
-        {
-            CheckOnClick = false,
-            ToolTipText = "使用小鹤双拼全码和声母串过滤中文。"
-        };
-        var jiandaoPinyinItem = new WinForms.ToolStripMenuItem("键道双拼")
-        {
-            CheckOnClick = false,
-            ToolTipText = "使用冰雪键道双拼全码和首键串过滤中文。"
-        };
+        var pinyinItems = PinyinFilterModes.All.ToDictionary(
+            mode => mode,
+            mode => new WinForms.ToolStripMenuItem(PinyinFilterModes.DisplayName(mode))
+            {
+                CheckOnClick = false,
+                ToolTipText = PinyinFilterModes.MenuHint(mode)
+            });
 
         void RefreshPinyinMenuChecks()
         {
             var mode = PinyinFilterModes.Normalize(_settings.PinyinFilterMode);
-            traditionalPinyinItem.Checked = mode == PinyinFilterModes.Traditional;
-            xiaohePinyinItem.Checked = mode == PinyinFilterModes.Xiaohe;
-            jiandaoPinyinItem.Checked = mode == PinyinFilterModes.Jiandao;
+            foreach (var (candidate, item) in pinyinItems)
+                item.Checked = mode == candidate;
         }
 
-        traditionalPinyinItem.Click += (_, _) =>
+        foreach (var (mode, item) in pinyinItems)
         {
-            Dispatcher.BeginInvoke(() =>
+            item.Click += (_, _) =>
             {
-                SetPinyinFilterMode(PinyinFilterModes.Traditional);
-                RefreshPinyinMenuChecks();
-            });
-        };
-        xiaohePinyinItem.Click += (_, _) =>
-        {
-            Dispatcher.BeginInvoke(() =>
-            {
-                SetPinyinFilterMode(PinyinFilterModes.Xiaohe);
-                RefreshPinyinMenuChecks();
-            });
-        };
-        jiandaoPinyinItem.Click += (_, _) =>
-        {
-            Dispatcher.BeginInvoke(() =>
-            {
-                SetPinyinFilterMode(PinyinFilterModes.Jiandao);
-                RefreshPinyinMenuChecks();
-            });
-        };
+                Dispatcher.BeginInvoke(() =>
+                {
+                    SetPinyinFilterMode(mode);
+                    RefreshPinyinMenuChecks();
+                });
+            };
+        }
         RefreshPinyinMenuChecks();
-        pinyinMenu.DropDownItems.Add(traditionalPinyinItem);
-        pinyinMenu.DropDownItems.Add(xiaohePinyinItem);
-        pinyinMenu.DropDownItems.Add(jiandaoPinyinItem);
+        foreach (var mode in PinyinFilterModes.All)
+            pinyinMenu.DropDownItems.Add(pinyinItems[mode]);
         menu.Items.Add(pinyinMenu);
 #endif
         menu.Items.Add("关于", null, (_, _) =>

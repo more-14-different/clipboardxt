@@ -469,7 +469,31 @@ internal static partial class EnglishTranslations
         ,
         ["使用冰雪键道双拼全码和首键串过滤中文。"] = "Filter Chinese text using full Snow Jiandao Shuangpin codes and initial-key strings."
         ,
+        ["使用自然码双拼全码和声母串过滤中文。"] = "Filter Chinese text using full Ziranma Shuangpin codes and initial strings."
+        ,
+        ["使用微软双拼全码和声母串过滤中文。"] = "Filter Chinese text using full Microsoft Shuangpin codes and initial strings."
+        ,
+        ["使用搜狗双拼全码和声母串过滤中文。"] = "Filter Chinese text using full Sogou Shuangpin codes and initial strings."
+        ,
+        ["使用智能ABC双拼全码和声母串过滤中文。"] = "Filter Chinese text using full Intelligent ABC Shuangpin codes and initial strings."
+        ,
+        ["使用拼音加加双拼全码和声母串过滤中文。"] = "Filter Chinese text using full Pinyin Jiajia Shuangpin codes and initial strings."
+        ,
+        ["使用紫光双拼全码和声母串过滤中文。"] = "Filter Chinese text using full Ziguang Shuangpin codes and initial strings."
+        ,
         ["可试键道双拼全码或首键串，如「nkhz」「nh」"] = "Try full Jiandao Shuangpin codes or initial-key strings, such as “nkhz” or “nh”."
+        ,
+        ["可试自然码双拼全码或声母串，如「nihk」「nh」"] = "Try full Ziranma Shuangpin codes or initial strings, such as “nihk” or “nh”."
+        ,
+        ["可试微软双拼全码或声母串，如「nihk」「nh」"] = "Try full Microsoft Shuangpin codes or initial strings, such as “nihk” or “nh”."
+        ,
+        ["可试搜狗双拼全码或声母串，如「nihk」「nh」"] = "Try full Sogou Shuangpin codes or initial strings, such as “nihk” or “nh”."
+        ,
+        ["可试智能ABC双拼全码或声母串，如「nihk」「nh」"] = "Try full Intelligent ABC Shuangpin codes or initial strings, such as “nihk” or “nh”."
+        ,
+        ["可试拼音加加双拼全码或声母串，如「nihd」「nh」"] = "Try full Pinyin Jiajia Shuangpin codes or initial strings, such as “nihd” or “nh”."
+        ,
+        ["可试紫光双拼全码或声母串，如「nihq」「nh」"] = "Try full Ziguang Shuangpin codes or initial strings, such as “nihq” or “nh”."
         ,
         ["已在用户「程序」目录安装 ClipboardX。请从开始菜单或安装位置启动本程序后使用托盘「卸载」，或先卸载后再从此副本安装。"] = "ClipboardX is already installed in your user Programs folder. Launch that copy and use Uninstall from its tray menu, or uninstall it before installing from this copy."
         ,

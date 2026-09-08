@@ -46,6 +46,7 @@ internal static class SearchHighlightPinyinMatcher
         var xiaoheInitials = new StringBuilder();
         var xiaoheCodes = new List<string>(runEnd - runStart);
         var jiandaoCodes = new List<string[]>(runEnd - runStart);
+        var commonShuangpinCodes = new List<string[]>(runEnd - runStart);
         var fullEnds = new List<int>(runEnd - runStart);
         var initialEnds = new List<int>(runEnd - runStart);
         var xiaoheInitialEnds = new List<int>(runEnd - runStart);
@@ -74,6 +75,10 @@ internal static class SearchHighlightPinyinMatcher
             {
                 jiandaoCodes.Add(PinyinSearchIndex.ToJiandaoCodes(pinyin));
             }
+            else if (PinyinFilterModes.IsCommonShuangpin(mode))
+            {
+                commonShuangpinCodes.Add(PinyinSearchIndex.ToCommonShuangpinCodes(pinyin, mode));
+            }
             charPositions.Add(i);
         }
 
@@ -90,6 +95,11 @@ internal static class SearchHighlightPinyinMatcher
             {
                 AddWholeJiandaoCodeRanges(jiandaoCodes, token, charPositions, ranges);
                 AddJiandaoInitialRanges(jiandaoCodes, token, charPositions, ranges);
+            }
+            else if (PinyinFilterModes.IsCommonShuangpin(mode))
+            {
+                AddWholeJiandaoCodeRanges(commonShuangpinCodes, token, charPositions, ranges);
+                AddJiandaoInitialRanges(commonShuangpinCodes, token, charPositions, ranges);
             }
             else
             {
@@ -224,7 +234,7 @@ internal static class SearchHighlightPinyinMatcher
             if (character is ' ' or '\t' or '\'' or '’') continue;
             if (character is >= 'A' and <= 'Z')
                 buffer[length++] = (char)(character + 32);
-            else if (character is >= 'a' and <= 'z')
+            else if (character is >= 'a' and <= 'z' or ';')
                 buffer[length++] = character;
         }
         return length == 0 ? "" : new string(buffer[..length]);

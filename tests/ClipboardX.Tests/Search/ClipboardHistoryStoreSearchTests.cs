@@ -250,6 +250,28 @@ public sealed class ClipboardHistoryStoreSearchTests : IDisposable
         Assert.Single(store.Search("nh", null, 10));
     }
 
+    [Theory]
+    [InlineData(PinyinFilterModes.Ziranma, "nihk")]
+    [InlineData(PinyinFilterModes.Microsoft, "nihk")]
+    [InlineData(PinyinFilterModes.Sogou, "nihk")]
+    [InlineData(PinyinFilterModes.IntelligentAbc, "nihk")]
+    [InlineData(PinyinFilterModes.PinyinJiajia, "nihd")]
+    [InlineData(PinyinFilterModes.Ziguang, "nihq")]
+    public void Search_UsesPersistedCommonShuangpinCodes(string mode, string code)
+    {
+        var store = CreateStore();
+        ClipboardHistoryStore.PinyinFilterMode = mode;
+        Assert.True(store.TryInsert(new ClipboardEntry
+        {
+            Type = EntryType.Text,
+            TextContent = "你好",
+            CopiedAt = DateTime.Now
+        }));
+
+        Assert.Single(store.Search(code, null, 10));
+        Assert.Single(store.Search("nh", null, 10));
+    }
+
     [Fact]
     public void Search_FindsArchivedWebUrlByDerivedMetadata()
     {

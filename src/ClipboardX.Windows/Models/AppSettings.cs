@@ -107,7 +107,7 @@ public partial class AppSettings
     /// <summary>复制图片后使用 Windows 内置 OCR 识别文字。</summary>
     public bool ImageOcrEnabled { get; set; } = true;
 
-    /// <summary>中文 ASCII 检索展开方式：传统拼音、小鹤双拼或键道双拼。</summary>
+    /// <summary>中文 ASCII 检索展开方式：传统拼音或一种受支持的双拼方案。</summary>
     public string PinyinFilterMode { get; set; } = PinyinFilterModes.Traditional;
 
     /// <summary>当前持久化拼音检索字段所用算法版本；算法变更时用于触发重建。</summary>

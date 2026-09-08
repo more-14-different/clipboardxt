@@ -59,4 +59,74 @@ public sealed class PinyinSearchIndexTests
         Assert.Equal(PinyinFilterModes.Jiandao, PinyinFilterModes.Normalize("jiandao"));
         Assert.Equal("键道双拼", PinyinFilterModes.DisplayName(PinyinFilterModes.Jiandao));
     }
+
+    [Theory]
+    [InlineData(PinyinFilterModes.Ziranma, "zhuang", "vd")]
+    [InlineData(PinyinFilterModes.Microsoft, "zhuang", "vd")]
+    [InlineData(PinyinFilterModes.Sogou, "zhuang", "vd")]
+    [InlineData(PinyinFilterModes.IntelligentAbc, "zhuang", "at")]
+    [InlineData(PinyinFilterModes.PinyinJiajia, "zhuang", "vh")]
+    [InlineData(PinyinFilterModes.Ziguang, "zhuang", "ug")]
+    public void ToCommonShuangpinCodes_FollowsSelectedRimeLayout(
+        string mode,
+        string syllable,
+        string expected)
+    {
+        Assert.Contains(expected, PinyinSearchIndex.ToCommonShuangpinCodes(syllable, mode));
+    }
+
+    [Theory]
+    [InlineData(PinyinFilterModes.Ziranma, "nihk")]
+    [InlineData(PinyinFilterModes.Microsoft, "nihk")]
+    [InlineData(PinyinFilterModes.Sogou, "nihk")]
+    [InlineData(PinyinFilterModes.IntelligentAbc, "nihk")]
+    [InlineData(PinyinFilterModes.PinyinJiajia, "nihd")]
+    [InlineData(PinyinFilterModes.Ziguang, "nihq")]
+    public void MatchesToken_AcceptsEveryCommonShuangpinLayout(string mode, string code)
+    {
+        Assert.True(PinyinSearchIndex.MatchesToken("你好", code, mode));
+        Assert.True(PinyinSearchIndex.MatchesToken("你好", "nh", mode));
+    }
+
+    [Theory]
+    [InlineData(PinyinFilterModes.Ziranma, "ang", "ah", null)]
+    [InlineData(PinyinFilterModes.Ziranma, "er", "er", null)]
+    [InlineData(PinyinFilterModes.Microsoft, "ai", "al", "ol")]
+    [InlineData(PinyinFilterModes.Sogou, "ai", "al", "ol")]
+    [InlineData(PinyinFilterModes.IntelligentAbc, "ai", "ol", null)]
+    [InlineData(PinyinFilterModes.PinyinJiajia, "ai", "as", "os")]
+    [InlineData(PinyinFilterModes.Ziguang, "ai", "op", null)]
+    public void ToCommonShuangpinCodes_HandlesZeroInitialRules(
+        string mode,
+        string syllable,
+        string expected,
+        string? alternative)
+    {
+        var codes = PinyinSearchIndex.ToCommonShuangpinCodes(syllable, mode);
+
+        Assert.Contains(expected, codes);
+        if (alternative != null) Assert.Contains(alternative, codes);
+    }
+
+    [Theory]
+    [InlineData(PinyinFilterModes.Microsoft, "xing", "x;")]
+    [InlineData(PinyinFilterModes.Ziguang, "xing", "x;")]
+    public void ToCommonShuangpinCodes_PreservesSemicolonFinal(string mode, string syllable, string expected)
+    {
+        Assert.Contains(expected, PinyinSearchIndex.ToCommonShuangpinCodes(syllable, mode));
+    }
+
+    [Theory]
+    [InlineData(PinyinFilterModes.Ziranma, "自然码双拼")]
+    [InlineData(PinyinFilterModes.Microsoft, "微软双拼")]
+    [InlineData(PinyinFilterModes.Sogou, "搜狗双拼")]
+    [InlineData(PinyinFilterModes.IntelligentAbc, "智能ABC双拼")]
+    [InlineData(PinyinFilterModes.PinyinJiajia, "拼音加加双拼")]
+    [InlineData(PinyinFilterModes.Ziguang, "紫光双拼")]
+    public void FilterModes_AcceptAndDisplayCommonLayouts(string mode, string displayName)
+    {
+        Assert.True(PinyinFilterModes.IsValid(mode.ToLowerInvariant()));
+        Assert.Equal(mode, PinyinFilterModes.Normalize(mode.ToLowerInvariant()));
+        Assert.Equal(displayName, PinyinFilterModes.DisplayName(mode));
+    }
 }

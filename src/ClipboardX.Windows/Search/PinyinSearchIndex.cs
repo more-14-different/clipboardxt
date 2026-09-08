@@ -26,6 +26,8 @@ internal static class PinyinSearchIndex
                 return BuildJiandaoBlob(text);
 
             var full = NPinyin.Pinyin.GetPinyin(text);
+            if (PinyinFilterModes.IsCommonShuangpin(normalizedMode))
+                return BuildCommonShuangpinBlob(full, normalizedMode);
             return normalizedMode == PinyinFilterModes.Xiaohe
                 ? BuildXiaoheBlob(full)
                 : Normalize(full) + BuildInitialsFromFullPinyin(full);
@@ -44,6 +46,8 @@ internal static class PinyinSearchIndex
         {
             PinyinFilterModes.Xiaohe => MatchesXiaoheToken(text, token),
             PinyinFilterModes.Jiandao => MatchesJiandaoToken(text, token),
+            var common when PinyinFilterModes.IsCommonShuangpin(common) =>
+                MatchesCommonShuangpinToken(text, token, common),
             _ => BuildBlob(text, PinyinFilterModes.Traditional).Contains(token, StringComparison.OrdinalIgnoreCase)
         };
     }
@@ -114,6 +118,20 @@ internal static class PinyinSearchIndex
         foreach (var part in parts)
             sb.Append(ToXiaoheInitial(part));
         return sb.ToString();
+    }
+
+    private static string BuildCommonShuangpinBlob(string fullPinyin, string mode)
+    {
+        if (string.IsNullOrWhiteSpace(fullPinyin)) return "";
+        var choices = fullPinyin
+            .Split(' ', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
+            .Select(part => ToCommonShuangpinCodes(part, mode))
+            .Where(codes => codes.Length > 0)
+            .ToArray();
+        var blob = new StringBuilder(choices.Length * 3);
+        AppendJiandaoIndexPaths(blob, choices, initialsOnly: false);
+        AppendJiandaoIndexPaths(blob, choices, initialsOnly: true);
+        return blob.ToString();
     }
 
     /// <summary>
@@ -332,6 +350,144 @@ internal static class PinyinSearchIndex
             .ToArray();
     }
 
+    internal static string[] ToCommonShuangpinCodes(string syllable, string? mode)
+    {
+        mode = PinyinFilterModes.Normalize(mode);
+        if (!PinyinFilterModes.IsCommonShuangpin(mode)) return [];
+
+        syllable = Normalize(syllable).Replace("ü", "v");
+        while (syllable.Length > 0 && syllable[^1] is >= '1' and <= '5')
+            syllable = syllable[..^1];
+        if (syllable.Length == 0) return [];
+
+        string initial;
+        string final;
+        if (syllable.StartsWith("zh", StringComparison.Ordinal))
+        {
+            initial = CommonInitialKey("zh", mode);
+            final = syllable[2..];
+        }
+        else if (syllable.StartsWith("ch", StringComparison.Ordinal))
+        {
+            initial = CommonInitialKey("ch", mode);
+            final = syllable[2..];
+        }
+        else if (syllable.StartsWith("sh", StringComparison.Ordinal))
+        {
+            initial = CommonInitialKey("sh", mode);
+            final = syllable[2..];
+        }
+        else if ("bpmfdtnlgkhjqxrzcsyw".Contains(syllable[0]))
+        {
+            initial = syllable[0].ToString();
+            final = syllable[1..];
+        }
+        else
+        {
+            return CommonZeroInitialCodes(syllable, mode);
+        }
+
+        var codes = new List<string> { initial + CommonFinalKey(final, mode) };
+        if ("jqxy".Contains(syllable[0]) && final == "u")
+            codes.Add(initial + CommonFinalKey("v", mode));
+        if (mode == PinyinFilterModes.Microsoft && final is "ue" or "ve")
+            codes.Add(initial + "v");
+        return codes.Distinct(StringComparer.Ordinal).ToArray();
+    }
+
+    private static string CommonInitialKey(string initial, string mode) => (mode, initial) switch
+    {
+        (PinyinFilterModes.IntelligentAbc, "zh") => "a",
+        (PinyinFilterModes.IntelligentAbc, "ch") => "e",
+        (PinyinFilterModes.IntelligentAbc, "sh") => "v",
+        (PinyinFilterModes.PinyinJiajia, "zh") => "v",
+        (PinyinFilterModes.PinyinJiajia, "ch") => "u",
+        (PinyinFilterModes.PinyinJiajia, "sh") => "i",
+        (PinyinFilterModes.Ziguang, "zh") => "u",
+        (PinyinFilterModes.Ziguang, "ch") => "a",
+        (PinyinFilterModes.Ziguang, "sh") => "i",
+        (_, "zh") => "v",
+        (_, "ch") => "i",
+        _ => "u"
+    };
+
+    private static string[] CommonZeroInitialCodes(string syllable, string mode)
+    {
+        if (mode is PinyinFilterModes.IntelligentAbc or PinyinFilterModes.Ziguang)
+            return ["o" + CommonFinalKey(syllable, mode)];
+
+        if (mode == PinyinFilterModes.Ziranma)
+        {
+            if (syllable.Length == 1) return [syllable + syllable];
+            if (syllable is "ang" or "eng" or "ong")
+                return [syllable[0] + CommonFinalKey(syllable, mode)];
+            if (syllable.Length == 2 && "ioun".Contains(syllable[1]))
+            {
+                var derived = syllable[0] + CommonFinalKey(syllable, mode);
+                return new[] { syllable, derived }.Distinct(StringComparer.Ordinal).ToArray();
+            }
+            return [syllable];
+        }
+
+        var results = new List<string>();
+        if (syllable[0] is 'a' or 'e')
+            results.Add(syllable[0] + CommonFinalKey(syllable, mode));
+        else
+            results.Add(CommonFinalKey(syllable, mode));
+        results.Add("o" + CommonFinalKey(syllable, mode));
+        return results.Where(code => code.Length > 0).Distinct(StringComparer.Ordinal).ToArray();
+    }
+
+    // 键位依据 rime/rime-double-pinyin；搜狗、紫光补充方案依据 iDvel/rime-ice。
+    // 此处只保留筛选所需的声母/韵母映射，不引入 Rime 引擎或词库行为。
+    private static string CommonFinalKey(string final, string mode) => mode switch
+    {
+        PinyinFilterModes.Ziranma => final switch
+        {
+            "iu" => "q", "ia" or "ua" => "w", "uan" or "van" => "r",
+            "ue" or "ve" => "t", "ing" or "uai" => "y", "uo" => "o",
+            "un" or "vn" => "p", "ong" or "iong" => "s", "iang" or "uang" => "d",
+            "en" => "f", "eng" => "g", "ang" => "h", "ian" => "m", "an" => "j",
+            "iao" => "c", "ao" => "k", "ai" => "l", "ei" => "z", "ie" => "x",
+            "ui" => "v", "ou" => "b", "in" => "n", _ => final
+        },
+        PinyinFilterModes.Microsoft or PinyinFilterModes.Sogou => final switch
+        {
+            "iu" => "q", "ia" or "ua" => "w", "er" or "uan" or "van" => "r",
+            "ue" or "ve" => "t", "v" or "uai" => "y", "uo" => "o",
+            "un" or "vn" => "p", "ong" or "iong" => "s", "iang" or "uang" => "d",
+            "en" => "f", "eng" => "g", "ang" => "h", "ian" => "m", "an" => "j",
+            "iao" => "c", "ao" => "k", "ai" => "l", "ei" => "z", "ie" => "x",
+            "ui" => "v", "ou" => "b", "in" => "n", "ing" => ";", _ => final
+        },
+        PinyinFilterModes.IntelligentAbc => final switch
+        {
+            "ei" => "q", "ian" => "w", "er" or "iu" => "r", "iang" or "uang" => "t",
+            "ing" => "y", "uo" => "o", "uan" => "p", "ong" or "iong" => "s",
+            "ia" or "ua" => "d", "en" => "f", "eng" => "g", "ang" => "h", "an" => "j",
+            "iao" => "z", "ao" => "k", "in" or "uai" => "c", "ai" => "l", "ie" => "x",
+            "ou" => "b", "un" or "vn" => "n", "ue" or "ve" or "ui" => "m", _ => final
+        },
+        PinyinFilterModes.PinyinJiajia => final switch
+        {
+            "iu" => "n", "ia" or "ua" => "b", "er" or "ing" => "q",
+            "uan" or "van" => "c", "ue" or "ve" or "uai" => "x", "uo" => "o",
+            "un" or "vn" => "z", "ong" or "iong" => "y", "iang" or "uang" => "h",
+            "en" => "r", "eng" => "t", "ang" => "g", "ian" => "j", "an" => "f",
+            "iao" => "k", "ao" => "d", "ai" => "s", "ei" => "w", "ie" => "m",
+            "ui" => "v", "ou" => "p", "in" => "l", _ => final
+        },
+        PinyinFilterModes.Ziguang => final switch
+        {
+            "en" => "w", "eng" => "t", "in" or "uai" => "y", "uo" => "o", "ai" => "p",
+            "iang" or "uang" => "g", "ang" => "s", "ie" => "d", "ian" => "f",
+            "ong" or "iong" => "h", "er" or "iu" => "j", "ei" => "k", "uan" => "l",
+            "ing" => ";", "ou" => "z", "ia" or "ua" => "x", "iao" => "b",
+            "ue" or "ve" or "ui" => "n", "un" => "m", "ao" => "q", "an" => "r", _ => final
+        },
+        _ => final
+    };
+
     private static string[] JiandaoFinalKeys(string final) => final switch
     {
         "uang" => ["x", "m"],
@@ -448,6 +604,31 @@ internal static class PinyinSearchIndex
             var codes = parts.Select(ToJiandaoCodes).Where(c => c.Length > 0).ToArray();
             if (MatchesWholeJiandaoCodes(codes, token)) return true;
             if (MatchesJiandaoInitials(codes, token)) return true;
+        }
+
+        return false;
+    }
+
+    private static bool MatchesCommonShuangpinToken(string text, string token, string mode)
+    {
+        var position = 0;
+        while (position < text.Length)
+        {
+            if (!HasCjkChar(text[position]))
+            {
+                position++;
+                continue;
+            }
+
+            var start = position;
+            while (position < text.Length && HasCjkChar(text[position])) position++;
+            var choices = NPinyin.Pinyin.GetPinyin(text[start..position])
+                .Split(' ', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
+                .Select(part => ToCommonShuangpinCodes(part, mode))
+                .Where(codes => codes.Length > 0)
+                .ToArray();
+            if (MatchesWholeJiandaoCodes(choices, token)) return true;
+            if (MatchesJiandaoInitials(choices, token)) return true;
         }
 
         return false;

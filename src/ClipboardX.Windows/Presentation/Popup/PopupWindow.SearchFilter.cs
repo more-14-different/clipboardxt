@@ -204,12 +204,7 @@ public partial class PopupWindow
         if (_searchText.Length > 0 && !hasItems)
         {
             EmptyIcon.Source = CommandIconSvg.Get(CommandIconKind.Search); EmptyText.Text = "无匹配结果";
-            EmptySubText.Text = PinyinFilterModes.Normalize(_appSettings?.PinyinFilterMode) switch
-            {
-                PinyinFilterModes.Xiaohe => "可试小鹤双拼全码或声母串，如「nihc」「nh」",
-                PinyinFilterModes.Jiandao => "可试键道双拼全码或首键串，如「nkhz」「nh」",
-                _ => "可试拼音全拼或首字母，如「nihao」「nh」"
-            };
+            EmptySubText.Text = PinyinFilterModes.SearchHint(_appSettings?.PinyinFilterMode);
         }
         else if (!hasItems)
         {
