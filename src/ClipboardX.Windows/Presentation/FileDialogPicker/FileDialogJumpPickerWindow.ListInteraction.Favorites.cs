@@ -80,15 +80,15 @@ public partial class FileDialogJumpPickerWindow
 
         JumpActionMenuView.SetItems([
             // Group 0: 核心动作 / 路径流转
-            new("commit", commitText, "Enter", CommandIconKind.Folder, group: 0,
-                () => CtxCommitSelection_Click(this, new RoutedEventArgs()),
-                isEnabled: row != null,
-                isBatch: isBatchCommit),
-            new("transfer", transferText, "Ctrl+Enter", CommandIconKind.Paste, group: 0,
+            new("transfer", transferText, "Enter", CommandIconKind.Paste, group: 0,
                 () => CtxTransferPath_Click(this, new RoutedEventArgs()),
                 isVisible: !IsTargetFolderMode,
                 isEnabled: row != null,
                 isBatch: isBatchPath),
+            new("commit", commitText, IsTargetFolderMode ? "Enter" : "Ctrl+Enter", CommandIconKind.Folder, group: 0,
+                () => CtxCommitSelection_Click(this, new RoutedEventArgs()),
+                isEnabled: row != null,
+                isBatch: isBatchCommit),
             new("open_editor_group", zedLabel, null, CommandIconKind.Edit, group: 0,
                 isVisible: !IsTargetFolderMode && hasFolderSelection,
                 isEnabled: hasFolderSelection,

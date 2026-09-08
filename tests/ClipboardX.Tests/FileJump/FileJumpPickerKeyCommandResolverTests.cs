@@ -122,12 +122,12 @@ public sealed class FileJumpPickerKeyCommandResolverTests
     [Theory]
     [InlineData(false)]
     [InlineData(true)]
-    public void Resolve_EnterDistinguishesNormalAndPasteCommit(bool ctrl)
+    public void Resolve_EnterUsesNormalKeyForPathTransferAndCtrlForNavigation(bool ctrl)
     {
         var command = Resolve(CreateContext(Win32.VK_RETURN, ctrl: ctrl));
 
         Assert.Equal(CommandKind.CommitSelection, command.Kind);
-        Assert.Equal(ctrl, command.PasteText);
+        Assert.Equal(!ctrl, command.PasteText);
     }
 
     [Theory]

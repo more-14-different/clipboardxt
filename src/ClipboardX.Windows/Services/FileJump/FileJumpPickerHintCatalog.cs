@@ -47,29 +47,29 @@ internal static class FileJumpPickerHintCatalog
         {
             commitHint = new(
                 "Enter / Click",
-                "打开",
-                "在资源管理器中打开当前选中的文件夹。",
-                PanelHintTone.Action);
-            transferHint = new(
-                "Ctrl+Enter",
                 "粘贴路径",
                 "把所选文件夹的完整路径粘贴回打开面板前的原窗口。",
                 PanelHintTone.Transfer);
+            transferHint = new(
+                "Ctrl+Enter / Ctrl+Click",
+                "打开",
+                "在资源管理器中打开当前选中的文件夹。",
+                PanelHintTone.Action);
         }
         else
         {
             commitHint = new(
                 "Enter / Click",
+                "复制路径",
+                "复制所选文件夹的完整路径，不改变文件对话框目录。",
+                PanelHintTone.Transfer);
+            transferHint = new(
+                "Ctrl+Enter / Ctrl+Click",
                 context.AutoForegroundStickyMode ? "切换目录" : "跳转",
                 context.AutoForegroundStickyMode
                     ? "切换文件对话框目录；面板保持贴靠并继续跟随对话框。"
                     : "让当前文件对话框跳转到所选文件夹。",
                 PanelHintTone.Action);
-            transferHint = new(
-                "Ctrl+Enter",
-                "复制路径",
-                "复制所选文件夹的完整路径，不改变文件对话框目录。",
-                PanelHintTone.Transfer);
         }
 
         primaryHints.Add(commitHint);

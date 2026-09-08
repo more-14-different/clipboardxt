@@ -128,7 +128,7 @@ internal static class FileJumpPickerKeyCommandResolver
             if (navigationDelta.HasValue)
                 return new Command(CommandKind.MoveSelection, navigationDelta.Value, Shift: context.Shift);
             if (key == Win32.VK_RETURN)
-                return new Command(CommandKind.CommitSelection, PasteText: true);
+                return new Command(CommandKind.CommitSelection);
         }
 
         if (context.Ctrl || context.Alt)
@@ -145,7 +145,7 @@ internal static class FileJumpPickerKeyCommandResolver
             Win32.VK_PRIOR => new Command(CommandKind.ScrollPage, -1, FlushSearch: true),
             Win32.VK_NEXT => new Command(CommandKind.ScrollPage, 1, FlushSearch: true),
             Win32.VK_F1 => new Command(CommandKind.TogglePreview),
-            Win32.VK_RETURN => new Command(CommandKind.CommitSelection),
+            Win32.VK_RETURN => new Command(CommandKind.CommitSelection, PasteText: true),
             Win32.VK_ESCAPE => new Command(CommandKind.Escape),
             Win32.VK_BACK when context.HasSearchText => new Command(CommandKind.DeleteSearch, -1),
             Win32.VK_DELETE when context.HasSearchText => new Command(CommandKind.DeleteSearch, 1),

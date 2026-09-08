@@ -54,7 +54,9 @@ public partial class FileDialogJumpPickerWindow
         if (index < 0) return;
         var shift = (Keyboard.Modifiers & ModifierKeys.Shift) != 0;
         var ctrl = (Keyboard.Modifiers & ModifierKeys.Control) != 0;
-        if (shift && CanUseMultipleSelection)
+        var command = FileJumpPickerClickCommandResolver.Resolve(IsTargetFolderMode, ctrl, shift);
+        if (command.Selection == FileJumpPickerClickCommandResolver.SelectionKind.ExtendRange
+            && CanUseMultipleSelection)
         {
             var range = _selectionCursor.SelectMouseRange(
                 _displayRows.Count,
@@ -62,7 +64,8 @@ public partial class FileDialogJumpPickerWindow
                 ItemsList.SelectedIndex);
             ReplaceSelectedIndices(range.Indices, range.FocusIndex);
         }
-        else if (ctrl && CanUseMultipleSelection)
+        else if (command.Selection == FileJumpPickerClickCommandResolver.SelectionKind.Toggle
+                 && CanUseMultipleSelection)
         {
             if (ItemsList.SelectedItems.Contains(row))
                 ItemsList.SelectedItems.Remove(row);
@@ -84,8 +87,12 @@ public partial class FileDialogJumpPickerWindow
 
     private void ItemsList_OnPreviewMouseLeftButtonUp(object sender, MouseButtonEventArgs e)
     {
+        var modifiers = Keyboard.Modifiers;
+        var ctrl = (modifiers & ModifierKeys.Control) != 0;
+        var shift = (modifiers & ModifierKeys.Shift) != 0;
+        var command = FileJumpPickerClickCommandResolver.Resolve(IsTargetFolderMode, ctrl, shift);
         if (e.ChangedButton != MouseButton.Left
-            || (Keyboard.Modifiers & (ModifierKeys.Control | ModifierKeys.Shift)) != 0
+            || !command.Commit
             || ItemsList.SelectedItems.Count != 1)
         {
             return;
@@ -94,7 +101,7 @@ public partial class FileDialogJumpPickerWindow
             && lbi.DataContext is FileJumpPickerRow row)
         {
             ItemsList.SelectedItem = row;
-            CommitSelection(row.Path);
+            CommitSelection(row.Path, command.PasteText);
         }
     }
 

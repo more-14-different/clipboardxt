@@ -96,7 +96,7 @@ public partial class PopupWindow
         }
     }
 
-    /// <summary>文件对话框旁的被动路径面板：Ctrl+Enter 仅复制路径，不向宿主发送粘贴键。</summary>
+    /// <summary>文件对话框旁的被动路径面板：Enter / 单击仅复制路径，不向宿主发送粘贴键。</summary>
     internal async Task FileJumpCopyPathAsync(string text)
     {
         _lastCopyStartedSoundTick = Environment.TickCount64;
