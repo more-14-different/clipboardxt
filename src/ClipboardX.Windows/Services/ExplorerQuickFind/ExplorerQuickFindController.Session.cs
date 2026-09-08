@@ -543,9 +543,18 @@ public sealed partial class ExplorerQuickFindController : IDisposable
         IReadOnlyList<string> paths)
     {
         if (!HasVisibleSession || paths.Count == 0) return;
-        foreach (var path in paths)
-            _itemData.RecordUse(path);
         _fileTransferRequested?.Invoke(operation, paths);
+    }
+
+    internal void ApplyFileTransferResult(
+        ShellFileTransferOperation operation,
+        ShellFileTransferResult result)
+    {
+        _itemData.ApplyTransferResult(operation, result);
+        if (_dispatcher.CheckAccess())
+            ScheduleQuery();
+        else
+            _dispatcher.BeginInvoke(ScheduleQuery);
     }
 
     private void RequestSelectedFileTransfer(ShellFileTransferOperation operation) =>

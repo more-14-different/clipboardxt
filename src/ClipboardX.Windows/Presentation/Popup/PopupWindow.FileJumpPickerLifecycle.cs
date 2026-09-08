@@ -224,7 +224,8 @@ public partial class PopupWindow
             paths,
             sourceWindow,
             sourceFileJumpPicker: picker,
-            sourceOverlayChanged: picker.SetTargetFolderPickerInteraction);
+            sourceOverlayChanged: picker.SetTargetFolderPickerInteraction,
+            transferCompleted: result => picker.ApplyFileTransferResult(operation, result));
     }
 
     private void BeginFileJumpPickerQuickFind(

@@ -1,5 +1,6 @@
 using System.IO;
 using System.Text.Json;
+using ClipboardManager.Services;
 
 namespace ClipboardManager;
 
@@ -106,16 +107,7 @@ internal sealed class ExplorerQuickFindDataStore
             {
                 _state.Favorites.Add(path);
             }
-            var previous = _state.Usage.FirstOrDefault(entry => PathsEqual(entry.Path, path));
-            _state.Usage.RemoveAll(entry => PathsEqual(entry.Path, path));
-            _state.Usage.Add(new ExplorerQuickFindUsageEntry(
-                path,
-                Math.Max(1, (previous?.UseCount ?? 0) + 1),
-                DateTime.UtcNow.Ticks));
-            _state.Usage = _state.Usage
-                .OrderByDescending(entry => entry.LastUsedUtcTicks)
-                .Take(MaxUsageEntries)
-                .ToList();
+            RecordUseLocked(path);
             SaveLocked();
         }
     }
@@ -128,6 +120,68 @@ internal sealed class ExplorerQuickFindDataStore
             if (removed) SaveLocked();
             return removed;
         }
+    }
+
+    internal void ApplyTransferResult(
+        ShellFileTransferOperation operation,
+        ShellFileTransferResult result)
+    {
+        var decisions = ShellFileTransferMetadataPlan.Build(operation, result);
+        if (decisions.Count == 0) return;
+
+        lock (_gate)
+        {
+            foreach (var decision in decisions)
+            {
+                var source = NormalizePath(decision.SourcePath);
+                if (source.Length == 0) continue;
+                var movedDestination = NormalizePath(decision.MovedDestinationPath);
+                if (movedDestination.Length == 0)
+                {
+                    RecordUseLocked(source);
+                    continue;
+                }
+
+                MoveMetadataLocked(source, movedDestination);
+            }
+            SaveLocked();
+        }
+    }
+
+    private void RecordUseLocked(string path)
+    {
+        var previous = _state.Usage.FirstOrDefault(entry => PathsEqual(entry.Path, path));
+        _state.Usage.RemoveAll(entry => PathsEqual(entry.Path, path));
+        _state.Usage.Add(new ExplorerQuickFindUsageEntry(
+            path,
+            previous?.UseCount == int.MaxValue ? int.MaxValue : Math.Max(1, (previous?.UseCount ?? 0) + 1),
+            DateTime.UtcNow.Ticks));
+        TrimUsageLocked();
+    }
+
+    private void MoveMetadataLocked(string source, string destination)
+    {
+        var previous = _state.Usage.FirstOrDefault(entry => PathsEqual(entry.Path, source));
+        var wasFavorite = _state.Favorites.Any(path => PathsEqual(path, source));
+        _state.Usage.RemoveAll(entry => PathsEqual(entry.Path, source));
+        _state.Usage.RemoveAll(entry => PathsEqual(entry.Path, destination));
+        _state.Favorites.RemoveAll(path => PathsEqual(path, source));
+
+        _state.Usage.Add(new ExplorerQuickFindUsageEntry(
+            destination,
+            previous?.UseCount == int.MaxValue ? int.MaxValue : Math.Max(1, (previous?.UseCount ?? 0) + 1),
+            DateTime.UtcNow.Ticks));
+        if (wasFavorite && !_state.Favorites.Any(path => PathsEqual(path, destination)))
+            _state.Favorites.Add(destination);
+        TrimUsageLocked();
+    }
+
+    private void TrimUsageLocked()
+    {
+        _state.Usage = _state.Usage
+            .OrderByDescending(entry => entry.LastUsedUtcTicks)
+            .Take(MaxUsageEntries)
+            .ToList();
     }
 
     private void Normalize()

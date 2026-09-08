@@ -158,9 +158,11 @@ public sealed class TerminalBatchActionStructureTests
             "src", "ClipboardX.Windows", "Presentation", "FileDialogPicker", "FileDialogJumpPickerWindow.ListInteraction.Favorites.cs"))
             .ReplaceLineEndings("\n");
 
-        Assert.Contains("foreach (var path in paths)\n            _itemData.RecordUse(path);\n        _fileTransferRequested?.Invoke(operation, paths);", quickFindSession);
+        Assert.DoesNotContain("_itemData.RecordUse(path);\n        _fileTransferRequested?.Invoke(operation, paths);", quickFindSession);
+        Assert.Contains("_itemData.ApplyTransferResult(operation, result);", quickFindSession);
         Assert.DoesNotContain("ItemDefaultOpenRequested?.Invoke([path!]);\n            ItemActivated?.Invoke(path!);", quickFindSelection);
-        Assert.Contains("foreach (var path in paths)\n                _settings.RecordRecentFolderUse(path);\n            FileTransferRequested?.Invoke(operation, paths);", fileJumpSelection);
+        Assert.DoesNotContain("_settings.RecordRecentFolderUse(path);\n            FileTransferRequested?.Invoke(operation, paths);", fileJumpSelection);
+        Assert.Contains("FileTransferRequested?.Invoke(operation, paths);", fileJumpSelection);
         Assert.Contains("_settings.RecordRecentFolderUse(row.Path);\n        ExplorerQuickFindRequested?.Invoke", fileJumpSelection);
         Assert.Contains("CommitNavigateKeepOpen(combined, pasteText: true, recordUse: false);", fileJumpActions);
     }

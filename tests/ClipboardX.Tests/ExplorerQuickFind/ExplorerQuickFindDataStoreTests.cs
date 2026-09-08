@@ -1,5 +1,6 @@
 using System.IO;
 using ClipboardManager;
+using ClipboardManager.Services;
 
 namespace ClipboardX.Tests;
 
@@ -49,6 +50,67 @@ public sealed class ExplorerQuickFindDataStoreTests
 
             Assert.False(store.ToggleFavorite(@"C:\work\project"));
             Assert.False(store.Snapshot().IsFavorite(@"C:\work\project"));
+        }
+        finally
+        {
+            if (Directory.Exists(root)) Directory.Delete(root, recursive: true);
+        }
+    }
+
+    [Fact]
+    public void ApplyTransferResult_CopyCountsSourceWithoutCloningMetadata()
+    {
+        WithStore((store, stateFile) =>
+        {
+            Assert.True(store.ToggleFavorite(@"C:\source\item"));
+            store.RecordUse(@"C:\source\item");
+
+            store.ApplyTransferResult(
+                ShellFileTransferOperation.Copy,
+                CompletedTransfer(@"C:\source\item", @"D:\target\item", ShellFileTransferOperation.Copy));
+
+            var snapshot = new ExplorerQuickFindDataStore(stateFile).Snapshot();
+            Assert.Equal(2, snapshot.UseCount(@"C:\source\item"));
+            Assert.True(snapshot.IsFavorite(@"C:\source\item"));
+            Assert.Equal(0, snapshot.UseCount(@"D:\target\item"));
+            Assert.False(snapshot.IsFavorite(@"D:\target\item"));
+        });
+    }
+
+    [Fact]
+    public void ApplyTransferResult_MoveMigratesUsageAndFavorite()
+    {
+        WithStore((store, stateFile) =>
+        {
+            Assert.True(store.ToggleFavorite(@"C:\source\item"));
+            store.RecordUse(@"C:\source\item");
+            store.RecordUse(@"C:\source\item");
+
+            store.ApplyTransferResult(
+                ShellFileTransferOperation.Move,
+                CompletedTransfer(@"C:\source\item", @"D:\renamed-item", ShellFileTransferOperation.Move));
+
+            var snapshot = new ExplorerQuickFindDataStore(stateFile).Snapshot();
+            Assert.Equal(0, snapshot.UseCount(@"C:\source\item"));
+            Assert.False(snapshot.IsFavorite(@"C:\source\item"));
+            Assert.Equal(3, snapshot.UseCount(@"D:\renamed-item"));
+            Assert.True(snapshot.IsFavorite(@"D:\renamed-item"));
+        });
+    }
+
+    private static ShellFileTransferResult CompletedTransfer(
+        string source,
+        string destination,
+        ShellFileTransferOperation operation) =>
+        new(true, false, 0, 1, [new ShellFileTransferMapping(source, destination, operation)]);
+
+    private static void WithStore(Action<ExplorerQuickFindDataStore, string> test)
+    {
+        var root = Path.Combine(Path.GetTempPath(), "ClipboardX-QuickFindTransfer-" + Guid.NewGuid().ToString("N"));
+        var stateFile = Path.Combine(root, "state.json");
+        try
+        {
+            test(new ExplorerQuickFindDataStore(stateFile), stateFile);
         }
         finally
         {

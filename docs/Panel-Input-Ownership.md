@@ -164,8 +164,11 @@ reserved for the substantially larger clipboard history; a JSON state file is
 enough for the bounded path metadata here.
 
 The result list exposes All, Favorites, and Frequent categories. Opening,
-revealing, launching in an editor or terminal, and starting a copy/move action
-updates each acted-on item's use count and last-used timestamp exactly once.
+revealing, and launching in an editor or terminal updates each acted-on item's
+use count and last-used timestamp exactly once. Copy/move waits for per-item
+Shell completion: copy counts the source but does not clone path metadata,
+while move migrates favorite and usage state to the actual returned destination
+path and increments it there. Failed, skipped, or canceled items do not count.
 Launching folders through codext or agy also adds any missing favorite because
 those targets normally represent project roots. Favorites and frequent items
 can participate in a later query even when Everything did not return them in

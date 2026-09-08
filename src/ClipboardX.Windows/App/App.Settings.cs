@@ -177,7 +177,14 @@ public partial class App
             Dispatcher,
             _settings,
             () => _popup?.HasActivePanelForExplorerQuickFind == true,
-            (operation, paths) => _popup?.BeginExplorerQuickFindTransfer(operation, paths));
+            (operation, paths) =>
+            {
+                var sourceController = _explorerQuickFind;
+                _popup?.BeginExplorerQuickFindTransfer(
+                    operation,
+                    paths,
+                    result => sourceController?.ApplyFileTransferResult(operation, result));
+            });
         _popup?.ConfigureExplorerQuickFindInterop(
             () => _explorerQuickFind?.HasVisibleSession == true,
             text => _explorerQuickFind?.TryInsertClipboardText(text) == true,

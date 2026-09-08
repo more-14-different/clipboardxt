@@ -13,7 +13,8 @@ public partial class PopupWindow
         IntPtr sourceWindow = default,
         bool allowExplorerQuickFindSource = false,
         FileDialogJumpPickerWindow? sourceFileJumpPicker = null,
-        Action<bool>? sourceOverlayChanged = null)
+        Action<bool>? sourceOverlayChanged = null,
+        Action<ShellFileTransferResult>? transferCompleted = null)
     {
         if (HasBlockingSearchPanel(allowExplorerQuickFindSource)) return;
         sourceOverlayChanged?.Invoke(true);
@@ -56,18 +57,31 @@ public partial class PopupWindow
                 destinations,
                 operation,
                 _hwnd);
-            await Dispatcher.InvokeAsync(() => ShowTransferResultIfNeeded(result, purpose));
+            await Dispatcher.InvokeAsync(() =>
+            {
+                try
+                {
+                    transferCompleted?.Invoke(result);
+                }
+                catch (Exception ex)
+                {
+                    ClipboardDiagnosticsLog.Write($"transfer metadata update failed: {ex}");
+                }
+                ShowTransferResultIfNeeded(result, purpose);
+            });
         }, sourceWindow, allowExplorerQuickFindSource, sourceFileJumpPicker, sourceOverlayChanged);
     }
 
     internal void BeginExplorerQuickFindTransfer(
         ShellFileTransferOperation operation,
-        IReadOnlyList<string> paths) =>
+        IReadOnlyList<string> paths,
+        Action<ShellFileTransferResult> transferCompleted) =>
         BeginExplorerTransfer(
             operation,
             paths,
             allowExplorerQuickFindSource: true,
-            sourceOverlayChanged: _setExplorerQuickFindTargetFolderOverlay);
+            sourceOverlayChanged: _setExplorerQuickFindTargetFolderOverlay,
+            transferCompleted: transferCompleted);
 
     private void BeginExportSelectedToFolder(ClipboardEntry? contextEntry = null)
     {

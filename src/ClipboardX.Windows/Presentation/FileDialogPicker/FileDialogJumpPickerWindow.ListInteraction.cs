@@ -288,11 +288,29 @@ public partial class FileDialogJumpPickerWindow
         if (!CanRequestFileTransfer) return;
         var paths = GetSelectedPaths();
         if (paths.Count > 0)
-        {
-            foreach (var path in paths)
-                _settings.RecordRecentFolderUse(path);
             FileTransferRequested?.Invoke(operation, paths);
+    }
+
+    internal void ApplyFileTransferResult(
+        ShellFileTransferOperation operation,
+        ShellFileTransferResult result)
+    {
+        _settings.ApplyFolderTransferResult(operation, result);
+        var decisions = ShellFileTransferMetadataPlan.Build(operation, result);
+        if (decisions.Count == 0) return;
+
+        foreach (var decision in decisions.Where(item => item.MovedDestinationPath != null))
+        {
+            _collectorSnapshot.RemoveAll(candidate =>
+                string.Equals(candidate.Path, decision.SourcePath, StringComparison.OrdinalIgnoreCase));
         }
+
+        var preferredPath = decisions
+            .Select(item => item.MovedDestinationPath ?? item.SourcePath)
+            .FirstOrDefault();
+        BuildMasterList();
+        RefreshFilter(preferPath: preferredPath, scrollSelection: false);
+        SyncJumpPreviewWithSelection();
     }
 
     internal void RequestExplorerQuickFind()

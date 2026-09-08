@@ -1,4 +1,3 @@
-using System.Runtime.InteropServices;
 using System.IO;
 
 namespace ClipboardManager.Services;
@@ -9,13 +8,21 @@ internal enum ShellFileTransferOperation
     Move,
 }
 
+internal readonly record struct ShellFileTransferMapping(
+    string SourcePath,
+    string DestinationPath,
+    ShellFileTransferOperation Operation);
+
 internal readonly record struct ShellFileTransferResult(
     bool Succeeded,
     bool Aborted,
     int ErrorCode,
-    int SourceCount)
+    int SourceCount,
+    IReadOnlyList<ShellFileTransferMapping>? CompletedItems = null)
 {
     internal static ShellFileTransferResult Empty => new(false, false, 0, 0);
+
+    internal IReadOnlyList<ShellFileTransferMapping> Completed => CompletedItems ?? [];
 }
 
 internal readonly record struct ShellFileTransferStep(
@@ -27,27 +34,6 @@ internal readonly record struct ShellFileTransferStep(
 /// </summary>
 internal static class ShellFileTransferService
 {
-    private const uint FoMove = 0x0001;
-    private const uint FoCopy = 0x0002;
-    private const ushort FofAllowUndo = 0x0040;
-    private const ushort FofNoConfirmMkdir = 0x0200;
-
-    [StructLayout(LayoutKind.Sequential, CharSet = CharSet.Unicode)]
-    private struct SHFILEOPSTRUCT
-    {
-        public IntPtr hwnd;
-        public uint wFunc;
-        [MarshalAs(UnmanagedType.LPWStr)] public string pFrom;
-        [MarshalAs(UnmanagedType.LPWStr)] public string pTo;
-        public ushort fFlags;
-        [MarshalAs(UnmanagedType.Bool)] public bool fAnyOperationsAborted;
-        public IntPtr hNameMappings;
-        [MarshalAs(UnmanagedType.LPWStr)] public string? lpszProgressTitle;
-    }
-
-    [DllImport("shell32.dll", CharSet = CharSet.Unicode)]
-    private static extern int SHFileOperation(ref SHFILEOPSTRUCT operation);
-
     internal static Task<ShellFileTransferResult> ExecuteAsync(
         IReadOnlyList<string> sourcePaths,
         string destinationFolder,
@@ -74,20 +60,11 @@ internal static class ShellFileTransferService
         {
             try
             {
-                var request = new SHFILEOPSTRUCT
-                {
-                    hwnd = ownerHwnd,
-                    wFunc = operation == ShellFileTransferOperation.Move ? FoMove : FoCopy,
-                    pFrom = string.Join('\0', normalizedSources) + "\0\0",
-                    pTo = destination.TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar) + "\0\0",
-                    fFlags = FofAllowUndo | FofNoConfirmMkdir,
-                };
-                var error = SHFileOperation(ref request);
-                completion.TrySetResult(new ShellFileTransferResult(
-                    error == 0 && !request.fAnyOperationsAborted,
-                    request.fAnyOperationsAborted,
-                    error,
-                    normalizedSources.Count));
+                completion.TrySetResult(ShellFileOperationRunner.Execute(
+                    normalizedSources,
+                    destination,
+                    operation,
+                    ownerHwnd));
             }
             catch (Exception ex)
             {
@@ -115,16 +92,18 @@ internal static class ShellFileTransferService
         if (sources.Count == 0 || steps.Count == 0)
             return ShellFileTransferResult.Empty;
 
+        var completed = new List<ShellFileTransferMapping>();
         var result = ShellFileTransferResult.Empty;
         foreach (var step in steps)
         {
             result = await ExecuteAsync(sources, step.DestinationFolder, step.Operation, ownerHwnd)
                 .ConfigureAwait(false);
+            completed.AddRange(result.Completed);
             if (!result.Succeeded)
-                return result;
+                return result with { CompletedItems = completed };
         }
 
-        return result;
+        return result with { CompletedItems = completed };
     }
 
     internal static IReadOnlyList<ShellFileTransferStep> BuildDestinationSteps(

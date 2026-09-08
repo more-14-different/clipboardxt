@@ -1,5 +1,6 @@
 using System.IO;
 using System.Text.Json;
+using ClipboardManager.Services;
 
 namespace ClipboardManager;
 
@@ -11,13 +12,17 @@ public partial class AppSettings
     /// 调用方已经完成导航校验，或正在执行无需目录存在的纯文本粘贴；此处不得访问文件系统。
     /// </summary>
     public void RecordRecentFolderUse(string folder, string? source = null)
+        => RecordRecentFolderUse(folder, source, save: true);
+
+    internal void RecordRecentFolderUse(string folder, string? source, bool save)
     {
         PushRecentFileDialogFolderCore(
             folder,
             requireExistingDirectory: false,
             incrementUseCount: true,
             ensureFavorite: false,
-            source);
+            source,
+            save);
     }
 
     /// <summary>
@@ -25,13 +30,51 @@ public partial class AppSettings
     /// codext / agy 启动的目录通常是项目根目录，因此使用这一更强的语义。
     /// </summary>
     public void RecordProjectFolderUse(string folder, string? source = null)
+        => RecordProjectFolderUse(folder, source, save: true);
+
+    internal void RecordProjectFolderUse(string folder, string? source, bool save)
     {
         PushRecentFileDialogFolderCore(
             folder,
             requireExistingDirectory: false,
             incrementUseCount: true,
             ensureFavorite: true,
-            source);
+            source,
+            save);
+    }
+
+    /// <summary>
+    /// Applies path metadata after Shell reports the completed top-level items.
+    /// Copies count as use of the source. Moves preserve the logical item's
+    /// favorite phrase and usage metadata at its actual new path.
+    /// </summary>
+    internal void ApplyFolderTransferResult(
+        ShellFileTransferOperation operation,
+        ShellFileTransferResult result,
+        bool save = true)
+    {
+        var decisions = ShellFileTransferMetadataPlan.Build(operation, result);
+        if (decisions.Count == 0) return;
+
+        foreach (var decision in decisions)
+        {
+            if (string.IsNullOrWhiteSpace(decision.MovedDestinationPath))
+            {
+                if (TryNormalizePath(decision.SourcePath, out var sourcePath))
+                    PushToRecentFileDialogFolders(
+                        sourcePath,
+                        incrementUseCount: true,
+                        ensureFavorite: false,
+                        source: null,
+                        save: false);
+                continue;
+            }
+
+            MoveFolderMetadata(decision.SourcePath, decision.MovedDestinationPath);
+        }
+
+        if (save)
+            Save();
     }
 
     /// <summary>兼容旧调用名称；确认目录现在与其他明确路径使用遵循同一套 MRU 逻辑。</summary>
@@ -45,7 +88,8 @@ public partial class AppSettings
             requireExistingDirectory: true,
             incrementUseCount: false,
             ensureFavorite: false,
-            source: null);
+            source: null,
+            save: true);
     }
 
     private void PushRecentFileDialogFolderCore(
@@ -53,7 +97,8 @@ public partial class AppSettings
         bool requireExistingDirectory,
         bool incrementUseCount,
         bool ensureFavorite,
-        string? source)
+        string? source,
+        bool save)
     {
         if (string.IsNullOrWhiteSpace(folder)) return;
         string normalized;
@@ -80,14 +125,15 @@ public partial class AppSettings
 
         if (IsApplicationInstallDirectory(normalized)) return;
 
-        PushToRecentFileDialogFolders(normalized, incrementUseCount, ensureFavorite, source);
+        PushToRecentFileDialogFolders(normalized, incrementUseCount, ensureFavorite, source, save);
     }
 
     private void PushToRecentFileDialogFolders(
         string normalized,
         bool incrementUseCount,
         bool ensureFavorite,
-        string? source)
+        string? source,
+        bool save = true)
     {
         RecentFileDialogFolders ??= new List<string>();
         RecentFileDialogFolders.RemoveAll(p =>
@@ -134,7 +180,71 @@ public partial class AppSettings
         }
 
         LastFileDialogFolder = RecentFileDialogFolders.Count > 0 ? RecentFileDialogFolders[0] : "";
-        Save();
+        if (save)
+            Save();
+    }
+
+    private void MoveFolderMetadata(string source, string destination)
+    {
+        if (!TryNormalizePath(source, out var normalizedSource)
+            || !TryNormalizePath(destination, out var normalizedDestination))
+            return;
+        if (PathsEqual(normalizedSource, normalizedDestination))
+        {
+            PushToRecentFileDialogFolders(
+                normalizedSource,
+                incrementUseCount: true,
+                ensureFavorite: false,
+                source: null,
+                save: false);
+            return;
+        }
+
+        var previousCount = GetRecentFolderUseCount(normalizedSource);
+        var previousSource = GetRecentFolderSource(normalizedSource);
+        FolderFavorites ??= [];
+        var favorite = FolderFavorites.FirstOrDefault(entry => PathsEqual(entry.Path, normalizedSource));
+
+        RecentFileDialogFolders ??= [];
+        RecentFileDialogFolders.RemoveAll(path => PathsEqual(path, normalizedSource));
+        RemoveEquivalentKeys(FolderConfirmCounts, normalizedSource);
+        RemoveEquivalentKeys(RecentFolderSources, normalizedSource);
+        RemoveEquivalentKeys(RecentFolderSources, normalizedDestination);
+        FolderFavorites.RemoveAll(entry => PathsEqual(entry.Path, normalizedSource));
+
+        PushToRecentFileDialogFolders(
+            normalizedDestination,
+            incrementUseCount: false,
+            ensureFavorite: false,
+            source: previousSource,
+            save: false);
+        FolderConfirmCounts[normalizedDestination] = previousCount == int.MaxValue
+            ? int.MaxValue
+            : Math.Max(1, previousCount + 1);
+
+        if (favorite != null && !FolderFavorites.Any(entry => PathsEqual(entry.Path, normalizedDestination)))
+        {
+            FolderFavorites.Add(new FolderFavoriteEntry
+            {
+                Phrase = favorite.Phrase,
+                Path = normalizedDestination,
+            });
+        }
+    }
+
+    private static bool TryNormalizePath(string? path, out string normalized)
+    {
+        normalized = "";
+        if (string.IsNullOrWhiteSpace(path)) return false;
+        try
+        {
+            normalized = Path.GetFullPath(path.Trim());
+            return true;
+        }
+        catch
+        {
+            return false;
+        }
     }
 
     /// <summary>设置中的数量上限变小时，立即裁剪最久未使用的常用路径。</summary>
