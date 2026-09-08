@@ -314,6 +314,99 @@ public sealed class FloatingSubMenuNavigationTests
         });
     }
 
+    [Fact]
+    public void Controller_CtrlUO_NavigatesAcrossThreeLevelsSymmetrically()
+    {
+        RunInSta(() =>
+        {
+            var l1Popup = new WpfPopup();
+            var l2Popup = new WpfPopup();
+            var l1Controller = new FloatingActionMenuController(l1Popup);
+            var l2Controller = new FloatingActionMenuController(l2Popup);
+
+            l1Popup.IsOpen = true;
+            l2Popup.IsOpen = true;
+
+            var subRow0 = new Border();
+            var subRow1 = new Border();
+
+            var subItems = new List<FloatingActionItem>
+            {
+                new("sub_0", "默认项", action: () => { }),
+                new("sub_1", "第二项", action: () => { })
+            };
+
+            l2Controller.Rebuild([
+                new FloatingActionMenuController.ActionRowItem(subRow0, () => { }),
+                new FloatingActionMenuController.ActionRowItem(subRow1, () => { })
+            ]);
+
+            l1Controller.ConnectChildController(
+                l2Controller,
+                showSubMenu: (_, _) => { },
+                closeSubMenu: () => { });
+
+            var parentRow = new Border();
+            l1Controller.Rebuild([
+                new FloatingActionMenuController.ActionRowItem(parentRow, () => { }, subItems)
+            ]);
+
+            // ===== 场景 A: 右侧级联 (Main [Left] -> L1 Menu [Right] -> L2 SubMenu [Right]) =====
+            l1Controller.UpdateSide(FloatingItemPopupPlacementCalculator.PopupSide.Right);
+            l1Controller.UpdateSubMenuSide(FloatingItemPopupPlacementCalculator.PopupSide.Right);
+            l2Controller.UpdateSide(FloatingItemPopupPlacementCalculator.PopupSide.Right);
+
+            // 主面板判断：Menu 在右侧，Ctrl+O 可激活，Ctrl+U 不可激活
+            Assert.True(l1Controller.CanActivateFromMainDirect(FloatingItemPopupPlacementCalculator.PopupSide.Right));
+            Assert.False(l1Controller.CanActivateFromMainDirect(FloatingItemPopupPlacementCalculator.PopupSide.Left));
+
+            // 从主面板按 Ctrl+O 激活一级菜单
+            l1Controller.ActivateNavigation(0);
+            Assert.True(l1Controller.IsNavigationActive);
+            Assert.False(l2Controller.IsNavigationActive);
+
+            // 一级菜单中按 Ctrl+O 进入二级菜单
+            Assert.True(l1Controller.TryHandleMenuKey(Win32.VK_O, ctrlOverride: true, altOverride: false, shiftOverride: false, out _));
+            Assert.True(l2Controller.IsNavigationActive);
+
+            // 二级菜单中按 Ctrl+U 退回一级菜单
+            Assert.True(l1Controller.TryHandleMenuKey(Win32.VK_U, ctrlOverride: true, altOverride: false, shiftOverride: false, out _));
+            Assert.False(l2Controller.IsNavigationActive);
+            Assert.True(l1Controller.IsNavigationActive);
+
+            // 一级菜单中再次按 Ctrl+U 退回主面板
+            Assert.True(l1Controller.TryHandleMenuKey(Win32.VK_U, ctrlOverride: true, altOverride: false, shiftOverride: false, out _));
+            Assert.False(l1Controller.IsNavigationActive);
+
+            // ===== 场景 B: 左侧级联 (L2 SubMenu [Left] <- L1 Menu [Left] <- Main [Right]) =====
+            l1Controller.UpdateSide(FloatingItemPopupPlacementCalculator.PopupSide.Left);
+            l1Controller.UpdateSubMenuSide(FloatingItemPopupPlacementCalculator.PopupSide.Left);
+            l2Controller.UpdateSide(FloatingItemPopupPlacementCalculator.PopupSide.Left);
+
+            // 主面板判断：Menu 在左侧，Ctrl+U 可激活，Ctrl+O 不可激活
+            Assert.True(l1Controller.CanActivateFromMainDirect(FloatingItemPopupPlacementCalculator.PopupSide.Left));
+            Assert.False(l1Controller.CanActivateFromMainDirect(FloatingItemPopupPlacementCalculator.PopupSide.Right));
+
+            // 从主面板按 Ctrl+U 激活一级菜单
+            l1Controller.ActivateNavigation(0);
+            Assert.True(l1Controller.IsNavigationActive);
+            Assert.False(l2Controller.IsNavigationActive);
+
+            // 一级菜单中按 Ctrl+U 进入二级菜单
+            Assert.True(l1Controller.TryHandleMenuKey(Win32.VK_U, ctrlOverride: true, altOverride: false, shiftOverride: false, out _));
+            Assert.True(l2Controller.IsNavigationActive);
+
+            // 二级菜单中按 Ctrl+O 退回一级菜单
+            Assert.True(l1Controller.TryHandleMenuKey(Win32.VK_O, ctrlOverride: true, altOverride: false, shiftOverride: false, out _));
+            Assert.False(l2Controller.IsNavigationActive);
+            Assert.True(l1Controller.IsNavigationActive);
+
+            // 一级菜单中再次按 Ctrl+O 退回主面板
+            Assert.True(l1Controller.TryHandleMenuKey(Win32.VK_O, ctrlOverride: true, altOverride: false, shiftOverride: false, out _));
+            Assert.False(l1Controller.IsNavigationActive);
+        });
+    }
+
     private static void RunInSta(Action action)
     {
         Exception? error = null;

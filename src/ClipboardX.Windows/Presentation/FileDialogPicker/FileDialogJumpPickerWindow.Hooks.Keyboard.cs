@@ -115,19 +115,34 @@ public partial class FileDialogJumpPickerWindow
         if (KeyboardFocusIsExternalEditable())
             return Win32.CallNextHookEx(_jumpKeyboardHook, nCode, wParam, lParam);
 
+        var modifiers = FileJumpPickerHotkeyMatcher.Capture();
         if (JumpActionMenuController.IsNavigationActive)
         {
-            if (JumpActionMenuController.TryHandleMenuKey(kb.vkCode, out _))
+            if (JumpActionMenuController.TryHandleMenuKey(kb.vkCode, modifiers.Control, modifiers.Alt, modifiers.Shift, out _))
                 return SuppressPhysicalKeyDown(kb.vkCode);
         }
 
-        var modifiers = FileJumpPickerHotkeyMatcher.Capture();
         if (!modifiers.Control && !modifiers.Alt && !modifiers.Shift
             && (kb.vkCode == Win32.VK_LEFT || kb.vkCode == Win32.VK_RIGHT)
             && JumpActionMenuController.CanActivateFromMain(kb.vkCode, SearchBox.Editor))
         {
             Dispatcher.BeginInvoke(() => JumpActionMenuController.ActivateNavigation(),
                 DispatcherPriority.Input);
+            return SuppressPhysicalKeyDown(kb.vkCode);
+        }
+
+        if (modifiers.Control && !modifiers.Alt && !modifiers.Shift
+            && (kb.vkCode == Win32.VK_U || kb.vkCode == Win32.VK_O))
+        {
+            var targetSide = kb.vkCode == Win32.VK_U
+                ? FloatingItemPopupPlacementCalculator.PopupSide.Left
+                : FloatingItemPopupPlacementCalculator.PopupSide.Right;
+
+            if (JumpActionMenuController.CanActivateFromMainDirect(targetSide))
+            {
+                Dispatcher.BeginInvoke(() => JumpActionMenuController.ActivateNavigation(),
+                    DispatcherPriority.Input);
+            }
             return SuppressPhysicalKeyDown(kb.vkCode);
         }
 

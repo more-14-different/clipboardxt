@@ -123,6 +123,100 @@ public sealed class FloatingActionMenuControllerTests
         });
     }
 
+    [Fact]
+    public void ResolveMovementSide_ResolvesArrowsAndCtrlUO()
+    {
+        // Unmodified arrow keys
+        Assert.Equal(FloatingItemPopupPlacementCalculator.PopupSide.Left,
+            FloatingActionMenuController.ResolveMovementSide(Win32.VK_LEFT, ctrl: false, alt: false, shift: false));
+        Assert.Equal(FloatingItemPopupPlacementCalculator.PopupSide.Right,
+            FloatingActionMenuController.ResolveMovementSide(Win32.VK_RIGHT, ctrl: false, alt: false, shift: false));
+
+        // Ctrl + U / O
+        Assert.Equal(FloatingItemPopupPlacementCalculator.PopupSide.Left,
+            FloatingActionMenuController.ResolveMovementSide(Win32.VK_U, ctrl: true, alt: false, shift: false));
+        Assert.Equal(FloatingItemPopupPlacementCalculator.PopupSide.Right,
+            FloatingActionMenuController.ResolveMovementSide(Win32.VK_O, ctrl: true, alt: false, shift: false));
+
+        // Arrow keys with modifiers are ignored
+        Assert.Null(FloatingActionMenuController.ResolveMovementSide(Win32.VK_LEFT, ctrl: true, alt: false, shift: false));
+        Assert.Null(FloatingActionMenuController.ResolveMovementSide(Win32.VK_RIGHT, ctrl: false, alt: true, shift: false));
+
+        // Ctrl+U/O with Alt or Shift are ignored
+        Assert.Null(FloatingActionMenuController.ResolveMovementSide(Win32.VK_U, ctrl: true, alt: true, shift: false));
+        Assert.Null(FloatingActionMenuController.ResolveMovementSide(Win32.VK_O, ctrl: true, alt: false, shift: true));
+
+        // Other keys with Ctrl are ignored
+        Assert.Null(FloatingActionMenuController.ResolveMovementSide(Win32.VK_A, ctrl: true, alt: false, shift: false));
+    }
+
+    [Fact]
+    public void CanActivateFromMainDirect_BypassesSearchEditorCaret()
+    {
+        RunInSta(() =>
+        {
+            var popup = new WpfPopup();
+            var controller = new FloatingActionMenuController(popup);
+            var border = new Border();
+            controller.Rebuild([(border, () => { })]);
+            controller.UpdateSide(FloatingItemPopupPlacementCalculator.PopupSide.Left);
+
+            // Closed popup cannot activate
+            popup.IsOpen = false;
+            Assert.False(controller.CanActivateFromMainDirect(FloatingItemPopupPlacementCalculator.PopupSide.Left));
+
+            popup.IsOpen = true;
+            // Matches Left side directly
+            Assert.True(controller.CanActivateFromMainDirect(FloatingItemPopupPlacementCalculator.PopupSide.Left));
+            // Does not match Right side
+            Assert.False(controller.CanActivateFromMainDirect(FloatingItemPopupPlacementCalculator.PopupSide.Right));
+
+            // Switch to Right side
+            controller.UpdateSide(FloatingItemPopupPlacementCalculator.PopupSide.Right);
+            Assert.False(controller.CanActivateFromMainDirect(FloatingItemPopupPlacementCalculator.PopupSide.Left));
+            Assert.True(controller.CanActivateFromMainDirect(FloatingItemPopupPlacementCalculator.PopupSide.Right));
+        });
+    }
+
+    [Fact]
+    public void TryHandleMenuKey_CtrlUO_ExitsToMainPanelSymmetrically()
+    {
+        RunInSta(() =>
+        {
+            var popup = new WpfPopup();
+            var controller = new FloatingActionMenuController(popup);
+            var border = new Border();
+            controller.Rebuild([(border, () => { })]);
+            popup.IsOpen = true;
+
+            // Scenario 1: Menu on Right -> Ctrl+U (Left) exits toward Main
+            controller.UpdateSide(FloatingItemPopupPlacementCalculator.PopupSide.Right);
+            controller.ActivateNavigation(0);
+            Assert.True(controller.IsNavigationActive);
+
+            // Ctrl+O (Right, not toward main and no submenu) stays active
+            Assert.True(controller.TryHandleMenuKey(Win32.VK_O, ctrlOverride: true, altOverride: false, shiftOverride: false, out _));
+            Assert.True(controller.IsNavigationActive);
+
+            // Ctrl+U (Left, toward main) deactivates navigation
+            Assert.True(controller.TryHandleMenuKey(Win32.VK_U, ctrlOverride: true, altOverride: false, shiftOverride: false, out _));
+            Assert.False(controller.IsNavigationActive);
+
+            // Scenario 2: Menu on Left -> Ctrl+O (Right) exits toward Main
+            controller.UpdateSide(FloatingItemPopupPlacementCalculator.PopupSide.Left);
+            controller.ActivateNavigation(0);
+            Assert.True(controller.IsNavigationActive);
+
+            // Ctrl+U (Left, not toward main and no submenu) stays active
+            Assert.True(controller.TryHandleMenuKey(Win32.VK_U, ctrlOverride: true, altOverride: false, shiftOverride: false, out _));
+            Assert.True(controller.IsNavigationActive);
+
+            // Ctrl+O (Right, toward main) deactivates navigation
+            Assert.True(controller.TryHandleMenuKey(Win32.VK_O, ctrlOverride: true, altOverride: false, shiftOverride: false, out _));
+            Assert.False(controller.IsNavigationActive);
+        });
+    }
+
     private static void RunInSta(Action action)
     {
         Exception? error = null;

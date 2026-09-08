@@ -266,7 +266,7 @@ public sealed partial class ExplorerQuickFindController : IDisposable
 
         if (_window?.ActionMenuController.IsNavigationActive == true)
         {
-            if (_window.ActionMenuController.TryHandleMenuKey(kb.vkCode, out _))
+            if (_window.ActionMenuController.TryHandleMenuKey(kb.vkCode, ctrl, alt, shift, out _))
                 return SuppressPhysicalKeyDown(kb.vkCode, forwardKeyUpToNextHook: true);
         }
 
@@ -275,6 +275,20 @@ public sealed partial class ExplorerQuickFindController : IDisposable
             && _window?.ActionMenuController.CanActivateFromMain(kb.vkCode, _searchEditor) == true)
         {
             _dispatcher.BeginInvoke(() => _window?.ActionMenuController.ActivateNavigation());
+            return SuppressPhysicalKeyDown(kb.vkCode, forwardKeyUpToNextHook: true);
+        }
+
+        if (ctrl && !alt && !win && !shift
+            && (kb.vkCode is Win32.VK_U or Win32.VK_O))
+        {
+            var targetSide = kb.vkCode == Win32.VK_U
+                ? FloatingItemPopupPlacementCalculator.PopupSide.Left
+                : FloatingItemPopupPlacementCalculator.PopupSide.Right;
+
+            if (_window?.ActionMenuController.CanActivateFromMainDirect(targetSide) == true)
+            {
+                _dispatcher.BeginInvoke(() => _window?.ActionMenuController.ActivateNavigation());
+            }
             return SuppressPhysicalKeyDown(kb.vkCode, forwardKeyUpToNextHook: true);
         }
 

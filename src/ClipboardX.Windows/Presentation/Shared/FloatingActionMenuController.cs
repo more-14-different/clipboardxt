@@ -300,6 +300,42 @@ internal sealed class FloatingActionMenuController
         child.ActivateNavigation(hoveredIndex);
     }
 
+    /// <summary>
+    /// 解析按键移动方向（无修饰的左右方向键，或 Ctrl+U 向左 / Ctrl+O 向右）。
+    /// </summary>
+    public static FloatingItemPopupPlacementCalculator.PopupSide? ResolveMovementSide(
+        uint vkCode, bool ctrl, bool alt, bool shift)
+    {
+        if (alt || shift) return null;
+        if (!ctrl)
+        {
+            if (vkCode == Win32.VK_LEFT) return FloatingItemPopupPlacementCalculator.PopupSide.Left;
+            if (vkCode == Win32.VK_RIGHT) return FloatingItemPopupPlacementCalculator.PopupSide.Right;
+        }
+        else
+        {
+            if (vkCode == Win32.VK_U) return FloatingItemPopupPlacementCalculator.PopupSide.Left;
+            if (vkCode == Win32.VK_O) return FloatingItemPopupPlacementCalculator.PopupSide.Right;
+        }
+        return null;
+    }
+
+    /// <summary>移动方向是否指向浮层菜单（右侧浮层向右，左侧浮层向左）。</summary>
+    public bool IsMovingTowardMenu(FloatingItemPopupPlacementCalculator.PopupSide side) =>
+        _currentSide == side;
+
+    /// <summary>移动方向是否指向主面板（右侧浮层向左，左侧浮层向右）。</summary>
+    public bool IsMovingTowardMain(FloatingItemPopupPlacementCalculator.PopupSide side) =>
+        _currentSide != side;
+
+    /// <summary>移动方向是否指向二级子菜单。</summary>
+    public bool IsMovingTowardSubMenu(FloatingItemPopupPlacementCalculator.PopupSide side) =>
+        _subMenuSide == side;
+
+    /// <summary>移动方向是否从二级子菜单退回一级菜单。</summary>
+    public bool IsMovingTowardParent(FloatingItemPopupPlacementCalculator.PopupSide side) =>
+        _currentSide != side;
+
     /// <summary>按键方向是否指向浮层菜单（右侧浮层按右键，左侧浮层按左键）。</summary>
     public bool IsKeyMovingTowardMenu(uint vkCode) =>
         _currentSide == FloatingItemPopupPlacementCalculator.PopupSide.Right
@@ -323,6 +359,18 @@ internal sealed class FloatingActionMenuController
         _currentSide == FloatingItemPopupPlacementCalculator.PopupSide.Right
             ? vkCode == Win32.VK_LEFT
             : vkCode == Win32.VK_RIGHT;
+
+    /// <summary>
+    /// 直接从主面板激活右键菜单导航（用于 Ctrl+U / Ctrl+O），无需检查输入框光标位置。
+    /// 只要菜单已打开、有可选项且位于指定方位侧即可激活。
+    /// </summary>
+    public bool CanActivateFromMainDirect(FloatingItemPopupPlacementCalculator.PopupSide side)
+    {
+        if (!_isOpen || _itemCount == 0)
+            return false;
+
+        return _currentSide == side;
+    }
 
     public bool CanActivateFromMain(uint vkCode, SearchEditorState? searchEditor)
     {
@@ -348,18 +396,26 @@ internal sealed class FloatingActionMenuController
     }
 
     /// <summary>
-    /// 处理菜单激活状态下的键盘输入（快捷键透传执行、上下导航、回车激活、Esc退出、多级对称方向键流转）。
+    /// 处理菜单激活状态下的键盘输入（快捷键透传执行、上下导航、回车激活、Esc退出、多级对称方向键与 Ctrl+U/Ctrl+O 流转）。
     /// </summary>
-    public bool TryHandleMenuKey(uint vkCode, out IntPtr result)
+    public bool TryHandleMenuKey(uint vkCode, out IntPtr result) =>
+        TryHandleMenuKey(vkCode, null, null, null, out result);
+
+    public bool TryHandleMenuKey(
+        uint vkCode,
+        bool? ctrlOverride,
+        bool? altOverride,
+        bool? shiftOverride,
+        out IntPtr result)
     {
         result = IntPtr.Zero;
         if (!_isNavigationActive)
             return false;
 
         // 1. 全局快捷键感知：如果在任意层级菜单匹配到快捷键手势，直接触发
-        bool ctrl = (Win32.GetAsyncKeyState(0x11) & 0x8000) != 0 || (Win32.GetAsyncKeyState(0xA2) & 0x8000) != 0 || (Win32.GetAsyncKeyState(0xA3) & 0x8000) != 0;
-        bool alt = (Win32.GetAsyncKeyState(0x12) & 0x8000) != 0 || (Win32.GetAsyncKeyState(0xA4) & 0x8000) != 0 || (Win32.GetAsyncKeyState(0xA5) & 0x8000) != 0;
-        bool shift = (Win32.GetAsyncKeyState(0x10) & 0x8000) != 0 || (Win32.GetAsyncKeyState(0xA0) & 0x8000) != 0 || (Win32.GetAsyncKeyState(0xA1) & 0x8000) != 0;
+        bool ctrl = ctrlOverride ?? (((Win32.GetAsyncKeyState(0x11) & 0x8000) != 0) || ((Win32.GetAsyncKeyState(0xA2) & 0x8000) != 0) || ((Win32.GetAsyncKeyState(0xA3) & 0x8000) != 0));
+        bool alt = altOverride ?? (((Win32.GetAsyncKeyState(0x12) & 0x8000) != 0) || ((Win32.GetAsyncKeyState(0xA4) & 0x8000) != 0) || ((Win32.GetAsyncKeyState(0xA5) & 0x8000) != 0));
+        bool shift = shiftOverride ?? (((Win32.GetAsyncKeyState(0x10) & 0x8000) != 0) || ((Win32.GetAsyncKeyState(0xA0) & 0x8000) != 0) || ((Win32.GetAsyncKeyState(0xA1) & 0x8000) != 0));
 
         if (_menuView != null && _menuView.TryExecuteGesture(vkCode, ctrl, alt, shift))
         {
@@ -370,14 +426,16 @@ internal sealed class FloatingActionMenuController
         // 2. 如果二级子菜单处于激活导航状态，优先委托子菜单控制器处理
         if (_activeChildController != null && _activeChildController.IsNavigationActive)
         {
-            if (_activeChildController.TryHandleMenuKey(vkCode, out result))
+            if (_activeChildController.TryHandleMenuKey(vkCode, ctrl, alt, shift, out result))
                 return true;
         }
 
-        // 3. 如果本控制器是二级子菜单控制器：检查是否按下了指向父级菜单（Level 1）的方向键或 Esc
+        var movementSide = ResolveMovementSide(vkCode, ctrl, alt, shift);
+
+        // 3. 如果本控制器是二级子菜单控制器：检查是否按下了指向父级菜单（Level 1）的方向键/快捷键或 Esc
         if (_parentController != null)
         {
-            if (IsKeyMovingTowardParent(vkCode) || vkCode == Win32.VK_ESCAPE)
+            if ((movementSide.HasValue && IsMovingTowardParent(movementSide.Value)) || vkCode == Win32.VK_ESCAPE)
             {
                 DeactivateNavigation();
                 _parentController.NotifyChildDeactivated();
@@ -407,7 +465,7 @@ internal sealed class FloatingActionMenuController
 
         // 4. 一级菜单控制器处理：
         // 4.1 如果按下的键指向二级子菜单，且当前项拥有子菜单：直接进入子菜单并跳过默认首项（选中第 2 项，即 index 1）
-        if (IsKeyMovingTowardSubMenu(vkCode)
+        if (movementSide.HasValue && IsMovingTowardSubMenu(movementSide.Value)
             && _navigator.TryGetSelected(out var selectedItem)
             && selectedItem.SubItems is { Count: > 0 } subItems)
         {
@@ -426,7 +484,7 @@ internal sealed class FloatingActionMenuController
         }
 
         // 4.2 如果按下的键指向主面板：退出一级菜单，光标流转回主面板
-        if (IsKeyMovingTowardMain(vkCode))
+        if (movementSide.HasValue && IsMovingTowardMain(movementSide.Value))
         {
             DeactivateNavigation();
             result = (IntPtr)1;

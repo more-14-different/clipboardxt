@@ -143,7 +143,14 @@ public partial class PopupWindow
         if (altPhy)
             _menuAltGesture.MarkCloseGestureCombination();
 
-        if (ContextMenuController.TryHandleMenuKey(kb.vkCode, out result))
+        bool ctrlPhy = ((Win32.GetAsyncKeyState(0x11) & 0x8000) != 0)
+            || ((Win32.GetAsyncKeyState(0xA2) & 0x8000) != 0)
+            || ((Win32.GetAsyncKeyState(0xA3) & 0x8000) != 0);
+        bool shiftPhy = ((Win32.GetAsyncKeyState(0x10) & 0x8000) != 0)
+            || ((Win32.GetAsyncKeyState(0xA0) & 0x8000) != 0)
+            || ((Win32.GetAsyncKeyState(0xA1) & 0x8000) != 0);
+
+        if (ContextMenuController.TryHandleMenuKey(kb.vkCode, ctrlPhy, altPhy, shiftPhy, out result))
             return true;
 
         result = (IntPtr)1;

@@ -95,6 +95,20 @@ public partial class PopupWindow
             return (IntPtr)1;
         }
 
+        if (ctrlHeld && !altHeld && !shiftHeld
+            && kb.vkCode is Win32.VK_U or Win32.VK_O)
+        {
+            var targetSide = kb.vkCode == Win32.VK_U
+                ? FloatingItemPopupPlacementCalculator.PopupSide.Left
+                : FloatingItemPopupPlacementCalculator.PopupSide.Right;
+
+            if (ContextMenuController.CanActivateFromMainDirect(targetSide))
+            {
+                Dispatcher.BeginInvoke(OpenContextMenuFromKeyboard);
+            }
+            return (IntPtr)1;
+        }
+
         if (!altHeld && kb.vkCode == 0x09 && _consumedKeyReleases.IsKeyDown(0x09))
             return (IntPtr)1;
 
