@@ -582,8 +582,10 @@ public partial class FileDialogJumpPickerWindow
         {
             _settings.RemoveRecentFileDialogFolder(row.Path);
             _collectorSnapshot.RemoveAll(c =>
-                c.Label.StartsWith("常用", StringComparison.OrdinalIgnoreCase)
-                && string.Equals(c.Path, row.Path, StringComparison.OrdinalIgnoreCase));
+                string.Equals(c.Path, row.Path, StringComparison.OrdinalIgnoreCase)
+                && (c.Label.StartsWith("常用", StringComparison.OrdinalIgnoreCase)
+                    || c.Label.StartsWith(UiLanguage.T("常用"), StringComparison.OrdinalIgnoreCase)
+                    || c.Label.StartsWith("Recent", StringComparison.OrdinalIgnoreCase)));
         }
         BuildMasterList();
         RefreshFilter();

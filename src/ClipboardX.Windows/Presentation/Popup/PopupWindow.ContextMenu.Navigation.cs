@@ -1,5 +1,6 @@
 using System.Windows;
 using System.Windows.Controls;
+using System.Windows.Threading;
 using Brush = System.Windows.Media.Brush;
 
 namespace ClipboardManager;
@@ -70,16 +71,48 @@ public partial class PopupWindow
         bool? detailsVisibleOverride = null)
     {
         entry ??= GetContextMenuFocusEntry();
-        var anchor = entry != null
-            ? ItemsList.ItemContainerGenerator.ContainerFromItem(entry) as FrameworkElement
-            : null;
-        FloatingItemPopupPositioner.Position(
-            anchor is { IsVisible: true } ? anchor : MainBorder,
-            MainBorder,
-            ContextPopup,
-            EntryPreviewPopup,
-            detailsVisibleOverride ?? EntryPreviewPopup.IsOpen,
-            gap: 8);
+        if (entry == null)
+        {
+            ContextPopup.IsOpen = false;
+            EntryPreviewPopup.IsOpen = false;
+            return;
+        }
+
+        var anchor = ItemsList.ItemContainerGenerator.ContainerFromItem(entry) as FrameworkElement;
+        if (anchor is null || !anchor.IsVisible)
+        {
+            ItemsList.UpdateLayout();
+            anchor = ItemsList.ItemContainerGenerator.ContainerFromItem(entry) as FrameworkElement;
+        }
+
+        if (anchor is { IsVisible: true })
+        {
+            FloatingItemPopupPositioner.Position(
+                anchor,
+                MainBorder,
+                ContextPopup,
+                EntryPreviewPopup,
+                detailsVisibleOverride ?? EntryPreviewPopup.IsOpen,
+                gap: 8);
+            return;
+        }
+
+        // 虚拟化容器未就绪时，禁止回退到 MainBorder（防止弹窗瞬移到主面板顶端），在 Render 优先级重试
+        Dispatcher.BeginInvoke(DispatcherPriority.Render, () =>
+        {
+            if (GetContextMenuFocusEntry() == entry
+                && ItemsList.ItemContainerGenerator.ContainerFromItem(entry) is FrameworkElement delayedAnchor
+                && delayedAnchor.IsVisible)
+            {
+                FloatingItemPopupPositioner.Position(
+                    delayedAnchor,
+                    MainBorder,
+                    ContextPopup,
+                    EntryPreviewPopup,
+                    detailsVisibleOverride ?? EntryPreviewPopup.IsOpen,
+                    gap: 8);
+            }
+        });
     }
 
     private void ApplyContextMenuHighlight() => ContextMenuController.ApplyHighlight();

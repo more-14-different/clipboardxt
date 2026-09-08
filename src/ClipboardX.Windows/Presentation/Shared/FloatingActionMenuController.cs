@@ -357,7 +357,7 @@ internal sealed class FloatingActionMenuController
             return false;
 
         // 1. 全局快捷键感知：如果在任意层级菜单匹配到快捷键手势，直接触发
-        bool ctrl = (Win32.GetAsyncKeyState(0x11) & 0x8000) != 0 || (Win32.GetAsyncKeyState(0x14) & 0x8000) != 0;
+        bool ctrl = (Win32.GetAsyncKeyState(0x11) & 0x8000) != 0 || (Win32.GetAsyncKeyState(0xA2) & 0x8000) != 0 || (Win32.GetAsyncKeyState(0xA3) & 0x8000) != 0;
         bool alt = (Win32.GetAsyncKeyState(0x12) & 0x8000) != 0 || (Win32.GetAsyncKeyState(0xA4) & 0x8000) != 0 || (Win32.GetAsyncKeyState(0xA5) & 0x8000) != 0;
         bool shift = (Win32.GetAsyncKeyState(0x10) & 0x8000) != 0 || (Win32.GetAsyncKeyState(0xA0) & 0x8000) != 0 || (Win32.GetAsyncKeyState(0xA1) & 0x8000) != 0;
 

@@ -40,10 +40,14 @@ public partial class FileDialogJumpPickerWindow
             () => PositionJumpAuxiliaryPopups(detailsVisibleOverride: true));
     }
 
+    private DispatcherOperation? _pendingSyncPreviewOp;
+
     private void SyncJumpPreviewWithSelection()
     {
-        Dispatcher.BeginInvoke(DispatcherPriority.Loaded, () =>
+        _pendingSyncPreviewOp?.Abort();
+        _pendingSyncPreviewOp = Dispatcher.BeginInvoke(DispatcherPriority.Loaded, () =>
         {
+            _pendingSyncPreviewOp = null;
             if (GetFocusedRow() is { } row)
             {
                 SyncJumpActionPanel();
@@ -93,9 +97,21 @@ public partial class FileDialogJumpPickerWindow
 
     private void PositionJumpAuxiliaryPopups(bool? detailsVisibleOverride = null)
     {
-        if (GetFocusedRow() is { } focusedRow
-            && ItemsList.ItemContainerGenerator.ContainerFromItem(focusedRow) is ListBoxItem row
-            && row.IsVisible)
+        if (GetFocusedRow() is not { } focusedRow)
+        {
+            JumpActionPopup.IsOpen = false;
+            JumpPreviewPopup.IsOpen = false;
+            return;
+        }
+
+        var row = ItemsList.ItemContainerGenerator.ContainerFromItem(focusedRow) as ListBoxItem;
+        if (row is null || !row.IsVisible)
+        {
+            ItemsList.UpdateLayout();
+            row = ItemsList.ItemContainerGenerator.ContainerFromItem(focusedRow) as ListBoxItem;
+        }
+
+        if (row is { IsVisible: true })
         {
             FloatingItemPopupPositioner.Position(
                 row,
@@ -106,12 +122,22 @@ public partial class FileDialogJumpPickerWindow
             return;
         }
 
-        FloatingItemPopupPositioner.Position(
-            MainBorder,
-            MainBorder,
-            JumpActionPopup,
-            JumpPreviewPopup,
-            detailsVisibleOverride ?? JumpPreviewPopup.IsOpen);
+        // 容器尚未生成或正在测量布局时，严禁回退对齐到 MainBorder（否则会导致弹窗瞬移到窗口顶端后再跳回）。
+        // 调度到 Render 优先级待 WPF 完成虚拟化容器生成后重试。
+        Dispatcher.BeginInvoke(DispatcherPriority.Render, () =>
+        {
+            if (GetFocusedRow() == focusedRow
+                && ItemsList.ItemContainerGenerator.ContainerFromItem(focusedRow) is ListBoxItem delayedRow
+                && delayedRow.IsVisible)
+            {
+                FloatingItemPopupPositioner.Position(
+                    delayedRow,
+                    MainBorder,
+                    JumpActionPopup,
+                    JumpPreviewPopup,
+                    detailsVisibleOverride ?? JumpPreviewPopup.IsOpen);
+            }
+        });
     }
 
     private void JumpAuxiliaryPopup_Opened(object? sender, EventArgs e)
@@ -126,5 +152,6 @@ public partial class FileDialogJumpPickerWindow
     private void JumpAuxiliaryPopup_PreviewMouseDown(object sender, MouseButtonEventArgs e)
     {
         _clickReceivedByJumpPicker = true;
+        JumpActionMenuController.ActivateNavigation();
     }
 }

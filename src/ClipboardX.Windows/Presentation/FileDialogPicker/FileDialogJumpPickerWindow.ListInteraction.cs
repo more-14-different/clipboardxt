@@ -114,6 +114,7 @@ public partial class FileDialogJumpPickerWindow
             SetHitFocus(row);
         }
         SyncJumpPreviewWithSelection();
+        JumpActionMenuController.ActivateNavigation();
         e.Handled = true;
     }
 
@@ -183,7 +184,6 @@ public partial class FileDialogJumpPickerWindow
             delta);
         ItemsList.SelectedIndex = index;
         ItemsList.ScrollIntoView(ItemsList.SelectedItem);
-        SyncJumpPreviewWithSelection();
     }
 
     private void MoveSelectionToBoundary(bool moveToEnd, bool extendSelection = false)
@@ -205,7 +205,6 @@ public partial class FileDialogJumpPickerWindow
             _displayRows.Count,
             moveToEnd ? _displayRows.Count - 1 : 0);
         ItemsList.ScrollIntoView(ItemsList.SelectedItem);
-        SyncJumpPreviewWithSelection();
     }
 
     private void ScrollPage(int direction)
