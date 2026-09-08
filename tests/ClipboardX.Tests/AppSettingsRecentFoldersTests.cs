@@ -35,6 +35,39 @@ public sealed class AppSettingsRecentFoldersTests
     }
 
     [Fact]
+    public void RecordProjectFolderUse_IncrementsCountAndFavoritesOnlyOnce()
+    {
+        var path = Path.Combine(Path.GetTempPath(), "ClipboardX-Project-" + Guid.NewGuid().ToString("N"));
+        var settings = new AppSettings();
+
+        settings.RecordProjectFolderUse(path);
+        settings.RecordProjectFolderUse(path + Path.DirectorySeparatorChar);
+
+        Assert.Equal(2, settings.GetRecentFolderUseCount(path));
+        var favorite = Assert.Single(settings.FolderFavorites);
+        Assert.Equal(Path.GetFileName(path), favorite.Phrase);
+        Assert.Equal(Path.GetFullPath(path), favorite.Path);
+    }
+
+    [Fact]
+    public void RecordProjectFolderUse_PreservesExistingFavoritePhrase()
+    {
+        var path = Path.Combine(Path.GetTempPath(), "ClipboardX-Project-" + Guid.NewGuid().ToString("N"));
+        var settings = new AppSettings
+        {
+            FolderFavorites =
+            [
+                new FolderFavoriteEntry { Phrase = "my-project", Path = path + Path.DirectorySeparatorChar }
+            ]
+        };
+
+        settings.RecordProjectFolderUse(path);
+
+        var favorite = Assert.Single(settings.FolderFavorites);
+        Assert.Equal("my-project", favorite.Phrase);
+    }
+
+    [Fact]
     public void ApplyRecentFolderLimit_ClampsLimitAndDropsOldestEntries()
     {
         var settings = new AppSettings

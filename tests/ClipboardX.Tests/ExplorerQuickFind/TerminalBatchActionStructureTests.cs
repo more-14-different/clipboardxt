@@ -73,6 +73,7 @@ public sealed class TerminalBatchActionStructureTests
         Assert.Contains("ExternalEditorLauncher.OpenWithCodexResume(paths, elevated: true)", sessionSource);
         Assert.Contains("ExternalEditorLauncher.OpenWithAgy(paths, elevated: false)", sessionSource);
         Assert.Contains("ExternalEditorLauncher.OpenWithAgy(paths, elevated: true)", sessionSource);
+        Assert.Equal(4, CountOccurrences(sessionSource, "_itemData.RecordProjectUse(p);"));
     }
 
     [Fact]
@@ -102,12 +103,12 @@ public sealed class TerminalBatchActionStructureTests
         Assert.Contains("ExternalEditorLauncher.OpenTerminalBatch(validPaths, command, elevated)", source);
         Assert.Contains("ExternalEditorLauncher.OpenWithHelix(validPaths)", source);
         Assert.Contains("ExternalEditorLauncher.OpenWithZed(validPaths)", source);
-        Assert.Contains("OpenFoldersInTerminal(paths, null, elevated: false);", source);
-        Assert.Contains("OpenFoldersInTerminal(paths, null, elevated: true);", source);
-        Assert.Contains("OpenFoldersInTerminal(paths, \"codext resume\", elevated: false);", source);
-        Assert.Contains("OpenFoldersInTerminal(paths, \"codext resume\", elevated: true);", source);
-        Assert.Contains("OpenFoldersInTerminal(paths, \"agy --dangerously-skip-permissions\", elevated: false);", source);
-        Assert.Contains("OpenFoldersInTerminal(paths, \"agy --dangerously-skip-permissions\", elevated: true);", source);
+        Assert.Contains("OpenFoldersInTerminal(paths, null, elevated: false, favoriteAsProject: false);", source);
+        Assert.Contains("OpenFoldersInTerminal(paths, null, elevated: true, favoriteAsProject: false);", source);
+        Assert.Contains("OpenFoldersInTerminal(paths, \"codext resume\", elevated: false, favoriteAsProject: true);", source);
+        Assert.Contains("OpenFoldersInTerminal(paths, \"codext resume\", elevated: true, favoriteAsProject: true);", source);
+        Assert.Equal(4, CountOccurrences(source, "favoriteAsProject: true);"));
+        Assert.Contains("_settings.RecordProjectFolderUse(normalizedPath);", source);
     }
 
     [Fact]
@@ -141,6 +142,29 @@ public sealed class TerminalBatchActionStructureTests
         Assert.Contains("RemoveSelectedRecent() =>\n        _window?.ExecuteRemoveRecent();", sessionSource);
     }
 
+    [Fact]
+    public void SelectedItemActions_RecordUsageExactlyAtTheirDispatchBoundary()
+    {
+        var quickFindSession = File.ReadAllText(Path.Combine(FindRepositoryRoot(),
+            "src", "ClipboardX.Windows", "Services", "ExplorerQuickFind", "ExplorerQuickFindController.Session.cs"))
+            .ReplaceLineEndings("\n");
+        var quickFindSelection = File.ReadAllText(Path.Combine(FindRepositoryRoot(),
+            "src", "ClipboardX.Windows", "Presentation", "ExplorerQuickFind", "ExplorerQuickFindWindow.Selection.cs"))
+            .ReplaceLineEndings("\n");
+        var fileJumpSelection = File.ReadAllText(Path.Combine(FindRepositoryRoot(),
+            "src", "ClipboardX.Windows", "Presentation", "FileDialogPicker", "FileDialogJumpPickerWindow.ListInteraction.cs"))
+            .ReplaceLineEndings("\n");
+        var fileJumpActions = File.ReadAllText(Path.Combine(FindRepositoryRoot(),
+            "src", "ClipboardX.Windows", "Presentation", "FileDialogPicker", "FileDialogJumpPickerWindow.ListInteraction.Favorites.cs"))
+            .ReplaceLineEndings("\n");
+
+        Assert.Contains("foreach (var path in paths)\n            _itemData.RecordUse(path);\n        _fileTransferRequested?.Invoke(operation, paths);", quickFindSession);
+        Assert.DoesNotContain("ItemDefaultOpenRequested?.Invoke([path!]);\n            ItemActivated?.Invoke(path!);", quickFindSelection);
+        Assert.Contains("foreach (var path in paths)\n                _settings.RecordRecentFolderUse(path);\n            FileTransferRequested?.Invoke(operation, paths);", fileJumpSelection);
+        Assert.Contains("_settings.RecordRecentFolderUse(row.Path);\n        ExplorerQuickFindRequested?.Invoke", fileJumpSelection);
+        Assert.Contains("CommitNavigateKeepOpen(combined, pasteText: true, recordUse: false);", fileJumpActions);
+    }
+
     private static string FindRepositoryRoot()
     {
         var directory = new DirectoryInfo(AppContext.BaseDirectory);
@@ -152,4 +176,7 @@ public sealed class TerminalBatchActionStructureTests
         Assert.NotNull(directory);
         return directory.FullName;
     }
+
+    private static int CountOccurrences(string source, string value) =>
+        source.Split(value, StringSplitOptions.None).Length - 1;
 }

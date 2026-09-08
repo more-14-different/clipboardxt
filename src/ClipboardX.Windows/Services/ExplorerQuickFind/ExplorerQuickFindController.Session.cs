@@ -443,7 +443,7 @@ public sealed partial class ExplorerQuickFindController : IDisposable
     {
         if (paths == null || paths.Count == 0) return;
         foreach (var p in paths)
-            _itemData.RecordUse(p);
+            _itemData.RecordProjectUse(p);
         EndSession(rememberQuery: false);
         _ = Task.Run(() => ExternalEditorLauncher.OpenWithCodexResume(paths, elevated: false));
     }
@@ -452,7 +452,7 @@ public sealed partial class ExplorerQuickFindController : IDisposable
     {
         if (paths == null || paths.Count == 0) return;
         foreach (var p in paths)
-            _itemData.RecordUse(p);
+            _itemData.RecordProjectUse(p);
         EndSession(rememberQuery: false);
         _ = Task.Run(() => ExternalEditorLauncher.OpenWithCodexResume(paths, elevated: true));
     }
@@ -461,7 +461,7 @@ public sealed partial class ExplorerQuickFindController : IDisposable
     {
         if (paths == null || paths.Count == 0) return;
         foreach (var p in paths)
-            _itemData.RecordUse(p);
+            _itemData.RecordProjectUse(p);
         EndSession(rememberQuery: false);
         _ = Task.Run(() => ExternalEditorLauncher.OpenWithAgy(paths, elevated: false));
     }
@@ -470,7 +470,7 @@ public sealed partial class ExplorerQuickFindController : IDisposable
     {
         if (paths == null || paths.Count == 0) return;
         foreach (var p in paths)
-            _itemData.RecordUse(p);
+            _itemData.RecordProjectUse(p);
         EndSession(rememberQuery: false);
         _ = Task.Run(() => ExternalEditorLauncher.OpenWithAgy(paths, elevated: true));
     }
@@ -543,6 +543,8 @@ public sealed partial class ExplorerQuickFindController : IDisposable
         IReadOnlyList<string> paths)
     {
         if (!HasVisibleSession || paths.Count == 0) return;
+        foreach (var path in paths)
+            _itemData.RecordUse(path);
         _fileTransferRequested?.Invoke(operation, paths);
     }
 

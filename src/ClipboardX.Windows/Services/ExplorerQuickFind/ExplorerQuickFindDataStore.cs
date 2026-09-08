@@ -87,10 +87,25 @@ internal sealed class ExplorerQuickFindDataStore
 
     internal void RecordUse(string path)
     {
+        RecordUseCore(path, ensureFavorite: false);
+    }
+
+    internal void RecordProjectUse(string path)
+    {
+        RecordUseCore(path, ensureFavorite: true);
+    }
+
+    private void RecordUseCore(string path, bool ensureFavorite)
+    {
         path = NormalizePath(path);
         if (path.Length == 0) return;
         lock (_gate)
         {
+            if (ensureFavorite
+                && !_state.Favorites.Any(value => PathsEqual(value, path)))
+            {
+                _state.Favorites.Add(path);
+            }
             var previous = _state.Usage.FirstOrDefault(entry => PathsEqual(entry.Path, path));
             _state.Usage.RemoveAll(entry => PathsEqual(entry.Path, path));
             _state.Usage.Add(new ExplorerQuickFindUsageEntry(

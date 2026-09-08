@@ -133,7 +133,8 @@ public partial class FileDialogJumpPickerWindow
     private void CommitNavigateKeepOpen(
         string path,
         bool pasteText = false,
-        bool allowKeyboardFallback = true)
+        bool allowKeyboardFallback = true,
+        bool recordUse = true)
     {
         var dlgHwnd = _fileDialogOwnerHwnd;
         var normalizedPath = NormalizeCommitNavigatePath(path);
@@ -161,7 +162,8 @@ public partial class FileDialogJumpPickerWindow
         if (intent.Kind == FileJumpCommitKind.TransferText)
         {
             // 纯文本粘贴不要求路径存在；MRU 记录同样不得访问文件系统。
-            _settings.RecordRecentFolderUse(intent.ActionPath);
+            if (recordUse)
+                _settings.RecordRecentFolderUse(intent.ActionPath);
             _suppressJumpHook = true;
 
             // 1. 隐藏面板，让 UI 立即恢复响应，消除鼠标沙漏卡顿

@@ -12,7 +12,26 @@ public partial class AppSettings
     /// </summary>
     public void RecordRecentFolderUse(string folder, string? source = null)
     {
-        PushRecentFileDialogFolderCore(folder, requireExistingDirectory: false, incrementUseCount: true, source);
+        PushRecentFileDialogFolderCore(
+            folder,
+            requireExistingDirectory: false,
+            incrementUseCount: true,
+            ensureFavorite: false,
+            source);
+    }
+
+    /// <summary>
+    /// 记录一次项目目录使用，并在尚未收藏时用目录名作为关键词加入收藏。
+    /// codext / agy 启动的目录通常是项目根目录，因此使用这一更强的语义。
+    /// </summary>
+    public void RecordProjectFolderUse(string folder, string? source = null)
+    {
+        PushRecentFileDialogFolderCore(
+            folder,
+            requireExistingDirectory: false,
+            incrementUseCount: true,
+            ensureFavorite: true,
+            source);
     }
 
     /// <summary>兼容旧调用名称；确认目录现在与其他明确路径使用遵循同一套 MRU 逻辑。</summary>
@@ -21,13 +40,19 @@ public partial class AppSettings
     /// <summary>直接将路径写入常用列表（跳过阈值检查），供手动添加或迁移等场景使用。</summary>
     public void PushRecentFileDialogFolder(string folder)
     {
-        PushRecentFileDialogFolderCore(folder, requireExistingDirectory: true, incrementUseCount: false, source: null);
+        PushRecentFileDialogFolderCore(
+            folder,
+            requireExistingDirectory: true,
+            incrementUseCount: false,
+            ensureFavorite: false,
+            source: null);
     }
 
     private void PushRecentFileDialogFolderCore(
         string folder,
         bool requireExistingDirectory,
         bool incrementUseCount,
+        bool ensureFavorite,
         string? source)
     {
         if (string.IsNullOrWhiteSpace(folder)) return;
@@ -55,10 +80,14 @@ public partial class AppSettings
 
         if (IsApplicationInstallDirectory(normalized)) return;
 
-        PushToRecentFileDialogFolders(normalized, incrementUseCount, source);
+        PushToRecentFileDialogFolders(normalized, incrementUseCount, ensureFavorite, source);
     }
 
-    private void PushToRecentFileDialogFolders(string normalized, bool incrementUseCount, string? source)
+    private void PushToRecentFileDialogFolders(
+        string normalized,
+        bool incrementUseCount,
+        bool ensureFavorite,
+        string? source)
     {
         RecentFileDialogFolders ??= new List<string>();
         RecentFileDialogFolders.RemoveAll(p =>
@@ -94,6 +123,15 @@ public partial class AppSettings
             RecentFileDialogFolders.RemoveAt(RecentFileDialogFolders.Count - 1);
 
         PruneRecentFolderMetadata();
+
+        if (ensureFavorite && !FolderFavorites.Any(f => PathsEqual(f.Path, normalized)))
+        {
+            FolderFavorites.Add(new FolderFavoriteEntry
+            {
+                Phrase = GuessFavoritePhrase(normalized),
+                Path = normalized,
+            });
+        }
 
         LastFileDialogFolder = RecentFileDialogFolders.Count > 0 ? RecentFileDialogFolders[0] : "";
         Save();
@@ -210,6 +248,21 @@ public partial class AppSettings
         if (values == null) return;
         foreach (var key in values.Keys.Where(key => PathsEqual(key, path)).ToArray())
             values.Remove(key);
+    }
+
+    private static string GuessFavoritePhrase(string path)
+    {
+        try
+        {
+            var phrase = Path.GetFileName(path.TrimEnd(
+                Path.DirectorySeparatorChar,
+                Path.AltDirectorySeparatorChar));
+            return string.IsNullOrWhiteSpace(phrase) ? path : phrase;
+        }
+        catch
+        {
+            return "收藏";
+        }
     }
 
     private static bool PathsEqual(string? left, string? right)

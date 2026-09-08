@@ -263,7 +263,9 @@ public partial class FileDialogJumpPickerWindow
         if (selectedPaths.Count > 1)
         {
             var combined = string.Join(Environment.NewLine, selectedPaths);
-            CommitNavigateKeepOpen(combined, pasteText: true);
+            foreach (var path in selectedPaths)
+                _settings.RecordRecentFolderUse(path);
+            CommitNavigateKeepOpen(combined, pasteText: true, recordUse: false);
             return;
         }
         if (GetFocusedRow() is { } row)
@@ -341,7 +343,7 @@ public partial class FileDialogJumpPickerWindow
         FlushPendingSearchRefresh();
         var paths = GetSelectedFolderPaths();
         if (paths.Count == 0) return;
-        OpenFoldersInTerminal(paths, null, elevated: false);
+        OpenFoldersInTerminal(paths, null, elevated: false, favoriteAsProject: false);
     }
 
     private void ExecuteOpenRioAdmin()
@@ -350,7 +352,7 @@ public partial class FileDialogJumpPickerWindow
         FlushPendingSearchRefresh();
         var paths = GetSelectedFolderPaths();
         if (paths.Count == 0) return;
-        OpenFoldersInTerminal(paths, null, elevated: true);
+        OpenFoldersInTerminal(paths, null, elevated: true, favoriteAsProject: false);
     }
 
     private void ExecuteOpenCodexResume()
@@ -359,7 +361,7 @@ public partial class FileDialogJumpPickerWindow
         FlushPendingSearchRefresh();
         var paths = GetSelectedFolderPaths();
         if (paths.Count == 0) return;
-        OpenFoldersInTerminal(paths, "codext resume", elevated: false);
+        OpenFoldersInTerminal(paths, "codext resume", elevated: false, favoriteAsProject: true);
     }
 
     private void ExecuteOpenCodexResumeAdmin()
@@ -368,7 +370,7 @@ public partial class FileDialogJumpPickerWindow
         FlushPendingSearchRefresh();
         var paths = GetSelectedFolderPaths();
         if (paths.Count == 0) return;
-        OpenFoldersInTerminal(paths, "codext resume", elevated: true);
+        OpenFoldersInTerminal(paths, "codext resume", elevated: true, favoriteAsProject: true);
     }
 
     private void ExecuteOpenAgy()
@@ -377,7 +379,11 @@ public partial class FileDialogJumpPickerWindow
         FlushPendingSearchRefresh();
         var paths = GetSelectedFolderPaths();
         if (paths.Count == 0) return;
-        OpenFoldersInTerminal(paths, "agy --dangerously-skip-permissions", elevated: false);
+        OpenFoldersInTerminal(
+            paths,
+            "agy --dangerously-skip-permissions",
+            elevated: false,
+            favoriteAsProject: true);
     }
 
     private void ExecuteOpenAgyAdmin()
@@ -386,17 +392,28 @@ public partial class FileDialogJumpPickerWindow
         FlushPendingSearchRefresh();
         var paths = GetSelectedFolderPaths();
         if (paths.Count == 0) return;
-        OpenFoldersInTerminal(paths, "agy --dangerously-skip-permissions", elevated: true);
+        OpenFoldersInTerminal(
+            paths,
+            "agy --dangerously-skip-permissions",
+            elevated: true,
+            favoriteAsProject: true);
     }
 
-    private void OpenFoldersInTerminal(IReadOnlyList<string> paths, string? command, bool elevated = false)
+    private void OpenFoldersInTerminal(
+        IReadOnlyList<string> paths,
+        string? command,
+        bool elevated,
+        bool favoriteAsProject)
     {
         var validPaths = new List<string>();
         foreach (var path in paths)
         {
             if (TryNormalizeExistingCommitPath(path, out var normalizedPath))
             {
-                _settings.RecordRecentFolderUse(normalizedPath);
+                if (favoriteAsProject)
+                    _settings.RecordProjectFolderUse(normalizedPath);
+                else
+                    _settings.RecordRecentFolderUse(normalizedPath);
                 validPaths.Add(normalizedPath);
             }
         }

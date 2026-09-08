@@ -63,6 +63,9 @@ external candidate signal -> refresh coordinator -> current idle UI result
   state; the panel modifier keeps its established Ctrl/Alt/Win/Caps rules;
 - preview and filter methods keep their existing XAML handler names, so XAML has
   no event-wiring migration;
+- opening, navigating, pasting, launching, transferring, or scoping Quick Find
+  records each acted-on path once; codext and agy additionally ensure each
+  project folder is favorited without replacing an existing favorite phrase;
 - runtime localization coverage follows Chinese literals moved from Presentation
   into the hint catalog.
 

@@ -288,7 +288,11 @@ public partial class FileDialogJumpPickerWindow
         if (!CanRequestFileTransfer) return;
         var paths = GetSelectedPaths();
         if (paths.Count > 0)
+        {
+            foreach (var path in paths)
+                _settings.RecordRecentFolderUse(path);
             FileTransferRequested?.Invoke(operation, paths);
+        }
     }
 
     internal void RequestExplorerQuickFind()
@@ -300,6 +304,7 @@ public partial class FileDialogJumpPickerWindow
             return;
         }
 
+        _settings.RecordRecentFolderUse(row.Path);
         ExplorerQuickFindRequested?.Invoke(row.Path, InteractionTargetHwnd);
     }
 

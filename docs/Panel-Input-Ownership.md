@@ -163,11 +163,14 @@ replaced and backed up in the same style as the Ctrl+G panel state. SQLite is
 reserved for the substantially larger clipboard history; a JSON state file is
 enough for the bounded path metadata here.
 
-The result list exposes All, Favorites, and Frequent categories. Activating an
-item updates its use count and last-used timestamp; favorites and frequent
-items can participate in a later query even when Everything did not return
-them in its capped first page. Search text and the active category remain
-session-only operation state when panel-state remembering is enabled.
+The result list exposes All, Favorites, and Frequent categories. Opening,
+revealing, launching in an editor or terminal, and starting a copy/move action
+updates each acted-on item's use count and last-used timestamp exactly once.
+Launching folders through codext or agy also adds any missing favorite because
+those targets normally represent project roots. Favorites and frequent items
+can participate in a later query even when Everything did not return them in
+its capped first page. Search text and the active category remain session-only
+operation state when panel-state remembering is enabled.
 
 ## Shortcut design philosophy: Global hotkeys vs. scoped subpanel shortcuts
 
@@ -181,4 +184,3 @@ ClipboardX maintains a clear distinction between global hotkeys and local, panel
    - Active only while a specific ClipboardX panel (such as the Explorer Quick Find panel or Ctrl+G Jump Picker) is visible and explicitly holds keyboard input ownership.
    - Because the active panel exclusively captures keyboard input through its dedicated low-level hook and sequential lease stack, background applications never receive these strokes.
    - Consequently, subpanel actions can safely employ simpler, ergonomic 2-key chords (such as `Alt+H` for Helix, `Alt+Z` for Zed, `Ctrl+D` for copy target selection) without collision risks.
-

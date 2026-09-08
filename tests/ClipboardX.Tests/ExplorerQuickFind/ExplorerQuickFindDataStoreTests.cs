@@ -30,4 +30,29 @@ public sealed class ExplorerQuickFindDataStoreTests
             if (Directory.Exists(root)) Directory.Delete(root, recursive: true);
         }
     }
+
+    [Fact]
+    public void RecordProjectUse_IncrementsUsageAndFavoritesOnlyOnce()
+    {
+        var root = Path.Combine(Path.GetTempPath(), "ClipboardX-QuickFindProject-" + Guid.NewGuid().ToString("N"));
+        var stateFile = Path.Combine(root, "panels", "explorer-quick-find", "state.json");
+        try
+        {
+            var store = new ExplorerQuickFindDataStore(stateFile);
+
+            store.RecordProjectUse(@"C:\work\project");
+            store.RecordProjectUse(@"C:\work\project\");
+
+            var snapshot = new ExplorerQuickFindDataStore(stateFile).Snapshot();
+            Assert.True(snapshot.IsFavorite(@"C:\work\project"));
+            Assert.Equal(2, snapshot.UseCount(@"C:\work\project"));
+
+            Assert.False(store.ToggleFavorite(@"C:\work\project"));
+            Assert.False(store.Snapshot().IsFavorite(@"C:\work\project"));
+        }
+        finally
+        {
+            if (Directory.Exists(root)) Directory.Delete(root, recursive: true);
+        }
+    }
 }
