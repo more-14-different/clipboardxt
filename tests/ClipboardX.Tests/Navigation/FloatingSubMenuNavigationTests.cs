@@ -19,8 +19,8 @@ public sealed class FloatingSubMenuNavigationTests
 
         var subItems = new List<FloatingActionItem>
         {
-            new("sub_1", "默认命令", action: () => defaultExecuted = true),
-            new("sub_2", "管理员命令", action: () => secondExecuted = true)
+            new("sub_1", "默认命令", gesture: "Alt+Z", action: () => defaultExecuted = true),
+            new("sub_2", "管理员命令", gesture: "Alt+Shift+Z", action: () => secondExecuted = true)
         };
 
         var parent = new FloatingActionItem(
@@ -31,11 +31,32 @@ public sealed class FloatingSubMenuNavigationTests
         Assert.True(parent.HasSubItems);
         Assert.Equal(2, parent.SubItems!.Count);
         Assert.NotNull(parent.Action);
+        Assert.Equal("Alt+Z", parent.Gesture);
 
         // Parent action defaults to subItems[0].Action
         parent.Action();
         Assert.True(defaultExecuted);
         Assert.False(secondExecuted);
+
+        // Explicit gesture overrides default subitem gesture
+        var explicitParent = new FloatingActionItem(
+            id: "parent_explicit",
+            text: "终端命令",
+            gesture: "Ctrl+T",
+            subItems: subItems);
+        Assert.Equal("Ctrl+T", explicitParent.Gesture);
+
+        // Invisible first subitem skips to first visible subitem
+        var subItemsWithInvisibleFirst = new List<FloatingActionItem>
+        {
+            new("sub_invis", "隐藏命令", gesture: "Alt+X", isVisible: false),
+            new("sub_vis", "可见默认命令", gesture: "Alt+V", isVisible: true)
+        };
+        var parentSkippingInvisible = new FloatingActionItem(
+            id: "parent_skip",
+            text: "终端命令",
+            subItems: subItemsWithInvisibleFirst);
+        Assert.Equal("Alt+V", parentSkippingInvisible.Gesture);
     }
 
     [Fact]

@@ -139,6 +139,53 @@ public sealed class FloatingActionMenuViewTests
         });
     }
 
+    [Fact]
+    public void SetItems_SubMenuParentItem_RendersDefaultSubItemGestureAndArrow()
+    {
+        RunInSta(() =>
+        {
+            var menu = new FloatingActionMenuView();
+            menu.SetItems(new[]
+            {
+                new FloatingActionItem("single", "单项动作", gesture: "Enter", group: 0),
+                new FloatingActionItem("parent", "一级菜单组", group: 0, subItems: new[]
+                {
+                    new FloatingActionItem("sub1", "默认次级动作", gesture: "Alt+Z", group: 0),
+                    new FloatingActionItem("sub2", "次要次级动作", gesture: "Alt+Shift+Z", group: 0)
+                })
+            });
+
+            Assert.Equal(2, menu.ItemsHost.Children.Count);
+
+            // Row 0: 单项动作 (no subitems)
+            var row0 = Assert.IsType<Border>(menu.ItemsHost.Children[0]);
+            var grid0 = Assert.IsType<Grid>(row0.Child);
+            Assert.Equal("FloatingActionArrowColumn", grid0.ColumnDefinitions[3].SharedSizeGroup);
+
+            var gesture0 = grid0.Children.OfType<TextBlock>().FirstOrDefault(t => Grid.GetColumn(t) == 2);
+            Assert.NotNull(gesture0);
+            Assert.Equal("Enter", gesture0.Text);
+
+            var arrow0 = grid0.Children.OfType<TextBlock>().FirstOrDefault(t => Grid.GetColumn(t) == 3);
+            Assert.Null(arrow0);
+
+            // Row 1: 一级菜单组 (has subitems)
+            var row1 = Assert.IsType<Border>(menu.ItemsHost.Children[1]);
+            var grid1 = Assert.IsType<Grid>(row1.Child);
+            Assert.Equal("FloatingActionArrowColumn", grid1.ColumnDefinitions[3].SharedSizeGroup);
+
+            // Gesture in Col 2 must be the default subitem's shortcut: "Alt+Z"
+            var gesture1 = grid1.Children.OfType<TextBlock>().FirstOrDefault(t => Grid.GetColumn(t) == 2);
+            Assert.NotNull(gesture1);
+            Assert.Equal("Alt+Z", gesture1.Text);
+
+            // Arrow in Col 3 must be "›"
+            var arrow1 = grid1.Children.OfType<TextBlock>().FirstOrDefault(t => Grid.GetColumn(t) == 3);
+            Assert.NotNull(arrow1);
+            Assert.Equal("›", arrow1.Text);
+        });
+    }
+
     private static void RunInSta(Action action)
     {
         Exception? error = null;

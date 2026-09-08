@@ -8,12 +8,29 @@ namespace ClipboardManager;
 /// </summary>
 public sealed record FloatingActionItem
 {
+    private readonly string? _gesture;
+    private readonly Action? _action;
+
     public string Id { get; init; } = "";
     public string Text { get; init; } = "";
-    public string? Gesture { get; init; }
+
+    public string? Gesture
+    {
+        get => !string.IsNullOrWhiteSpace(_gesture)
+            ? _gesture
+            : (SubItems != null && SubItems.Count > 0 ? (SubItems.FirstOrDefault(s => s.IsVisible) ?? SubItems[0]).Gesture : null);
+        init => _gesture = value;
+    }
+
     public CommandIconKind? IconKind { get; init; }
     public int Group { get; init; }
-    public Action? Action { get; init; }
+
+    public Action? Action
+    {
+        get => _action ?? (SubItems != null && SubItems.Count > 0 ? (SubItems.FirstOrDefault(s => s.IsVisible) ?? SubItems[0]).Action : null);
+        init => _action = value;
+    }
+
     public bool IsVisible { get; init; } = true;
     public bool IsEnabled { get; init; } = true;
     public bool IsDestructive { get; init; } = false;
@@ -40,10 +57,12 @@ public sealed record FloatingActionItem
     {
         Id = id;
         Text = text;
-        Gesture = gesture;
+        _gesture = !string.IsNullOrWhiteSpace(gesture)
+            ? gesture
+            : (subItems != null && subItems.Count > 0 ? (subItems.FirstOrDefault(s => s.IsVisible) ?? subItems[0]).Gesture : null);
         IconKind = iconKind;
         Group = group;
-        Action = action ?? (subItems != null && subItems.Count > 0 ? subItems[0].Action : null);
+        _action = action ?? (subItems != null && subItems.Count > 0 ? (subItems.FirstOrDefault(s => s.IsVisible) ?? subItems[0]).Action : null);
         IsVisible = isVisible;
         IsEnabled = isEnabled;
         IsDestructive = isDestructive;

@@ -284,7 +284,9 @@ public partial class FloatingActionMenuView : UserControl
             return;
         }
 
-        if (!IsSubMenu && visibleItems.Any(i => i.HasSubItems))
+        bool hasAnySubItems = visibleItems.Any(i => i.HasSubItems);
+
+        if (!IsSubMenu && hasAnySubItems)
         {
             EnsureSubMenu();
         }
@@ -312,7 +314,7 @@ public partial class FloatingActionMenuView : UserControl
 
             foreach (var item in groupItems)
             {
-                var row = CreateRowElement(item);
+                var row = CreateRowElement(item, hasAnySubItems);
                 ItemsHost.Children.Add(row);
 
                 var action = item.Action ?? (item.HasSubItems && item.SubItems is { Count: > 0 } subs ? subs[0].Action : null);
@@ -338,7 +340,7 @@ public partial class FloatingActionMenuView : UserControl
         Controller?.Rebuild(_currentNavItems);
     }
 
-    private Border CreateRowElement(FloatingActionItem item)
+    private Border CreateRowElement(FloatingActionItem item, bool hasAnySubItems = false)
     {
         var row = new Border();
         row.SetResourceReference(StyleProperty, "FloatingActionRowStyle");
@@ -348,7 +350,13 @@ public partial class FloatingActionMenuView : UserControl
         grid.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
         grid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
         grid.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
-        grid.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
+
+        var colArrow = new ColumnDefinition { Width = GridLength.Auto };
+        if (hasAnySubItems)
+        {
+            colArrow.SharedSizeGroup = "FloatingActionArrowColumn";
+        }
+        grid.ColumnDefinitions.Add(colArrow);
 
         if (item.IconKind.HasValue || item.IsBatch)
         {
@@ -400,7 +408,8 @@ public partial class FloatingActionMenuView : UserControl
         {
             var gesture = new TextBlock
             {
-                Text = item.Gesture
+                Text = item.Gesture,
+                Margin = new Thickness(12, 0, 0, 0)
             };
             Grid.SetColumn(gesture, 2);
             gesture.SetResourceReference(TextBlock.StyleProperty, "FloatingActionGestureStyle");
