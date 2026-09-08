@@ -45,6 +45,9 @@ internal sealed class FloatingActionMenuController
     public int Count => _itemCount;
     public FloatingItemPopupPlacementCalculator.PopupSide CurrentSide => _currentSide;
     public FloatingItemPopupPlacementCalculator.PopupSide SubMenuSide => _subMenuSide;
+    public int SelectedIndex => _navigator.SelectedIndex;
+    internal FloatingActionMenuController? ActiveChildController => _activeChildController;
+    internal FloatingActionMenuController? ChildController => _childController;
 
     public event Action<bool>? NavigationActiveChanged;
     public event Action? Activated;
@@ -66,6 +69,8 @@ internal sealed class FloatingActionMenuController
         };
     }
 
+    public void NotifyPopupOpened() => _isOpen = true;
+
     public void ConnectChildController(
         FloatingActionMenuController child,
         Action<Border, IReadOnlyList<FloatingActionItem>> showSubMenu,
@@ -73,6 +78,7 @@ internal sealed class FloatingActionMenuController
     {
         _childController = child ?? throw new ArgumentNullException(nameof(child));
         child._parentController = this;
+        child.UpdateSide(_subMenuSide);
         _showSubMenu = showSubMenu;
         _closeSubMenu = closeSubMenu;
     }
@@ -80,19 +86,28 @@ internal sealed class FloatingActionMenuController
     public void UpdateSide(FloatingItemPopupPlacementCalculator.PopupSide side)
     {
         _currentSide = side;
+        if (_parentController == null)
+        {
+            _subMenuSide = side;
+            _childController?.UpdateSide(side);
+        }
     }
 
     public void UpdateSubMenuSide(FloatingItemPopupPlacementCalculator.PopupSide side)
     {
         _subMenuSide = side;
+        _childController?.UpdateSide(side);
     }
 
     public void Rebuild(IEnumerable<ActionRowItem> items)
     {
+        var itemList = items as IList<ActionRowItem> ?? items.ToList();
+        _itemCount = itemList.Count(i => i.Row.Visibility == Visibility.Visible && i.Row.IsEnabled);
+
         RunOnDispatcher(() =>
         {
             _navigator.Clear();
-            foreach (var item in items)
+            foreach (var item in itemList)
             {
                 if (item.Row.Visibility == Visibility.Visible && item.Row.IsEnabled)
                 {
@@ -152,14 +167,8 @@ internal sealed class FloatingActionMenuController
 
     public void SelectIndex(int index)
     {
-        RunOnDispatcher(() =>
-        {
-            if (index >= 0 && index < _navigator.Count)
-            {
-                while (_navigator.SelectedIndex != index)
-                    _navigator.Move(1);
-            }
-        });
+        _navigator.SelectIndex(index);
+        RunOnDispatcher(ApplyHighlight);
     }
 
     public void ApplyHighlight()
@@ -189,6 +198,11 @@ internal sealed class FloatingActionMenuController
                 else
                 {
                     _isSubMenuOpen = false;
+                    if (_activeChildController != null)
+                    {
+                        _activeChildController.DeactivateNavigation();
+                        _activeChildController = null;
+                    }
                     _closeSubMenu?.Invoke();
                 }
             }
@@ -206,6 +220,11 @@ internal sealed class FloatingActionMenuController
             if (_parentController == null)
             {
                 _isSubMenuOpen = false;
+                if (_activeChildController != null)
+                {
+                    _activeChildController.DeactivateNavigation();
+                    _activeChildController = null;
+                }
                 _closeSubMenu?.Invoke();
             }
         });
@@ -213,18 +232,17 @@ internal sealed class FloatingActionMenuController
 
     public bool ActivateNavigation(int initialIndex = 0)
     {
+        if (_itemCount == 0 && _navigator.Count > 0)
+            _itemCount = _navigator.Count;
+        if (!_isOpen && _menuPopup.IsOpen)
+            _isOpen = true;
         if (_itemCount == 0 || !_isOpen)
             return false;
 
         _isNavigationActive = true;
+        _navigator.SelectIndex(initialIndex);
         RunOnDispatcher(() =>
         {
-            if (initialIndex >= 0 && initialIndex < _navigator.Count)
-            {
-                while (_navigator.SelectedIndex != initialIndex)
-                    _navigator.Move(1);
-            }
-
             ApplyHighlight();
             NavigationActiveChanged?.Invoke(true);
             Activated?.Invoke();
@@ -237,14 +255,13 @@ internal sealed class FloatingActionMenuController
         if (!_isNavigationActive) return;
         _isNavigationActive = false;
         _isSubMenuOpen = false;
+        if (_activeChildController != null)
+        {
+            _activeChildController.DeactivateNavigation();
+            _activeChildController = null;
+        }
         RunOnDispatcher(() =>
         {
-            if (_activeChildController != null)
-            {
-                _activeChildController.DeactivateNavigation();
-                _activeChildController = null;
-            }
-
             ClearHighlight();
             NavigationActiveChanged?.Invoke(false);
             Deactivated?.Invoke();
@@ -257,6 +274,12 @@ internal sealed class FloatingActionMenuController
         {
             ActivateNavigation();
             return;
+        }
+
+        if (_parentController == null && _activeChildController != null)
+        {
+            _activeChildController.DeactivateNavigation();
+            _activeChildController = null;
         }
 
         // 立即在调用线程更新选择索引，防止高频钩子与 UI 调度产生状态不同步
@@ -290,6 +313,9 @@ internal sealed class FloatingActionMenuController
 
     public void NotifyChildDeactivated()
     {
+        var child = _activeChildController;
+        if (child == null) return;
+        child.DeactivateNavigation();
         _activeChildController = null;
         ApplyHighlight();
     }
@@ -366,6 +392,11 @@ internal sealed class FloatingActionMenuController
     /// </summary>
     public bool CanActivateFromMainDirect(FloatingItemPopupPlacementCalculator.PopupSide side)
     {
+        if (!_isOpen && _menuPopup.IsOpen)
+            _isOpen = true;
+        if (_itemCount == 0 && _navigator.Count > 0)
+            _itemCount = _navigator.Count;
+
         if (!_isOpen || _itemCount == 0)
             return false;
 
@@ -374,6 +405,11 @@ internal sealed class FloatingActionMenuController
 
     public bool CanActivateFromMain(uint vkCode, SearchEditorState? searchEditor)
     {
+        if (!_isOpen && _menuPopup.IsOpen)
+            _isOpen = true;
+        if (_itemCount == 0 && _navigator.Count > 0)
+            _itemCount = _navigator.Count;
+
         if (!_isOpen || _itemCount == 0)
             return false;
 
@@ -470,13 +506,23 @@ internal sealed class FloatingActionMenuController
             && selectedItem.SubItems is { Count: > 0 } subItems)
         {
             int targetIndex = subItems.Count > 1 ? 1 : 0;
-            _activeChildController = _childController;
             _isSubMenuOpen = true;
+            if (_childController != null)
+            {
+                _childController.NotifyPopupOpened();
+                _childController.ActivateNavigation(targetIndex);
+                _activeChildController = _childController;
+            }
 
             RunOnDispatcher(() =>
             {
                 _showSubMenu?.Invoke(selectedItem.Row, subItems);
-                _childController?.ActivateNavigation(targetIndex);
+                if (_childController != null)
+                {
+                    _childController.NotifyPopupOpened();
+                    _childController.ActivateNavigation(targetIndex);
+                    _activeChildController = _childController;
+                }
             });
 
             result = (IntPtr)1;

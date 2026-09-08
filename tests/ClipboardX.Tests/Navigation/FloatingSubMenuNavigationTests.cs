@@ -407,6 +407,259 @@ public sealed class FloatingSubMenuNavigationTests
         });
     }
 
+    [Fact]
+    public void FloatingActionMenuView_RealNavigation_DownToSubMenuItem_CtrlUOReturnsAndTransitions()
+    {
+        RunInSta(() =>
+        {
+            var menuView = new FloatingActionMenuView();
+            var popup = new WpfPopup();
+            popup.Child = menuView;
+            menuView.BindPopup(popup);
+
+            var items = new List<FloatingActionItem>
+            {
+                new("paste", "粘贴"),
+                new("line_paste_group", "逐项粘贴", subItems: new List<FloatingActionItem>
+                {
+                    new("line_1", "换行粘贴"),
+                    new("line_2", "软换行粘贴")
+                })
+            };
+            menuView.SetItems(items);
+            popup.IsOpen = true;
+
+            var controller = menuView.Controller!;
+            controller.UpdateSide(FloatingItemPopupPlacementCalculator.PopupSide.Right);
+
+            // 1. 激活一级菜单第 0 项
+            controller.ActivateNavigation(0);
+            Assert.True(controller.IsNavigationActive);
+
+            // 2. 向下移动到第 1 项（带有二级菜单）
+            Assert.True(controller.TryHandleMenuKey(Win32.VK_DOWN, out _));
+
+            // 3. 在第 1 项按 Ctrl+O（向右，指向二级子菜单）：应当进入二级子菜单并选中 index 1！
+            Assert.True(controller.TryHandleMenuKey(Win32.VK_O, ctrlOverride: true, altOverride: false, shiftOverride: false, out _));
+            Assert.True(controller.IsSubMenuOpen);
+            Assert.NotNull(controller.ActiveChildController);
+            Assert.True(controller.ActiveChildController.IsNavigationActive);
+            Assert.Equal(1, controller.ActiveChildController.SelectedIndex);
+
+            // In Level 2, press Ctrl+U to return to Level 1:
+            Assert.True(controller.TryHandleMenuKey(Win32.VK_U, ctrlOverride: true, altOverride: false, shiftOverride: false, out _));
+            Assert.True(controller.IsNavigationActive);
+
+            // 4. 在第 1 项按 Ctrl+U（向左，指向主面板）：应当能成功回到主面板！
+            Assert.True(controller.TryHandleMenuKey(Win32.VK_U, ctrlOverride: true, altOverride: false, shiftOverride: false, out _));
+            Assert.False(controller.IsNavigationActive);
+        });
+    }
+
+    [Fact]
+    public void FloatingActionMenuView_RealNavigation_DownToSubMenuItem_DirectCtrlU_ReturnsToMain()
+    {
+        RunInSta(() =>
+        {
+            var menuView = new FloatingActionMenuView();
+            var popup = new WpfPopup();
+            popup.Child = menuView;
+            menuView.BindPopup(popup);
+
+            var items = new List<FloatingActionItem>
+            {
+                new("paste", "粘贴"),
+                new("line_paste_group", "逐项粘贴", subItems: new List<FloatingActionItem>
+                {
+                    new("line_1", "换行粘贴"),
+                    new("line_2", "软换行粘贴")
+                })
+            };
+            menuView.SetItems(items);
+            popup.IsOpen = true;
+
+            var controller = menuView.Controller!;
+            controller.UpdateSide(FloatingItemPopupPlacementCalculator.PopupSide.Right);
+
+            // 激活一级菜单第 0 项
+            controller.ActivateNavigation(0);
+            Assert.True(controller.IsNavigationActive);
+
+            // 向下移动到第 1 项（带有二级菜单），未进入二级菜单
+            Assert.True(controller.TryHandleMenuKey(Win32.VK_DOWN, out _));
+            Assert.Equal(1, controller.SelectedIndex);
+
+            // 此时直接按 Ctrl+U（向左指向主面板）：必须能直接回到主面板！
+            Assert.True(controller.TryHandleMenuKey(Win32.VK_U, ctrlOverride: true, altOverride: false, shiftOverride: false, out _));
+            Assert.False(controller.IsNavigationActive);
+        });
+    }
+
+    [Fact]
+    public void FloatingActionMenuView_RealNavigation_DownToSubMenuItem_UpToItem0_ReturnsToMain()
+    {
+        RunInSta(() =>
+        {
+            var menuView = new FloatingActionMenuView();
+            var popup = new WpfPopup();
+            popup.Child = menuView;
+            menuView.BindPopup(popup);
+
+            var items = new List<FloatingActionItem>
+            {
+                new("paste", "粘贴"),
+                new("line_paste_group", "逐项粘贴", subItems: new List<FloatingActionItem>
+                {
+                    new("line_1", "换行粘贴"),
+                    new("line_2", "软换行粘贴")
+                })
+            };
+            menuView.SetItems(items);
+            popup.IsOpen = true;
+
+            var controller = menuView.Controller!;
+            controller.UpdateSide(FloatingItemPopupPlacementCalculator.PopupSide.Right);
+
+            // 激活一级菜单第 0 项
+            controller.ActivateNavigation(0);
+            Assert.True(controller.IsNavigationActive);
+
+            // 向下移动到第 1 项
+            Assert.True(controller.TryHandleMenuKey(Win32.VK_DOWN, out _));
+            Assert.Equal(1, controller.SelectedIndex);
+
+            // 向上移动回第 0 项
+            Assert.True(controller.TryHandleMenuKey(Win32.VK_UP, out _));
+            Assert.Equal(0, controller.SelectedIndex);
+
+            // 按 Ctrl+U：必须能回到主面板！
+            Assert.True(controller.TryHandleMenuKey(Win32.VK_U, ctrlOverride: true, altOverride: false, shiftOverride: false, out _));
+            Assert.False(controller.IsNavigationActive);
+        });
+    }
+
+    [Fact]
+    public void FloatingActionMenuView_RealNavigation_LeftCascade_CtrlUO_TransitionsAndReturns()
+    {
+        RunInSta(() =>
+        {
+            var menuView = new FloatingActionMenuView();
+            var popup = new WpfPopup();
+            popup.Child = menuView;
+            menuView.BindPopup(popup);
+
+            var items = new List<FloatingActionItem>
+            {
+                new("paste", "粘贴"),
+                new("line_paste_group", "逐项粘贴", subItems: new List<FloatingActionItem>
+                {
+                    new("line_1", "换行粘贴"),
+                    new("line_2", "软换行粘贴")
+                })
+            };
+            menuView.SetItems(items);
+            popup.IsOpen = true;
+
+            var controller = menuView.Controller!;
+            // 左侧级联：菜单在主面板左侧
+            controller.UpdateSide(FloatingItemPopupPlacementCalculator.PopupSide.Left);
+
+            // 主面板按 Ctrl+U 激活一级菜单
+            Assert.True(controller.CanActivateFromMainDirect(FloatingItemPopupPlacementCalculator.PopupSide.Left));
+            controller.ActivateNavigation(0);
+            Assert.True(controller.IsNavigationActive);
+
+            // 向下移动到第 1 项（带有二级菜单）
+            Assert.True(controller.TryHandleMenuKey(Win32.VK_DOWN, out _));
+            Assert.Equal(1, controller.SelectedIndex);
+            // A headless Popup has no trustworthy screen bounds; pin the
+            // physical submenu placement promised by this scenario.
+            controller.UpdateSubMenuSide(FloatingItemPopupPlacementCalculator.PopupSide.Left);
+
+            // 在第 1 项按 Ctrl+O（向右，指向主面板）：必须能直接回到主面板！
+            Assert.True(controller.TryHandleMenuKey(Win32.VK_O, ctrlOverride: true, altOverride: false, shiftOverride: false, out _));
+            Assert.False(controller.IsNavigationActive);
+
+            // 再次从主面板按 Ctrl+U 激活
+            controller.ActivateNavigation(0);
+            Assert.True(controller.IsNavigationActive);
+
+            // 移到第 1 项，再移回第 0 项
+            Assert.True(controller.TryHandleMenuKey(Win32.VK_DOWN, out _));
+            Assert.True(controller.TryHandleMenuKey(Win32.VK_UP, out _));
+            // 按 Ctrl+O 回主面板
+            Assert.True(controller.TryHandleMenuKey(Win32.VK_O, ctrlOverride: true, altOverride: false, shiftOverride: false, out _));
+            Assert.False(controller.IsNavigationActive);
+
+            // 再次激活，向下移到第 1 项，按 Ctrl+U 进入二级子菜单（向左）
+            controller.ActivateNavigation(0);
+            Assert.True(controller.TryHandleMenuKey(Win32.VK_DOWN, out _));
+            controller.UpdateSubMenuSide(FloatingItemPopupPlacementCalculator.PopupSide.Left);
+            Assert.True(controller.TryHandleMenuKey(Win32.VK_U, ctrlOverride: true, altOverride: false, shiftOverride: false, out _));
+            Assert.True(controller.IsSubMenuOpen);
+            Assert.NotNull(controller.ActiveChildController);
+            Assert.True(controller.ActiveChildController.IsNavigationActive);
+            Assert.Equal(1, controller.ActiveChildController.SelectedIndex);
+            controller.UpdateSubMenuSide(FloatingItemPopupPlacementCalculator.PopupSide.Left);
+
+            // 二级菜单按 Ctrl+O 退回一级菜单
+            Assert.True(controller.TryHandleMenuKey(Win32.VK_O, ctrlOverride: true, altOverride: false, shiftOverride: false, out _));
+            Assert.True(controller.IsNavigationActive);
+            Assert.Null(controller.ActiveChildController);
+            controller.UpdateSubMenuSide(FloatingItemPopupPlacementCalculator.PopupSide.Left);
+            Assert.Equal(FloatingItemPopupPlacementCalculator.PopupSide.Left, controller.CurrentSide);
+            Assert.Equal(FloatingItemPopupPlacementCalculator.PopupSide.Left, controller.SubMenuSide);
+
+            // 一级菜单按 Ctrl+O 退回主面板
+            Assert.True(controller.TryHandleMenuKey(Win32.VK_O, ctrlOverride: true, altOverride: false, shiftOverride: false, out _));
+            Assert.False(controller.IsNavigationActive);
+        });
+    }
+
+    [Fact]
+    public void Controller_UpdateSubMenuSide_UsesActualPlacementAndUpdatesChild()
+    {
+        RunInSta(() =>
+        {
+            var parentPopup = new WpfPopup();
+            var childPopup = new WpfPopup();
+            var parent = new FloatingActionMenuController(parentPopup);
+            var child = new FloatingActionMenuController(childPopup);
+
+            parent.ConnectChildController(child, (_, _) => { }, () => { });
+            parent.UpdateSide(FloatingItemPopupPlacementCalculator.PopupSide.Right);
+
+            // The submenu can flip at a screen edge independently of its parent.
+            parent.UpdateSubMenuSide(FloatingItemPopupPlacementCalculator.PopupSide.Left);
+
+            Assert.Equal(FloatingItemPopupPlacementCalculator.PopupSide.Left, parent.SubMenuSide);
+            Assert.Equal(FloatingItemPopupPlacementCalculator.PopupSide.Left, child.CurrentSide);
+        });
+    }
+
+    [Fact]
+    public void Controller_NotifyChildDeactivated_DeactivatesChildBeforeClearingReference()
+    {
+        RunInSta(() =>
+        {
+            var parentPopup = new WpfPopup { IsOpen = true };
+            var childPopup = new WpfPopup { IsOpen = true };
+            var parent = new FloatingActionMenuController(parentPopup);
+            var child = new FloatingActionMenuController(childPopup);
+
+            child.Rebuild([
+                new FloatingActionMenuController.ActionRowItem(new Border(), () => { })
+            ]);
+            parent.ActivateChildFromMouse(child, 0);
+            Assert.True(child.IsNavigationActive);
+
+            parent.NotifyChildDeactivated();
+
+            Assert.Null(parent.ActiveChildController);
+            Assert.False(child.IsNavigationActive);
+        });
+    }
+
     private static void RunInSta(Action action)
     {
         Exception? error = null;

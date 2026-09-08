@@ -123,6 +123,16 @@ public partial class PopupWindow
             return true;
         }
 
+        // Keep Ctrl Down visible to the system. The low-level hook runs before
+        // GetAsyncKeyState is updated; swallowing Ctrl here makes a later U/O look
+        // unmodified. Returning false routes Ctrl to the main handler, which
+        // forwards modifier keys, while U/O remains owned and swallowed by the menu.
+        if (KeyPassthroughHelper.IsControlModifierVk(kb.vkCode))
+        {
+            result = IntPtr.Zero;
+            return false;
+        }
+
         if (TryDispatchRegisteredAppHotkeyChordFromHook(kb.vkCode))
         {
             result = (IntPtr)1;

@@ -229,10 +229,14 @@ public partial class FloatingActionMenuView : UserControl
             _auxiliaryDetailsPopup);
 
         Controller?.UpdateSubMenuSide(placement.Side);
-        _subMenuView.Controller?.UpdateSide(placement.Side);
 
         if (!_subMenuPopup.IsOpen)
             _subMenuPopup.IsOpen = true;
+
+        if (_subMenuView.Controller != null)
+        {
+            _subMenuView.Controller.NotifyPopupOpened();
+        }
 
         FloatingSubMenuPositioner.Position(
             row,
@@ -243,8 +247,11 @@ public partial class FloatingActionMenuView : UserControl
             _auxiliaryDetailsPopup);
 
         // Requirement Content c: 二级菜单在 floating 显示 其子条目们 的同时，也高亮其中的 默认条目。
-        _subMenuView.Controller?.SelectIndex(0);
-        _subMenuView.Controller?.ApplyHighlight();
+        if (_subMenuView.Controller != null && !_subMenuView.Controller.IsNavigationActive)
+        {
+            _subMenuView.Controller.SelectIndex(0);
+            _subMenuView.Controller.ApplyHighlight();
+        }
     }
 
     private void CloseSubMenu()

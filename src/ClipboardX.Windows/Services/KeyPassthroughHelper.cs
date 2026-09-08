@@ -37,6 +37,14 @@ internal static class KeyPassthroughHelper
     public static bool IsModifierVk(uint vk) => vk is 0x10 or 0x11 or 0x14
         or 0xA0 or 0xA1 or 0xA2 or 0xA3 or 0xA4 or 0xA5 or 0x5B or 0x5C;
 
+    /// <summary>
+    /// Ctrl key-down must pass through while a floating menu owns the other keys.
+    /// Otherwise WH_KEYBOARD_LL suppresses the modifier before its asynchronous
+    /// state is updated, and the following U/O event cannot be recognized as a chord.
+    /// </summary>
+    public static bool IsControlModifierVk(uint vk) =>
+        vk is Win32.VK_CONTROL or Win32.VK_LCONTROL or Win32.VK_RCONTROL;
+
     /// <summary>将物理修饰键 VK 映射为穿透锁存位（与 <see cref="Win32.MOD_*"/> / MOD_CAPS 一致）。</summary>
     public static uint VkToModifierLatchBit(uint vk) => vk switch
     {

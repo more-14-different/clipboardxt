@@ -115,6 +115,13 @@ public partial class FileDialogJumpPickerWindow
         if (KeyboardFocusIsExternalEditable())
             return Win32.CallNextHookEx(_jumpKeyboardHook, nCode, wParam, lParam);
 
+        // Do not suppress Ctrl itself while the action menu is active. A
+        // WH_KEYBOARD_LL callback observes the event before GetAsyncKeyState is
+        // updated, so the following U/O chord depends on Ctrl Down reaching the
+        // system input queue. The U/O key is still suppressed below.
+        if (KeyPassthroughHelper.IsControlModifierVk(kb.vkCode))
+            return Win32.CallNextHookEx(_jumpKeyboardHook, nCode, wParam, lParam);
+
         var modifiers = FileJumpPickerHotkeyMatcher.Capture();
         if (JumpActionMenuController.IsNavigationActive)
         {

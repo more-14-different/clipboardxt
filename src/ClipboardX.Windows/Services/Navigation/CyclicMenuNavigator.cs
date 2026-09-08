@@ -26,6 +26,12 @@ internal sealed class CyclicMenuNavigator<T>
 
     public bool IsSelected(int index) => _items.Count > 0 && index == SelectedIndex;
 
+    public void SelectIndex(int index)
+    {
+        if (index >= 0 && index < _items.Count)
+            SelectedIndex = index;
+    }
+
     public bool Move(int delta)
     {
         if (_items.Count == 0)
