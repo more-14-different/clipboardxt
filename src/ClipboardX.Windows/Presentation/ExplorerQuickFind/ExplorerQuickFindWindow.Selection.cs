@@ -231,6 +231,8 @@ public partial class ExplorerQuickFindWindow
 
         var copyGesture = _settings?.ExplorerCopyToHotkeyDisplayName ?? "Ctrl+Alt+D";
         var moveGesture = _settings?.ExplorerMoveToHotkeyDisplayName ?? "Ctrl+Alt+M";
+        var favGesture = _settings?.FileJumpFavoriteHotkeyDisplayName ?? "Ctrl+D";
+        var removeRecentGesture = _settings?.FileJumpRemoveRecentHotkeyDisplayName ?? "Delete";
         var activateBaseLabel = _settings?.ExplorerQuickFindOpenMode == "DirectOpen"
             ? "↗ 直接打开"
             : "⌖ 在资源管理器中定位";
@@ -434,6 +436,7 @@ public partial class ExplorerQuickFindWindow
             new(
                 id: "toggle_fav",
                 text: favLabel,
+                gesture: favGesture,
                 group: 2,
                 iconKind: CommandIconKind.Favorite,
                 isEnabled: hasSelection,
@@ -442,6 +445,7 @@ public partial class ExplorerQuickFindWindow
             new(
                 id: "remove_recent",
                 text: removeRecentLabel,
+                gesture: removeRecentGesture,
                 group: 2,
                 iconKind: CommandIconKind.Delete,
                 isEnabled: recentCount > 0,
@@ -452,7 +456,7 @@ public partial class ExplorerQuickFindWindow
         ResultActionMenuView.SetItems(items);
     }
 
-    private void ExecuteToggleFavorite()
+    internal void ExecuteToggleFavorite()
     {
         var selectedItems = ResultsList.SelectedItems.Cast<QuickFindResultItem>().ToList();
         if (selectedItems.Count == 0 && GetFocusedResultItem() is { } focused)
@@ -472,7 +476,7 @@ public partial class ExplorerQuickFindWindow
             FavoriteToggleRequested?.Invoke(targetPaths);
     }
 
-    private void ExecuteRemoveRecent()
+    internal void ExecuteRemoveRecent()
     {
         var selectedItems = ResultsList.SelectedItems.Cast<QuickFindResultItem>().ToList();
         if (selectedItems.Count == 0 && GetFocusedResultItem() is { } focused)

@@ -371,9 +371,23 @@ public sealed partial class ExplorerQuickFindController : IDisposable
             return SuppressPhysicalKeyDown(kb.vkCode, forwardKeyUpToNextHook: true);
         }
 
-        if (ctrl && !alt && !win && kb.vkCode == 0x44) // Ctrl+D
+        if (MatchesHotkey(_settings.FileJumpFavoriteHotkeyModifiers, _settings.FileJumpFavoriteHotkeyKey, kb.vkCode, ctrl, alt, shift, win))
         {
             _dispatcher.BeginInvoke(ToggleSelectedFavorite);
+            return SuppressPhysicalKeyDown(kb.vkCode, forwardKeyUpToNextHook: true);
+        }
+
+        var matchesRemoveRecent = MatchesHotkey(
+            _settings.FileJumpRemoveRecentHotkeyModifiers,
+            _settings.FileJumpRemoveRecentHotkeyKey,
+            kb.vkCode,
+            ctrl,
+            alt,
+            shift,
+            win);
+        if (matchesRemoveRecent && !(!string.IsNullOrEmpty(_typing) && _settings.FileJumpRemoveRecentHotkeyModifiers == 0))
+        {
+            _dispatcher.BeginInvoke(RemoveSelectedRecent);
             return SuppressPhysicalKeyDown(kb.vkCode, forwardKeyUpToNextHook: true);
         }
 
@@ -410,7 +424,6 @@ public sealed partial class ExplorerQuickFindController : IDisposable
 
         if (_window != null && _window.ResultActionMenuView.TryExecuteGesture(kb.vkCode, ctrl, alt, shift))
         {
-            _dispatcher.BeginInvoke(EndSession);
             return SuppressPhysicalKeyDown(kb.vkCode, forwardKeyUpToNextHook: true);
         }
 
@@ -531,5 +544,22 @@ public sealed partial class ExplorerQuickFindController : IDisposable
 
     private bool IsModifierDown(uint bit) =>
         (_modifierLatch & bit) != 0 || KeyPassthroughHelper.IsModifierFamilyPhysicallyDown(bit);
+
+    private static bool MatchesHotkey(
+        uint configuredModifiers,
+        uint configuredKey,
+        uint actualKey,
+        bool ctrl,
+        bool alt,
+        bool shift,
+        bool win)
+    {
+        if (actualKey != configuredKey) return false;
+        bool reqCtrl = (configuredModifiers & Win32.MOD_CONTROL) != 0;
+        bool reqAlt = (configuredModifiers & Win32.MOD_ALT) != 0;
+        bool reqShift = (configuredModifiers & Win32.MOD_SHIFT) != 0;
+        bool reqWin = (configuredModifiers & Win32.MOD_WIN) != 0;
+        return ctrl == reqCtrl && alt == reqAlt && shift == reqShift && win == reqWin;
+    }
 }
 

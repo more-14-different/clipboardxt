@@ -572,12 +572,11 @@ public sealed partial class ExplorerQuickFindController : IDisposable
         SetFilterModeFromKeyboard(((int)_itemFilter + delta + count) % count);
     }
 
-    private void ToggleSelectedFavorite()
-    {
-        var paths = _window?.GetSelectedFullPaths();
-        if (paths != null && paths.Count > 0)
-            OnFavoriteToggleRequested(paths);
-    }
+    private void ToggleSelectedFavorite() =>
+        _window?.ExecuteToggleFavorite();
+
+    private void RemoveSelectedRecent() =>
+        _window?.ExecuteRemoveRecent();
 
     private void QuickSelectAndActivate(int index)
     {

@@ -110,6 +110,37 @@ public sealed class TerminalBatchActionStructureTests
         Assert.Contains("OpenFoldersInTerminal(paths, \"agy --dangerously-skip-permissions\", elevated: true);", source);
     }
 
+    [Fact]
+    public void ExplorerQuickFind_DeclaresFavoriteAndRemoveRecentActionGesturesAndHooks()
+    {
+        var selectionSource = File.ReadAllText(Path.Combine(FindRepositoryRoot(),
+            "src", "ClipboardX.Windows", "Presentation", "ExplorerQuickFind", "ExplorerQuickFindWindow.Selection.cs"))
+            .ReplaceLineEndings("\n");
+
+        var hookSource = File.ReadAllText(Path.Combine(FindRepositoryRoot(),
+            "src", "ClipboardX.Windows", "Services", "ExplorerQuickFind", "ExplorerQuickFindController.Hooks.cs"))
+            .ReplaceLineEndings("\n");
+
+        var sessionSource = File.ReadAllText(Path.Combine(FindRepositoryRoot(),
+            "src", "ClipboardX.Windows", "Services", "ExplorerQuickFind", "ExplorerQuickFindController.Session.cs"))
+            .ReplaceLineEndings("\n");
+
+        Assert.Contains("var favGesture = _settings?.FileJumpFavoriteHotkeyDisplayName ?? \"Ctrl+D\";", selectionSource);
+        Assert.Contains("var removeRecentGesture = _settings?.FileJumpRemoveRecentHotkeyDisplayName ?? \"Delete\";", selectionSource);
+        Assert.Contains("id: \"toggle_fav\",", selectionSource);
+        Assert.Contains("gesture: favGesture,", selectionSource);
+        Assert.Contains("id: \"remove_recent\",", selectionSource);
+        Assert.Contains("gesture: removeRecentGesture,", selectionSource);
+        Assert.Contains("internal void ExecuteToggleFavorite()", selectionSource);
+        Assert.Contains("internal void ExecuteRemoveRecent()", selectionSource);
+
+        Assert.Contains("MatchesHotkey(_settings.FileJumpFavoriteHotkeyModifiers, _settings.FileJumpFavoriteHotkeyKey", hookSource);
+        Assert.Contains("FileJumpRemoveRecentHotkeyModifiers", hookSource);
+        Assert.Contains("FileJumpRemoveRecentHotkeyKey", hookSource);
+        Assert.Contains("ToggleSelectedFavorite() =>\n        _window?.ExecuteToggleFavorite();", sessionSource);
+        Assert.Contains("RemoveSelectedRecent() =>\n        _window?.ExecuteRemoveRecent();", sessionSource);
+    }
+
     private static string FindRepositoryRoot()
     {
         var directory = new DirectoryInfo(AppContext.BaseDirectory);

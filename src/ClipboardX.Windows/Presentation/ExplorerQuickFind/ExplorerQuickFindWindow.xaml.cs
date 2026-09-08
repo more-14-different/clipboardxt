@@ -49,16 +49,7 @@ public partial class ExplorerQuickFindWindow : FloatingOverlayWindowBase
         ResultActionMenuView.BindPopup(ResultActionPopup);
         SearchBox.AttachEditor(_searchEditor);
         SearchBox.AlwaysVisible = true;
-        QuickFindPrimaryHints.ItemsSource = new[]
-        {
-            new PanelHintItem("输入", "筛选", "筛选当前路径，并按需补充全盘结果。", PanelHintTone.Search),
-            new PanelHintItem("Enter / Click", "打开", "使用系统默认方式直接打开当前项。", PanelHintTone.Action),
-            new PanelHintItem("Ctrl+Enter", "定位", "在资源管理器中定位当前项。", PanelHintTone.Action),
-            new PanelHintItem("Alt+H / Z", "Helix / Zed", "使用 Helix 或 Zed 打开当前项。", PanelHintTone.Action),
-            new PanelHintItem("Ctrl/Shift+Click", "多选", "切换单项或连续选择多个文件与文件夹。", PanelHintTone.Navigation),
-            new PanelHintItem("Ctrl+Alt+D / M", "复制 / 移动", "将完整选区送入目标目录面板。", PanelHintTone.Transfer),
-            new PanelHintItem("Ctrl+1～9", "直达", "直接定位列表前九项。", PanelHintTone.Navigation),
-        };
+        UpdatePrimaryHints(null);
         Loaded += (_, _) => CacheBrushes();
         IsVisibleChanged += (_, e) =>
         {
@@ -108,5 +99,23 @@ public partial class ExplorerQuickFindWindow : FloatingOverlayWindowBase
     {
         if (!IsLoaded) return;
         FilterModeChanged?.Invoke(QuickFindFilterTabs.SelectedIndex);
+    }
+
+    internal void UpdatePrimaryHints(AppSettings? settings)
+    {
+        var favKey = settings?.FileJumpFavoriteHotkeyDisplayName ?? "Ctrl+D";
+        var copyKey = settings?.ExplorerCopyToHotkeyDisplayName ?? "Ctrl+Alt+D";
+        var moveKey = settings?.ExplorerMoveToHotkeyDisplayName ?? "Ctrl+Alt+M";
+        QuickFindPrimaryHints.ItemsSource = new[]
+        {
+            new PanelHintItem("输入", "筛选", "筛选当前路径，并按需补充全盘结果。", PanelHintTone.Search),
+            new PanelHintItem("Enter / Click", "打开", "使用系统默认方式直接打开当前项。", PanelHintTone.Action),
+            new PanelHintItem("Ctrl+Enter", "定位", "在资源管理器中定位当前项。", PanelHintTone.Action),
+            new PanelHintItem(favKey, "收藏", "收藏或取消收藏当前条目；多选时批量切换。", PanelHintTone.Action),
+            new PanelHintItem("Alt+H / Z", "Helix / Zed", "使用 Helix 或 Zed 打开当前项。", PanelHintTone.Action),
+            new PanelHintItem("Ctrl/Shift+Click", "多选", "切换单项或连续选择多个文件与文件夹。", PanelHintTone.Navigation),
+            new PanelHintItem($"{copyKey} / {moveKey}", "复制 / 移动", "将完整选区送入目标目录面板。", PanelHintTone.Transfer),
+            new PanelHintItem("Ctrl+1～9", "直达", "直接定位列表前九项。", PanelHintTone.Navigation),
+        };
     }
 }

@@ -8,6 +8,7 @@ public partial class ExplorerQuickFindWindow
     public void ApplySettings(AppSettings settings)
     {
         _settings = settings;
+        UpdatePrimaryHints(settings);
         Width = settings.ExplorerQuickFindWidth;
         MaxHeight = settings.ExplorerQuickFindMaxHeight;
         if (settings.ExplorerQuickFindHeight > 0)
