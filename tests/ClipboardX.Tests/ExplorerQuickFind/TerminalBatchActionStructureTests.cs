@@ -104,8 +104,8 @@ public sealed class TerminalBatchActionStructureTests
         Assert.Contains("ExternalEditorLauncher.OpenWithZed(validPaths)", source);
         Assert.Contains("OpenFoldersInTerminal(paths, null, elevated: false);", source);
         Assert.Contains("OpenFoldersInTerminal(paths, null, elevated: true);", source);
-        Assert.Contains("OpenFoldersInTerminal(paths, \"codex resume\", elevated: false);", source);
-        Assert.Contains("OpenFoldersInTerminal(paths, \"codex resume\", elevated: true);", source);
+        Assert.Contains("OpenFoldersInTerminal(paths, \"codext resume\", elevated: false);", source);
+        Assert.Contains("OpenFoldersInTerminal(paths, \"codext resume\", elevated: true);", source);
         Assert.Contains("OpenFoldersInTerminal(paths, \"agy --dangerously-skip-permissions\", elevated: false);", source);
         Assert.Contains("OpenFoldersInTerminal(paths, \"agy --dangerously-skip-permissions\", elevated: true);", source);
     }

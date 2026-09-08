@@ -254,7 +254,7 @@ internal static class ExternalEditorLauncher
         OpenTerminalBatch(folderPaths, null, elevated);
 
     internal static bool OpenWithCodexResume(IReadOnlyList<string> folderPaths, bool elevated = false) =>
-        OpenTerminalBatch(folderPaths, "codex resume", elevated);
+        OpenTerminalBatch(folderPaths, "codext resume", elevated);
 
     internal static bool OpenWithAgy(IReadOnlyList<string> folderPaths, bool elevated = false) =>
         OpenTerminalBatch(folderPaths, "agy --dangerously-skip-permissions", elevated);

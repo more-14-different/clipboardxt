@@ -67,8 +67,8 @@ public partial class FileDialogJumpPickerWindow
         var zedLabel = UiLanguage.FormatBatch(UiLanguage.T("用 Zed 打开"), folderCount);
         var rioLabel = UiLanguage.FormatBatch("Rio 终端", folderCount);
         var rioAdminLabel = UiLanguage.FormatBatch("Rio 终端 (管理员)", folderCount);
-        var codexLabel = UiLanguage.FormatBatch("codex resume", folderCount);
-        var codexAdminLabel = UiLanguage.FormatBatch("codex resume (管理员)", folderCount);
+        var codexLabel = UiLanguage.FormatBatch("codext resume", folderCount);
+        var codexAdminLabel = UiLanguage.FormatBatch("codext resume (管理员)", folderCount);
         var agyLabel = UiLanguage.FormatBatch("agy --dangerously-skip-permissions", folderCount);
         var agyAdminLabel = UiLanguage.FormatBatch("agy --dangerously-skip-permissions (管理员)", folderCount);
 
@@ -359,7 +359,7 @@ public partial class FileDialogJumpPickerWindow
         FlushPendingSearchRefresh();
         var paths = GetSelectedFolderPaths();
         if (paths.Count == 0) return;
-        OpenFoldersInTerminal(paths, "codex resume", elevated: false);
+        OpenFoldersInTerminal(paths, "codext resume", elevated: false);
     }
 
     private void ExecuteOpenCodexResumeAdmin()
@@ -368,7 +368,7 @@ public partial class FileDialogJumpPickerWindow
         FlushPendingSearchRefresh();
         var paths = GetSelectedFolderPaths();
         if (paths.Count == 0) return;
-        OpenFoldersInTerminal(paths, "codex resume", elevated: true);
+        OpenFoldersInTerminal(paths, "codext resume", elevated: true);
     }
 
     private void ExecuteOpenAgy()

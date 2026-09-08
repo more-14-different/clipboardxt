@@ -37,8 +37,8 @@ public sealed class ExternalEditorLauncherTests
     [Fact]
     public void OpenTerminalBatch_WithNullOrEmpty_ReturnsFalse()
     {
-        Assert.False(ExternalEditorLauncher.OpenTerminalBatch(null!, "codex resume"));
-        Assert.False(ExternalEditorLauncher.OpenTerminalBatch([], "codex resume"));
+        Assert.False(ExternalEditorLauncher.OpenTerminalBatch(null!, "codext resume"));
+        Assert.False(ExternalEditorLauncher.OpenTerminalBatch([], "codext resume"));
         Assert.False(ExternalEditorLauncher.OpenTerminalBatch(["C:\\Windows"], ""));
         Assert.False(ExternalEditorLauncher.OpenTerminalBatch(["C:\\Windows"], "   "));
     }

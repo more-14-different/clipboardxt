@@ -261,8 +261,8 @@ public partial class ExplorerQuickFindWindow
 
         var rioLabel = UiLanguage.FormatBatch("Rio 终端", folderCount);
         var rioAdminLabel = UiLanguage.FormatBatch("Rio 终端 (管理员)", folderCount);
-        var codexLabel = UiLanguage.FormatBatch("codex resume", folderCount);
-        var codexAdminLabel = UiLanguage.FormatBatch("codex resume (管理员)", folderCount);
+        var codexLabel = UiLanguage.FormatBatch("codext resume", folderCount);
+        var codexAdminLabel = UiLanguage.FormatBatch("codext resume (管理员)", folderCount);
         var agyLabel = UiLanguage.FormatBatch("agy --dangerously-skip-permissions", folderCount);
         var agyAdminLabel = UiLanguage.FormatBatch("agy --dangerously-skip-permissions (管理员)", folderCount);
 
