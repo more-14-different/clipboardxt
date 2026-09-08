@@ -45,6 +45,7 @@ internal static class SearchHighlightPinyinMatcher
         var initials = new StringBuilder();
         var xiaoheInitials = new StringBuilder();
         var xiaoheCodes = new List<string>(runEnd - runStart);
+        var jiandaoCodes = new List<string[]>(runEnd - runStart);
         var fullEnds = new List<int>(runEnd - runStart);
         var initialEnds = new List<int>(runEnd - runStart);
         var xiaoheInitialEnds = new List<int>(runEnd - runStart);
@@ -69,6 +70,10 @@ internal static class SearchHighlightPinyinMatcher
                 xiaoheInitials.Append(PinyinSearchIndex.ToXiaoheInitial(pinyin));
                 xiaoheInitialEnds.Add(xiaoheInitials.Length);
             }
+            else if (mode == PinyinFilterModes.Jiandao)
+            {
+                jiandaoCodes.Add(PinyinSearchIndex.ToJiandaoCodes(pinyin));
+            }
             charPositions.Add(i);
         }
 
@@ -80,6 +85,11 @@ internal static class SearchHighlightPinyinMatcher
             {
                 AddWholeSyllableCodeRanges(xiaoheCodes, token, charPositions, ranges);
                 AddBlobRanges(xiaoheInitials.ToString(), token, xiaoheInitialEnds, charPositions, ranges);
+            }
+            else if (mode == PinyinFilterModes.Jiandao)
+            {
+                AddWholeJiandaoCodeRanges(jiandaoCodes, token, charPositions, ranges);
+                AddJiandaoInitialRanges(jiandaoCodes, token, charPositions, ranges);
             }
             else
             {
@@ -112,6 +122,63 @@ internal static class SearchHighlightPinyinMatcher
                 }
                 if (length >= token.Length) break;
             }
+        }
+    }
+
+    private static void AddWholeJiandaoCodeRanges(
+        IReadOnlyList<string[]> choices,
+        string token,
+        IReadOnlyList<int> charPositions,
+        List<(int Start, int End)> ranges)
+    {
+        if (choices.Count == 0 || token.Length == 0) return;
+        for (var start = 0; start < choices.Count; start++)
+        {
+            var offsets = new HashSet<int> { 0 };
+            var matchedEnd = -1;
+            for (var i = start; i < choices.Count && offsets.Count > 0; i++)
+            {
+                var nextOffsets = new HashSet<int>();
+                foreach (var offset in offsets)
+                foreach (var code in choices[i])
+                {
+                    if (offset + code.Length > token.Length) continue;
+                    if (!token.AsSpan(offset).StartsWith(code, StringComparison.OrdinalIgnoreCase)) continue;
+                    var nextOffset = offset + code.Length;
+                    if (nextOffset == token.Length)
+                    {
+                        matchedEnd = i;
+                        break;
+                    }
+                    nextOffsets.Add(nextOffset);
+                }
+                if (matchedEnd >= 0) break;
+                offsets = nextOffsets;
+            }
+            if (matchedEnd >= 0)
+                ranges.Add((charPositions[start], charPositions[matchedEnd] + 1));
+        }
+    }
+
+    private static void AddJiandaoInitialRanges(
+        IReadOnlyList<string[]> choices,
+        string token,
+        IReadOnlyList<int> charPositions,
+        List<(int Start, int End)> ranges)
+    {
+        if (token.Length == 0 || token.Length > choices.Count) return;
+        for (var start = 0; start + token.Length <= choices.Count; start++)
+        {
+            var matches = true;
+            for (var i = 0; i < token.Length; i++)
+            {
+                var expected = char.ToLowerInvariant(token[i]);
+                if (choices[start + i].Any(code => code.Length > 0 && code[0] == expected)) continue;
+                matches = false;
+                break;
+            }
+            if (matches)
+                ranges.Add((charPositions[start], charPositions[start + token.Length - 1] + 1));
         }
     }
 

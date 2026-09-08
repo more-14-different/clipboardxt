@@ -221,7 +221,7 @@ public sealed class FileJumpPickerRow : INotifyPropertyChanged
     private bool MatchesSearchToken(string searchable, string token)
     {
         if (searchable.Contains(token, StringComparison.OrdinalIgnoreCase)) return true;
-        if (PinyinFilterModes.Normalize(ClipboardEntry.PinyinFilterMode) == PinyinFilterModes.Xiaohe)
+        if (PinyinFilterModes.Normalize(ClipboardEntry.PinyinFilterMode) != PinyinFilterModes.Traditional)
             return PinyinSearchIndex.MatchesToken(searchable, token, ClipboardEntry.PinyinFilterMode);
 
         var py = PinyinSearchBlob;

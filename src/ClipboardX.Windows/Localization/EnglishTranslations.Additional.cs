@@ -467,6 +467,10 @@ internal static partial class EnglishTranslations
         ,
         ["使用小鹤双拼全码和声母串过滤中文。"] = "Filter Chinese text using full Xiaohe Shuangpin codes and initial strings."
         ,
+        ["使用冰雪键道双拼全码和首键串过滤中文。"] = "Filter Chinese text using full Snow Jiandao Shuangpin codes and initial-key strings."
+        ,
+        ["可试键道双拼全码或首键串，如「nkhz」「nh」"] = "Try full Jiandao Shuangpin codes or initial-key strings, such as “nkhz” or “nh”."
+        ,
         ["已在用户「程序」目录安装 ClipboardX。请从开始菜单或安装位置启动本程序后使用托盘「卸载」，或先卸载后再从此副本安装。"] = "ClipboardX is already installed in your user Programs folder. Launch that copy and use Uninstall from its tray menu, or uninstall it before installing from this copy."
         ,
         ["当前为调试构建，不会复制到「程序」安装目录。请使用 Release 产物测试安装菜单。"] = "This is a debug build and will not be copied to the Programs installation directory. Use a Release build to test installation."

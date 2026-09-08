@@ -281,6 +281,7 @@ internal static partial class EnglishTranslations
         ("中文过滤", "Chinese Search"),
         ("传统拼音", "Traditional Pinyin"),
         ("小鹤双拼", "Xiaohe Shuangpin"),
+        ("键道双拼", "Jiandao Shuangpin"),
         ("添加自定义文件对话框", "Add Custom File Dialog"),
         ("采集窗口信息", "Capture Window Information"),
         ("已在运行中", "is already running"),

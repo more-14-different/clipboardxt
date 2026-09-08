@@ -47,6 +47,19 @@ public sealed class SearchHighlightMatcherTests
         Assert.Equal([(1, 3)], ranges);
     }
 
+    [Theory]
+    [InlineData("bzgz")]
+    [InlineData("bg")]
+    public void GetRanges_MapsJiandaoCodesToSourceCharacters(string token)
+    {
+        var ranges = SearchHighlightMatcher.GetRanges(
+            "前报告后",
+            [token],
+            PinyinFilterModes.Jiandao);
+
+        Assert.Equal([(1, 3)], ranges);
+    }
+
     [Fact]
     public void GetRanges_MergesAdjacentTextAndPinyinMatches()
     {

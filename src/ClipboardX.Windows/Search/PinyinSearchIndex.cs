@@ -10,6 +10,8 @@ internal static class PinyinSearchIndex
 {
     /// <summary>全拼计算成本较高，仅取前缀参与转换，检索仍覆盖长文本前部。</summary>
     private const int MaxSourceChars = 8192;
+    private const int MaxJiandaoIndexPaths = 64;
+    private const int MaxJiandaoExpandedSyllables = 256;
 
     public static string BuildBlob(string text, string? mode = null)
     {
@@ -19,8 +21,12 @@ internal static class PinyinSearchIndex
         if (!HasCjk(text)) return "";
         try
         {
+            var normalizedMode = PinyinFilterModes.Normalize(mode);
+            if (normalizedMode == PinyinFilterModes.Jiandao)
+                return BuildJiandaoBlob(text);
+
             var full = NPinyin.Pinyin.GetPinyin(text);
-            return PinyinFilterModes.Normalize(mode) == PinyinFilterModes.Xiaohe
+            return normalizedMode == PinyinFilterModes.Xiaohe
                 ? BuildXiaoheBlob(full)
                 : Normalize(full) + BuildInitialsFromFullPinyin(full);
         }
@@ -34,9 +40,12 @@ internal static class PinyinSearchIndex
     {
         token = Normalize(token);
         if (string.IsNullOrEmpty(text) || token.Length == 0 || !HasCjk(text)) return false;
-        return PinyinFilterModes.Normalize(mode) == PinyinFilterModes.Xiaohe
-            ? MatchesXiaoheToken(text, token)
-            : BuildBlob(text, PinyinFilterModes.Traditional).Contains(token, StringComparison.OrdinalIgnoreCase);
+        return PinyinFilterModes.Normalize(mode) switch
+        {
+            PinyinFilterModes.Xiaohe => MatchesXiaoheToken(text, token),
+            PinyinFilterModes.Jiandao => MatchesJiandaoToken(text, token),
+            _ => BuildBlob(text, PinyinFilterModes.Traditional).Contains(token, StringComparison.OrdinalIgnoreCase)
+        };
     }
 
     public static bool HasCjk(string text)
@@ -107,6 +116,112 @@ internal static class PinyinSearchIndex
         return sb.ToString();
     }
 
+    /// <summary>
+    /// 按冰雪键道的无声调双拼规则构建检索字段。规则来源为 rime-snow-pinyin 的
+    /// snow_jiandao.schema.yaml 所引用的 snow_sanpin.schema.yaml:/sanpin_algebra。
+    /// </summary>
+    private static string BuildJiandaoBlob(string text)
+    {
+        var blob = new StringBuilder();
+        var position = 0;
+        while (position < text.Length)
+        {
+            if (!HasCjkChar(text[position]))
+            {
+                position++;
+                continue;
+            }
+
+            var start = position;
+            while (position < text.Length && HasCjkChar(text[position])) position++;
+            var parts = NPinyin.Pinyin.GetPinyin(text[start..position])
+                .Split(' ', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
+            var choices = parts.Select(ToJiandaoCodes).Where(codes => codes.Length > 0).ToArray();
+            AppendJiandaoIndexPaths(blob, choices, initialsOnly: false);
+            AppendJiandaoIndexPaths(blob, choices, initialsOnly: true);
+        }
+
+        return blob.ToString();
+    }
+
+    private static void AppendJiandaoIndexPaths(
+        StringBuilder blob,
+        IReadOnlyList<string[]> codeChoices,
+        bool initialsOnly)
+    {
+        if (codeChoices.Count == 0) return;
+
+        var choices = codeChoices
+            .Select(codes => codes
+                .Where(code => code.Length > 0)
+                .Select(code => initialsOnly ? code[..1] : code)
+                .Distinct(StringComparer.Ordinal)
+                .ToArray())
+            .Where(codes => codes.Length > 0)
+            .ToArray();
+        if (choices.Length == 0) return;
+
+        var pathCount = 1;
+        foreach (var alternatives in choices)
+        {
+            if (pathCount > MaxJiandaoIndexPaths / alternatives.Length)
+            {
+                pathCount = MaxJiandaoIndexPaths + 1;
+                break;
+            }
+            pathCount *= alternatives.Length;
+        }
+
+        IEnumerable<string> paths;
+        if (choices.Length <= MaxJiandaoExpandedSyllables && pathCount <= MaxJiandaoIndexPaths)
+        {
+            var expanded = new List<string> { "" };
+            foreach (var alternatives in choices)
+            {
+                var next = new List<string>(expanded.Count * alternatives.Length);
+                foreach (var prefix in expanded)
+                foreach (var alternative in alternatives)
+                    next.Add(prefix + alternative);
+                expanded = next;
+            }
+            paths = expanded;
+        }
+        else
+        {
+            var reduced = new List<string>
+            {
+                BuildJiandaoChoicePath(choices, useLastAlternative: false),
+                BuildJiandaoChoicePath(choices, useLastAlternative: true)
+            };
+            if (choices.Length <= MaxJiandaoExpandedSyllables)
+            {
+                for (var i = 0; i < choices.Length && reduced.Count < MaxJiandaoIndexPaths; i++)
+                {
+                    if (choices[i].Length <= 1) continue;
+                    var selected = choices.Select(codes => codes[0]).ToArray();
+                    selected[i] = choices[i][^1];
+                    reduced.Add(string.Concat(selected));
+                }
+            }
+            paths = reduced.Distinct(StringComparer.Ordinal);
+        }
+
+        foreach (var path in paths)
+        {
+            if (path.Length == 0) continue;
+            if (blob.Length > 0) blob.Append(' ');
+            blob.Append(path);
+        }
+    }
+
+    private static string BuildJiandaoChoicePath(IReadOnlyList<string[]> choices, bool useLastAlternative)
+    {
+        var path = new StringBuilder(choices.Count * 2);
+        foreach (var alternatives in choices)
+            path.Append(useLastAlternative ? alternatives[^1] : alternatives[0]);
+        return path.ToString();
+    }
+
     internal static string ToXiaoheCode(string syllable)
     {
         syllable = Normalize(syllable).Replace("ü", "v");
@@ -152,6 +267,96 @@ internal static class PinyinSearchIndex
         if (syllable.StartsWith("sh", StringComparison.Ordinal)) return "u";
         return syllable[0].ToString();
     }
+
+    internal static string[] ToJiandaoCodes(string syllable)
+    {
+        syllable = Normalize(syllable).Replace("ü", "v");
+        while (syllable.Length > 0 && syllable[^1] is >= '1' and <= '5')
+            syllable = syllable[..^1];
+        if (syllable.Length == 0) return [];
+
+        // sanpin_algebra 首先将 jqxy 后的 u/ue 还原成 v/ve。
+        if ("jqxy".Contains(syllable[0])
+            && (syllable[1..] == "u" || syllable[1..] == "ue"))
+        {
+            syllable = syllable[0] + "v" + syllable[2..];
+        }
+
+        string final;
+        string[] initials;
+        if (syllable is "m" or "n" or "ng")
+        {
+            initials = ["x"];
+            final = syllable;
+        }
+        else if (syllable.StartsWith("zh", StringComparison.Ordinal))
+        {
+            final = syllable[2..];
+            initials = final switch
+            {
+                "an" or "ang" or "ei" or "en" or "eng" or "u" or "un" => ["q"],
+                "ai" or "ao" or "e" => ["f", "q"],
+                _ => ["f"]
+            };
+        }
+        else if (syllable.StartsWith("ch", StringComparison.Ordinal))
+        {
+            final = syllable[2..];
+            initials = final switch
+            {
+                "ai" or "an" or "ang" or "ei" or "en" or "eng" or "u" or "un" => ["j"],
+                "ao" or "e" => ["w", "j"],
+                _ => ["w"]
+            };
+        }
+        else if (syllable.StartsWith("sh", StringComparison.Ordinal))
+        {
+            initials = ["e"];
+            final = syllable[2..];
+        }
+        else if ("bpmfdtnlgkhjqxrzcsyw".Contains(syllable[0]))
+        {
+            initials = [syllable[0].ToString()];
+            final = syllable[1..];
+        }
+        else
+        {
+            initials = ["x"];
+            final = syllable;
+        }
+
+        var finals = JiandaoFinalKeys(final);
+        return initials
+            .SelectMany(initial => finals.Select(finalKey => initial + finalKey))
+            .Distinct(StringComparer.Ordinal)
+            .ToArray();
+    }
+
+    private static string[] JiandaoFinalKeys(string final) => final switch
+    {
+        "uang" => ["x", "m"],
+        "iang" => ["x"],
+        "ong" or "iong" => ["y"],
+        "ang" => ["p"],
+        "ing" or "uai" => ["g"],
+        "eng" or "ng" => ["r"],
+        "ei" or "un" => ["w"],
+        "en" => ["n"],
+        "uan" => ["t"],
+        "ian" => ["m"],
+        "an" => ["f"],
+        "iu" or "ua" => ["q"],
+        "ie" or "ou" => ["d"],
+        "ai" or "ve" or "ue" => ["h"],
+        "iao" => ["c"],
+        "ao" => ["z"],
+        "in" or "ui" => ["b"],
+        "uo" or "o" or "v" => ["l"],
+        "i" => ["k"],
+        "ia" or "a" => ["s"],
+        "er" or "u" => ["j"],
+        _ => [final]
+    };
 
     private static string XiaoheFinalKey(string final) => final switch
     {
@@ -220,6 +425,72 @@ internal static class PinyinSearchIndex
 
             if (MatchesWholeXiaoheCodes(codes, token)) return true;
             if (initials.ToString().Contains(token, StringComparison.OrdinalIgnoreCase)) return true;
+        }
+
+        return false;
+    }
+
+    private static bool MatchesJiandaoToken(string text, string token)
+    {
+        var position = 0;
+        while (position < text.Length)
+        {
+            if (!HasCjkChar(text[position]))
+            {
+                position++;
+                continue;
+            }
+
+            var start = position;
+            while (position < text.Length && HasCjkChar(text[position])) position++;
+            var parts = NPinyin.Pinyin.GetPinyin(text[start..position])
+                .Split(' ', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
+            var codes = parts.Select(ToJiandaoCodes).Where(c => c.Length > 0).ToArray();
+            if (MatchesWholeJiandaoCodes(codes, token)) return true;
+            if (MatchesJiandaoInitials(codes, token)) return true;
+        }
+
+        return false;
+    }
+
+    private static bool MatchesWholeJiandaoCodes(IReadOnlyList<string[]> choices, string token)
+    {
+        for (var start = 0; start < choices.Count; start++)
+        {
+            var offsets = new HashSet<int> { 0 };
+            for (var i = start; i < choices.Count && offsets.Count > 0; i++)
+            {
+                var nextOffsets = new HashSet<int>();
+                foreach (var offset in offsets)
+                foreach (var code in choices[i])
+                {
+                    if (offset + code.Length > token.Length) continue;
+                    if (!token.AsSpan(offset).StartsWith(code, StringComparison.OrdinalIgnoreCase)) continue;
+                    var nextOffset = offset + code.Length;
+                    if (nextOffset == token.Length) return true;
+                    nextOffsets.Add(nextOffset);
+                }
+                offsets = nextOffsets;
+            }
+        }
+
+        return false;
+    }
+
+    private static bool MatchesJiandaoInitials(IReadOnlyList<string[]> choices, string token)
+    {
+        if (token.Length > choices.Count) return false;
+        for (var start = 0; start + token.Length <= choices.Count; start++)
+        {
+            var matches = true;
+            for (var i = 0; i < token.Length; i++)
+            {
+                var expected = char.ToLowerInvariant(token[i]);
+                if (choices[start + i].Any(code => code.Length > 0 && code[0] == expected)) continue;
+                matches = false;
+                break;
+            }
+            if (matches) return true;
         }
 
         return false;

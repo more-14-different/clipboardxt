@@ -39,7 +39,7 @@ public partial class PopupWindow
     private void EnsurePinyinSearchIndexVersion(AppSettings settings)
     {
 #if CLIPX_CLIPBOARD
-        if (PinyinFilterModes.Normalize(settings.PinyinFilterMode) != PinyinFilterModes.Xiaohe) return;
+        if (PinyinFilterModes.Normalize(settings.PinyinFilterMode) == PinyinFilterModes.Traditional) return;
         if (settings.PinyinFilterIndexVersion >= PinyinFilterModes.CurrentIndexVersion) return;
         _historyStore.RebuildPinyinBlobs(settings.PinyinFilterMode);
         settings.PinyinFilterIndexVersion = PinyinFilterModes.CurrentIndexVersion;

@@ -217,6 +217,40 @@ public sealed class ClipboardHistoryStoreSearchTests : IDisposable
     }
 
     [Fact]
+    public void Search_JiandaoUsesPersistedFullCodesAndDerivedAliases()
+    {
+        var store = CreateStore();
+        ClipboardHistoryStore.PinyinFilterMode = PinyinFilterModes.Jiandao;
+        Assert.True(store.TryInsert(new ClipboardEntry
+        {
+            Type = EntryType.Text,
+            TextContent = "摘光",
+            CopiedAt = DateTime.Now
+        }));
+
+        Assert.Single(store.Search("fhgx", null, 10));
+        Assert.Single(store.Search("qhgm", null, 10));
+        Assert.Single(store.Search("qg", null, 10));
+    }
+
+    [Fact]
+    public void RebuildPinyinBlobs_SwitchesExistingHistoryToJiandao()
+    {
+        var store = CreateStore();
+        Assert.True(store.TryInsert(new ClipboardEntry
+        {
+            Type = EntryType.Text,
+            TextContent = "你好",
+            CopiedAt = DateTime.Now
+        }));
+
+        store.RebuildPinyinBlobs(PinyinFilterModes.Jiandao);
+
+        Assert.Single(store.Search("nkhz", null, 10));
+        Assert.Single(store.Search("nh", null, 10));
+    }
+
+    [Fact]
     public void Search_FindsArchivedWebUrlByDerivedMetadata()
     {
         var store = CreateStore();

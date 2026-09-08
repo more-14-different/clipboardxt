@@ -36,12 +36,18 @@ public partial class App : Application
             CheckOnClick = false,
             ToolTipText = "使用小鹤双拼全码和声母串过滤中文。"
         };
+        var jiandaoPinyinItem = new WinForms.ToolStripMenuItem("键道双拼")
+        {
+            CheckOnClick = false,
+            ToolTipText = "使用冰雪键道双拼全码和首键串过滤中文。"
+        };
 
         void RefreshPinyinMenuChecks()
         {
             var mode = PinyinFilterModes.Normalize(_settings.PinyinFilterMode);
             traditionalPinyinItem.Checked = mode == PinyinFilterModes.Traditional;
             xiaohePinyinItem.Checked = mode == PinyinFilterModes.Xiaohe;
+            jiandaoPinyinItem.Checked = mode == PinyinFilterModes.Jiandao;
         }
 
         traditionalPinyinItem.Click += (_, _) =>
@@ -60,9 +66,18 @@ public partial class App : Application
                 RefreshPinyinMenuChecks();
             });
         };
+        jiandaoPinyinItem.Click += (_, _) =>
+        {
+            Dispatcher.BeginInvoke(() =>
+            {
+                SetPinyinFilterMode(PinyinFilterModes.Jiandao);
+                RefreshPinyinMenuChecks();
+            });
+        };
         RefreshPinyinMenuChecks();
         pinyinMenu.DropDownItems.Add(traditionalPinyinItem);
         pinyinMenu.DropDownItems.Add(xiaohePinyinItem);
+        pinyinMenu.DropDownItems.Add(jiandaoPinyinItem);
         menu.Items.Add(pinyinMenu);
 #endif
         menu.Items.Add("关于", null, (_, _) =>
