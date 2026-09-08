@@ -16,6 +16,30 @@ namespace ClipboardManager;
 /// </summary>
 public partial class FloatingActionMenuView : UserControl
 {
+    public static readonly DependencyProperty IsActiveSelectionProperty = DependencyProperty.RegisterAttached(
+        "IsActiveSelection",
+        typeof(bool),
+        typeof(FloatingActionMenuView),
+        new FrameworkPropertyMetadata(false));
+
+    public static readonly DependencyProperty IsSelectionPreviewProperty = DependencyProperty.RegisterAttached(
+        "IsSelectionPreview",
+        typeof(bool),
+        typeof(FloatingActionMenuView),
+        new FrameworkPropertyMetadata(false));
+
+    public static bool GetIsActiveSelection(DependencyObject element) =>
+        (bool)element.GetValue(IsActiveSelectionProperty);
+
+    public static void SetIsActiveSelection(DependencyObject element, bool value) =>
+        element.SetValue(IsActiveSelectionProperty, value);
+
+    public static bool GetIsSelectionPreview(DependencyObject element) =>
+        (bool)element.GetValue(IsSelectionPreviewProperty);
+
+    public static void SetIsSelectionPreview(DependencyObject element, bool value) =>
+        element.SetValue(IsSelectionPreviewProperty, value);
+
     public static readonly DependencyProperty MinMenuWidthProperty = DependencyProperty.Register(
         nameof(MinMenuWidth),
         typeof(double),

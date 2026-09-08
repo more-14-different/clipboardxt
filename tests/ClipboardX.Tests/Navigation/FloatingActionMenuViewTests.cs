@@ -121,6 +121,29 @@ public sealed class FloatingActionMenuViewTests
     }
 
     [Fact]
+    public void ActiveNavigationRow_UsesSharedSelectedBrush()
+    {
+        RunInSta(() =>
+        {
+            var selectedBrush = System.Windows.Media.Brushes.DarkGreen;
+            var popup = new WpfPopup();
+            var menu = new FloatingActionMenuView();
+            menu.Resources["SelectedBrush"] = selectedBrush;
+            menu.BindPopup(popup);
+            menu.SetItems(new[]
+            {
+                new FloatingActionItem("action1", "Action 1", group: 0)
+            });
+
+            popup.IsOpen = true;
+            Assert.True(menu.Controller!.ActivateNavigation(0));
+
+            var row = Assert.IsType<Border>(menu.ItemsHost.Children[0]);
+            Assert.Same(selectedBrush, row.Background);
+        });
+    }
+
+    [Fact]
     public void SetItems_BatchItem_AppendsBatchIconToOriginalIcon()
     {
         RunInSta(() =>

@@ -142,11 +142,16 @@ public sealed class FloatingSubMenuNavigationTests
             l1Controller.ActivateNavigation(0);
             Assert.True(l1Controller.IsNavigationActive);
             Assert.False(l2Controller.IsNavigationActive);
+            Assert.True(FloatingActionMenuView.GetIsActiveSelection(parentRow));
 
             // 按向右方向键进入二级菜单：
             // 依据需求(d)：当左右方向键从一级菜单划至二级菜单时，为节省按键，直接跳过默认 item，选中其下一个 item (index 1)！
             Assert.True(l1Controller.TryHandleMenuKey(Win32.VK_RIGHT, out _));
             Assert.True(l2Controller.IsNavigationActive);
+            Assert.False(FloatingActionMenuView.GetIsActiveSelection(parentRow));
+            Assert.True(FloatingActionMenuView.GetIsSelectionPreview(parentRow));
+            Assert.False(FloatingActionMenuView.GetIsActiveSelection(subRow0));
+            Assert.True(FloatingActionMenuView.GetIsActiveSelection(subRow1));
 
             // 在二级菜单中按回车：应执行 index 1 (sub1)，而不是默认首项 sub0！
             Assert.True(l1Controller.TryHandleMenuKey(Win32.VK_RETURN, out _));

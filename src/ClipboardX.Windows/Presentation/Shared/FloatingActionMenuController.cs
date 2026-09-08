@@ -3,10 +3,6 @@ using System.Collections.Generic;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Controls.Primitives;
-using System.Windows.Media;
-using Application = System.Windows.Application;
-using Brush = System.Windows.Media.Brush;
-using Brushes = System.Windows.Media.Brushes;
 
 namespace ClipboardManager;
 
@@ -175,18 +171,7 @@ internal sealed class FloatingActionMenuController
     {
         RunOnDispatcher(() =>
         {
-            var hi = _menuPopup.TryFindResource("SelectedBrush") as Brush
-                     ?? Application.Current?.TryFindResource("SelectedBrush") as Brush
-                     ?? Brushes.LightGray;
-
-            for (int i = 0; i < _navigator.Count; i++)
-            {
-                var row = _navigator.Items[i].Row;
-                if (_navigator.IsSelected(i))
-                    row.Background = hi;
-                else
-                    row.ClearValue(Border.BackgroundProperty);
-            }
+            ApplyRowHighlightState();
 
             if (_parentController == null && _navigator.TryGetSelected(out var selected))
             {
@@ -215,7 +200,9 @@ internal sealed class FloatingActionMenuController
         {
             for (int i = 0; i < _navigator.Count; i++)
             {
-                _navigator.Items[i].Row.ClearValue(Border.BackgroundProperty);
+                var row = _navigator.Items[i].Row;
+                FloatingActionMenuView.SetIsActiveSelection(row, false);
+                FloatingActionMenuView.SetIsSelectionPreview(row, false);
             }
             if (_parentController == null)
             {
@@ -324,6 +311,22 @@ internal sealed class FloatingActionMenuController
     {
         _activeChildController = child;
         child.ActivateNavigation(hoveredIndex);
+        RunOnDispatcher(ApplyRowHighlightState);
+    }
+
+    private void ApplyRowHighlightState()
+    {
+        bool isCurrentLevel = _isNavigationActive
+                              && (_activeChildController == null
+                                  || !_activeChildController.IsNavigationActive);
+
+        for (int i = 0; i < _navigator.Count; i++)
+        {
+            var row = _navigator.Items[i].Row;
+            bool isSelected = _navigator.IsSelected(i);
+            FloatingActionMenuView.SetIsActiveSelection(row, isSelected && isCurrentLevel);
+            FloatingActionMenuView.SetIsSelectionPreview(row, isSelected && !isCurrentLevel);
+        }
     }
 
     /// <summary>
@@ -512,6 +515,7 @@ internal sealed class FloatingActionMenuController
                 _childController.NotifyPopupOpened();
                 _childController.ActivateNavigation(targetIndex);
                 _activeChildController = _childController;
+                RunOnDispatcher(ApplyRowHighlightState);
             }
 
             RunOnDispatcher(() =>
@@ -522,6 +526,7 @@ internal sealed class FloatingActionMenuController
                     _childController.NotifyPopupOpened();
                     _childController.ActivateNavigation(targetIndex);
                     _activeChildController = _childController;
+                    ApplyRowHighlightState();
                 }
             });
 

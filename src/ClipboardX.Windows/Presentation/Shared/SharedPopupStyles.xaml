@@ -26,6 +26,13 @@
             <Trigger Property="IsMouseOver" Value="True">
                 <Setter Property="Background" Value="{DynamicResource HoverBrush}"/>
             </Trigger>
+            <!-- 展开的二级菜单默认项只作预览；当前键盘所在层级才使用主面板同款选中背景。 -->
+            <Trigger Property="local:FloatingActionMenuView.IsSelectionPreview" Value="True">
+                <Setter Property="Background" Value="{DynamicResource HoverBrush}"/>
+            </Trigger>
+            <Trigger Property="local:FloatingActionMenuView.IsActiveSelection" Value="True">
+                <Setter Property="Background" Value="{DynamicResource SelectedBrush}"/>
+            </Trigger>
             <Trigger Property="IsEnabled" Value="False">
                 <Setter Property="Opacity" Value="0.42"/>
                 <Setter Property="Cursor" Value="Arrow"/>

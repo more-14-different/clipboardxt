@@ -12,6 +12,36 @@ namespace ClipboardX.Tests.Navigation;
 public sealed class FloatingActionMenuControllerTests
 {
     [Fact]
+    public void NavigationSelection_UsesActiveSelectionStateOnlyWhileMenuIsActive()
+    {
+        RunInSta(() =>
+        {
+            var popup = new WpfPopup();
+            var controller = new FloatingActionMenuController(popup);
+            var firstRow = new Border();
+            var secondRow = new Border();
+
+            controller.Rebuild([
+                (firstRow, () => { }),
+                (secondRow, () => { })
+            ]);
+            popup.IsOpen = true;
+
+            Assert.True(controller.ActivateNavigation(0));
+            Assert.True(FloatingActionMenuView.GetIsActiveSelection(firstRow));
+            Assert.False(FloatingActionMenuView.GetIsActiveSelection(secondRow));
+
+            controller.MoveHighlight(1);
+            Assert.False(FloatingActionMenuView.GetIsActiveSelection(firstRow));
+            Assert.True(FloatingActionMenuView.GetIsActiveSelection(secondRow));
+
+            controller.DeactivateNavigation();
+            Assert.False(FloatingActionMenuView.GetIsActiveSelection(firstRow));
+            Assert.False(FloatingActionMenuView.GetIsActiveSelection(secondRow));
+        });
+    }
+
+    [Fact]
     public void DirectionHelpers_ReflectConfiguredPopupSide()
     {
         RunInSta(() =>
