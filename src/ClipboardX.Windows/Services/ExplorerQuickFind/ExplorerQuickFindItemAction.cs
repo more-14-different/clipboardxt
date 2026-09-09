@@ -10,6 +10,36 @@ internal enum ExplorerQuickFindItemAction
     MoveToCurrentFolder,
 }
 
+internal readonly record struct SelectedPathItemPresentation(
+    string Noun,
+    CommandIconKind IconKind,
+    string DirectOpen,
+    string OpenWithHelix,
+    string OpenWithZed)
+{
+    internal static SelectedPathItemPresentation Create(PanelPathItemKind itemKind)
+    {
+        var noun = itemKind switch
+        {
+            PanelPathItemKind.File => "文件",
+            PanelPathItemKind.Folder => "文件夹",
+            _ => "文件(夹)",
+        };
+        var iconKind = itemKind switch
+        {
+            PanelPathItemKind.File => CommandIconKind.File,
+            PanelPathItemKind.Folder => CommandIconKind.Folder,
+            _ => CommandIconKind.FileFolder,
+        };
+        return new SelectedPathItemPresentation(
+            noun,
+            iconKind,
+            $"直接打开{noun}",
+            $"用 Helix 打开{noun}",
+            $"用 Zed 打开{noun}");
+    }
+}
+
 internal readonly record struct SelectedItemActionLabels(
     string Group,
     string CopyToClipboard,
@@ -18,12 +48,7 @@ internal readonly record struct SelectedItemActionLabels(
 {
     internal static SelectedItemActionLabels Create(PanelPathItemKind itemKind)
     {
-        var noun = itemKind switch
-        {
-            PanelPathItemKind.File => "文件",
-            PanelPathItemKind.Folder => "文件夹",
-            _ => "文件(夹)",
-        };
+        var noun = SelectedPathItemPresentation.Create(itemKind).Noun;
         return new SelectedItemActionLabels(
             $"所选{noun}操作",
             $"将所选{noun}复制到剪贴板",

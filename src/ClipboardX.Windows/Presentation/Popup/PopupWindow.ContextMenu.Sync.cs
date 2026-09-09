@@ -96,8 +96,8 @@ public partial class PopupWindow
         var fileExportSubItems = new List<FloatingActionItem>();
         if (policy.ShowPasteAsFile)
         {
-            fileExportSubItems.Add(new("paste_as_file", pasteAsFileText, pasteAsFileHotkey, CommandIconKind.Folder, group: 1, ActivateCtxPasteAsFile, isBatch: isBatch));
-            fileExportSubItems.Add(new("export_to", exportToText, exportToHotkey, CommandIconKind.Folder, group: 1, ActivateCtxExportTo, isBatch: isBatch));
+            fileExportSubItems.Add(new("paste_as_file", pasteAsFileText, pasteAsFileHotkey, CommandIconKind.File, group: 1, ActivateCtxPasteAsFile, isBatch: isBatch));
+            fileExportSubItems.Add(new("export_to", exportToText, exportToHotkey, CommandIconKind.File, group: 1, ActivateCtxExportTo, isBatch: isBatch));
         }
         if (isJson)
         {
@@ -106,7 +106,7 @@ public partial class PopupWindow
 
         if (fileExportSubItems.Count > 1)
         {
-            menuItems.Add(new("file_export_group", UiLanguage.FormatBatch("文件导出", batchCount), null, CommandIconKind.Folder, group: 1, isBatch: isBatch, subItems: fileExportSubItems));
+            menuItems.Add(new("file_export_group", UiLanguage.FormatBatch("文件导出", batchCount), null, CommandIconKind.File, group: 1, isBatch: isBatch, subItems: fileExportSubItems));
         }
         else if (fileExportSubItems.Count == 1)
         {

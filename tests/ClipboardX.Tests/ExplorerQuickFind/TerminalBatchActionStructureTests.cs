@@ -20,8 +20,8 @@ public sealed class TerminalBatchActionStructureTests
         Assert.Contains("public IReadOnlyList<string> GetSelectedFolderPaths()", selectionSource);
         Assert.Contains("\"open_helix\"", selectionSource);
         Assert.Contains("\"open_zed\"", selectionSource);
-        Assert.Contains("UiLanguage.FormatBatch(UiLanguage.T(\"用 Helix 打开\"),", selectionSource);
-        Assert.Contains("UiLanguage.FormatBatch(UiLanguage.T(\"用 Zed 打开\"),", selectionSource);
+        Assert.Contains("UiLanguage.FormatBatch(pathItemPresentation.OpenWithHelix,", selectionSource);
+        Assert.Contains("UiLanguage.FormatBatch(pathItemPresentation.OpenWithZed,", selectionSource);
         Assert.Contains("\"open_rio\"", selectionSource);
         Assert.Contains("\"open_rio_admin\"", selectionSource);
         Assert.Contains("\"codex_resume\"", selectionSource);
@@ -87,8 +87,8 @@ public sealed class TerminalBatchActionStructureTests
         Assert.Contains("internal IReadOnlyList<string> GetSelectedFolderPaths()", source);
         Assert.Contains("\"open_helix\"", source);
         Assert.Contains("\"open_zed\"", source);
-        Assert.Contains("UiLanguage.FormatBatch(UiLanguage.T(\"用 Helix 打开\"),", source);
-        Assert.Contains("UiLanguage.FormatBatch(UiLanguage.T(\"用 Zed 打开\"),", source);
+        Assert.Contains("UiLanguage.FormatBatch(pathItemPresentation.OpenWithHelix,", source);
+        Assert.Contains("UiLanguage.FormatBatch(pathItemPresentation.OpenWithZed,", source);
         Assert.Contains("\"open_rio\"", source);
         Assert.Contains("\"open_rio_admin\"", source);
         Assert.Contains("\"codex_resume\"", source);

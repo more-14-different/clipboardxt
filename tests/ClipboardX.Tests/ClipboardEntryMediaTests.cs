@@ -28,6 +28,7 @@ public sealed class ClipboardEntryMediaTests
     [InlineData(CommandIconKind.Text)]
     [InlineData(CommandIconKind.Image)]
     [InlineData(CommandIconKind.File)]
+    [InlineData(CommandIconKind.FileFolder)]
     [InlineData(CommandIconKind.Filter)]
     public void CommandSvgIcon_RendersAsFrozenImage(CommandIconKind kind)
     {

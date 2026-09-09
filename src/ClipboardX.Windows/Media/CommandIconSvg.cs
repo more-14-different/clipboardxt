@@ -27,6 +27,7 @@ public enum CommandIconKind
     Text,
     Image,
     File,
+    FileFolder,
     Filter,
     Terminal,
 }
@@ -70,6 +71,7 @@ public static class CommandIconSvg
             CommandIconKind.Text => ("#1687E8", TextGlyph),
             CommandIconKind.Image => ("#EC4899", ImageGlyph),
             CommandIconKind.File => ("#1687E8", FileGlyph),
+            CommandIconKind.FileFolder => ("#4F46E5", FileFolderGlyph),
             CommandIconKind.Filter => ("#06A77D", FilterGlyph),
             CommandIconKind.Terminal => ("#10B981", TerminalGlyph),
             _ => ("#64748B", EmptyGlyph),
@@ -113,6 +115,7 @@ public static class CommandIconSvg
     private const string TextGlyph = "<path d=\"M69 70h118M128 70v120M96 190h64\" stroke=\"#fff\" stroke-width=\"18\" stroke-linecap=\"round\"/>";
     private const string ImageGlyph = "<rect x=\"55\" y=\"62\" width=\"146\" height=\"132\" rx=\"15\" fill=\"none\" stroke=\"#fff\" stroke-width=\"15\"/><circle cx=\"101\" cy=\"103\" r=\"14\" fill=\"#fff\"/><path d=\"M70 176l43-44 28 27 20-21 25 38\" fill=\"none\" stroke=\"#fff\" stroke-width=\"15\" stroke-linejoin=\"round\"/>";
     private const string FileGlyph = "<path d=\"M77 53h70l35 35v115H77zM147 53v36h35\" fill=\"none\" stroke=\"#fff\" stroke-width=\"15\" stroke-linejoin=\"round\"/><path d=\"M101 128h57M101 159h57\" stroke=\"#fff\" stroke-width=\"13\" stroke-linecap=\"round\"/>";
+    private const string FileFolderGlyph = "<path d=\"M43 111h68l17 18h78v70H43z\" fill=\"none\" stroke=\"#fff\" stroke-width=\"14\" stroke-linejoin=\"round\"/><path d=\"M82 52h62l31 31v46M144 52v32h31\" fill=\"none\" stroke=\"#fff\" stroke-width=\"14\" stroke-linejoin=\"round\"/><path d=\"M102 101h48\" stroke=\"#fff\" stroke-width=\"12\" stroke-linecap=\"round\"/>";
     private const string FilterGlyph = "<path d=\"M55 66h146l-56 63v57l-34 20v-77z\" fill=\"none\" stroke=\"#fff\" stroke-width=\"16\" stroke-linejoin=\"round\"/>";
     private const string TerminalGlyph = "<path d=\"M68 96l44 32-44 32M132 160h56\" fill=\"none\" stroke=\"#fff\" stroke-width=\"16\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/>";
 }

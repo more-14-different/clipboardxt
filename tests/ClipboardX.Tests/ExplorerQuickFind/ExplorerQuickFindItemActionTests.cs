@@ -27,6 +27,28 @@ public sealed class ExplorerQuickFindItemActionTests : IDisposable
         Assert.Equal(expectedDefaultAction, labels.CopyToClipboard);
     }
 
+    [Theory]
+    [InlineData((int)PanelPathItemKind.File, "文件", CommandIconKind.File, "直接打开文件", "用 Helix 打开文件", "用 Zed 打开文件")]
+    [InlineData((int)PanelPathItemKind.Folder, "文件夹", CommandIconKind.Folder, "直接打开文件夹", "用 Helix 打开文件夹", "用 Zed 打开文件夹")]
+    [InlineData((int)PanelPathItemKind.Mixed, "文件(夹)", CommandIconKind.FileFolder, "直接打开文件(夹)", "用 Helix 打开文件(夹)", "用 Zed 打开文件(夹)")]
+    public void Presentation_AdaptsLabelsAndIconToSelectedItemKind(
+        int itemKind,
+        string expectedNoun,
+        CommandIconKind expectedIcon,
+        string expectedDirectOpen,
+        string expectedOpenWithHelix,
+        string expectedOpenWithZed)
+    {
+        var presentation = SelectedPathItemPresentation.Create(
+            (PanelPathItemKind)itemKind);
+
+        Assert.Equal(expectedNoun, presentation.Noun);
+        Assert.Equal(expectedIcon, presentation.IconKind);
+        Assert.Equal(expectedDirectOpen, presentation.DirectOpen);
+        Assert.Equal(expectedOpenWithHelix, presentation.OpenWithHelix);
+        Assert.Equal(expectedOpenWithZed, presentation.OpenWithZed);
+    }
+
     [Fact]
     public void PrepareSources_CopyKeepsDirectChildrenForShellCollisionSemantics()
     {

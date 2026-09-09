@@ -64,8 +64,9 @@ public partial class FileDialogJumpPickerWindow
         var hasTransferSelection = selectedCount > 0;
         var revealText = UiLanguage.FormatBatch("在资源管理器中定位", folderCount);
 
-        var helixLabel = UiLanguage.FormatBatch(UiLanguage.T("用 Helix 打开"), folderCount);
-        var zedLabel = UiLanguage.FormatBatch(UiLanguage.T("用 Zed 打开"), folderCount);
+        var pathItemPresentation = SelectedPathItemPresentation.Create(PanelPathItemKind.Folder);
+        var helixLabel = UiLanguage.FormatBatch(pathItemPresentation.OpenWithHelix, folderCount);
+        var zedLabel = UiLanguage.FormatBatch(pathItemPresentation.OpenWithZed, folderCount);
         var rioLabel = UiLanguage.FormatBatch("Rio 终端", folderCount);
         var rioAdminLabel = UiLanguage.FormatBatch("Rio 终端 (管理员)", folderCount);
         var codexLabel = UiLanguage.FormatBatch("codext resume", folderCount);
@@ -205,7 +206,7 @@ public partial class FileDialogJumpPickerWindow
                 ]),
 
             // Group 1: 外部流转 / 筛选
-            new("file_transfer_group", UiLanguage.FormatBatch("文件流转", selectedPaths.Count), null, null, group: 1,
+            new("file_transfer_group", UiLanguage.FormatBatch("文件流转", selectedPaths.Count), null, pathItemPresentation.IconKind, group: 1,
                 isVisible: CanRequestFileTransfer,
                 isEnabled: hasTransferSelection,
                 isBatch: isBatchPath,
@@ -215,12 +216,12 @@ public partial class FileDialogJumpPickerWindow
                         () => _ = CopySelectedItemsToClipboardAsync(),
                         isEnabled: hasTransferSelection,
                         isBatch: isBatchPath),
-                    new("copy_to", copyLabel, _settings.ExplorerCopyToHotkeyDisplayName, null, group: 1,
+                    new("copy_to", copyLabel, _settings.ExplorerCopyToHotkeyDisplayName, pathItemPresentation.IconKind, group: 1,
                         () => CtxCopyTo_Click(this, new RoutedEventArgs()),
                         isVisible: CanRequestFileTransfer,
                         isEnabled: hasTransferSelection,
                         isBatch: isBatchPath),
-                    new("move_to", moveLabel, _settings.ExplorerMoveToHotkeyDisplayName, null, group: 1,
+                    new("move_to", moveLabel, _settings.ExplorerMoveToHotkeyDisplayName, pathItemPresentation.IconKind, group: 1,
                         () => CtxMoveTo_Click(this, new RoutedEventArgs()),
                         isVisible: CanRequestFileTransfer,
                         isEnabled: hasTransferSelection,

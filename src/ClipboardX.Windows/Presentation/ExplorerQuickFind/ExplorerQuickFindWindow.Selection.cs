@@ -236,6 +236,7 @@ public partial class ExplorerQuickFindWindow
                 : PanelPathItemKind.Mixed;
         var pasteTextLabels = PanelPathTextMenuLabels.Create(isPaste: true, pathItemKind);
         var copyTextLabels = PanelPathTextMenuLabels.Create(isPaste: false, pathItemKind);
+        var pathItemPresentation = SelectedPathItemPresentation.Create(pathItemKind);
         var itemActionLabels = SelectedItemActionLabels.Create(pathItemKind);
         var canTransferToCurrentFolder = hasTransferSelection
             && !string.IsNullOrWhiteSpace(_currentFolderPath);
@@ -257,8 +258,8 @@ public partial class ExplorerQuickFindWindow
         var removeRecentLabel = UiLanguage.FormatBatch("移除常用记录", recentCount);
         var isBatchRecent = recentCount > 1;
 
-        var helixLabel = UiLanguage.FormatBatch(UiLanguage.T("用 Helix 打开"), selectedCount);
-        var zedLabel = UiLanguage.FormatBatch(UiLanguage.T("用 Zed 打开"), selectedCount);
+        var helixLabel = UiLanguage.FormatBatch(pathItemPresentation.OpenWithHelix, selectedCount);
+        var zedLabel = UiLanguage.FormatBatch(pathItemPresentation.OpenWithZed, selectedCount);
 
         var selectedFolders = GetSelectedFolderPaths();
         var folderCount = selectedFolders.Count;
@@ -274,7 +275,7 @@ public partial class ExplorerQuickFindWindow
 
         var pastePathLabel = UiLanguage.FormatBatch(pasteTextLabels.Group, selectedCount);
         var copyPathLabel = UiLanguage.FormatBatch(copyTextLabels.Group, selectedCount);
-        var openResultLabel = UiLanguage.FormatBatch("直接打开", selectedCount);
+        var openResultLabel = UiLanguage.FormatBatch(pathItemPresentation.DirectOpen, selectedCount);
         var revealResultLabel = UiLanguage.FormatBatch("在资源管理器中定位", selectedCount);
         var copyLabel = UiLanguage.FormatBatch("ClipboardX 复制到…", selectedCount);
         var moveLabel = UiLanguage.FormatBatch("ClipboardX 移动到…", selectedCount);
@@ -320,7 +321,7 @@ public partial class ExplorerQuickFindWindow
                 id: "open_result_group",
                 text: openResultLabel,
                 group: 0,
-                iconKind: CommandIconKind.File,
+                iconKind: pathItemPresentation.IconKind,
                 isEnabled: hasSelection,
                 isBatch: isBatchSelection,
                 subItems:
@@ -329,7 +330,7 @@ public partial class ExplorerQuickFindWindow
                         id: "open_result",
                         text: openResultLabel,
                         group: 0,
-                        iconKind: CommandIconKind.File,
+                        iconKind: pathItemPresentation.IconKind,
                         gesture: _isExplicitPathPickerMode ? "Ctrl+Enter" : "Enter",
                         isEnabled: hasSelection,
                         isBatch: isBatchSelection,
@@ -497,6 +498,7 @@ public partial class ExplorerQuickFindWindow
                 id: "file_transfer_group",
                 text: UiLanguage.FormatBatch("文件流转", selectedCount),
                 group: 1,
+                iconKind: pathItemPresentation.IconKind,
                 isEnabled: hasTransferSelection,
                 isBatch: isBatchSelection,
                 subItems:
@@ -505,6 +507,7 @@ public partial class ExplorerQuickFindWindow
                         id: "copy_to",
                         text: copyLabel,
                         gesture: copyGesture,
+                        iconKind: pathItemPresentation.IconKind,
                         isEnabled: hasTransferSelection,
                         isBatch: isBatchSelection,
                         action: () => RequestFileTransfer(ShellFileTransferOperation.Copy)),
@@ -512,6 +515,7 @@ public partial class ExplorerQuickFindWindow
                         id: "move_to",
                         text: moveLabel,
                         gesture: moveGesture,
+                        iconKind: pathItemPresentation.IconKind,
                         isEnabled: hasTransferSelection,
                         isBatch: isBatchSelection,
                         action: () => RequestFileTransfer(ShellFileTransferOperation.Move))
