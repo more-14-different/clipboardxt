@@ -67,6 +67,8 @@ public partial class FloatingActionMenuView : UserControl
 
     public IReadOnlyList<FloatingActionItem> CurrentItems => _currentItems;
 
+    internal double StableSubMenuWidth => _subMenuView?.Width ?? double.NaN;
+
     public FloatingActionMenuView()
     {
         InitializeComponent();
@@ -286,6 +288,28 @@ public partial class FloatingActionMenuView : UserControl
         }
     }
 
+    private void UpdateStableSubMenuWidth(IReadOnlyList<FloatingActionItem> visibleItems)
+    {
+        if (_subMenuView == null) return;
+
+        var allVisibleSubItems = visibleItems
+            .Where(item => item.SubItems != null)
+            .SelectMany(item => item.SubItems!)
+            .Where(item => item.IsVisible)
+            .ToList();
+        if (allVisibleSubItems.Count == 0) return;
+
+        // Measure every submenu row together so all second-level menus opened from this
+        // action menu use the same width. Without an explicit width, left-side placement
+        // moves by the content-width delta while right-side placement keeps a fixed left edge.
+        _subMenuView.ClearValue(WidthProperty);
+        _subMenuView.SetItems(allVisibleSubItems);
+        _subMenuView.InvalidateMeasure();
+        _subMenuView.Measure(new System.Windows.Size(double.PositiveInfinity, double.PositiveInfinity));
+
+        _subMenuView.Width = Math.Max(1, _subMenuView.DesiredSize.Width);
+    }
+
     internal void CloseSubMenuAndParent()
     {
         CloseSubMenu();
@@ -320,6 +344,7 @@ public partial class FloatingActionMenuView : UserControl
         if (!IsSubMenu && hasAnySubItems)
         {
             EnsureSubMenu();
+            UpdateStableSubMenuWidth(visibleItems);
         }
 
         var groups = visibleItems

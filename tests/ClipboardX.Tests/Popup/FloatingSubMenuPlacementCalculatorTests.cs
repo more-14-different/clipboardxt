@@ -100,4 +100,34 @@ public sealed class FloatingSubMenuPlacementCalculatorTests
         Assert.Equal(358, placement.Bounds.Left);
         Assert.Equal(598, placement.Bounds.Right);
     }
+
+    [Fact]
+    public void Place_WithStableWidth_KeepsBothSideCoordinatesStableAcrossSubMenus()
+    {
+        var workArea = new FloatingItemPopupPlacementCalculator.RectD(0, 0, 1920, 1080);
+        var rowBounds = new FloatingItemPopupPlacementCalculator.RectD(600, 260, 300, 32);
+        var level1Bounds = new FloatingItemPopupPlacementCalculator.RectD(600, 200, 300, 400);
+        var shortSize = new FloatingItemPopupPlacementCalculator.SizeD(340, 80);
+        var tallSize = new FloatingItemPopupPlacementCalculator.SizeD(340, 180);
+
+        var rightShort = FloatingSubMenuPlacementCalculator.Place(
+            workArea, rowBounds, level1Bounds, shortSize,
+            FloatingItemPopupPlacementCalculator.PopupSide.Right);
+        var rightTall = FloatingSubMenuPlacementCalculator.Place(
+            workArea, rowBounds, level1Bounds, tallSize,
+            FloatingItemPopupPlacementCalculator.PopupSide.Right);
+        var leftShort = FloatingSubMenuPlacementCalculator.Place(
+            workArea, rowBounds, level1Bounds, shortSize,
+            FloatingItemPopupPlacementCalculator.PopupSide.Left);
+        var leftTall = FloatingSubMenuPlacementCalculator.Place(
+            workArea, rowBounds, level1Bounds, tallSize,
+            FloatingItemPopupPlacementCalculator.PopupSide.Left);
+
+        Assert.Equal(902, rightShort.Bounds.Left);
+        Assert.Equal(rightShort.Bounds.Left, rightTall.Bounds.Left);
+        Assert.Equal(258, leftShort.Bounds.Left);
+        Assert.Equal(leftShort.Bounds.Left, leftTall.Bounds.Left);
+        Assert.Equal(598, leftShort.Bounds.Right);
+        Assert.Equal(leftShort.Bounds.Right, leftTall.Bounds.Right);
+    }
 }

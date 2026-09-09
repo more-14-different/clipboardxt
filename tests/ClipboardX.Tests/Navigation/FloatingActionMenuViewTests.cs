@@ -209,6 +209,37 @@ public sealed class FloatingActionMenuViewTests
         });
     }
 
+    [Fact]
+    public void SetItems_MultipleSubMenus_UsesOneStableWidthForEverySubMenu()
+    {
+        RunInSta(() =>
+        {
+            var menu = new FloatingActionMenuView { MinMenuWidth = 200 };
+            menu.SetItems(new[]
+            {
+                new FloatingActionItem("short_parent", "Short", subItems: new[]
+                {
+                    new FloatingActionItem("short", "Short", gesture: "Alt+S")
+                }),
+                new FloatingActionItem("long_parent", "Long", subItems: new[]
+                {
+                    new FloatingActionItem(
+                        "long",
+                        "agy --dangerously-skip-permissions (Administrator)",
+                        gesture: "Alt+Shift+A")
+                })
+            });
+
+            Assert.False(double.IsNaN(menu.StableSubMenuWidth));
+            Assert.True(menu.StableSubMenuWidth > menu.MinMenuWidth);
+
+            var measuredWidth = menu.StableSubMenuWidth;
+            menu.Measure(new System.Windows.Size(double.PositiveInfinity, double.PositiveInfinity));
+
+            Assert.Equal(measuredWidth, menu.StableSubMenuWidth);
+        });
+    }
+
     private static void RunInSta(Action action)
     {
         Exception? error = null;

@@ -123,12 +123,6 @@ internal static class FloatingSubMenuPositioner
     {
         var state = NativePositionStates.GetValue(popup, static _ => new NativePositionState());
         var version = unchecked(++state.Version);
-        if (popup.IsOpen && TryApplyNativePositionAndZOrder(popup, bounds, toDevice))
-        {
-            QueueNativePositionReassertion(popup, anchor, bounds, toDevice, state, version);
-            return;
-        }
-
         var offset = new Point(
             bounds.Left - anchorScreenTopLeft.X,
             bounds.Top - anchorScreenTopLeft.Y);
@@ -140,7 +134,10 @@ internal static class FloatingSubMenuPositioner
         ];
 
         if (popup.IsOpen)
+        {
+            TryApplyNativePositionAndZOrder(popup, bounds, toDevice);
             QueueNativePositionReassertion(popup, anchor, bounds, toDevice, state, version);
+        }
     }
 
     private static void QueueNativePositionReassertion(
