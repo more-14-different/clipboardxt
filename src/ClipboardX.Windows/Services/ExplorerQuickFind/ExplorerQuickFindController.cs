@@ -21,6 +21,7 @@ public sealed partial class ExplorerQuickFindController : IDisposable
     private readonly AppSettings _settings;
     private readonly Func<bool>? _hasOtherClipboardXPanel;
     private readonly Action<ShellFileTransferOperation, IReadOnlyList<string>>? _fileTransferRequested;
+    private readonly Func<string, IntPtr, Task>? _standalonePasteRequested;
     private readonly ExplorerQuickFindDataStore _itemData;
     private readonly ConsumedKeyReleaseTracker _consumedKeyReleases = new();
     private ExplorerQuickFindForegroundContext _foregroundContext = ExplorerQuickFindForegroundContext.Empty;
@@ -36,6 +37,8 @@ public sealed partial class ExplorerQuickFindController : IDisposable
     private bool _session;
     private IntPtr _sessionExplorerFrame;
     private IntPtr _explicitSessionHostRoot;
+    private IntPtr _explicitSessionInteractionTarget;
+    private volatile bool _isExplicitSession;
     private string _sessionFolderPath = "";
     private string _sessionFolderDisplay = "";
     private ExplorerQuickFindFilterMode _itemFilter;
@@ -73,12 +76,14 @@ public sealed partial class ExplorerQuickFindController : IDisposable
         Dispatcher dispatcher,
         AppSettings settings,
         Func<bool>? hasOtherClipboardXPanel,
-        Action<ShellFileTransferOperation, IReadOnlyList<string>>? fileTransferRequested = null)
+        Action<ShellFileTransferOperation, IReadOnlyList<string>>? fileTransferRequested = null,
+        Func<string, IntPtr, Task>? standalonePasteRequested = null)
     {
         _dispatcher = dispatcher;
         _settings = settings;
         _hasOtherClipboardXPanel = hasOtherClipboardXPanel;
         _fileTransferRequested = fileTransferRequested;
+        _standalonePasteRequested = standalonePasteRequested;
         _itemData = new ExplorerQuickFindDataStore();
     }
 

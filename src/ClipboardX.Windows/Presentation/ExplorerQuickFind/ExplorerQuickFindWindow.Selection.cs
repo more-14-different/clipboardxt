@@ -230,11 +230,6 @@ public partial class ExplorerQuickFindWindow
         var moveGesture = _settings?.ExplorerMoveToHotkeyDisplayName ?? "Ctrl+Alt+M";
         var favGesture = _settings?.FileJumpFavoriteHotkeyDisplayName ?? "Ctrl+D";
         var removeRecentGesture = _settings?.FileJumpRemoveRecentHotkeyDisplayName ?? "Delete";
-        var activateBaseLabel = _settings?.ExplorerQuickFindOpenMode == "DirectOpen"
-            ? "↗ 直接打开"
-            : "⌖ 在资源管理器中定位";
-        var activateLabel = UiLanguage.FormatBatch(activateBaseLabel, selectedCount);
-
         var shouldFavorite = selectedItems.Any(i => !i.IsFavorite);
         var favBaseText = shouldFavorite ? "加入收藏" : "移除收藏";
         var favCount = shouldFavorite
@@ -263,31 +258,53 @@ public partial class ExplorerQuickFindWindow
         var agyLabel = UiLanguage.FormatBatch("agy --dangerously-skip-permissions", folderCount);
         var agyAdminLabel = UiLanguage.FormatBatch("agy --dangerously-skip-permissions (管理员)", folderCount);
 
-        var openResultLabel = UiLanguage.FormatBatch("直接打开（默认方式）", selectedCount);
+        var pasteQuotedPathLabel = UiLanguage.FormatBatch("粘贴带引号的完整路径", selectedCount);
+        var openResultLabel = UiLanguage.FormatBatch("直接打开", selectedCount);
+        var revealResultLabel = UiLanguage.FormatBatch("在资源管理器中定位", selectedCount);
         var copyLabel = UiLanguage.FormatBatch("ClipboardX 复制到…", selectedCount);
         var moveLabel = UiLanguage.FormatBatch("ClipboardX 移动到…", selectedCount);
 
         var items = new List<FloatingActionItem>
         {
-            // Group 0: Primary open actions
+            // Group 0: Primary path/open actions
             new(
-                id: "open_result",
+                id: "paste_quoted_path",
+                text: pasteQuotedPathLabel,
+                group: 0,
+                iconKind: CommandIconKind.Paste,
+                gesture: "Enter",
+                isVisible: _isExplicitPathPickerMode,
+                isEnabled: hasSelection,
+                isBatch: isBatchSelection,
+                action: ExecutePasteQuotedPath),
+            new(
+                id: "open_result_group",
                 text: openResultLabel,
                 group: 0,
                 iconKind: CommandIconKind.File,
-                gesture: "Enter",
                 isEnabled: hasSelection,
                 isBatch: isBatchSelection,
-                action: ExecuteOpenResult),
-            new(
-                id: "activate_result",
-                text: activateLabel,
-                group: 0,
-                iconKind: CommandIconKind.Folder,
-                gesture: "Ctrl+Enter",
-                isEnabled: hasSelection,
-                isBatch: isBatchSelection,
-                action: ExecuteActivateResult),
+                subItems:
+                [
+                    new(
+                        id: "open_result",
+                        text: openResultLabel,
+                        group: 0,
+                        iconKind: CommandIconKind.File,
+                        gesture: _isExplicitPathPickerMode ? "Ctrl+Enter" : "Enter",
+                        isEnabled: hasSelection,
+                        isBatch: isBatchSelection,
+                        action: ExecuteOpenResult),
+                    new(
+                        id: "reveal_result",
+                        text: revealResultLabel,
+                        group: 0,
+                        iconKind: CommandIconKind.Folder,
+                        gesture: "Alt+E",
+                        isEnabled: hasSelection,
+                        isBatch: isBatchSelection,
+                        action: ExecuteActivateResult)
+                ]),
             new(
                 id: "open_editor_group",
                 text: zedLabel,
@@ -558,6 +575,13 @@ public partial class ExplorerQuickFindWindow
         var paths = GetSelectedFullPaths();
         if (paths.Count > 0)
             ItemDefaultOpenRequested?.Invoke(paths);
+    }
+
+    private void ExecutePasteQuotedPath()
+    {
+        var paths = GetSelectedFullPaths();
+        if (paths.Count > 0)
+            QuotedPathPasteRequested?.Invoke(paths);
     }
 
     internal void RequestFileTransfer(ShellFileTransferOperation operation)

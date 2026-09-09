@@ -30,6 +30,7 @@ public partial class ExplorerQuickFindWindow : FloatingOverlayWindowBase
     private readonly SelectionCursorController _selectionCursor = new();
     private QuickFindResultItem? _selectionOutlineFocusItem;
     private QuickFindResultItem? _hitFocusItem;
+    private bool _isExplicitPathPickerMode;
     private FloatingActionMenuController? _actionMenuController;
     internal FloatingActionMenuController ActionMenuController =>
         ResultActionMenuView?.Controller ?? (_actionMenuController ??= new(ResultActionPopup));
@@ -70,6 +71,7 @@ public partial class ExplorerQuickFindWindow : FloatingOverlayWindowBase
 
     /// <summary>用户在列表中点击了某项，携带完整路径。</summary>
     public event Action<string>? ItemActivated;
+    public event Action<IReadOnlyList<string>>? QuotedPathPasteRequested;
     public event Action<IReadOnlyList<string>>? ItemDefaultOpenRequested;
     public event Action<IReadOnlyList<string>>? ItemRevealRequested;
     public event Action<IReadOnlyList<string>>? OpenRioRequested;
@@ -95,6 +97,13 @@ public partial class ExplorerQuickFindWindow : FloatingOverlayWindowBase
     internal void SetFilterMode(int mode) =>
         QuickFindFilterTabs.SelectedIndex = Math.Clamp(mode, 0, 2);
 
+    internal void SetExplicitPathPickerMode(bool value)
+    {
+        _isExplicitPathPickerMode = value;
+        UpdatePrimaryHints(_settings);
+        QueueAuxiliaryPopupSync();
+    }
+
     private void QuickFindFilterTabs_SelectionChanged(object sender, SelectionChangedEventArgs e)
     {
         if (!IsLoaded) return;
@@ -106,16 +115,26 @@ public partial class ExplorerQuickFindWindow : FloatingOverlayWindowBase
         var favKey = settings?.FileJumpFavoriteHotkeyDisplayName ?? "Ctrl+D";
         var copyKey = settings?.ExplorerCopyToHotkeyDisplayName ?? "Ctrl+Alt+D";
         var moveKey = settings?.ExplorerMoveToHotkeyDisplayName ?? "Ctrl+Alt+M";
-        QuickFindPrimaryHints.ItemsSource = new[]
+        var primaryAction = _isExplicitPathPickerMode
+            ? new PanelHintItem("Enter / Click", "粘贴路径", "把带双引号的完整路径粘贴回打开面板前的原窗口。", PanelHintTone.Transfer)
+            : new PanelHintItem("Enter / Click", "打开", "使用系统默认方式直接打开当前项。", PanelHintTone.Action);
+        var hints = new List<PanelHintItem>
         {
             new PanelHintItem("输入", "筛选", "筛选当前路径，并按需补充全盘结果。", PanelHintTone.Search),
-            new PanelHintItem("Enter / Click", "打开", "使用系统默认方式直接打开当前项。", PanelHintTone.Action),
-            new PanelHintItem("Ctrl+Enter", "定位", "在资源管理器中定位当前项。", PanelHintTone.Action),
+            primaryAction,
+        };
+        if (_isExplicitPathPickerMode)
+        {
+            hints.Add(new PanelHintItem("Ctrl+Enter", "直接打开", "使用系统默认方式直接打开当前项。", PanelHintTone.Action));
+        }
+        hints.AddRange([
+            new PanelHintItem("Alt+E", "资源管理器定位", "打开所在文件夹并选中当前项。", PanelHintTone.Action),
             new PanelHintItem(favKey, "收藏", "收藏或取消收藏当前条目；多选时批量切换。", PanelHintTone.Action),
             new PanelHintItem("Alt+H / Z", "Helix / Zed", "使用 Helix 或 Zed 打开当前项。", PanelHintTone.Action),
             new PanelHintItem("Ctrl/Shift+Click", "多选", "切换单项或连续选择多个文件与文件夹。", PanelHintTone.Navigation),
             new PanelHintItem($"{copyKey} / {moveKey}", "复制 / 移动", "将完整选区送入目标目录面板。", PanelHintTone.Transfer),
             new PanelHintItem("Ctrl+1～9", "直达", "直接定位列表前九项。", PanelHintTone.Navigation),
-        };
+        ]);
+        QuickFindPrimaryHints.ItemsSource = hints;
     }
 }

@@ -69,6 +69,10 @@ public sealed partial class ExplorerQuickFindController : IDisposable
         _explicitSessionHostRoot = interactionTarget != IntPtr.Zero && Win32.IsWindow(interactionTarget)
             ? Win32.GetAncestor(interactionTarget, Win32.GA_ROOT)
             : IntPtr.Zero;
+        _explicitSessionInteractionTarget = interactionTarget != IntPtr.Zero && Win32.IsWindow(interactionTarget)
+            ? interactionTarget
+            : _explicitSessionHostRoot;
+        _isExplicitSession = true;
 
         var rememberedQuery = _settings.RememberPanelOperationState
             ? _settings.PanelOperationStates.ExplorerQuickFindQuery
@@ -95,9 +99,10 @@ public sealed partial class ExplorerQuickFindController : IDisposable
         }
 
         EnsureWindow();
+        _window!.SetExplicitPathPickerMode(true);
         _window!.SetFilterMode((int)_itemFilter);
         _window.SetQueryText(_sessionFolderDisplay, _typing, TypingHighlightNeedle(_typing));
-        _window.PositionNearExplorer(_explicitSessionHostRoot);
+        _window.PositionNearCursor();
         ScheduleQuery();
         LogDiag($"快捷键/文件夹面板启动会话 folder={_sessionFolderPath} host=0x{_explicitSessionHostRoot:X}");
     }
@@ -147,6 +152,8 @@ public sealed partial class ExplorerQuickFindController : IDisposable
         _session = true;
         Volatile.Write(ref _sessionInitializationDeadlineTick, 0);
         _explicitSessionHostRoot = IntPtr.Zero;
+        _explicitSessionInteractionTarget = IntPtr.Zero;
+        _isExplicitSession = false;
         _sessionExplorerFrame = frame;
         if (string.IsNullOrEmpty(folder))
         {
@@ -188,6 +195,7 @@ public sealed partial class ExplorerQuickFindController : IDisposable
         }
 
         EnsureWindow();
+        _window!.SetExplicitPathPickerMode(false);
         _window!.SetQueryText(_sessionFolderDisplay, _typing, TypingHighlightNeedle(_typing));
         _window!.PositionNearExplorer(_sessionExplorerFrame);
         ScheduleQuery();
@@ -214,7 +222,10 @@ public sealed partial class ExplorerQuickFindController : IDisposable
                 return;
 
             case Win32.VK_RETURN:
-                OpenSelectedWithDefaultApp();
+                if (_isExplicitSession)
+                    PasteSelectedQuotedPaths();
+                else
+                    OpenSelectedWithDefaultApp();
                 return;
 
             case Win32.VK_UP:
@@ -296,6 +307,7 @@ public sealed partial class ExplorerQuickFindController : IDisposable
         _window.SetFilterMode((int)_itemFilter);
         _window.UserClosed += OnWindowClosed;
         _window.ItemActivated += OnItemActivated;
+        _window.QuotedPathPasteRequested += OnQuotedPathPasteRequested;
         _window.ItemDefaultOpenRequested += OnItemDefaultOpenRequested;
         _window.ItemRevealRequested += OnItemRevealRequested;
         _window.OpenRioRequested += OnOpenRioRequested;
@@ -319,6 +331,7 @@ public sealed partial class ExplorerQuickFindController : IDisposable
         {
             w.UserClosed -= OnWindowClosed;
             w.ItemActivated -= OnItemActivated;
+            w.QuotedPathPasteRequested -= OnQuotedPathPasteRequested;
             w.ItemDefaultOpenRequested -= OnItemDefaultOpenRequested;
             w.ItemRevealRequested -= OnItemRevealRequested;
             w.OpenRioRequested -= OnOpenRioRequested;
@@ -340,7 +353,43 @@ public sealed partial class ExplorerQuickFindController : IDisposable
         ResetSessionState();
     }
 
-    private void OnItemActivated(string fullPath) => OnItemDefaultOpenRequested(fullPath);
+    private void OnItemActivated(string fullPath)
+    {
+        if (_isExplicitSession)
+            PasteQuotedPaths([fullPath]);
+        else
+            OnItemDefaultOpenRequested(fullPath);
+    }
+
+    private void OnQuotedPathPasteRequested(IReadOnlyList<string> paths) =>
+        PasteQuotedPaths(paths);
+
+    private void PasteSelectedQuotedPaths()
+    {
+        var paths = _window?.GetSelectedFullPaths();
+        if (paths != null && paths.Count > 0)
+            PasteQuotedPaths(paths);
+    }
+
+    private void PasteQuotedPaths(IReadOnlyList<string> paths)
+    {
+        if (!_isExplicitSession || paths == null || paths.Count == 0) return;
+        var text = FormatQuotedPaths(paths);
+        if (text.Length == 0) return;
+
+        foreach (var path in paths)
+            _itemData.RecordUse(path);
+        var target = _explicitSessionInteractionTarget;
+        EndSession(rememberQuery: false);
+        if (_standalonePasteRequested != null && target != IntPtr.Zero)
+            _ = _standalonePasteRequested(text, target);
+    }
+
+    internal static string FormatQuotedPaths(IEnumerable<string> paths) =>
+        string.Join(
+            Environment.NewLine,
+            paths.Where(path => !string.IsNullOrWhiteSpace(path))
+                .Select(path => $"\"{path}\""));
 
     private void OnItemDefaultOpenRequested(string path)
     {
@@ -358,15 +407,8 @@ public sealed partial class ExplorerQuickFindController : IDisposable
         _ = Task.Run(() =>
         {
             foreach (var p in paths)
-                NavigateAndSelect(frame, p, _settings.ExplorerQuickFindOpenMode);
+                NavigateAndSelect(frame, p, "Explorer");
         });
-    }
-
-    private void RevealSelectedInFolder()
-    {
-        var paths = _window?.GetSelectedFullPaths();
-        if (paths != null && paths.Count > 0)
-            OnItemRevealRequested(paths);
     }
 
     private void OnItemDefaultOpenRequested(IReadOnlyList<string> paths)
@@ -633,6 +675,8 @@ public sealed partial class ExplorerQuickFindController : IDisposable
         Volatile.Write(ref _sessionInitializationDeadlineTick, 0);
         _sessionExplorerFrame = IntPtr.Zero;
         _explicitSessionHostRoot = IntPtr.Zero;
+        _explicitSessionInteractionTarget = IntPtr.Zero;
+        _isExplicitSession = false;
         _sessionFolderPath = "";
         _sessionFolderDisplay = "";
         _searchEditor.Reset();

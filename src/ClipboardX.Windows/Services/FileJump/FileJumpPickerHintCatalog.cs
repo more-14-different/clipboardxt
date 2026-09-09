@@ -74,6 +74,14 @@ internal static class FileJumpPickerHintCatalog
 
         primaryHints.Add(commitHint);
         primaryHints.Add(transferHint);
+        if (!context.IsTargetFolderMode)
+        {
+            primaryHints.Add(new PanelHintItem(
+                "Alt+E",
+                "资源管理器定位",
+                "打开所在文件夹并选中当前文件夹。",
+                PanelHintTone.Action));
+        }
 
         PanelHintItem? numberHint = null;
         if (!context.IsStandaloneMode)

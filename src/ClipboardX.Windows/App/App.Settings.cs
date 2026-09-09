@@ -184,7 +184,9 @@ public partial class App
                     operation,
                     paths,
                     result => sourceController?.ApplyFileTransferResult(operation, result));
-            });
+            },
+            (text, targetWindow) => _popup?.FileJumpStandalonePasteAsync(text, targetWindow)
+                ?? Task.CompletedTask);
         _popup?.ConfigureExplorerQuickFindInterop(
             () => _explorerQuickFind?.HasVisibleSession == true,
             text => _explorerQuickFind?.TryInsertClipboardText(text) == true,

@@ -34,6 +34,7 @@ internal static class FileJumpPickerKeyCommandResolver
         OpenCodexResumeAdmin,
         OpenAgy,
         OpenAgyAdmin,
+        RevealInExplorer,
     }
 
     internal readonly record struct Context(
@@ -92,6 +93,8 @@ internal static class FileJumpPickerKeyCommandResolver
                     return new Command(CommandKind.OpenCodexResume);
                 if (key == 0x41) // Alt+A: Agy
                     return new Command(CommandKind.OpenAgy);
+                if (key == 0x45) // Alt+E: reveal in Explorer
+                    return new Command(CommandKind.RevealInExplorer);
             }
             else
             {

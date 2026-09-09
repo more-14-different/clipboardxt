@@ -259,17 +259,19 @@ public sealed class ExplorerQuickFindHookLifecycleStructureTests
     }
 
     [Fact]
-    public void EnterAndCtrlEnter_RoutesToOpenAndRevealRespectively()
+    public void EnterAndCtrlEnter_HaveIndependentExplicitAndTypingSessionBehavior()
     {
         var hookSource = ReadControllerPartialSource("ExplorerQuickFindController.Hooks.cs");
         var sessionSource = ReadControllerPartialSource("ExplorerQuickFindController.Session.cs");
 
         Assert.Contains("ctrl && !alt && !win && kb.vkCode == Win32.VK_RETURN", hookSource);
-        Assert.Contains("_dispatcher.BeginInvoke(RevealSelectedInFolder);", hookSource);
+        Assert.Contains("if (_isExplicitSession)", hookSource);
+        Assert.Contains("_dispatcher.BeginInvoke(OpenSelectedWithDefaultApp);", hookSource);
 
         var returnCase = sessionSource.IndexOf("case Win32.VK_RETURN:", StringComparison.Ordinal);
         Assert.True(returnCase >= 0);
-        var returnSection = sessionSource[returnCase..(returnCase + 120)];
+        var returnSection = sessionSource[returnCase..(returnCase + 220)];
+        Assert.Contains("PasteSelectedQuotedPaths();", returnSection);
         Assert.Contains("OpenSelectedWithDefaultApp();", returnSection);
     }
 

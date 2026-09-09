@@ -32,6 +32,7 @@ public sealed class FileJumpPickerHintCatalogTests
         Assert.Equal("Enter / Click", hints.PrimaryHints[0].Key);
         Assert.Equal("打开", hints.PrimaryHints[1].Label);
         Assert.Equal("Ctrl+Enter / Ctrl+Click", hints.PrimaryHints[1].Key);
+        Assert.Contains(hints.PrimaryHints, item => item is { Key: "Alt+E", Label: "资源管理器定位" });
         Assert.DoesNotContain(hints.PrimaryHints, item => item.Label == "数字直达");
         Assert.Equal("打开文件夹，或把完整路径送回原窗口。", hints.Subtitle);
     }
@@ -48,6 +49,7 @@ public sealed class FileJumpPickerHintCatalogTests
         Assert.Equal("Enter / Click", hints.PrimaryHints[0].Key);
         Assert.Equal("切换目录", hints.PrimaryHints[1].Label);
         Assert.Equal("Ctrl+Enter / Ctrl+Click", hints.PrimaryHints[1].Key);
+        Assert.Contains(hints.PrimaryHints, item => item is { Key: "Alt+E", Label: "资源管理器定位" });
         Assert.Contains(hints.PrimaryHints, item => item.Label == "数字直达");
         Assert.Equal(5, hints.Sections.Count);
         Assert.Equal(new[] { "选择", "范围标签", "收藏", "详情", "返回 / 关闭" },

@@ -62,6 +62,7 @@ public partial class FileDialogJumpPickerWindow
         var transferBaseText = _isStandaloneMode ? "粘贴路径" : "复制路径";
         var transferText = UiLanguage.FormatBatch(transferBaseText, selectedCount);
         var hasTransferSelection = selectedCount > 0;
+        var revealText = UiLanguage.FormatBatch("在资源管理器中定位", folderCount);
 
         var helixLabel = UiLanguage.FormatBatch(UiLanguage.T("用 Helix 打开"), folderCount);
         var zedLabel = UiLanguage.FormatBatch(UiLanguage.T("用 Zed 打开"), folderCount);
@@ -85,10 +86,26 @@ public partial class FileDialogJumpPickerWindow
                 isVisible: !IsTargetFolderMode,
                 isEnabled: row != null,
                 isBatch: isBatchPath),
-            new("commit", commitText, IsTargetFolderMode ? "Enter" : "Ctrl+Enter", CommandIconKind.Folder, group: 0,
+            new("commit", commitText, "Enter", CommandIconKind.Folder, group: 0,
                 () => CtxCommitSelection_Click(this, new RoutedEventArgs()),
+                isVisible: IsTargetFolderMode,
                 isEnabled: row != null,
                 isBatch: isBatchCommit),
+            new("open_folder_group", commitText, null, CommandIconKind.Folder, group: 0,
+                isVisible: !IsTargetFolderMode,
+                isEnabled: row != null,
+                isBatch: isBatchCommit,
+                subItems:
+                [
+                    new("commit", commitText, "Ctrl+Enter", CommandIconKind.Folder, group: 0,
+                        () => CtxCommitSelection_Click(this, new RoutedEventArgs()),
+                        isEnabled: row != null,
+                        isBatch: isBatchCommit),
+                    new("reveal_in_explorer", revealText, "Alt+E", CommandIconKind.Folder, group: 0,
+                        ExecuteRevealInExplorer,
+                        isEnabled: hasFolderSelection,
+                        isBatch: isBatchFolder)
+                ]),
             new("open_editor_group", zedLabel, null, CommandIconKind.Edit, group: 0,
                 isVisible: !IsTargetFolderMode && hasFolderSelection,
                 isEnabled: hasFolderSelection,
@@ -270,6 +287,21 @@ public partial class FileDialogJumpPickerWindow
         }
         if (GetFocusedRow() is { } row)
             CommitSelection(row.Path, pasteText: true);
+    }
+
+    private void ExecuteRevealInExplorer()
+    {
+        if (IsTargetFolderMode) return;
+        FlushPendingSearchRefresh();
+        var paths = GetSelectedFolderPaths();
+        if (paths.Count == 0) return;
+
+        foreach (var path in paths)
+        {
+            if (ExplorerRevealLauncher.TryReveal(path))
+                _settings.RecordRecentFolderUse(path);
+        }
+        Close();
     }
 
     private void ExecuteOpenHelix()

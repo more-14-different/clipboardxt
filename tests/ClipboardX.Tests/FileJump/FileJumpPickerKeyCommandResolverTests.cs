@@ -39,6 +39,7 @@ public sealed class FileJumpPickerKeyCommandResolverTests
     [InlineData(0x52u, (int)CommandKind.OpenRio)]
     [InlineData(0x43u, (int)CommandKind.OpenCodexResume)]
     [InlineData(0x41u, (int)CommandKind.OpenAgy)]
+    [InlineData(0x45u, (int)CommandKind.RevealInExplorer)]
     public void Resolve_MapsAltKeysToExternalEditorAndTerminalCommands(uint key, int expected)
     {
         var command = Resolve(CreateContext(key, alt: true));

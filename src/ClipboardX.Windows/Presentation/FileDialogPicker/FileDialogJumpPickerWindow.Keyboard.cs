@@ -160,6 +160,9 @@ public partial class FileDialogJumpPickerWindow
             case KeyCommandKind.OpenAgyAdmin:
                 ExecuteOpenAgyAdmin();
                 break;
+            case KeyCommandKind.RevealInExplorer:
+                ExecuteRevealInExplorer();
+                break;
         }
     }
 
