@@ -271,7 +271,7 @@ public sealed class ExplorerQuickFindHookLifecycleStructureTests
         var returnCase = sessionSource.IndexOf("case Win32.VK_RETURN:", StringComparison.Ordinal);
         Assert.True(returnCase >= 0);
         var returnSection = sessionSource[returnCase..(returnCase + 220)];
-        Assert.Contains("PasteSelectedQuotedPaths();", returnSection);
+        Assert.Contains("PasteSelectedPaths(PanelPathTextFormat.FullPath);", returnSection);
         Assert.Contains("OpenSelectedWithDefaultApp();", returnSection);
     }
 

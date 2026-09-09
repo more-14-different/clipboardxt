@@ -35,7 +35,8 @@ public sealed class TerminalBatchActionStructureTests
 
         Assert.Contains("gesture: \"Alt+R\"", selectionSource);
         Assert.Contains("gesture: \"Alt+Shift+R\"", selectionSource);
-        Assert.Contains("gesture: \"Alt+C\"", selectionSource);
+        Assert.Contains("gesture: _isExplicitPathPickerMode ? \"Alt+C\" : null", selectionSource);
+        Assert.Contains("quotedGesture: \"Alt+C\"", selectionSource);
         Assert.Contains("gesture: \"Alt+Shift+C\"", selectionSource);
         Assert.Contains("gesture: \"Alt+A\"", selectionSource);
         Assert.Contains("gesture: \"Alt+Shift+A\"", selectionSource);
@@ -164,7 +165,8 @@ public sealed class TerminalBatchActionStructureTests
         Assert.DoesNotContain("_settings.RecordRecentFolderUse(path);\n            FileTransferRequested?.Invoke(operation, paths);", fileJumpSelection);
         Assert.Contains("FileTransferRequested?.Invoke(operation, paths);", fileJumpSelection);
         Assert.Contains("_settings.RecordRecentFolderUse(row.Path);\n        ExplorerQuickFindRequested?.Invoke", fileJumpSelection);
-        Assert.Contains("CommitNavigateKeepOpen(combined, pasteText: true, recordUse: false);", fileJumpActions);
+        Assert.Contains("PanelPathTextFormatter.Format(selectedPaths, format);", fileJumpActions);
+        Assert.Contains("CommitNavigateKeepOpen(text, pasteText: true, recordUse: false);", fileJumpActions);
     }
 
     private static string FindRepositoryRoot()

@@ -71,7 +71,8 @@ public partial class ExplorerQuickFindWindow : FloatingOverlayWindowBase
 
     /// <summary>用户在列表中点击了某项，携带完整路径。</summary>
     public event Action<string>? ItemActivated;
-    public event Action<IReadOnlyList<string>>? QuotedPathPasteRequested;
+    internal event Action<IReadOnlyList<string>, PanelPathTextFormat>? PathPasteRequested;
+    internal event Action<IReadOnlyList<string>, PanelPathTextFormat>? PathCopyRequested;
     public event Action<IReadOnlyList<string>>? ItemDefaultOpenRequested;
     public event Action<IReadOnlyList<string>>? ItemRevealRequested;
     public event Action<IReadOnlyList<string>>? OpenRioRequested;
@@ -116,7 +117,7 @@ public partial class ExplorerQuickFindWindow : FloatingOverlayWindowBase
         var copyKey = settings?.ExplorerCopyToHotkeyDisplayName ?? "Ctrl+Alt+D";
         var moveKey = settings?.ExplorerMoveToHotkeyDisplayName ?? "Ctrl+Alt+M";
         var primaryAction = _isExplicitPathPickerMode
-            ? new PanelHintItem("Enter / Click", "粘贴路径", "把带双引号的完整路径粘贴回打开面板前的原窗口。", PanelHintTone.Transfer)
+            ? new PanelHintItem("Enter / Click", "粘贴路径", "把完整路径和文件名粘贴回打开面板前的原窗口。", PanelHintTone.Transfer)
             : new PanelHintItem("Enter / Click", "打开", "使用系统默认方式直接打开当前项。", PanelHintTone.Action);
         var hints = new List<PanelHintItem>
         {
@@ -125,7 +126,12 @@ public partial class ExplorerQuickFindWindow : FloatingOverlayWindowBase
         };
         if (_isExplicitPathPickerMode)
         {
+            hints.Add(new PanelHintItem("Alt+Enter", "带引号粘贴", "粘贴带双引号的完整路径和文件名。", PanelHintTone.Transfer));
             hints.Add(new PanelHintItem("Ctrl+Enter", "直接打开", "使用系统默认方式直接打开当前项。", PanelHintTone.Action));
+        }
+        else
+        {
+            hints.Add(new PanelHintItem("Ctrl+C / Alt+C", "复制路径", "复制完整路径；Alt+C 复制带双引号的完整路径。", PanelHintTone.Transfer));
         }
         hints.AddRange([
             new PanelHintItem("Alt+E", "资源管理器定位", "打开所在文件夹并选中当前项。", PanelHintTone.Action),

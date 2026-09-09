@@ -2,6 +2,7 @@ using System.Text;
 using System.Windows;
 using System.Windows.Threading;
 using ClipboardManager.Models;
+using ClipboardManager.Services;
 using KeyCommand = ClipboardManager.FileJumpPickerKeyCommandResolver.Command;
 using KeyCommandKind = ClipboardManager.FileJumpPickerKeyCommandResolver.CommandKind;
 using KeyCommandContext = ClipboardManager.FileJumpPickerKeyCommandResolver.Context;
@@ -162,6 +163,9 @@ public partial class FileDialogJumpPickerWindow
                 break;
             case KeyCommandKind.RevealInExplorer:
                 ExecuteRevealInExplorer();
+                break;
+            case KeyCommandKind.TransferQuotedPath:
+                ExecuteTransferPathFormat(PanelPathTextFormat.QuotedFullPath);
                 break;
         }
     }

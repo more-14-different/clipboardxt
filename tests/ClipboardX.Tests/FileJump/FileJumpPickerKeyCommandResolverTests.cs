@@ -131,6 +131,14 @@ public sealed class FileJumpPickerKeyCommandResolverTests
         Assert.Equal(!ctrl, command.PasteText);
     }
 
+    [Fact]
+    public void Resolve_AltEnterTransfersQuotedFullPath()
+    {
+        var command = Resolve(CreateContext(Win32.VK_RETURN, alt: true));
+
+        Assert.Equal(CommandKind.TransferQuotedPath, command.Kind);
+    }
+
     [Theory]
     [InlineData(Win32.VK_LEFT, false, false, -1)]
     [InlineData(Win32.VK_RIGHT, false, true, 1)]

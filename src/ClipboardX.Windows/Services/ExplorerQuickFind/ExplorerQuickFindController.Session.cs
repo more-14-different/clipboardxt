@@ -223,7 +223,7 @@ public sealed partial class ExplorerQuickFindController : IDisposable
 
             case Win32.VK_RETURN:
                 if (_isExplicitSession)
-                    PasteSelectedQuotedPaths();
+                    PasteSelectedPaths(PanelPathTextFormat.FullPath);
                 else
                     OpenSelectedWithDefaultApp();
                 return;
@@ -307,7 +307,8 @@ public sealed partial class ExplorerQuickFindController : IDisposable
         _window.SetFilterMode((int)_itemFilter);
         _window.UserClosed += OnWindowClosed;
         _window.ItemActivated += OnItemActivated;
-        _window.QuotedPathPasteRequested += OnQuotedPathPasteRequested;
+        _window.PathPasteRequested += OnPathPasteRequested;
+        _window.PathCopyRequested += OnPathCopyRequested;
         _window.ItemDefaultOpenRequested += OnItemDefaultOpenRequested;
         _window.ItemRevealRequested += OnItemRevealRequested;
         _window.OpenRioRequested += OnOpenRioRequested;
@@ -331,7 +332,8 @@ public sealed partial class ExplorerQuickFindController : IDisposable
         {
             w.UserClosed -= OnWindowClosed;
             w.ItemActivated -= OnItemActivated;
-            w.QuotedPathPasteRequested -= OnQuotedPathPasteRequested;
+            w.PathPasteRequested -= OnPathPasteRequested;
+            w.PathCopyRequested -= OnPathCopyRequested;
             w.ItemDefaultOpenRequested -= OnItemDefaultOpenRequested;
             w.ItemRevealRequested -= OnItemRevealRequested;
             w.OpenRioRequested -= OnOpenRioRequested;
@@ -356,25 +358,32 @@ public sealed partial class ExplorerQuickFindController : IDisposable
     private void OnItemActivated(string fullPath)
     {
         if (_isExplicitSession)
-            PasteQuotedPaths([fullPath]);
+            PastePaths([fullPath], PanelPathTextFormat.FullPath);
         else
             OnItemDefaultOpenRequested(fullPath);
     }
 
-    private void OnQuotedPathPasteRequested(IReadOnlyList<string> paths) =>
-        PasteQuotedPaths(paths);
+    private void OnPathPasteRequested(
+        IReadOnlyList<string> paths,
+        PanelPathTextFormat format) =>
+        PastePaths(paths, format);
 
-    private void PasteSelectedQuotedPaths()
+    private void OnPathCopyRequested(
+        IReadOnlyList<string> paths,
+        PanelPathTextFormat format) =>
+        _ = CopyPathsAsync(paths, format);
+
+    private void PasteSelectedPaths(PanelPathTextFormat format)
     {
         var paths = _window?.GetSelectedFullPaths();
         if (paths != null && paths.Count > 0)
-            PasteQuotedPaths(paths);
+            PastePaths(paths, format);
     }
 
-    private void PasteQuotedPaths(IReadOnlyList<string> paths)
+    private void PastePaths(IReadOnlyList<string> paths, PanelPathTextFormat format)
     {
         if (!_isExplicitSession || paths == null || paths.Count == 0) return;
-        var text = FormatQuotedPaths(paths);
+        var text = PanelPathTextFormatter.Format(paths, format);
         if (text.Length == 0) return;
 
         foreach (var path in paths)
@@ -386,10 +395,23 @@ public sealed partial class ExplorerQuickFindController : IDisposable
     }
 
     internal static string FormatQuotedPaths(IEnumerable<string> paths) =>
-        string.Join(
-            Environment.NewLine,
-            paths.Where(path => !string.IsNullOrWhiteSpace(path))
-                .Select(path => $"\"{path}\""));
+        PanelPathTextFormatter.Format(paths, PanelPathTextFormat.QuotedFullPath);
+
+    private async Task CopyPathsAsync(
+        IReadOnlyList<string> paths,
+        PanelPathTextFormat format)
+    {
+        if (_isExplicitSession || paths.Count == 0) return;
+        var text = PanelPathTextFormatter.Format(paths, format);
+        if (text.Length == 0) return;
+        if (await FastClipboardTextWriter.TrySetAsync(
+                _window?.NativeHandle ?? IntPtr.Zero,
+                text))
+        {
+            foreach (var path in paths)
+                _itemData.RecordUse(path);
+        }
+    }
 
     private void OnItemDefaultOpenRequested(string path)
     {
@@ -730,7 +752,10 @@ public sealed partial class ExplorerQuickFindController : IDisposable
                 _window?.RefreshSearchEditor();
                 break;
             case SearchEditKeyCommandResolver.CommandKind.Copy:
-                _ = CopySearchSelectionAsync();
+                if (_searchEditor.TryGetSelection(out _, out _))
+                    _ = CopySearchSelectionAsync();
+                else if (!_isExplicitSession)
+                    _window?.ExecuteCopyPathFormat(PanelPathTextFormat.FullPath);
                 break;
             case SearchEditKeyCommandResolver.CommandKind.Cut:
                 _ = CutSearchSelectionAsync();

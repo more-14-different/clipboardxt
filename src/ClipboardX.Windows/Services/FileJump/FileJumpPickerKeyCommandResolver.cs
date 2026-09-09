@@ -35,6 +35,7 @@ internal static class FileJumpPickerKeyCommandResolver
         OpenAgy,
         OpenAgyAdmin,
         RevealInExplorer,
+        TransferQuotedPath,
     }
 
     internal readonly record struct Context(
@@ -81,6 +82,8 @@ internal static class FileJumpPickerKeyCommandResolver
         {
             if (!context.Shift)
             {
+                if (key == Win32.VK_RETURN)
+                    return new Command(CommandKind.TransferQuotedPath);
                 if (key is >= 0x31 and <= 0x33)
                     return new Command(CommandKind.SelectFilter, (int)(key - 0x31));
                 if (key == 0x48) // Alt+H: Helix

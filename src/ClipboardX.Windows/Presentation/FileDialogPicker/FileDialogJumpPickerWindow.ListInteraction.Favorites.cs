@@ -81,11 +81,37 @@ public partial class FileDialogJumpPickerWindow
 
         JumpActionMenuView.SetItems([
             // Group 0: 核心动作 / 路径流转
-            new("transfer", transferText, "Enter", CommandIconKind.Paste, group: 0,
-                () => CtxTransferPath_Click(this, new RoutedEventArgs()),
+            new("transfer_group", transferText, null, CommandIconKind.Paste, group: 0,
                 isVisible: !IsTargetFolderMode,
                 isEnabled: row != null,
-                isBatch: isBatchPath),
+                isBatch: isBatchPath,
+                subItems:
+                [
+                    new("transfer_full_path", UiLanguage.FormatBatch("粘贴完整路径", selectedCount), "Enter", CommandIconKind.Paste, group: 0,
+                        () => ExecuteTransferPathFormat(PanelPathTextFormat.FullPath),
+                        isEnabled: hasTransferSelection,
+                        isBatch: isBatchPath),
+                    new("transfer_quoted_full_path", UiLanguage.FormatBatch("粘贴带引号的完整路径", selectedCount), "Alt+Enter", CommandIconKind.Paste, group: 0,
+                        () => ExecuteTransferPathFormat(PanelPathTextFormat.QuotedFullPath),
+                        isEnabled: hasTransferSelection,
+                        isBatch: isBatchPath),
+                    new("transfer_parent_path", UiLanguage.FormatBatch("粘贴父路径", selectedCount), null, CommandIconKind.Paste, group: 0,
+                        () => ExecuteTransferPathFormat(PanelPathTextFormat.ParentPath),
+                        isEnabled: hasTransferSelection,
+                        isBatch: isBatchPath),
+                    new("transfer_quoted_parent_path", UiLanguage.FormatBatch("粘贴带引号的父路径", selectedCount), null, CommandIconKind.Paste, group: 0,
+                        () => ExecuteTransferPathFormat(PanelPathTextFormat.QuotedParentPath),
+                        isEnabled: hasTransferSelection,
+                        isBatch: isBatchPath),
+                    new("transfer_folder_name", UiLanguage.FormatBatch("粘贴文件夹名", selectedCount), null, CommandIconKind.Text, group: 0,
+                        () => ExecuteTransferPathFormat(PanelPathTextFormat.ItemName),
+                        isEnabled: hasTransferSelection,
+                        isBatch: isBatchPath),
+                    new("transfer_parent_folder_name", UiLanguage.FormatBatch("粘贴父文件夹名", selectedCount), null, CommandIconKind.Text, group: 0,
+                        () => ExecuteTransferPathFormat(PanelPathTextFormat.ParentFolderName),
+                        isEnabled: hasTransferSelection,
+                        isBatch: isBatchPath)
+                ]),
             new("commit", commitText, "Enter", CommandIconKind.Folder, group: 0,
                 () => CtxCommitSelection_Click(this, new RoutedEventArgs()),
                 isVisible: IsTargetFolderMode,
@@ -274,19 +300,23 @@ public partial class FileDialogJumpPickerWindow
     }
 
     private void CtxTransferPath_Click(object sender, RoutedEventArgs e)
+        => ExecuteTransferPathFormat(PanelPathTextFormat.FullPath);
+
+    private void ExecuteTransferPathFormat(PanelPathTextFormat format)
     {
+        if (IsTargetFolderMode) return;
         FlushPendingSearchRefresh();
         var selectedPaths = GetSelectedPaths();
-        if (selectedPaths.Count > 1)
-        {
-            var combined = string.Join(Environment.NewLine, selectedPaths);
-            foreach (var path in selectedPaths)
-                _settings.RecordRecentFolderUse(path);
-            CommitNavigateKeepOpen(combined, pasteText: true, recordUse: false);
-            return;
-        }
-        if (GetFocusedRow() is { } row)
-            CommitSelection(row.Path, pasteText: true);
+        if (selectedPaths.Count == 0 && GetFocusedRow() is { } row)
+            selectedPaths = [row.Path];
+        if (selectedPaths.Count == 0) return;
+
+        var text = PanelPathTextFormatter.Format(selectedPaths, format);
+        if (text.Length == 0) return;
+        foreach (var path in selectedPaths)
+            _settings.RecordRecentFolderUse(path);
+        ClearSearchText();
+        CommitNavigateKeepOpen(text, pasteText: true, recordUse: false);
     }
 
     private void ExecuteRevealInExplorer()

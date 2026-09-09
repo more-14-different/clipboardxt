@@ -355,9 +355,13 @@ public sealed partial class ExplorerQuickFindController : IDisposable
             return SuppressPhysicalKeyDown(kb.vkCode, forwardKeyUpToNextHook: true);
         }
 
-        if (!ctrl && alt && !win && !shift && kb.vkCode == 0x43) // Alt+C: Codex Resume
+        if (!ctrl && alt && !win && !shift && kb.vkCode == 0x43) // Alt+C: quoted path copy / Codex in explicit picker
         {
-            _dispatcher.BeginInvoke(OpenSelectedWithCodexResume);
+            if (_isExplicitSession)
+                _dispatcher.BeginInvoke(OpenSelectedWithCodexResume);
+            else
+                _dispatcher.BeginInvoke(
+                    () => _window?.ExecuteCopyPathFormat(PanelPathTextFormat.QuotedFullPath));
             return SuppressPhysicalKeyDown(kb.vkCode, forwardKeyUpToNextHook: true);
         }
 
