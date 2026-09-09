@@ -227,6 +227,15 @@ public partial class ExplorerQuickFindWindow
             selectedItems.Add(selected);
         var allSelectedItemsAreFiles = selectedItems.Count > 0
             && selectedItems.All(item => !item.IsDirectory);
+        var allSelectedItemsAreFolders = selectedItems.Count > 0
+            && selectedItems.All(item => item.IsDirectory);
+        var pathItemKind = allSelectedItemsAreFiles
+            ? PanelPathItemKind.File
+            : allSelectedItemsAreFolders
+                ? PanelPathItemKind.Folder
+                : PanelPathItemKind.Mixed;
+        var pasteTextLabels = PanelPathTextMenuLabels.Create(isPaste: true, pathItemKind);
+        var copyTextLabels = PanelPathTextMenuLabels.Create(isPaste: false, pathItemKind);
 
         var copyGesture = _settings?.ExplorerCopyToHotkeyDisplayName ?? "Ctrl+Alt+D";
         var moveGesture = _settings?.ExplorerMoveToHotkeyDisplayName ?? "Ctrl+Alt+M";
@@ -260,8 +269,8 @@ public partial class ExplorerQuickFindWindow
         var agyLabel = UiLanguage.FormatBatch("agy --dangerously-skip-permissions", folderCount);
         var agyAdminLabel = UiLanguage.FormatBatch("agy --dangerously-skip-permissions (管理员)", folderCount);
 
-        var pastePathLabel = UiLanguage.FormatBatch("粘贴完整路径和文件名", selectedCount);
-        var copyPathLabel = UiLanguage.FormatBatch("复制文本", selectedCount);
+        var pastePathLabel = UiLanguage.FormatBatch(pasteTextLabels.Group, selectedCount);
+        var copyPathLabel = UiLanguage.FormatBatch(copyTextLabels.Group, selectedCount);
         var openResultLabel = UiLanguage.FormatBatch("直接打开", selectedCount);
         var revealResultLabel = UiLanguage.FormatBatch("在资源管理器中定位", selectedCount);
         var copyLabel = UiLanguage.FormatBatch("ClipboardX 复制到…", selectedCount);
@@ -280,6 +289,7 @@ public partial class ExplorerQuickFindWindow
                 isBatch: isBatchSelection,
                 subItems: BuildPathTextItems(
                     "paste",
+                    pasteTextLabels,
                     selectedCount,
                     isBatchSelection,
                     allSelectedItemsAreFiles,
@@ -296,6 +306,7 @@ public partial class ExplorerQuickFindWindow
                 isBatch: isBatchSelection,
                 subItems: BuildPathTextItems(
                     "copy",
+                    copyTextLabels,
                     selectedCount,
                     isBatchSelection,
                     allSelectedItemsAreFiles,
@@ -604,6 +615,7 @@ public partial class ExplorerQuickFindWindow
 
     private IReadOnlyList<FloatingActionItem> BuildPathTextItems(
         string idPrefix,
+        PanelPathTextMenuLabels labels,
         int selectedCount,
         bool isBatchSelection,
         bool allSelectedItemsAreFiles,
@@ -611,31 +623,22 @@ public partial class ExplorerQuickFindWindow
         string defaultGesture,
         string quotedGesture)
     {
-        var isPaste = idPrefix == "paste";
-        var fullPathLabel = isPaste ? "粘贴完整路径和文件名" : "复制完整路径和文件名";
-        var quotedFullPathLabel = isPaste ? "粘贴带引号的完整路径和文件名" : "复制带引号的完整路径和文件名";
-        var parentPathLabel = isPaste ? "粘贴父路径" : "复制父路径";
-        var quotedParentPathLabel = isPaste ? "粘贴带引号的父路径" : "复制带引号的父路径";
-        var itemNameLabel = isPaste ? "粘贴文件(夹)名" : "复制文件(夹)名";
-        var fileNameWithoutExtensionLabel = isPaste ? "粘贴去除扩展名的文件名" : "复制去除扩展名的文件名";
-        var parentFolderNameLabel = isPaste ? "粘贴父文件夹名" : "复制父文件夹名";
-
         return
         [
-            new($"{idPrefix}_full_path", UiLanguage.FormatBatch(fullPathLabel, selectedCount), defaultGesture, CommandIconKind.Text,
+            new($"{idPrefix}_full_path", UiLanguage.FormatBatch(labels.FullPath, selectedCount), defaultGesture, CommandIconKind.Text,
                 action: () => execute(PanelPathTextFormat.FullPath), isBatch: isBatchSelection),
-            new($"{idPrefix}_quoted_full_path", UiLanguage.FormatBatch(quotedFullPathLabel, selectedCount), quotedGesture, CommandIconKind.Text,
+            new($"{idPrefix}_quoted_full_path", UiLanguage.FormatBatch(labels.QuotedFullPath, selectedCount), quotedGesture, CommandIconKind.Text,
                 action: () => execute(PanelPathTextFormat.QuotedFullPath), isBatch: isBatchSelection),
-            new($"{idPrefix}_parent_path", UiLanguage.FormatBatch(parentPathLabel, selectedCount), iconKind: CommandIconKind.Text,
+            new($"{idPrefix}_parent_path", UiLanguage.FormatBatch(labels.ParentPath, selectedCount), iconKind: CommandIconKind.Text,
                 action: () => execute(PanelPathTextFormat.ParentPath), isBatch: isBatchSelection),
-            new($"{idPrefix}_quoted_parent_path", UiLanguage.FormatBatch(quotedParentPathLabel, selectedCount), iconKind: CommandIconKind.Text,
+            new($"{idPrefix}_quoted_parent_path", UiLanguage.FormatBatch(labels.QuotedParentPath, selectedCount), iconKind: CommandIconKind.Text,
                 action: () => execute(PanelPathTextFormat.QuotedParentPath), isBatch: isBatchSelection),
-            new($"{idPrefix}_item_name", UiLanguage.FormatBatch(itemNameLabel, selectedCount), iconKind: CommandIconKind.Text,
+            new($"{idPrefix}_item_name", UiLanguage.FormatBatch(labels.ItemName, selectedCount), iconKind: CommandIconKind.Text,
                 action: () => execute(PanelPathTextFormat.ItemName), isBatch: isBatchSelection),
-            new($"{idPrefix}_file_name_without_extension", UiLanguage.FormatBatch(fileNameWithoutExtensionLabel, selectedCount), iconKind: CommandIconKind.Text,
+            new($"{idPrefix}_file_name_without_extension", UiLanguage.FormatBatch(labels.FileNameWithoutExtension, selectedCount), iconKind: CommandIconKind.Text,
                 action: () => execute(PanelPathTextFormat.FileNameWithoutExtension),
                 isVisible: allSelectedItemsAreFiles, isBatch: isBatchSelection),
-            new($"{idPrefix}_parent_folder_name", UiLanguage.FormatBatch(parentFolderNameLabel, selectedCount), iconKind: CommandIconKind.Text,
+            new($"{idPrefix}_parent_folder_name", UiLanguage.FormatBatch(labels.ParentFolderName, selectedCount), iconKind: CommandIconKind.Text,
                 action: () => execute(PanelPathTextFormat.ParentFolderName), isBatch: isBatchSelection),
         ];
     }
