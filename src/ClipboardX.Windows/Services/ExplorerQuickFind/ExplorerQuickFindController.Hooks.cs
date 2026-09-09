@@ -257,11 +257,22 @@ public sealed partial class ExplorerQuickFindController : IDisposable
             kb.vkCode,
             ctrl,
             alt,
-            win);
+            win,
+            shift);
         if (panelCommand == ExplorerQuickFindPanelKeyCommandResolver.CommandKind.ToggleDetails)
         {
             _dispatcher.BeginInvoke(() => _window?.ToggleDetailsPopup());
             return SuppressPhysicalKeyDown(kb.vkCode);
+        }
+        if (panelCommand == ExplorerQuickFindPanelKeyCommandResolver.CommandKind.CopySelectedItemsToClipboard)
+        {
+            _dispatcher.BeginInvoke(() =>
+            {
+                var paths = _window?.GetSelectedFullPaths();
+                if (paths is { Count: > 0 })
+                    _ = CopyItemsToClipboardAsync(paths);
+            });
+            return SuppressPhysicalKeyDown(kb.vkCode, forwardKeyUpToNextHook: true);
         }
 
         if (_window?.ActionMenuController.IsNavigationActive == true)

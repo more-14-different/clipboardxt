@@ -60,6 +60,7 @@ public sealed partial class ExplorerQuickFindController : IDisposable
     private long _lastRenameF2Tick;
     private long _lastRenameF2Host;
     private volatile uint _modifierLatch;
+    private bool _currentFolderTransferActive;
 
     // ---- 异步初始化期间缓冲（BeginSessionAsync 完成前到达的字符） ----
     private readonly List<char> _pendingChars = new();
@@ -292,6 +293,7 @@ public sealed partial class ExplorerQuickFindController : IDisposable
                 w.FavoriteToggleRequested -= OnFavoriteToggleRequested;
                 w.RecentRemoveRequested -= OnRecentRemoveRequested;
                 w.FileTransferRequested -= OnFileTransferRequested;
+                w.ItemActionRequested -= OnItemActionRequested;
                 w.OpenRioRequested -= OnOpenRioRequested;
                 w.OpenRioAdminRequested -= OnOpenRioAdminRequested;
                 w.OpenHelixRequested -= OnOpenHelixRequested;

@@ -236,6 +236,9 @@ public partial class ExplorerQuickFindWindow
                 : PanelPathItemKind.Mixed;
         var pasteTextLabels = PanelPathTextMenuLabels.Create(isPaste: true, pathItemKind);
         var copyTextLabels = PanelPathTextMenuLabels.Create(isPaste: false, pathItemKind);
+        var itemActionLabels = SelectedItemActionLabels.Create(pathItemKind);
+        var canTransferToCurrentFolder = hasTransferSelection
+            && !string.IsNullOrWhiteSpace(_currentFolderPath);
 
         var copyGesture = _settings?.ExplorerCopyToHotkeyDisplayName ?? "Ctrl+Alt+D";
         var moveGesture = _settings?.ExplorerMoveToHotkeyDisplayName ?? "Ctrl+Alt+M";
@@ -459,6 +462,38 @@ public partial class ExplorerQuickFindWindow
 
             // Group 1: Transfers
             new(
+                id: "selected_item_action_group",
+                text: UiLanguage.FormatBatch(itemActionLabels.Group, selectedCount),
+                group: 1,
+                iconKind: CommandIconKind.Clipboard,
+                isEnabled: hasTransferSelection,
+                isBatch: isBatchSelection,
+                subItems:
+                [
+                    new(
+                        id: "copy_items_to_clipboard",
+                        text: UiLanguage.FormatBatch(itemActionLabels.CopyToClipboard, selectedCount),
+                        gesture: "Ctrl+Shift+C",
+                        iconKind: CommandIconKind.Clipboard,
+                        isEnabled: hasTransferSelection,
+                        isBatch: isBatchSelection,
+                        action: () => RequestItemAction(ExplorerQuickFindItemAction.CopyToClipboard)),
+                    new(
+                        id: "copy_items_to_current_folder",
+                        text: UiLanguage.FormatBatch(itemActionLabels.CopyToCurrentFolder, selectedCount),
+                        iconKind: CommandIconKind.Folder,
+                        isEnabled: canTransferToCurrentFolder,
+                        isBatch: isBatchSelection,
+                        action: () => RequestItemAction(ExplorerQuickFindItemAction.CopyToCurrentFolder)),
+                    new(
+                        id: "move_items_to_current_folder",
+                        text: UiLanguage.FormatBatch(itemActionLabels.MoveToCurrentFolder, selectedCount),
+                        iconKind: CommandIconKind.Folder,
+                        isEnabled: canTransferToCurrentFolder,
+                        isBatch: isBatchSelection,
+                        action: () => RequestItemAction(ExplorerQuickFindItemAction.MoveToCurrentFolder))
+                ]),
+            new(
                 id: "file_transfer_group",
                 text: UiLanguage.FormatBatch("文件流转", selectedCount),
                 group: 1,
@@ -662,6 +697,13 @@ public partial class ExplorerQuickFindWindow
         var paths = GetSelectedFullPaths();
         if (paths.Count > 0)
             FileTransferRequested?.Invoke(operation, paths);
+    }
+
+    private void RequestItemAction(ExplorerQuickFindItemAction action)
+    {
+        var paths = GetSelectedFullPaths();
+        if (paths.Count > 0)
+            ItemActionRequested?.Invoke(action, paths);
     }
 
     private void ReplaceSelectedIndices(IEnumerable<int> indices, int focusIndex)

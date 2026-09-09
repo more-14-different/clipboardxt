@@ -167,6 +167,9 @@ public partial class FileDialogJumpPickerWindow
             case KeyCommandKind.TransferQuotedPath:
                 ExecuteTransferPathFormat(PanelPathTextFormat.QuotedFullPath);
                 break;
+            case KeyCommandKind.CopySelectedItemsToClipboard:
+                _ = CopySelectedItemsToClipboardAsync();
+                break;
         }
     }
 

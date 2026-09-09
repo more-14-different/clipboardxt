@@ -36,6 +36,7 @@ internal static class FileJumpPickerKeyCommandResolver
         OpenAgyAdmin,
         RevealInExplorer,
         TransferQuotedPath,
+        CopySelectedItemsToClipboard,
     }
 
     internal readonly record struct Context(
@@ -126,6 +127,9 @@ internal static class FileJumpPickerKeyCommandResolver
 
         if (context.Ctrl && !context.Alt)
         {
+            if (context.Shift && key == Win32.VK_C)
+                return new Command(CommandKind.CopySelectedItemsToClipboard);
+
             var searchEditCommand = SearchEditKeyCommandResolver.Resolve(key, context.Shift);
             if (searchEditCommand.IsHandled)
                 return MapSearchEditCommand(searchEditCommand);

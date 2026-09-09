@@ -6,6 +6,17 @@ namespace ClipboardX.Tests;
 public sealed class FileJumpPickerKeyCommandResolverTests
 {
     [Fact]
+    public void Resolve_CtrlShiftCCopiesSelectedFoldersInsteadOfSearchText()
+    {
+        var command = Resolve(CreateContext(
+            Win32.VK_C,
+            ctrl: true,
+            shift: true));
+
+        Assert.Equal(CommandKind.CopySelectedItemsToClipboard, command.Kind);
+    }
+
+    [Fact]
     public void Resolve_CustomHotkeyTakesPriorityOverBuiltInShortcut()
     {
         var command = Resolve(CreateContext(

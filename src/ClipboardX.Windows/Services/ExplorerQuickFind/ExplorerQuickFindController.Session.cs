@@ -100,6 +100,7 @@ public sealed partial class ExplorerQuickFindController : IDisposable
 
         EnsureWindow();
         _window!.SetExplicitPathPickerMode(true);
+        _window.SetCurrentFolderPath(_sessionFolderPath);
         _window!.SetFilterMode((int)_itemFilter);
         _window.SetQueryText(_sessionFolderDisplay, _typing, TypingHighlightNeedle(_typing));
         _window.PositionNearCursor();
@@ -196,6 +197,7 @@ public sealed partial class ExplorerQuickFindController : IDisposable
 
         EnsureWindow();
         _window!.SetExplicitPathPickerMode(false);
+        _window.SetCurrentFolderPath(_sessionFolderPath);
         _window!.SetQueryText(_sessionFolderDisplay, _typing, TypingHighlightNeedle(_typing));
         _window!.PositionNearExplorer(_sessionExplorerFrame);
         ScheduleQuery();
@@ -322,6 +324,7 @@ public sealed partial class ExplorerQuickFindController : IDisposable
         _window.FavoriteToggleRequested += OnFavoriteToggleRequested;
         _window.RecentRemoveRequested += OnRecentRemoveRequested;
         _window.FileTransferRequested += OnFileTransferRequested;
+        _window.ItemActionRequested += OnItemActionRequested;
         _window.FilterModeChanged += OnFilterModeChanged;
         _window.Show();
     }
@@ -347,6 +350,7 @@ public sealed partial class ExplorerQuickFindController : IDisposable
             w.FavoriteToggleRequested -= OnFavoriteToggleRequested;
             w.RecentRemoveRequested -= OnRecentRemoveRequested;
             w.FileTransferRequested -= OnFileTransferRequested;
+            w.ItemActionRequested -= OnItemActionRequested;
             w.FilterModeChanged -= OnFilterModeChanged;
             if (_window == w)
                 _window = null;
@@ -608,6 +612,107 @@ public sealed partial class ExplorerQuickFindController : IDisposable
     {
         if (!HasVisibleSession || paths.Count == 0) return;
         _fileTransferRequested?.Invoke(operation, paths);
+    }
+
+    private void OnItemActionRequested(
+        ExplorerQuickFindItemAction action,
+        IReadOnlyList<string> paths)
+    {
+        if (!HasVisibleSession || paths.Count == 0) return;
+        switch (action)
+        {
+            case ExplorerQuickFindItemAction.CopyToClipboard:
+                _ = CopyItemsToClipboardAsync(paths);
+                break;
+            case ExplorerQuickFindItemAction.CopyToCurrentFolder:
+                _ = TransferItemsToCurrentFolderAsync(paths, ShellFileTransferOperation.Copy);
+                break;
+            case ExplorerQuickFindItemAction.MoveToCurrentFolder:
+                _ = TransferItemsToCurrentFolderAsync(paths, ShellFileTransferOperation.Move);
+                break;
+        }
+    }
+
+    private async Task CopyItemsToClipboardAsync(IReadOnlyList<string> paths)
+    {
+        var sources = ShellFileTransferService.NormalizeSources(paths);
+        if (sources.Count == 0) return;
+
+        // Intentionally do not mark this as a ClipboardX self-write. The normal
+        // clipboard monitor should ingest CF_HDROP as an EntryType.Files record,
+        // making the action immediately available in Ctrl+Alt+V's Files tab.
+        var owner = _window?.NativeHandle ?? IntPtr.Zero;
+        if (!await FastClipboardFileDropWriter.TrySetAsync(owner, sources))
+        {
+            LocalizedMessageBox.Show(
+                "未能将所选文件或文件夹复制到剪贴板。",
+                "ClipboardX",
+                System.Windows.MessageBoxButton.OK,
+                System.Windows.MessageBoxImage.Warning);
+            return;
+        }
+
+        foreach (var path in sources)
+            _itemData.RecordUse(path);
+    }
+
+    private async Task TransferItemsToCurrentFolderAsync(
+        IReadOnlyList<string> paths,
+        ShellFileTransferOperation operation)
+    {
+        if (_currentFolderTransferActive) return;
+        var destination = _sessionFolderPath;
+        var sources = ExplorerQuickFindCurrentFolderTransferPlanner.PrepareSources(
+            paths,
+            destination,
+            operation);
+        if (sources.Count == 0)
+        {
+            LocalizedMessageBox.Show(
+                operation == ShellFileTransferOperation.Move
+                    ? "所选项目已在当前目录中，或无法移动到该目录。"
+                    : "没有可复制到当前目录的文件或文件夹。",
+                "ClipboardX",
+                System.Windows.MessageBoxButton.OK,
+                System.Windows.MessageBoxImage.Information);
+            return;
+        }
+
+        _currentFolderTransferActive = true;
+        SetTargetFolderOverlayActive(true);
+        try
+        {
+            var result = await ShellFileTransferService.ExecuteAsync(
+                sources,
+                destination,
+                operation,
+                _window?.NativeHandle ?? IntPtr.Zero);
+            _itemData.ApplyTransferResult(operation, result);
+            if (HasVisibleSession)
+                ScheduleQuery();
+            if (!result.Succeeded)
+            {
+                var message = result.Aborted
+                    ? operation == ShellFileTransferOperation.Move
+                        ? UiLanguage.T("移动操作已取消。")
+                        : UiLanguage.T("复制操作已取消。")
+                    : string.Format(
+                        UiLanguage.T(operation == ShellFileTransferOperation.Move
+                            ? "移动操作未完成（错误 {0}）。"
+                            : "复制操作未完成（错误 {0}）。"),
+                        result.ErrorCode);
+                LocalizedMessageBox.Show(
+                    message,
+                    "ClipboardX",
+                    System.Windows.MessageBoxButton.OK,
+                    System.Windows.MessageBoxImage.Warning);
+            }
+        }
+        finally
+        {
+            _currentFolderTransferActive = false;
+            SetTargetFolderOverlayActive(false);
+        }
     }
 
     internal void ApplyFileTransferResult(

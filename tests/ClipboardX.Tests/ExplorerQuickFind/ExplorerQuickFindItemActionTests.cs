@@ -1,0 +1,87 @@
+using System;
+using System.IO;
+using ClipboardManager;
+using ClipboardManager.Services;
+
+namespace ClipboardX.Tests.ExplorerQuickFind;
+
+public sealed class ExplorerQuickFindItemActionTests : IDisposable
+{
+    private readonly string _root = Path.Combine(
+        Path.GetTempPath(),
+        "ClipboardX-QuickFindItemActionTests-" + Guid.NewGuid().ToString("N"));
+
+    [Theory]
+    [InlineData((int)PanelPathItemKind.File, "所选文件操作", "将所选文件复制到剪贴板")]
+    [InlineData((int)PanelPathItemKind.Folder, "所选文件夹操作", "将所选文件夹复制到剪贴板")]
+    [InlineData((int)PanelPathItemKind.Mixed, "所选文件(夹)操作", "将所选文件(夹)复制到剪贴板")]
+    public void Labels_AdaptToSelectedItemKind(
+        int itemKind,
+        string expectedGroup,
+        string expectedDefaultAction)
+    {
+        var labels = SelectedItemActionLabels.Create(
+            (PanelPathItemKind)itemKind);
+
+        Assert.Equal(expectedGroup, labels.Group);
+        Assert.Equal(expectedDefaultAction, labels.CopyToClipboard);
+    }
+
+    [Fact]
+    public void PrepareSources_CopyKeepsDirectChildrenForShellCollisionSemantics()
+    {
+        var destination = Directory.CreateDirectory(Path.Combine(_root, "destination")).FullName;
+        var directFile = Path.Combine(destination, "direct.txt");
+        File.WriteAllText(directFile, "direct");
+        var nestedFolder = Directory.CreateDirectory(Path.Combine(destination, "nested")).FullName;
+        var nestedFile = Path.Combine(nestedFolder, "nested.txt");
+        File.WriteAllText(nestedFile, "nested");
+
+        var sources = ExplorerQuickFindCurrentFolderTransferPlanner.PrepareSources(
+            [directFile, nestedFile],
+            destination,
+            ShellFileTransferOperation.Copy);
+
+        Assert.Equal([directFile, nestedFile], sources);
+    }
+
+    [Fact]
+    public void PrepareSources_MoveSkipsItemsAlreadyInCurrentFolder()
+    {
+        var destination = Directory.CreateDirectory(Path.Combine(_root, "destination")).FullName;
+        var directFile = Path.Combine(destination, "direct.txt");
+        File.WriteAllText(directFile, "direct");
+        var nestedFolder = Directory.CreateDirectory(Path.Combine(destination, "nested")).FullName;
+        var nestedFile = Path.Combine(nestedFolder, "nested.txt");
+        File.WriteAllText(nestedFile, "nested");
+
+        var sources = ExplorerQuickFindCurrentFolderTransferPlanner.PrepareSources(
+            [destination, directFile, nestedFile],
+            destination,
+            ShellFileTransferOperation.Move);
+
+        Assert.Equal([nestedFile], sources);
+    }
+
+    [Theory]
+    [InlineData((int)ShellFileTransferOperation.Copy)]
+    [InlineData((int)ShellFileTransferOperation.Move)]
+    public void PrepareSources_SkipsFolderThatContainsCurrentFolder(int operation)
+    {
+        var ancestor = Directory.CreateDirectory(Path.Combine(_root, "ancestor")).FullName;
+        var destination = Directory.CreateDirectory(Path.Combine(ancestor, "destination")).FullName;
+
+        var sources = ExplorerQuickFindCurrentFolderTransferPlanner.PrepareSources(
+            [ancestor],
+            destination,
+            (ShellFileTransferOperation)operation);
+
+        Assert.Empty(sources);
+    }
+
+    public void Dispose()
+    {
+        if (Directory.Exists(_root))
+            Directory.Delete(_root, recursive: true);
+    }
+}

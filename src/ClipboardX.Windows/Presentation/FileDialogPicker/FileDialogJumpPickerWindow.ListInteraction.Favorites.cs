@@ -75,6 +75,9 @@ public partial class FileDialogJumpPickerWindow
 
         var copyLabel = UiLanguage.FormatBatch("ClipboardX 复制到…", selectedCount);
         var moveLabel = UiLanguage.FormatBatch("ClipboardX 移动到…", selectedCount);
+        var copyItemsToClipboardLabel = UiLanguage.FormatBatch(
+            SelectedItemActionLabels.Create(PanelPathItemKind.Folder).CopyToClipboard,
+            selectedCount);
         var addFavLabel = UiLanguage.FormatBatch("加入收藏", unfavCount);
         var removeFavLabel = UiLanguage.FormatBatch("移除收藏", favCount);
         var removeRecentLabel = UiLanguage.FormatBatch("移除常用路径", recentCount);
@@ -208,6 +211,10 @@ public partial class FileDialogJumpPickerWindow
                 isBatch: isBatchPath,
                 subItems:
                 [
+                    new("copy_items_to_clipboard", copyItemsToClipboardLabel, "Ctrl+Shift+C", CommandIconKind.Clipboard, group: 1,
+                        () => _ = CopySelectedItemsToClipboardAsync(),
+                        isEnabled: hasTransferSelection,
+                        isBatch: isBatchPath),
                     new("copy_to", copyLabel, _settings.ExplorerCopyToHotkeyDisplayName, null, group: 1,
                         () => CtxCopyTo_Click(this, new RoutedEventArgs()),
                         isVisible: CanRequestFileTransfer,
@@ -243,6 +250,21 @@ public partial class FileDialogJumpPickerWindow
                 isVisible: recentCount > 0,
                 isBatch: recentCount > 1)
         ]);
+    }
+
+    private async Task CopySelectedItemsToClipboardAsync()
+    {
+        var sources = ShellFileTransferService.NormalizeSources(GetSelectedPaths());
+        if (sources.Count == 0) return;
+
+        if (!await FastClipboardFileDropWriter.TrySetAsync(NativeHandle, sources))
+        {
+            LocalizedMessageBox.Show(
+                "未能将所选文件或文件夹复制到剪贴板。",
+                "ClipboardX",
+                MessageBoxButton.OK,
+                MessageBoxImage.Warning);
+        }
     }
 
     private void CtxCommitSelection_Click(object sender, RoutedEventArgs e)

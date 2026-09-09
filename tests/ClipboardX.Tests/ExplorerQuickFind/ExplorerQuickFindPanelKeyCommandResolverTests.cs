@@ -4,6 +4,21 @@ namespace ClipboardX.Tests.ExplorerQuickFind;
 
 public sealed class ExplorerQuickFindPanelKeyCommandResolverTests
 {
+    [Fact]
+    public void Resolve_CtrlShiftCCopiesSelectedItemsInsteadOfSearchText()
+    {
+        var command = ExplorerQuickFindPanelKeyCommandResolver.Resolve(
+            Win32.VK_C,
+            ctrl: true,
+            alt: false,
+            win: false,
+            shift: true);
+
+        Assert.Equal(
+            ExplorerQuickFindPanelKeyCommandResolver.CommandKind.CopySelectedItemsToClipboard,
+            command);
+    }
+
     [Theory]
     [InlineData(false, false, false, (int)ExplorerQuickFindPanelKeyCommandResolver.CommandKind.ToggleDetails)]
     [InlineData(true, false, false, (int)ExplorerQuickFindPanelKeyCommandResolver.CommandKind.None)]

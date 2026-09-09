@@ -31,6 +31,7 @@ public partial class ExplorerQuickFindWindow : FloatingOverlayWindowBase
     private QuickFindResultItem? _selectionOutlineFocusItem;
     private QuickFindResultItem? _hitFocusItem;
     private bool _isExplicitPathPickerMode;
+    private string _currentFolderPath = "";
     private FloatingActionMenuController? _actionMenuController;
     internal FloatingActionMenuController ActionMenuController =>
         ResultActionMenuView?.Controller ?? (_actionMenuController ??= new(ResultActionPopup));
@@ -86,6 +87,7 @@ public partial class ExplorerQuickFindWindow : FloatingOverlayWindowBase
     public event Action<IReadOnlyList<string>>? FavoriteToggleRequested;
     public event Action<IReadOnlyList<string>>? RecentRemoveRequested;
     internal event Action<ShellFileTransferOperation, IReadOnlyList<string>>? FileTransferRequested;
+    internal event Action<ExplorerQuickFindItemAction, IReadOnlyList<string>>? ItemActionRequested;
     public event Action<int>? FilterModeChanged;
 
     internal void DismissTransientPopups()
@@ -102,6 +104,12 @@ public partial class ExplorerQuickFindWindow : FloatingOverlayWindowBase
     {
         _isExplicitPathPickerMode = value;
         UpdatePrimaryHints(_settings);
+        QueueAuxiliaryPopupSync();
+    }
+
+    internal void SetCurrentFolderPath(string? path)
+    {
+        _currentFolderPath = path?.Trim() ?? "";
         QueueAuxiliaryPopupSync();
     }
 
