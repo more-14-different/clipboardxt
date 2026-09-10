@@ -82,6 +82,66 @@ public sealed class PanelTabInteractionStructureTests
             && (string?)condition.Attribute("Value") == "True");
     }
 
+    [Theory]
+    [InlineData("Popup", "PopupWindow.xaml", "TypeFilterTabs", 5)]
+    [InlineData("FileDialogPicker", "FileDialogJumpPickerWindow.xaml", "FileJumpFilterTabs", 3)]
+    [InlineData("ExplorerQuickFind", "ExplorerQuickFindWindow.xaml", "QuickFindFilterTabs", 3)]
+    public void ItemTypeTabs_ShowSemanticLogoWithMatchingTextColor(
+        string folder,
+        string file,
+        string tabControlName,
+        int expectedCount)
+    {
+        var document = LoadPresentationXaml(folder, file);
+        var tabItems = FindTabItems(document, tabControlName).ToArray();
+
+        Assert.Equal(expectedCount, tabItems.Length);
+        foreach (var tabItem in tabItems)
+        {
+            var header = tabItem.Element(Presentation + "TabItem.Header");
+            var image = header?.Descendants(Presentation + "Image").Single();
+            var text = header?.Descendants(Presentation + "TextBlock").Single();
+            var icon = (string?)image?.Attribute("Source");
+            var color = (string?)text?.Attribute("Tag");
+
+            Assert.NotNull(header);
+            Assert.StartsWith("{local:SvgIcon Kind=", icon, StringComparison.Ordinal);
+            Assert.Equal(icon?.Replace("SvgIcon Kind=", "SvgIconColor Kind=", StringComparison.Ordinal), color);
+            Assert.Equal("{StaticResource PanelTabHeaderTextStyle}", (string?)text?.Attribute("Style"));
+        }
+    }
+
+    [Fact]
+    public void SelectedItemTypeTab_TextUsesItsLogoMainColor()
+    {
+        var styles = LoadPresentationXaml("Shared", "SharedPopupStyles.xaml");
+        var style = FindStyle(styles, "PanelTabHeaderTextStyle");
+        var selectedTrigger = style.Descendants(Presentation + "DataTrigger")
+            .Single(trigger => ((string?)trigger.Attribute("Binding"))?.Contains("IsSelected", StringComparison.Ordinal) == true);
+        var foreground = selectedTrigger.Elements(Presentation + "Setter")
+            .Single(setter => (string?)setter.Attribute("Property") == "Foreground");
+
+        Assert.Equal("True", (string?)selectedTrigger.Attribute("Value"));
+        Assert.Equal("{Binding Tag, RelativeSource={RelativeSource Self}}", (string?)foreground.Attribute("Value"));
+    }
+
+    [Fact]
+    public void ClipboardItemSelectionAndHoverOutlines_UseCurrentBatchModeColor()
+    {
+        var styles = LoadPresentationXaml("Shared", "SharedPopupStyles.xaml");
+        var listStyle = FindStyle(styles, "PanelListBoxItemStyle");
+        var outlines = listStyle.Descendants(Presentation + "Rectangle")
+            .Where(rectangle => (string?)rectangle.Attribute(Xaml + "Name") is "SelectedOutline" or "HoverOutline")
+            .ToArray();
+        var chromeSource = File.ReadAllText(PresentationPath("Popup", "PopupWindow.BatchPasteChrome.cs"));
+
+        Assert.Equal(2, outlines.Length);
+        Assert.All(outlines, outline =>
+            Assert.Equal("{DynamicResource PanelItemOutlineBrush}", (string?)outline.Attribute("Stroke")));
+        Assert.Contains("Resources[\"PanelItemOutlineBrush\"] = fill;", chromeSource, StringComparison.Ordinal);
+        Assert.Contains("TrayIconSvg.GetModeMainHex(mode)", chromeSource, StringComparison.Ordinal);
+    }
+
     private static IEnumerable<XElement> FindTabItems(XDocument document, string tabControlName) =>
         document.Descendants(Presentation + "TabControl")
             .Single(element => (string?)element.Attribute(Xaml + "Name") == tabControlName)

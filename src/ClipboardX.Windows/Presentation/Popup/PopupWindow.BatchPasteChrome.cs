@@ -42,6 +42,7 @@ public partial class PopupWindow
         Resources["BatchModeTagFill"] = fill;
         Resources["BatchModeBadgeFill"] = fill;
         Resources["KeyboardPointFocusBrush"] = fill;
+        Resources["PanelItemOutlineBrush"] = fill;
         Resources["BatchModeTagFg"] = System.Windows.Media.Brushes.White;
         Resources["BatchModeBadgeFg"] = System.Windows.Media.Brushes.White;
         ApplyListSelectionBrushesForMode(mode);

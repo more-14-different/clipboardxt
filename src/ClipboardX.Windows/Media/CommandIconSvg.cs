@@ -5,6 +5,8 @@ using System.Windows.Markup;
 using System.Windows.Media;
 using System.Windows.Media.Imaging;
 using Svg;
+using Brush = System.Windows.Media.Brush;
+using MediaColor = System.Windows.Media.Color;
 
 namespace ClipboardManager;
 
@@ -37,6 +39,7 @@ public static class CommandIconSvg
 {
     private const int RenderSize = 64;
     private static readonly Dictionary<CommandIconKind, ImageSource> Cache = new();
+    private static readonly Dictionary<CommandIconKind, Brush> ColorCache = new();
     private static readonly object CacheLock = new();
 
     public static ImageSource Get(CommandIconKind kind)
@@ -50,9 +53,46 @@ public static class CommandIconSvg
         }
     }
 
+    public static Brush GetMainColor(CommandIconKind kind)
+    {
+        lock (CacheLock)
+        {
+            if (ColorCache.TryGetValue(kind, out var cached)) return cached;
+            var color = (MediaColor)System.Windows.Media.ColorConverter.ConvertFromString(GetAppearance(kind).Color)!;
+            var brush = new SolidColorBrush(color);
+            brush.Freeze();
+            ColorCache[kind] = brush;
+            return brush;
+        }
+    }
+
     private static ImageSource Render(CommandIconKind kind)
     {
-        var (color, glyph) = kind switch
+        var (color, glyph) = GetAppearance(kind);
+
+        var svg = $"""
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256">
+  <rect x="20" y="20" width="216" height="216" rx="54" fill="{color}"/>
+  {glyph}
+</svg>
+""";
+        using var input = new MemoryStream(Encoding.UTF8.GetBytes(svg));
+        var document = SvgDocument.Open<SvgDocument>(input);
+        using var bitmap = document.Draw(RenderSize, RenderSize);
+        using var png = new MemoryStream();
+        bitmap.Save(png, ImageFormat.Png);
+        png.Position = 0;
+        var image = new BitmapImage();
+        image.BeginInit();
+        image.CacheOption = BitmapCacheOption.OnLoad;
+        image.StreamSource = png;
+        image.EndInit();
+        image.Freeze();
+        return image;
+    }
+
+    private static (string Color, string Glyph) GetAppearance(CommandIconKind kind) =>
+        kind switch
         {
             CommandIconKind.Clipboard => ("#139493", ClipboardGlyph),
             CommandIconKind.Pin => ("#8B5CF6", PinGlyph),
@@ -76,27 +116,6 @@ public static class CommandIconSvg
             CommandIconKind.Terminal => ("#10B981", TerminalGlyph),
             _ => ("#64748B", EmptyGlyph),
         };
-
-        var svg = $"""
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256">
-  <rect x="20" y="20" width="216" height="216" rx="54" fill="{color}"/>
-  {glyph}
-</svg>
-""";
-        using var input = new MemoryStream(Encoding.UTF8.GetBytes(svg));
-        var document = SvgDocument.Open<SvgDocument>(input);
-        using var bitmap = document.Draw(RenderSize, RenderSize);
-        using var png = new MemoryStream();
-        bitmap.Save(png, ImageFormat.Png);
-        png.Position = 0;
-        var image = new BitmapImage();
-        image.BeginInit();
-        image.CacheOption = BitmapCacheOption.OnLoad;
-        image.StreamSource = png;
-        image.EndInit();
-        image.Freeze();
-        return image;
-    }
 
     private const string ClipboardGlyph = "<path d=\"M78 71h100v128H78z\" fill=\"none\" stroke=\"#fff\" stroke-width=\"16\"/><path d=\"M103 57h50v30h-50zM99 119h58M99 151h58\" fill=\"none\" stroke=\"#fff\" stroke-width=\"14\" stroke-linecap=\"round\"/>";
     private const string PinGlyph = "<path d=\"M92 61h72l-13 51 28 29v14h-43v43l-16 22v-65H77v-14l28-29z\" fill=\"#fff\"/>";
@@ -125,4 +144,11 @@ public sealed class SvgIconExtension : MarkupExtension
 {
     public CommandIconKind Kind { get; set; }
     public override object ProvideValue(IServiceProvider serviceProvider) => CommandIconSvg.Get(Kind);
+}
+
+[MarkupExtensionReturnType(typeof(Brush))]
+public sealed class SvgIconColorExtension : MarkupExtension
+{
+    public CommandIconKind Kind { get; set; }
+    public override object ProvideValue(IServiceProvider serviceProvider) => CommandIconSvg.GetMainColor(Kind);
 }

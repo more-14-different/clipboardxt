@@ -39,6 +39,22 @@ public sealed class ClipboardEntryMediaTests
         Assert.Same(image, CommandIconSvg.Get(kind));
     }
 
+    [Theory]
+    [InlineData(CommandIconKind.Clipboard, "#FF139493")]
+    [InlineData(CommandIconKind.Text, "#FF1687E8")]
+    [InlineData(CommandIconKind.Image, "#FFEC4899")]
+    [InlineData(CommandIconKind.File, "#FF1687E8")]
+    [InlineData(CommandIconKind.QuickPhrase, "#FFEAB308")]
+    [InlineData(CommandIconKind.Favorite, "#FFA855F7")]
+    public void CommandSvgIcon_MainColorMatchesRenderedLogo(CommandIconKind kind, string expectedColor)
+    {
+        var brush = Assert.IsType<SolidColorBrush>(CommandIconSvg.GetMainColor(kind));
+
+        Assert.True(brush.IsFrozen);
+        Assert.Equal(expectedColor, brush.Color.ToString());
+        Assert.Same(brush, CommandIconSvg.GetMainColor(kind));
+    }
+
     [Fact]
     public void ValidClipboardImage_UsesThumbnailSlot()
     {

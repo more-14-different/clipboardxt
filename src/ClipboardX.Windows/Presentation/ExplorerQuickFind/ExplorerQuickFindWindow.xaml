@@ -68,9 +68,33 @@
                                 Style="{StaticResource PanelTabControlStyle}"
                                 ItemContainerStyle="{StaticResource PanelTabItemStyle}"
                                 SelectionChanged="QuickFindFilterTabs_SelectionChanged">
-                        <TabItem Header="1 全部" ToolTip="Alt+1；显示全部匹配项"/>
-                        <TabItem Header="2 收藏" ToolTip="Alt+2；只显示收藏项"/>
-                        <TabItem Header="3 常用" ToolTip="Alt+3；只显示使用过的项"/>
+                        <TabItem ToolTip="Alt+1；显示全部匹配项">
+                            <TabItem.Header>
+                                <StackPanel Orientation="Horizontal">
+                                    <Image Source="{local:SvgIcon Kind=FileFolder}" Width="14" Height="14" Margin="0,0,5,0"/>
+                                    <TextBlock Text="1 全部" Tag="{local:SvgIconColor Kind=FileFolder}"
+                                               Style="{StaticResource PanelTabHeaderTextStyle}"/>
+                                </StackPanel>
+                            </TabItem.Header>
+                        </TabItem>
+                        <TabItem ToolTip="Alt+2；只显示收藏项">
+                            <TabItem.Header>
+                                <StackPanel Orientation="Horizontal">
+                                    <Image Source="{local:SvgIcon Kind=Favorite}" Width="14" Height="14" Margin="0,0,5,0"/>
+                                    <TextBlock Text="2 收藏" Tag="{local:SvgIconColor Kind=Favorite}"
+                                               Style="{StaticResource PanelTabHeaderTextStyle}"/>
+                                </StackPanel>
+                            </TabItem.Header>
+                        </TabItem>
+                        <TabItem ToolTip="Alt+3；只显示使用过的项">
+                            <TabItem.Header>
+                                <StackPanel Orientation="Horizontal">
+                                    <Image Source="{local:SvgIcon Kind=Folder}" Width="14" Height="14" Margin="0,0,5,0"/>
+                                    <TextBlock Text="3 常用" Tag="{local:SvgIconColor Kind=Folder}"
+                                               Style="{StaticResource PanelTabHeaderTextStyle}"/>
+                                </StackPanel>
+                            </TabItem.Header>
+                        </TabItem>
                     </TabControl>
                 </Grid>
 

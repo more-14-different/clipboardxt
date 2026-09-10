@@ -19,6 +19,8 @@
         <SolidColorBrush x:Key="PreviewAppText" Color="#8FA9B7"/>
         <SolidColorBrush x:Key="AccentBg" Color="#139493"/>
         <SolidColorBrush x:Key="AccentFg" Color="#FFFFFF"/>
+        <!-- PopupWindow 可按当前普通/FIFO/LIFO 模式覆盖，仅供主列表轮廓使用。 -->
+        <SolidColorBrush x:Key="PanelItemOutlineBrush" Color="#139493"/>
         <!-- 面板说明专用莫兰迪语义色：与品牌强调色解耦。 -->
         <SolidColorBrush x:Key="HintActionBrush" Color="#9EABC3"/>
         <SolidColorBrush x:Key="HintTransferBrush" Color="#B6A0B8"/>

@@ -110,6 +110,19 @@
         </Style.Triggers>
     </Style>
 
+    <!-- 类型标签文字：未选中时沿用 TabItem 前景色，选中后切换为旁边 logo 的主色。 -->
+    <Style x:Key="PanelTabHeaderTextStyle" TargetType="TextBlock">
+        <Setter Property="VerticalAlignment" Value="Center"/>
+        <Setter Property="Foreground"
+                Value="{Binding Foreground, RelativeSource={RelativeSource AncestorType=TabItem}}"/>
+        <Style.Triggers>
+            <DataTrigger Binding="{Binding IsSelected, RelativeSource={RelativeSource AncestorType=TabItem}}"
+                         Value="True">
+                <Setter Property="Foreground" Value="{Binding Tag, RelativeSource={RelativeSource Self}}"/>
+            </DataTrigger>
+        </Style.Triggers>
+    </Style>
+
     <Style x:Key="BatchModeTabItemStyle" TargetType="TabItem" BasedOn="{StaticResource PanelTabItemStyle}">
         <Style.Triggers>
             <Trigger Property="IsSelected" Value="True">
@@ -378,14 +391,14 @@
                         <ContentPresenter Margin="11,6"/>
                         <Rectangle x:Name="SelectedOutline"
                                    RadiusX="8" RadiusY="8"
-                                   Stroke="{DynamicResource AccentBg}"
+                                   Stroke="{DynamicResource PanelItemOutlineBrush}"
                                    StrokeThickness="1"
                                    IsHitTestVisible="False"
                                    Visibility="Collapsed"/>
                         <!-- 最上层绘制，hover 时完整覆盖当前 selected 实线。 -->
                         <Rectangle x:Name="HoverOutline"
                                    RadiusX="8" RadiusY="8"
-                                   Stroke="{DynamicResource AccentBg}"
+                                   Stroke="{DynamicResource PanelItemOutlineBrush}"
                                    StrokeThickness="1"
                                    StrokeDashArray="4 5"
                                    StrokeDashCap="Round"
