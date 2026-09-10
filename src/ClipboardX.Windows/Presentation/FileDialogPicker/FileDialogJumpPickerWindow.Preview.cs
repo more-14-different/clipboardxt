@@ -60,10 +60,12 @@ public partial class FileDialogJumpPickerWindow
                 }
                 if (!JumpActionPopup.IsOpen)
                 {
-                    PositionJumpAuxiliaryPopups();
-                    JumpActionPopup.IsOpen = true;
+                    PositionJumpAuxiliaryPopups(revealActionsPopup: true);
                 }
-                PositionJumpAuxiliaryPopups();
+                else
+                {
+                    PositionJumpAuxiliaryPopups();
+                }
             }
             else
             {
@@ -95,7 +97,9 @@ public partial class FileDialogJumpPickerWindow
             FontWeights.Normal);
     }
 
-    private void PositionJumpAuxiliaryPopups(bool? detailsVisibleOverride = null)
+    private void PositionJumpAuxiliaryPopups(
+        bool? detailsVisibleOverride = null,
+        bool revealActionsPopup = false)
     {
         if (GetFocusedRow() is not { } focusedRow)
         {
@@ -113,12 +117,24 @@ public partial class FileDialogJumpPickerWindow
 
         if (row is { IsVisible: true })
         {
-            FloatingItemPopupPositioner.Position(
-                row,
-                MainBorder,
-                JumpActionPopup,
-                JumpPreviewPopup,
-                detailsVisibleOverride ?? JumpPreviewPopup.IsOpen);
+            if (revealActionsPopup)
+            {
+                FloatingItemPopupPositioner.PositionAndShow(
+                    row,
+                    MainBorder,
+                    JumpActionPopup,
+                    JumpPreviewPopup,
+                    detailsVisibleOverride ?? JumpPreviewPopup.IsOpen);
+            }
+            else
+            {
+                FloatingItemPopupPositioner.Position(
+                    row,
+                    MainBorder,
+                    JumpActionPopup,
+                    JumpPreviewPopup,
+                    detailsVisibleOverride ?? JumpPreviewPopup.IsOpen);
+            }
             return;
         }
 
@@ -130,12 +146,24 @@ public partial class FileDialogJumpPickerWindow
                 && ItemsList.ItemContainerGenerator.ContainerFromItem(focusedRow) is ListBoxItem delayedRow
                 && delayedRow.IsVisible)
             {
-                FloatingItemPopupPositioner.Position(
-                    delayedRow,
-                    MainBorder,
-                    JumpActionPopup,
-                    JumpPreviewPopup,
-                    detailsVisibleOverride ?? JumpPreviewPopup.IsOpen);
+                if (revealActionsPopup)
+                {
+                    FloatingItemPopupPositioner.PositionAndShow(
+                        delayedRow,
+                        MainBorder,
+                        JumpActionPopup,
+                        JumpPreviewPopup,
+                        detailsVisibleOverride ?? JumpPreviewPopup.IsOpen);
+                }
+                else
+                {
+                    FloatingItemPopupPositioner.Position(
+                        delayedRow,
+                        MainBorder,
+                        JumpActionPopup,
+                        JumpPreviewPopup,
+                        detailsVisibleOverride ?? JumpPreviewPopup.IsOpen);
+                }
             }
         });
     }

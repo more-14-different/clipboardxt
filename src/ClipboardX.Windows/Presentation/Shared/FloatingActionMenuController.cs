@@ -456,13 +456,23 @@ internal sealed class FloatingActionMenuController
         bool alt = altOverride ?? (((Win32.GetAsyncKeyState(0x12) & 0x8000) != 0) || ((Win32.GetAsyncKeyState(0xA4) & 0x8000) != 0) || ((Win32.GetAsyncKeyState(0xA5) & 0x8000) != 0));
         bool shift = shiftOverride ?? (((Win32.GetAsyncKeyState(0x10) & 0x8000) != 0) || ((Win32.GetAsyncKeyState(0xA0) & 0x8000) != 0) || ((Win32.GetAsyncKeyState(0xA1) & 0x8000) != 0));
 
+        // 无修饰 Enter 的语义永远是执行当前高亮项。部分菜单的默认动作也把
+        // Enter 标成了 Gesture；若先做全菜单手势匹配，就会错误执行第一个
+        // 声明 Enter 的条目，而不是用户正在一级/二级菜单中选择的条目。
+        if (vkCode == Win32.VK_RETURN && !ctrl && !alt && !shift)
+        {
+            ExecuteSelected();
+            result = (IntPtr)1;
+            return true;
+        }
+
         if (_menuView != null && _menuView.TryExecuteGesture(vkCode, ctrl, alt, shift))
         {
             result = (IntPtr)1;
             return true;
         }
 
-        // 2. 如果二级子菜单处于激活导航状态，优先委托子菜单控制器处理
+        // 没有视图级手势匹配时，再让激活的子菜单处理导航与按键。
         if (_activeChildController != null && _activeChildController.IsNavigationActive)
         {
             if (_activeChildController.TryHandleMenuKey(vkCode, ctrl, alt, shift, out result))

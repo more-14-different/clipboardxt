@@ -20,13 +20,17 @@ public sealed record SettingsSaveValidationInput(
     uint PageScrollDownKey,
     string? ExplorerEverythingMaxResultsText = null,
     uint ExplorerQuickFindHotkeyModifiers = 0,
-    uint ExplorerQuickFindHotkeyKey = 0);
+    uint ExplorerQuickFindHotkeyKey = 0,
+    string? FileJumpPickerMaxHeightText = null,
+    string? ExplorerQuickFindMaxHeightText = null);
 
 public sealed record SettingsSaveValidationValues(
     int MaxItems,
     int PreviewLines,
     double PopupWidth,
     double PopupMaxHeight,
+    double FileJumpPickerMaxHeight,
+    double ExplorerQuickFindMaxHeight,
     int PopupPageItems,
     int FileJumpDelayMs,
     int RecentFolderMaxCount,
@@ -58,7 +62,13 @@ public static class SettingsSaveValidator
             return SettingsSaveValidationResult.Failure("面板宽度应在 280 ~ 1200（像素）之间");
 
         if (!TryParseRange(input.PopupMaxHeightText, 200, 900, out var popupH))
-            return SettingsSaveValidationResult.Failure("面板最大高度应在 200 ~ 900（像素）之间");
+            return SettingsSaveValidationResult.Failure("剪贴板面板最大高度应在 200 ~ 900（像素）之间");
+
+        if (!TryParseRange(input.FileJumpPickerMaxHeightText ?? input.PopupMaxHeightText, 200, 900, out var fileJumpH))
+            return SettingsSaveValidationResult.Failure("文件夹跳转面板最大高度应在 200 ~ 900（像素）之间");
+
+        if (!TryParseRange(input.ExplorerQuickFindMaxHeightText ?? input.PopupMaxHeightText, 200, 900, out var quickFindH))
+            return SettingsSaveValidationResult.Failure("当前文件夹检索面板最大高度应在 200 ~ 900（像素）之间");
 
         if (!TryParseRange(input.PopupPageItemsText, 1, 50, out var pageItems))
             return SettingsSaveValidationResult.Failure("每次翻页条数应在 1 ~ 50 之间");
@@ -116,6 +126,8 @@ public static class SettingsSaveValidator
             previewLines,
             popupW,
             popupH,
+            fileJumpH,
+            quickFindH,
             pageItems,
             jumpDelayMs,
             recentMaxCount,

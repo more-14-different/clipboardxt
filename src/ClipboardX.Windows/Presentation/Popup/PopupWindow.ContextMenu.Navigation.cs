@@ -44,9 +44,7 @@ public partial class PopupWindow
         ItemsList.UpdateLayout();
 
         _menuAltGesture.CancelCloseGesture();
-        PositionEntryAuxiliaryPopups(entry);
-        ContextPopup.IsOpen = true;
-        PositionEntryAuxiliaryPopups(entry);
+        PositionEntryAuxiliaryPopups(entry, revealActionsPopup: true);
         if (activateNavigation)
             ContextMenuController.ActivateNavigation();
         else
@@ -68,7 +66,8 @@ public partial class PopupWindow
 
     private void PositionEntryAuxiliaryPopups(
         ClipboardEntry? entry = null,
-        bool? detailsVisibleOverride = null)
+        bool? detailsVisibleOverride = null,
+        bool revealActionsPopup = false)
     {
         entry ??= GetContextMenuFocusEntry();
         if (entry == null)
@@ -87,13 +86,26 @@ public partial class PopupWindow
 
         if (anchor is { IsVisible: true })
         {
-            FloatingItemPopupPositioner.Position(
-                anchor,
-                MainBorder,
-                ContextPopup,
-                EntryPreviewPopup,
-                detailsVisibleOverride ?? EntryPreviewPopup.IsOpen,
-                gap: 8);
+            if (revealActionsPopup)
+            {
+                FloatingItemPopupPositioner.PositionAndShow(
+                    anchor,
+                    MainBorder,
+                    ContextPopup,
+                    EntryPreviewPopup,
+                    detailsVisibleOverride ?? EntryPreviewPopup.IsOpen,
+                    gap: 8);
+            }
+            else
+            {
+                FloatingItemPopupPositioner.Position(
+                    anchor,
+                    MainBorder,
+                    ContextPopup,
+                    EntryPreviewPopup,
+                    detailsVisibleOverride ?? EntryPreviewPopup.IsOpen,
+                    gap: 8);
+            }
             return;
         }
 
@@ -104,13 +116,26 @@ public partial class PopupWindow
                 && ItemsList.ItemContainerGenerator.ContainerFromItem(entry) is FrameworkElement delayedAnchor
                 && delayedAnchor.IsVisible)
             {
-                FloatingItemPopupPositioner.Position(
-                    delayedAnchor,
-                    MainBorder,
-                    ContextPopup,
-                    EntryPreviewPopup,
-                    detailsVisibleOverride ?? EntryPreviewPopup.IsOpen,
-                    gap: 8);
+                if (revealActionsPopup)
+                {
+                    FloatingItemPopupPositioner.PositionAndShow(
+                        delayedAnchor,
+                        MainBorder,
+                        ContextPopup,
+                        EntryPreviewPopup,
+                        detailsVisibleOverride ?? EntryPreviewPopup.IsOpen,
+                        gap: 8);
+                }
+                else
+                {
+                    FloatingItemPopupPositioner.Position(
+                        delayedAnchor,
+                        MainBorder,
+                        ContextPopup,
+                        EntryPreviewPopup,
+                        detailsVisibleOverride ?? EntryPreviewPopup.IsOpen,
+                        gap: 8);
+                }
             }
         });
     }

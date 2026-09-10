@@ -104,17 +104,7 @@ public partial class ExplorerQuickFindWindow
         {
             UpdateResultDetails(item);
         }
-        if (!ResultActionPopup.IsOpen)
-        {
-            FloatingItemPopupPositioner.Position(
-                row,
-                MainBorder,
-                ResultActionPopup,
-                ResultDetailsPopup,
-                ResultDetailsPopup.IsOpen);
-            ResultActionPopup.IsOpen = true;
-        }
-        FloatingItemPopupPositioner.Position(
+        FloatingItemPopupPositioner.PositionAndShow(
             row,
             MainBorder,
             ResultActionPopup,

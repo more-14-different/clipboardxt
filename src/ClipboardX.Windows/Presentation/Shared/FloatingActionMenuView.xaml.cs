@@ -68,6 +68,7 @@ public partial class FloatingActionMenuView : UserControl
     public IReadOnlyList<FloatingActionItem> CurrentItems => _currentItems;
 
     internal double StableSubMenuWidth => _subMenuView?.Width ?? double.NaN;
+    internal int StableSubMenuItemCount => _subMenuView?.CurrentItems.Count ?? 0;
 
     public FloatingActionMenuView()
     {
@@ -242,7 +243,12 @@ public partial class FloatingActionMenuView : UserControl
     {
         if (IsSubMenu || _subMenuPopup == null || _subMenuView == null) return;
 
+        var visibleOpacity = _subMenuView.Opacity;
+        _subMenuView.Opacity = 0;
         _subMenuView.SetItems(subItems);
+        _subMenuView.InvalidateMeasure();
+        _subMenuView.Measure(new System.Windows.Size(double.PositiveInfinity, double.PositiveInfinity));
+        _subMenuView.UpdateLayout();
 
         var preferredSide = Controller?.CurrentSide ?? FloatingItemPopupPlacementCalculator.PopupSide.Right;
 
@@ -256,21 +262,29 @@ public partial class FloatingActionMenuView : UserControl
 
         Controller?.UpdateSubMenuSide(placement.Side);
 
-        if (!_subMenuPopup.IsOpen)
-            _subMenuPopup.IsOpen = true;
-
-        if (_subMenuView.Controller != null)
+        try
         {
-            _subMenuView.Controller.NotifyPopupOpened();
-        }
+            if (!_subMenuPopup.IsOpen)
+                _subMenuPopup.IsOpen = true;
 
-        FloatingSubMenuPositioner.Position(
-            row,
-            this,
-            _subMenuPopup,
-            preferredSide,
-            _auxiliaryHost,
-            _auxiliaryDetailsPopup);
+            if (_subMenuView.Controller != null)
+            {
+                _subMenuView.Controller.NotifyPopupOpened();
+            }
+
+            _subMenuView.UpdateLayout();
+            FloatingSubMenuPositioner.Position(
+                row,
+                this,
+                _subMenuPopup,
+                preferredSide,
+                _auxiliaryHost,
+                _auxiliaryDetailsPopup);
+        }
+        finally
+        {
+            _subMenuView.Opacity = visibleOpacity;
+        }
 
         // Requirement Content c: 二级菜单在 floating 显示 其子条目们 的同时，也高亮其中的 默认条目。
         if (_subMenuView.Controller != null && !_subMenuView.Controller.IsNavigationActive)
@@ -299,15 +313,17 @@ public partial class FloatingActionMenuView : UserControl
             .ToList();
         if (allVisibleSubItems.Count == 0) return;
 
-        // Measure every submenu row together so all second-level menus opened from this
-        // action menu use the same width. Without an explicit width, left-side placement
-        // moves by the content-width delta while right-side placement keeps a fixed left edge.
-        _subMenuView.ClearValue(WidthProperty);
-        _subMenuView.SetItems(allVisibleSubItems);
-        _subMenuView.InvalidateMeasure();
-        _subMenuView.Measure(new System.Windows.Size(double.PositiveInfinity, double.PositiveInfinity));
+        // 用独立视图测量统一宽度。过去把所有候选项临时写入真实子菜单，
+        // Popup 在最初几次切换时会复用这份“全集”高度，造成二级菜单过高。
+        var measuringView = new FloatingActionMenuView
+        {
+            IsSubMenu = true,
+            MinMenuWidth = _subMenuView.MinMenuWidth
+        };
+        measuringView.SetItems(allVisibleSubItems);
+        measuringView.Measure(new System.Windows.Size(double.PositiveInfinity, double.PositiveInfinity));
 
-        _subMenuView.Width = Math.Max(1, _subMenuView.DesiredSize.Width);
+        _subMenuView.Width = Math.Max(1, measuringView.DesiredSize.Width);
     }
 
     internal void CloseSubMenuAndParent()

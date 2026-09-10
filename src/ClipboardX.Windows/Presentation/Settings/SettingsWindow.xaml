@@ -508,13 +508,37 @@
                                  ToolTip="剪贴板弹窗宽度（DIP），建议 280～1200" />
 
                         <TextBlock Grid.Row="26" Grid.Column="0" Text="面板最大高度 (px)"
-                                   Foreground="{DynamicResource PrimaryText}" FontSize="14" VerticalAlignment="Center" />
-                        <TextBox x:Name="PopupMaxHeightBox" Grid.Row="26" Grid.Column="1"
-                                 HorizontalAlignment="Right" Width="140"
-                                 FontSize="14" Padding="8,6"
-                                 Background="{DynamicResource SurfaceBrush}" Foreground="{DynamicResource PrimaryText}"
-                                 BorderBrush="{DynamicResource ThemeBorder}" CaretBrush="{DynamicResource PrimaryText}"
-                                 ToolTip="列表区域最大高度（DIP），建议 200～900" />
+                                   Foreground="{DynamicResource PrimaryText}" FontSize="14" VerticalAlignment="Top"
+                                   Margin="0,7,18,0" />
+                        <StackPanel Grid.Row="26" Grid.Column="1" HorizontalAlignment="Right" Width="250">
+                            <DockPanel Margin="0,0,0,6" LastChildFill="False">
+                                <TextBlock Text="剪贴板" Foreground="{DynamicResource SecondaryText}" FontSize="12"
+                                           VerticalAlignment="Center" />
+                                <TextBox x:Name="PopupMaxHeightBox" DockPanel.Dock="Right" Width="100"
+                                         FontSize="14" Padding="8,6"
+                                         Background="{DynamicResource SurfaceBrush}" Foreground="{DynamicResource PrimaryText}"
+                                         BorderBrush="{DynamicResource ThemeBorder}" CaretBrush="{DynamicResource PrimaryText}"
+                                         ToolTip="剪贴板列表最大高度（DIP），建议 200～900" />
+                            </DockPanel>
+                            <DockPanel Margin="0,0,0,6" LastChildFill="False">
+                                <TextBlock Text="文件夹跳转" Foreground="{DynamicResource SecondaryText}" FontSize="12"
+                                           VerticalAlignment="Center" />
+                                <TextBox x:Name="FileJumpPickerMaxHeightBox" DockPanel.Dock="Right" Width="100"
+                                         FontSize="14" Padding="8,6"
+                                         Background="{DynamicResource SurfaceBrush}" Foreground="{DynamicResource PrimaryText}"
+                                         BorderBrush="{DynamicResource ThemeBorder}" CaretBrush="{DynamicResource PrimaryText}"
+                                         ToolTip="文件夹跳转/目标目录面板最大高度（DIP），建议 200～900" />
+                            </DockPanel>
+                            <DockPanel LastChildFill="False">
+                                <TextBlock Text="当前文件夹筛选" Foreground="{DynamicResource SecondaryText}" FontSize="12"
+                                           VerticalAlignment="Center" />
+                                <TextBox x:Name="ExplorerQuickFindMaxHeightBox" DockPanel.Dock="Right" Width="100"
+                                         FontSize="14" Padding="8,6"
+                                         Background="{DynamicResource SurfaceBrush}" Foreground="{DynamicResource PrimaryText}"
+                                         BorderBrush="{DynamicResource ThemeBorder}" CaretBrush="{DynamicResource PrimaryText}"
+                                         ToolTip="当前文件夹检索面板最大高度（DIP），建议 200～900" />
+                            </DockPanel>
+                        </StackPanel>
 
                         <TextBlock Grid.Row="28" Grid.Column="0" Text="每次翻页条数"
                                    Foreground="{DynamicResource PrimaryText}" FontSize="14" VerticalAlignment="Center" />

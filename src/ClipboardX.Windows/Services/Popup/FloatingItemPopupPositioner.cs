@@ -144,6 +144,41 @@ internal static class FloatingItemPopupPositioner
         }
     }
 
+    internal static void PositionAndShow(
+        FrameworkElement anchor,
+        FrameworkElement host,
+        Popup actionsPopup,
+        Popup? detailsPopup,
+        bool detailsVisible,
+        double gap = 0)
+    {
+        if (actionsPopup.IsOpen)
+        {
+            Position(anchor, host, actionsPopup, detailsPopup, detailsVisible, gap);
+            return;
+        }
+
+        var child = actionsPopup.Child;
+        var visibleOpacity = child?.Opacity ?? 1;
+        if (child != null)
+            child.Opacity = 0;
+
+        try
+        {
+            child?.InvalidateMeasure();
+            child?.Measure(new Size(double.PositiveInfinity, double.PositiveInfinity));
+            Position(anchor, host, actionsPopup, detailsPopup, detailsVisible, gap);
+            actionsPopup.IsOpen = true;
+            child?.UpdateLayout();
+            Position(anchor, host, actionsPopup, detailsPopup, detailsVisible, gap);
+        }
+        finally
+        {
+            if (child != null)
+                child.Opacity = visibleOpacity;
+        }
+    }
+
     private static FloatingItemPopupPlacementCalculator.SizeD Measure(
         UIElement? child,
         Size fallback)

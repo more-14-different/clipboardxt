@@ -162,7 +162,6 @@
                 <ListBox x:Name="ItemsList"
                          Background="Transparent"
                          BorderThickness="0"
-                         MaxHeight="420"
                          Padding="4"
                          SelectionMode="Extended"
                          ScrollViewer.HorizontalScrollBarVisibility="Disabled"

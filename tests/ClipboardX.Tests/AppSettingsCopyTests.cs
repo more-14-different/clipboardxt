@@ -32,6 +32,8 @@ public sealed class AppSettingsCopyTests
         nameof(AppSettings.PreviewMaxLines),
         nameof(AppSettings.PopupPanelWidth),
         nameof(AppSettings.PopupPanelMaxHeight),
+        nameof(AppSettings.FileJumpPickerMaxHeight),
+        nameof(AppSettings.ExplorerQuickFindMaxHeight),
         nameof(AppSettings.PopupPageItems),
         nameof(AppSettings.PanelPageScrollUpModifiers),
         nameof(AppSettings.PanelPageScrollUpKey),
@@ -168,10 +170,10 @@ public sealed class AppSettingsCopyTests
         Assert.Equal("v-target", target.LastStartupUpdateNotifiedTag);
         Assert.Equal(501, target.PopupPanelHeight);
         Assert.Equal(502, target.FileJumpPickerWidth);
-        Assert.Equal(503, target.FileJumpPickerMaxHeight);
+        Assert.Equal(603, target.FileJumpPickerMaxHeight);
         Assert.Equal(504, target.FileJumpPickerHeight);
         Assert.Equal(505, target.ExplorerQuickFindWidth);
-        Assert.Equal(506, target.ExplorerQuickFindMaxHeight);
+        Assert.Equal(606, target.ExplorerQuickFindMaxHeight);
         Assert.Equal(507, target.ExplorerQuickFindHeight);
         Assert.Equal(nameof(BatchPasteQueueMode.Lifo), target.BatchPasteMode);
         Assert.Same(quickPastes, target.QuickPastes);

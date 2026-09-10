@@ -77,7 +77,7 @@ public partial class FileDialogJumpPickerWindow
             case Win32.WM_SIZING:
                 if (WindowResizeHelper.HandleWmSizing(_hwnd, wParam, lParam,
                     MinWidth > 0 ? MinWidth : 280, 1200,
-                    MinHeight > 0 ? MinHeight : 200, MaxHeight > 0 ? MaxHeight : 900,
+                    MinHeight > 0 ? MinHeight : 200, MaxResizeHeight,
                     _userHasResized))
                 {
                     _userHasResized = true;

@@ -121,6 +121,73 @@ public sealed class FloatingActionMenuViewTests
     }
 
     [Fact]
+    public void Enter_ExecutesHighlightedItemInsteadOfFirstEnterGesture()
+    {
+        RunInSta(() =>
+        {
+            var popup = new WpfPopup();
+            var menu = new FloatingActionMenuView();
+            menu.BindPopup(popup);
+
+            var executed = new List<string>();
+            menu.SetItems(new[]
+            {
+                new FloatingActionItem("default", "Default", gesture: "Enter", action: () => executed.Add("default")),
+                new FloatingActionItem("selected", "Selected", action: () => executed.Add("selected")),
+            });
+
+            popup.IsOpen = true;
+            Assert.True(menu.Controller!.ActivateNavigation(1));
+            Assert.True(menu.Controller.TryHandleMenuKey(
+                Win32.VK_RETURN,
+                ctrlOverride: false,
+                altOverride: false,
+                shiftOverride: false,
+                out _));
+
+            Assert.Equal(new[] { "selected" }, executed);
+        });
+    }
+
+    [Fact]
+    public void Enter_InActiveSubMenuExecutesHighlightedSubItem()
+    {
+        RunInSta(() =>
+        {
+            var popup = new WpfPopup();
+            var menu = new FloatingActionMenuView();
+            menu.BindPopup(popup);
+
+            var executed = new List<string>();
+            menu.SetItems(new[]
+            {
+                new FloatingActionItem("parent", "Parent", subItems: new[]
+                {
+                    new FloatingActionItem("default", "Default", gesture: "Enter", action: () => executed.Add("default")),
+                    new FloatingActionItem("selected", "Selected", action: () => executed.Add("selected")),
+                })
+            });
+
+            popup.IsOpen = true;
+            Assert.True(menu.Controller!.ActivateNavigation(0));
+            Assert.True(menu.Controller.TryHandleMenuKey(
+                Win32.VK_RIGHT,
+                ctrlOverride: false,
+                altOverride: false,
+                shiftOverride: false,
+                out _));
+            Assert.True(menu.Controller.TryHandleMenuKey(
+                Win32.VK_RETURN,
+                ctrlOverride: false,
+                altOverride: false,
+                shiftOverride: false,
+                out _));
+
+            Assert.Equal(new[] { "selected" }, executed);
+        });
+    }
+
+    [Fact]
     public void ActiveNavigationRow_UsesSharedSelectedBrush()
     {
         RunInSta(() =>
@@ -232,6 +299,7 @@ public sealed class FloatingActionMenuViewTests
 
             Assert.False(double.IsNaN(menu.StableSubMenuWidth));
             Assert.True(menu.StableSubMenuWidth > menu.MinMenuWidth);
+            Assert.Equal(0, menu.StableSubMenuItemCount);
 
             var measuredWidth = menu.StableSubMenuWidth;
             menu.Measure(new System.Windows.Size(double.PositiveInfinity, double.PositiveInfinity));

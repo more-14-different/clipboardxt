@@ -300,6 +300,7 @@ public sealed partial class ExplorerQuickFindController : IDisposable
     {
         if (_window != null)
         {
+            _window.ApplySettings(_settings);
             if (!_window.IsVisible)
                 _window.Show();
             return;

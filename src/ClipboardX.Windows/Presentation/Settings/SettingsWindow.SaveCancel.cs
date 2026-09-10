@@ -46,7 +46,9 @@ public partial class SettingsWindow : Window
             _pendingPageScrollDownKey,
             explorerEverythingMaxResultsText,
             _pendingExplorerQuickFindHotkeyModifiers,
-            _pendingExplorerQuickFindHotkeyKey));
+            _pendingExplorerQuickFindHotkeyKey,
+            FileJumpPickerMaxHeightBox.Text,
+            ExplorerQuickFindMaxHeightBox.Text));
 
         if (!validation.IsValid || validation.Values == null)
         {
@@ -114,6 +116,8 @@ public partial class SettingsWindow : Window
         _settings.PreviewMaxLines = values.PreviewLines;
         _settings.PopupPanelWidth = values.PopupWidth;
         _settings.PopupPanelMaxHeight = values.PopupMaxHeight;
+        _settings.FileJumpPickerMaxHeight = values.FileJumpPickerMaxHeight;
+        _settings.ExplorerQuickFindMaxHeight = values.ExplorerQuickFindMaxHeight;
         _settings.PopupPageItems = values.PopupPageItems;
         _settings.PanelPageScrollUpModifiers = _pendingPageScrollUpModifiers;
         _settings.PanelPageScrollUpKey = _pendingPageScrollUpKey;

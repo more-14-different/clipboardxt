@@ -121,7 +121,6 @@ public partial class ExplorerQuickFindWindow : FloatingOverlayWindowBase
 
     internal void UpdatePrimaryHints(AppSettings? settings)
     {
-        var favKey = settings?.FileJumpFavoriteHotkeyDisplayName ?? "Ctrl+D";
         var copyKey = settings?.ExplorerCopyToHotkeyDisplayName ?? "Ctrl+Alt+D";
         var moveKey = settings?.ExplorerMoveToHotkeyDisplayName ?? "Ctrl+Alt+M";
         var primaryAction = _isExplicitPathPickerMode
@@ -141,14 +140,14 @@ public partial class ExplorerQuickFindWindow : FloatingOverlayWindowBase
         {
             hints.Add(new PanelHintItem("Ctrl+C / Alt+C", "复制路径", "复制完整路径；Alt+C 复制带双引号的完整路径。", PanelHintTone.Transfer));
         }
-        hints.AddRange([
-            new PanelHintItem("Alt+E", "资源管理器定位", "打开所在文件夹并选中当前项。", PanelHintTone.Action),
-            new PanelHintItem(favKey, "收藏", "收藏或取消收藏当前条目；多选时批量切换。", PanelHintTone.Action),
-            new PanelHintItem("Alt+H / Z", "Helix / Zed", "使用 Helix 或 Zed 打开当前项。", PanelHintTone.Action),
-            new PanelHintItem("Ctrl/Shift+Click", "多选", "切换单项或连续选择多个文件与文件夹。", PanelHintTone.Navigation),
-            new PanelHintItem($"{copyKey} / {moveKey}", "复制 / 移动", "将完整选区送入目标目录面板。", PanelHintTone.Transfer),
-            new PanelHintItem("Ctrl+1～9", "直达", "直接定位列表前九项。", PanelHintTone.Navigation),
-        ]);
+        if (!_isExplicitPathPickerMode)
+        {
+            hints.Add(new PanelHintItem(
+                $"{copyKey} / {moveKey}",
+                "复制 / 移动",
+                "将完整选区送入目标目录面板。",
+                PanelHintTone.Transfer));
+        }
         QuickFindPrimaryHints.ItemsSource = hints;
     }
 }

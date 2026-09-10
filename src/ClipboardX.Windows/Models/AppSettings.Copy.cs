@@ -156,6 +156,8 @@ public partial class AppSettings
         PreviewMaxLines = source.PreviewMaxLines;
         PopupPanelWidth = source.PopupPanelWidth;
         PopupPanelMaxHeight = source.PopupPanelMaxHeight;
+        FileJumpPickerMaxHeight = source.FileJumpPickerMaxHeight;
+        ExplorerQuickFindMaxHeight = source.ExplorerQuickFindMaxHeight;
         PopupPageItems = source.PopupPageItems;
         PanelPageScrollUpModifiers = source.PanelPageScrollUpModifiers;
         PanelPageScrollUpKey = source.PanelPageScrollUpKey;

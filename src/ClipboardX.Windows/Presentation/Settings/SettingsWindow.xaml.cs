@@ -177,6 +177,8 @@ public partial class SettingsWindow : Window
 
         PopupWidthBox.Text = settings.PopupPanelWidth.ToString("0");
         PopupMaxHeightBox.Text = settings.PopupPanelMaxHeight.ToString("0");
+        FileJumpPickerMaxHeightBox.Text = settings.FileJumpPickerMaxHeight.ToString("0");
+        ExplorerQuickFindMaxHeightBox.Text = settings.ExplorerQuickFindMaxHeight.ToString("0");
         PopupPageItemsBox.Text = settings.PopupPageItems.ToString();
         _pendingPageScrollUpModifiers = settings.PanelPageScrollUpModifiers;
         _pendingPageScrollUpKey = settings.PanelPageScrollUpKey;

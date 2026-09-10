@@ -102,7 +102,6 @@
                          SelectionMode="Extended"
                          ItemContainerStyle="{StaticResource PanelListBoxItemStyle}"
                          Padding="4"
-                         MaxHeight="440"
                          VirtualizingPanel.ScrollUnit="Pixel"
                          ScrollViewer.HorizontalScrollBarVisibility="Disabled"
                          ScrollViewer.ScrollChanged="ItemsList_ScrollChanged"

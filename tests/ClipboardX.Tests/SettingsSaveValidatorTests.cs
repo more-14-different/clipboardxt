@@ -15,6 +15,8 @@ public sealed class SettingsSaveValidatorTests
         Assert.Equal(2, result.Values.PreviewLines);
         Assert.Equal(420, result.Values.PopupWidth);
         Assert.Equal(560, result.Values.PopupMaxHeight);
+        Assert.Equal(620, result.Values.FileJumpPickerMaxHeight);
+        Assert.Equal(520, result.Values.ExplorerQuickFindMaxHeight);
         Assert.Equal(8, result.Values.PopupPageItems);
         Assert.Equal(0, result.Values.FileJumpDelayMs);
         Assert.Equal(5, result.Values.RecentFolderMaxCount);
@@ -57,6 +59,36 @@ public sealed class SettingsSaveValidatorTests
 
         Assert.False(result.IsValid);
         Assert.Equal("呼出快捷键与文件对话框跳转键不能相同。", result.Message);
+    }
+
+    [Theory]
+    [InlineData("199", "620", "剪贴板面板最大高度应在 200 ~ 900（像素）之间")]
+    [InlineData("560", "901", "文件夹跳转面板最大高度应在 200 ~ 900（像素）之间")]
+    public void Validate_PanelMaxHeightOutOfRange_ReturnsPanelSpecificMessage(
+        string popupHeight,
+        string fileJumpHeight,
+        string message)
+    {
+        var result = SettingsSaveValidator.Validate(ValidInput() with
+        {
+            PopupMaxHeightText = popupHeight,
+            FileJumpPickerMaxHeightText = fileJumpHeight,
+        });
+
+        Assert.False(result.IsValid);
+        Assert.Equal(message, result.Message);
+    }
+
+    [Fact]
+    public void Validate_QuickFindMaxHeightOutOfRange_ReturnsMessage()
+    {
+        var result = SettingsSaveValidator.Validate(ValidInput() with
+        {
+            ExplorerQuickFindMaxHeightText = "abc",
+        });
+
+        Assert.False(result.IsValid);
+        Assert.Equal("当前文件夹检索面板最大高度应在 200 ~ 900（像素）之间", result.Message);
     }
 
     [Fact]
@@ -147,5 +179,7 @@ public sealed class SettingsSaveValidatorTests
             pageScrollUpKey,
             pageScrollDownModifiers,
             pageScrollDownKey,
-            explorerEverythingMaxResultsText);
+            explorerEverythingMaxResultsText,
+            FileJumpPickerMaxHeightText: "620",
+            ExplorerQuickFindMaxHeightText: "520");
 }
