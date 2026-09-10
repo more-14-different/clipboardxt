@@ -70,6 +70,13 @@ public partial class ExplorerQuickFindWindow
 
     private void SyncAuxiliaryPopups()
     {
+        if (QuickFindShortcutHelpPopup.IsOpen)
+        {
+            ResultActionPopup.IsOpen = false;
+            ResultDetailsPopup.IsOpen = false;
+            return;
+        }
+
         if (!IsVisible
             || GetFocusedResultItem() is not { } item)
         {

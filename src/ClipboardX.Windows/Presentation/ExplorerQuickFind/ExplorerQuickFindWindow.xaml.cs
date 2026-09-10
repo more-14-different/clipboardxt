@@ -36,8 +36,6 @@ public partial class ExplorerQuickFindWindow : FloatingOverlayWindowBase
     internal FloatingActionMenuController ActionMenuController =>
         ResultActionMenuView?.Controller ?? (_actionMenuController ??= new(ResultActionPopup));
 
-    private const string DefaultHint = "↑↓ / Ctrl+HJKL 选择 · Shift 扩展多选 · PgUp/PgDn 翻页";
-
     internal IntPtr NativeHandle => NativeHwnd;
 
     public ExplorerQuickFindWindow() : this(new SearchEditorState())
@@ -93,6 +91,7 @@ public partial class ExplorerQuickFindWindow : FloatingOverlayWindowBase
     internal void DismissTransientPopups()
     {
         _actionMenuController?.DeactivateNavigation();
+        QuickFindShortcutHelpPopup.IsOpen = false;
         ResultActionPopup.IsOpen = false;
         ResultDetailsPopup.IsOpen = false;
     }
@@ -123,31 +122,172 @@ public partial class ExplorerQuickFindWindow : FloatingOverlayWindowBase
     {
         var copyKey = settings?.ExplorerCopyToHotkeyDisplayName ?? "Ctrl+Alt+D";
         var moveKey = settings?.ExplorerMoveToHotkeyDisplayName ?? "Ctrl+Alt+M";
+        var favoriteKey = settings?.FileJumpFavoriteHotkeyDisplayName ?? "Ctrl+D";
+        var removeRecentKey = settings?.FileJumpRemoveRecentHotkeyDisplayName ?? "Delete";
         var primaryAction = _isExplicitPathPickerMode
             ? new PanelHintItem("Enter / Click", "粘贴路径", "把完整路径和文件名粘贴回打开面板前的原窗口。", PanelHintTone.Transfer)
             : new PanelHintItem("Enter / Click", "打开", "使用系统默认方式直接打开当前项。", PanelHintTone.Action);
-        var hints = new List<PanelHintItem>
+        var primaryHints = new List<PanelHintItem>
         {
             new PanelHintItem("输入", "筛选", "筛选当前路径，并按需补充全盘结果。", PanelHintTone.Search),
             primaryAction,
         };
         if (_isExplicitPathPickerMode)
         {
-            hints.Add(new PanelHintItem("Alt+Enter", "带引号粘贴", "粘贴带双引号的完整路径和文件名。", PanelHintTone.Transfer));
-            hints.Add(new PanelHintItem("Ctrl+Enter", "直接打开", "使用系统默认方式直接打开当前项。", PanelHintTone.Action));
+            primaryHints.Add(new PanelHintItem("Alt+Enter", "带引号粘贴", "粘贴带双引号的完整路径和文件名。", PanelHintTone.Transfer));
+            primaryHints.Add(new PanelHintItem("Ctrl+Enter", "直接打开", "使用系统默认方式直接打开当前项。", PanelHintTone.Action));
         }
         else
         {
-            hints.Add(new PanelHintItem("Ctrl+C / Alt+C", "复制路径", "复制完整路径；Alt+C 复制带双引号的完整路径。", PanelHintTone.Transfer));
+            primaryHints.Add(new PanelHintItem("Ctrl+C / Alt+C", "复制路径", "复制完整路径；Alt+C 复制带双引号的完整路径。", PanelHintTone.Transfer));
         }
         if (!_isExplicitPathPickerMode)
         {
-            hints.Add(new PanelHintItem(
+            primaryHints.Add(new PanelHintItem(
                 $"{copyKey} / {moveKey}",
                 "复制 / 移动",
                 "将完整选区送入目标目录面板。",
                 PanelHintTone.Transfer));
         }
-        QuickFindPrimaryHints.ItemsSource = hints;
+
+        var moveHint = new PanelHintItem(
+            "↑↓ / Ctrl+HJKL / Shift",
+            "选择",
+            "向上或向下移动当前选择；按住 Shift 扩展多选。",
+            PanelHintTone.Navigation);
+        var edgeHint = new PanelHintItem(
+            "Home / End",
+            "首尾",
+            "无搜索时移动到列表首项或末项；搜索时移动文本光标。",
+            PanelHintTone.Navigation);
+        var pageHint = new PanelHintItem(
+            "PgUp / PgDn",
+            "翻页",
+            "列表向上或向下翻页。",
+            PanelHintTone.Navigation);
+        var numberHint = new PanelHintItem(
+            "Ctrl+1～9",
+            "数字直达",
+            "直接执行当前可见列表第 1～9 项。",
+            PanelHintTone.Action);
+        var filterHint = new PanelHintItem(
+            "Tab / Alt+1…3",
+            "范围标签",
+            "Tab 前进、Shift+Tab 后退；Alt+数字直接选择全部、收藏或常用。",
+            PanelHintTone.Filter);
+        var caretHint = new PanelHintItem(
+            "←→ / Ctrl+←→",
+            "搜索光标",
+            "按字符或词段移动搜索光标；配合 Shift 可扩展选区。",
+            PanelHintTone.Search);
+        var editHint = new PanelHintItem(
+            "Ctrl+A/C/X/V/Z/Y",
+            "编辑搜索",
+            "全选、复制、剪切、粘贴、撤销或重做搜索文本。",
+            PanelHintTone.Search);
+        var wordDeleteHint = new PanelHintItem(
+            "Ctrl+Backspace/Delete",
+            "按词删除",
+            "删除搜索光标前方或后方的一个词段。",
+            PanelHintTone.Search);
+        var copyItemsHint = new PanelHintItem(
+            "Ctrl+Shift+C",
+            "复制文件",
+            "将所选文件或文件夹复制到 ClipboardX 剪贴板。",
+            PanelHintTone.Transfer);
+        var transferHint = new PanelHintItem(
+            $"{copyKey} / {moveKey}",
+            "复制 / 移动",
+            "将完整选区送入目标目录面板。",
+            PanelHintTone.Transfer);
+        var favoriteHint = new PanelHintItem(
+            favoriteKey,
+            "收藏",
+            "收藏或取消收藏当前条目；多选时批量切换。",
+            PanelHintTone.Manage);
+        var removeRecentHint = new PanelHintItem(
+            removeRecentKey,
+            "移除常用",
+            "从常用结果中移除当前条目；不会删除磁盘内容。",
+            PanelHintTone.Manage);
+        var detailsHint = new PanelHintItem(
+            "F1",
+            "详情",
+            "显示当前条目的标签、类型和完整路径。",
+            PanelHintTone.Filter);
+        var menuHint = new PanelHintItem(
+            "Right Click",
+            "操作菜单",
+            "打开路径、文件流转、收藏和常用记录操作菜单。",
+            PanelHintTone.Manage);
+        var escapeHint = new PanelHintItem(
+            "Esc",
+            "返回 / 关闭",
+            "按层级关闭操作菜单或详情、清空搜索，最后关闭面板。",
+            PanelHintTone.Exit);
+        var subtitle = _isExplicitPathPickerMode
+            ? "把路径送回原窗口，也可直接打开或进行文件流转。"
+            : "打开筛选结果，也可复制路径或进行文件流转。";
+
+        QuickFindPrimaryHints.ItemsSource = primaryHints;
+        QuickFindFooterHints.ItemsSource = new[]
+        {
+            moveHint,
+            filterHint,
+            copyItemsHint,
+            favoriteHint,
+            detailsHint,
+            escapeHint,
+        };
+        QuickFindShortcutHelpSubtitle.Text = subtitle;
+        QuickFindShortcutHelpSections.ItemsSource = new[]
+        {
+            new PanelHintSection(
+                "★",
+                "核心操作",
+                subtitle,
+                primaryHints.Append(numberHint).ToArray(),
+                PanelHintTone.Action),
+            new PanelHintSection(
+                "↕",
+                "选择与浏览",
+                "在列表与搜索文本中快速定位。",
+                new[] { moveHint, edgeHint, pageHint, caretHint },
+                PanelHintTone.Navigation),
+            new PanelHintSection(
+                "⌕",
+                "筛选与编辑",
+                "缩小结果范围，并编辑搜索条件或查看当前项详情。",
+                new[] { filterHint, editHint, wordDeleteHint, detailsHint },
+                PanelHintTone.Filter),
+            new PanelHintSection(
+                "⇄",
+                "文件流转",
+                "复制文件对象，或把完整选区送到另一个目录。",
+                new[] { copyItemsHint, transferHint },
+                PanelHintTone.Transfer),
+            new PanelHintSection(
+                "✦",
+                "收藏与管理",
+                "整理收藏、常用结果和更多条目操作。",
+                new[] { favoriteHint, removeRecentHint, menuHint },
+                PanelHintTone.Manage),
+            new PanelHintSection(
+                "×",
+                "退出与恢复",
+                "Esc 会优先撤销当前层级，再关闭面板。",
+                new[] { escapeHint },
+                PanelHintTone.Exit),
+        };
+    }
+
+    private void QuickFindShortcutHelpMore_Click(object sender, MouseButtonEventArgs e)
+    {
+        e.Handled = true;
+        var shouldOpen = !QuickFindShortcutHelpPopup.IsOpen;
+        _actionMenuController?.DeactivateNavigation();
+        ResultActionPopup.IsOpen = false;
+        ResultDetailsPopup.IsOpen = false;
+        QuickFindShortcutHelpPopup.IsOpen = shouldOpen;
     }
 }

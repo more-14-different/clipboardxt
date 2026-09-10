@@ -125,7 +125,10 @@ public partial class ExplorerQuickFindWindow
             ? (countLine ?? $"{items.Count} 项")
             : "";
         SearchBox.SetResultCount(items.Count);
-        HintLabel.Text = string.IsNullOrEmpty(status) ? DefaultHint : status;
+        HintLabel.Text = status ?? "";
+        StatusBorder.Visibility = string.IsNullOrEmpty(status)
+            ? Visibility.Collapsed
+            : Visibility.Visible;
         QueueAuxiliaryPopupSync();
     }
 }
