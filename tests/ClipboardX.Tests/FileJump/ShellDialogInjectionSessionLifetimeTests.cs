@@ -4,12 +4,28 @@ using ClipboardManager;
 
 namespace ClipboardX.Tests.FileJump;
 
+internal sealed class NativeShellNavigateFactAttribute : FactAttribute
+{
+    internal static string DependencyPath => Path.Combine(
+        Path.GetDirectoryName(typeof(NativeShellNavigateFactAttribute).Assembly.Location)!,
+        "ClipboardXShellNavigate.dll");
+
+    public NativeShellNavigateFactAttribute()
+    {
+        if (!File.Exists(DependencyPath))
+        {
+            Skip = $"Native test dependency was not built: {DependencyPath}. " +
+                   "Install the Visual Studio C++ workload or run native/ShellNavigate/build.ps1.";
+        }
+    }
+}
+
 public sealed class ShellDialogInjectionSessionLifetimeTests
 {
-    [Fact]
+    [NativeShellNavigateFact]
     public void Dispose_ReleasesSessionOwnedModuleReference()
     {
-        var dllPath = Path.Combine(AppContext.BaseDirectory, "ClipboardXShellNavigate.dll");
+        var dllPath = NativeShellNavigateFactAttribute.DependencyPath;
         Assert.True(File.Exists(dllPath), dllPath);
         Assert.Equal(IntPtr.Zero, GetModuleHandleW("ClipboardXShellNavigate.dll"));
         Assert.True(ShellDialogInjectionSession.TryOpen(

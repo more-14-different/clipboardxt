@@ -6,6 +6,8 @@
     <ImplicitUsings>enable</ImplicitUsings>
     <Nullable>enable</Nullable>
     <IsPackable>false</IsPackable>
+    <IsTestProject>true</IsTestProject>
+    <ShellNavigateBuildScript>$(MSBuildProjectDirectory)\..\..\native\ShellNavigate\build.ps1</ShellNavigateBuildScript>
   </PropertyGroup>
 
   <ItemGroup>
@@ -22,5 +24,11 @@
   <ItemGroup>
     <ProjectReference Include="..\..\src\ClipboardX.Windows\ClipboardX.Windows.csproj" AdditionalProperties="UseAppHost=false;OutDir=..\..\artifacts\test-ref\" />
   </ItemGroup>
+
+  <Target Name="PrepareShellNavigateTestDependency"
+          AfterTargets="Build"
+          Condition="'$(OS)' == 'Windows_NT' and '$(DesignTimeBuild)' != 'true' and '$(SkipNativeTestDependency)' != 'true'">
+    <Exec Command="pwsh -NoProfile -NonInteractive -ExecutionPolicy Bypass -File &quot;$(ShellNavigateBuildScript)&quot; -Platform x64 -OutputDirectory &quot;$([System.IO.Path]::GetDirectoryName('$(TargetPath)'))&quot; -SkipIfUnavailable" />
+  </Target>
 
 </Project>

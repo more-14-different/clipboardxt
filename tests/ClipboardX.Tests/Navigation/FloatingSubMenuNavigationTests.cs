@@ -672,6 +672,7 @@ public sealed class FloatingSubMenuNavigationTests
         {
             try { action(); }
             catch (Exception ex) { error = ex; }
+            finally { System.Windows.Threading.Dispatcher.CurrentDispatcher.InvokeShutdown(); }
         });
         thread.SetApartmentState(ApartmentState.STA);
         thread.Start();
