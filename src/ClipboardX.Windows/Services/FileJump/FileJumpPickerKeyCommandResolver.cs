@@ -35,6 +35,7 @@ internal static class FileJumpPickerKeyCommandResolver
         OpenAgy,
         OpenAgyAdmin,
         RevealInExplorer,
+        TransferFullPath,
         TransferQuotedPath,
         CopySelectedItemsToClipboard,
     }
@@ -84,7 +85,9 @@ internal static class FileJumpPickerKeyCommandResolver
             if (!context.Shift)
             {
                 if (key == Win32.VK_RETURN)
-                    return new Command(CommandKind.TransferQuotedPath);
+                    return new Command(CommandKind.RevealInExplorer);
+                if (key == Win32.VK_V)
+                    return new Command(CommandKind.TransferFullPath);
                 if (key is >= 0x31 and <= 0x33)
                     return new Command(CommandKind.SelectFilter, (int)(key - 0x31));
                 if (key == 0x48) // Alt+H: Helix
@@ -97,8 +100,6 @@ internal static class FileJumpPickerKeyCommandResolver
                     return new Command(CommandKind.OpenCodexResume);
                 if (key == 0x41) // Alt+A: Agy
                     return new Command(CommandKind.OpenAgy);
-                if (key == 0x45) // Alt+E: reveal in Explorer
-                    return new Command(CommandKind.RevealInExplorer);
             }
             else
             {
@@ -138,7 +139,7 @@ internal static class FileJumpPickerKeyCommandResolver
             if (navigationDelta.HasValue)
                 return new Command(CommandKind.MoveSelection, navigationDelta.Value, Shift: context.Shift);
             if (key == Win32.VK_RETURN)
-                return new Command(CommandKind.CommitSelection);
+                return new Command(CommandKind.TransferQuotedPath);
         }
 
         if (context.Ctrl || context.Alt)
@@ -155,7 +156,7 @@ internal static class FileJumpPickerKeyCommandResolver
             Win32.VK_PRIOR => new Command(CommandKind.ScrollPage, -1, FlushSearch: true),
             Win32.VK_NEXT => new Command(CommandKind.ScrollPage, 1, FlushSearch: true),
             Win32.VK_F1 => new Command(CommandKind.TogglePreview),
-            Win32.VK_RETURN => new Command(CommandKind.CommitSelection, PasteText: true),
+            Win32.VK_RETURN => new Command(CommandKind.CommitSelection),
             Win32.VK_ESCAPE => new Command(CommandKind.Escape),
             Win32.VK_BACK when context.HasSearchText => new Command(CommandKind.DeleteSearch, -1),
             Win32.VK_DELETE when context.HasSearchText => new Command(CommandKind.DeleteSearch, 1),

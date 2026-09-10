@@ -91,12 +91,12 @@ public partial class FileDialogJumpPickerWindow
                 isBatch: isBatchPath,
                 subItems:
                 [
-                    new("transfer_full_path", UiLanguage.FormatBatch("粘贴完整路径", selectedCount), "Enter", CommandIconKind.Paste, group: 0,
-                        () => ExecuteTransferPathFormat(PanelPathTextFormat.FullPath),
+                    new("transfer_quoted_full_path", UiLanguage.FormatBatch("粘贴带引号的完整路径", selectedCount), "Ctrl+Enter", CommandIconKind.Paste, group: 0,
+                        () => ExecuteTransferPathFormat(PanelPathTextFormat.QuotedFullPath),
                         isEnabled: hasTransferSelection,
                         isBatch: isBatchPath),
-                    new("transfer_quoted_full_path", UiLanguage.FormatBatch("粘贴带引号的完整路径", selectedCount), "Alt+Enter", CommandIconKind.Paste, group: 0,
-                        () => ExecuteTransferPathFormat(PanelPathTextFormat.QuotedFullPath),
+                    new("transfer_full_path", UiLanguage.FormatBatch("粘贴完整路径", selectedCount), "Alt+V", CommandIconKind.Paste, group: 0,
+                        () => ExecuteTransferPathFormat(PanelPathTextFormat.FullPath),
                         isEnabled: hasTransferSelection,
                         isBatch: isBatchPath),
                     new("transfer_parent_path", UiLanguage.FormatBatch("粘贴父路径", selectedCount), null, CommandIconKind.Paste, group: 0,
@@ -127,11 +127,11 @@ public partial class FileDialogJumpPickerWindow
                 isBatch: isBatchCommit,
                 subItems:
                 [
-                    new("commit", commitText, "Ctrl+Enter", CommandIconKind.Folder, group: 0,
+                    new("commit", commitText, "Enter", CommandIconKind.Folder, group: 0,
                         () => CtxCommitSelection_Click(this, new RoutedEventArgs()),
                         isEnabled: row != null,
                         isBatch: isBatchCommit),
-                    new("reveal_in_explorer", revealText, "Alt+E", CommandIconKind.Folder, group: 0,
+                    new("reveal_in_explorer", revealText, "Alt+Enter", CommandIconKind.Folder, group: 0,
                         ExecuteRevealInExplorer,
                         isEnabled: hasFolderSelection,
                         isBatch: isBatchFolder)

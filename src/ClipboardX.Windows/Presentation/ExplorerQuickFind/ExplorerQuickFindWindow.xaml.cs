@@ -124,22 +124,26 @@ public partial class ExplorerQuickFindWindow : FloatingOverlayWindowBase
         var moveKey = settings?.ExplorerMoveToHotkeyDisplayName ?? "Ctrl+Alt+M";
         var favoriteKey = settings?.FileJumpFavoriteHotkeyDisplayName ?? "Ctrl+D";
         var removeRecentKey = settings?.FileJumpRemoveRecentHotkeyDisplayName ?? "Delete";
-        var primaryAction = _isExplicitPathPickerMode
-            ? new PanelHintItem("Enter / Click", "粘贴路径", "把完整路径和文件名粘贴回打开面板前的原窗口。", PanelHintTone.Transfer)
-            : new PanelHintItem("Enter / Click", "打开", "使用系统默认方式直接打开当前项。", PanelHintTone.Action);
         var primaryHints = new List<PanelHintItem>
         {
             new PanelHintItem("输入", "筛选", "筛选当前路径，并按需补充全盘结果。", PanelHintTone.Search),
-            primaryAction,
+            new PanelHintItem(
+                "Ctrl+Enter",
+                _isExplicitPathPickerMode ? "粘贴带引号路径" : "复制带引号路径",
+                _isExplicitPathPickerMode
+                    ? "把带双引号的完整路径和文件名粘贴回打开面板前的原窗口。"
+                    : "复制带双引号的完整路径和文件名。",
+                PanelHintTone.Transfer),
+            new PanelHintItem(_isExplicitPathPickerMode ? "Enter" : "Enter / Click", "直接打开", "使用系统默认方式直接打开当前项。", PanelHintTone.Action),
+            new PanelHintItem("Alt+Enter", "资源管理器定位", "打开所在文件夹并选中当前项。", PanelHintTone.Action),
         };
         if (_isExplicitPathPickerMode)
         {
-            primaryHints.Add(new PanelHintItem("Alt+Enter", "带引号粘贴", "粘贴带双引号的完整路径和文件名。", PanelHintTone.Transfer));
-            primaryHints.Add(new PanelHintItem("Ctrl+Enter", "直接打开", "使用系统默认方式直接打开当前项。", PanelHintTone.Action));
+            primaryHints.Add(new PanelHintItem("Alt+V / Click", "粘贴完整路径", "粘贴不带引号的完整路径和文件名；单击行为不变。", PanelHintTone.Transfer));
         }
         else
         {
-            primaryHints.Add(new PanelHintItem("Ctrl+C / Alt+C", "复制路径", "复制完整路径；Alt+C 复制带双引号的完整路径。", PanelHintTone.Transfer));
+            primaryHints.Add(new PanelHintItem("Alt+C", "复制完整路径", "复制不带引号的完整路径和文件名。", PanelHintTone.Transfer));
         }
         if (!_isExplicitPathPickerMode)
         {

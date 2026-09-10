@@ -164,8 +164,21 @@ public partial class FileDialogJumpPickerWindow
             case KeyCommandKind.RevealInExplorer:
                 ExecuteRevealInExplorer();
                 break;
+            case KeyCommandKind.TransferFullPath:
+                if (!IsTargetFolderMode)
+                    ExecuteTransferPathFormat(PanelPathTextFormat.FullPath);
+                break;
             case KeyCommandKind.TransferQuotedPath:
-                ExecuteTransferPathFormat(PanelPathTextFormat.QuotedFullPath);
+                if (IsTargetFolderMode)
+                {
+                    FlushPendingSearchRefresh();
+                    if (GetFocusedRow() is { } targetRow)
+                        CommitSelection(targetRow.Path);
+                }
+                else
+                {
+                    ExecuteTransferPathFormat(PanelPathTextFormat.QuotedFullPath);
+                }
                 break;
             case KeyCommandKind.CopySelectedItemsToClipboard:
                 _ = CopySelectedItemsToClipboardAsync();

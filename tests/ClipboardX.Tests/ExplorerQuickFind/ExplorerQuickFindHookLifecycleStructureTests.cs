@@ -266,13 +266,14 @@ public sealed class ExplorerQuickFindHookLifecycleStructureTests
 
         Assert.Contains("ctrl && !alt && !win && kb.vkCode == Win32.VK_RETURN", hookSource);
         Assert.Contains("if (_isExplicitSession)", hookSource);
-        Assert.Contains("_dispatcher.BeginInvoke(OpenSelectedWithDefaultApp);", hookSource);
+        Assert.Contains("() => PasteSelectedPaths(PanelPathTextFormat.QuotedFullPath)", hookSource);
+        Assert.Contains("() => _window?.ExecuteCopyPathFormat(PanelPathTextFormat.QuotedFullPath)", hookSource);
 
         var returnCase = sessionSource.IndexOf("case Win32.VK_RETURN:", StringComparison.Ordinal);
         Assert.True(returnCase >= 0);
-        var returnSection = sessionSource[returnCase..(returnCase + 220)];
-        Assert.Contains("PasteSelectedPaths(PanelPathTextFormat.FullPath);", returnSection);
+        var returnSection = sessionSource[returnCase..(returnCase + 120)];
         Assert.Contains("OpenSelectedWithDefaultApp();", returnSection);
+        Assert.DoesNotContain("PasteSelectedPaths", returnSection);
     }
 
     [Fact]

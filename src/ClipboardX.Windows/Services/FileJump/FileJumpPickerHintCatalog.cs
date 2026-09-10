@@ -46,12 +46,12 @@ internal static class FileJumpPickerHintCatalog
         else if (context.IsStandaloneMode)
         {
             commitHint = new(
-                "Enter / Click",
-                "粘贴路径",
-                "把所选文件夹的完整路径粘贴回打开面板前的原窗口。",
+                "Ctrl+Enter",
+                "粘贴带引号路径",
+                "把所选文件夹带双引号的完整路径粘贴回打开面板前的原窗口。",
                 PanelHintTone.Transfer);
             transferHint = new(
-                "Ctrl+Enter / Ctrl+Click",
+                "Enter / Ctrl+Click",
                 "打开",
                 "在资源管理器中打开当前选中的文件夹。",
                 PanelHintTone.Action);
@@ -59,12 +59,12 @@ internal static class FileJumpPickerHintCatalog
         else
         {
             commitHint = new(
-                "Enter / Click",
-                "复制路径",
-                "复制所选文件夹的完整路径，不改变文件对话框目录。",
+                "Ctrl+Enter",
+                "复制带引号路径",
+                "复制所选文件夹带双引号的完整路径，不改变文件对话框目录。",
                 PanelHintTone.Transfer);
             transferHint = new(
-                "Ctrl+Enter / Ctrl+Click",
+                "Enter / Ctrl+Click",
                 context.AutoForegroundStickyMode ? "切换目录" : "跳转",
                 context.AutoForegroundStickyMode
                     ? "切换文件对话框目录；面板保持贴靠并继续跟随对话框。"
@@ -77,7 +77,14 @@ internal static class FileJumpPickerHintCatalog
         if (!context.IsTargetFolderMode)
         {
             primaryHints.Add(new PanelHintItem(
-                "Alt+E",
+                "Alt+V / Click",
+                context.IsStandaloneMode ? "粘贴完整路径" : "复制完整路径",
+                context.IsStandaloneMode
+                    ? "把不带引号的完整路径粘贴回打开面板前的原窗口；单击行为不变。"
+                    : "复制不带引号的完整路径，不改变文件对话框目录；单击行为不变。",
+                PanelHintTone.Transfer));
+            primaryHints.Add(new PanelHintItem(
+                "Alt+Enter",
                 "资源管理器定位",
                 "打开所在文件夹并选中当前文件夹。",
                 PanelHintTone.Action));

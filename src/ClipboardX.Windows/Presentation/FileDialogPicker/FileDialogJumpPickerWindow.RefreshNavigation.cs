@@ -20,7 +20,7 @@ public partial class FileDialogJumpPickerWindow
 
         // 导航/打开操作在所有五类文件夹面板中都要求目标目录真实存在：
         // 文件对话框跳转、全局打开，以及导出/复制/移动目标选择。
-        // Enter / click 的复制或粘贴路径操作仍允许使用当前已失效的路径文字。
+        // Ctrl+Enter、Alt+V 或 click 的复制/粘贴路径操作仍允许使用当前已失效的路径文字。
         if (!pasteText && !TryNormalizeExistingCommitPath(path, out _))
         {
             ShowUnavailableFolderWarning(path);
@@ -29,7 +29,7 @@ public partial class FileDialogJumpPickerWindow
 
         ClearSearchText();
         // 所有模式统一走 CommitNavigateKeepOpen：
-        //   pasteText=true（Enter / click）→ 独立面板模式通过 callback 复用主面板完整粘贴，跟随文件对话框模式仅纯净复制到剪贴板
+        //   pasteText=true（格式化后的 Ctrl+Enter / Alt+V 或 click）→ 独立面板模式通过 callback 复用主面板完整粘贴，跟随文件对话框模式仅纯净复制到剪贴板
         //   pasteText=false + dlgHwnd==0（全局模式）→ 打开文件夹
         //   pasteText=false + dlgHwnd!=0（文件对话框模式）→ 导航到目标路径
         CommitNavigateKeepOpen(path, pasteText);

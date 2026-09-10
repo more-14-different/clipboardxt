@@ -224,10 +224,7 @@ public sealed partial class ExplorerQuickFindController : IDisposable
                 return;
 
             case Win32.VK_RETURN:
-                if (_isExplicitSession)
-                    PasteSelectedPaths(PanelPathTextFormat.FullPath);
-                else
-                    OpenSelectedWithDefaultApp();
+                OpenSelectedWithDefaultApp();
                 return;
 
             case Win32.VK_UP:
@@ -860,8 +857,6 @@ public sealed partial class ExplorerQuickFindController : IDisposable
             case SearchEditKeyCommandResolver.CommandKind.Copy:
                 if (_searchEditor.TryGetSelection(out _, out _))
                     _ = CopySearchSelectionAsync();
-                else if (!_isExplicitSession)
-                    _window?.ExecuteCopyPathFormat(PanelPathTextFormat.FullPath);
                 break;
             case SearchEditKeyCommandResolver.CommandKind.Cut:
                 _ = CutSearchSelectionAsync();

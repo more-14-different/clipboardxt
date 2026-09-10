@@ -7,6 +7,30 @@ namespace ClipboardX.Tests.ExplorerQuickFind;
 public sealed class TerminalBatchActionStructureTests
 {
     [Fact]
+    public void PathMenus_UseQuotedFullPathAsTheirDefaultAction()
+    {
+        var quickFindSource = File.ReadAllText(Path.Combine(FindRepositoryRoot(),
+            "src", "ClipboardX.Windows", "Presentation", "ExplorerQuickFind", "ExplorerQuickFindWindow.Selection.cs"))
+            .ReplaceLineEndings("\n");
+        var fileJumpSource = File.ReadAllText(Path.Combine(FindRepositoryRoot(),
+            "src", "ClipboardX.Windows", "Presentation", "FileDialogPicker", "FileDialogJumpPickerWindow.ListInteraction.Favorites.cs"))
+            .ReplaceLineEndings("\n");
+
+        var quickFindQuoted = quickFindSource.IndexOf("new($\"{idPrefix}_quoted_full_path\"", StringComparison.Ordinal);
+        var quickFindFull = quickFindSource.IndexOf("new($\"{idPrefix}_full_path\"", StringComparison.Ordinal);
+        Assert.True(quickFindQuoted >= 0 && quickFindQuoted < quickFindFull);
+        Assert.Contains("fullPathGesture: \"Alt+V\"", quickFindSource);
+        Assert.Contains("fullPathGesture: \"Alt+C\"", quickFindSource);
+        Assert.Contains("quotedFullPathGesture: \"Ctrl+Enter\"", quickFindSource);
+
+        var fileJumpQuoted = fileJumpSource.IndexOf("new(\"transfer_quoted_full_path\"", StringComparison.Ordinal);
+        var fileJumpFull = fileJumpSource.IndexOf("new(\"transfer_full_path\"", StringComparison.Ordinal);
+        Assert.True(fileJumpQuoted >= 0 && fileJumpQuoted < fileJumpFull);
+        Assert.Contains("\"transfer_quoted_full_path\", UiLanguage.FormatBatch(\"粘贴带引号的完整路径\", selectedCount), \"Ctrl+Enter\"", fileJumpSource);
+        Assert.Contains("\"transfer_full_path\", UiLanguage.FormatBatch(\"粘贴完整路径\", selectedCount), \"Alt+V\"", fileJumpSource);
+    }
+
+    [Fact]
     public void ExplorerQuickFindWindow_DeclaresTerminalBatchActionItemsAndEvents()
     {
         var selectionSource = File.ReadAllText(Path.Combine(FindRepositoryRoot(),
@@ -36,7 +60,10 @@ public sealed class TerminalBatchActionStructureTests
         Assert.Contains("gesture: \"Alt+R\"", selectionSource);
         Assert.Contains("gesture: \"Alt+Shift+R\"", selectionSource);
         Assert.Contains("gesture: _isExplicitPathPickerMode ? \"Alt+C\" : null", selectionSource);
-        Assert.Contains("quotedGesture: \"Alt+C\"", selectionSource);
+        Assert.Contains("fullPathGesture: \"Alt+V\"", selectionSource);
+        Assert.Contains("fullPathGesture: \"Alt+C\"", selectionSource);
+        Assert.Contains("quotedFullPathGesture: \"Ctrl+Enter\"", selectionSource);
+        Assert.Contains("gesture: \"Alt+Enter\"", selectionSource);
         Assert.Contains("gesture: \"Alt+Shift+C\"", selectionSource);
         Assert.Contains("gesture: \"Alt+A\"", selectionSource);
         Assert.Contains("gesture: \"Alt+Shift+A\"", selectionSource);

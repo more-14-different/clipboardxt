@@ -50,7 +50,7 @@ public sealed class FileJumpPickerKeyCommandResolverTests
     [InlineData(0x52u, (int)CommandKind.OpenRio)]
     [InlineData(0x43u, (int)CommandKind.OpenCodexResume)]
     [InlineData(0x41u, (int)CommandKind.OpenAgy)]
-    [InlineData(0x45u, (int)CommandKind.RevealInExplorer)]
+    [InlineData(Win32.VK_V, (int)CommandKind.TransferFullPath)]
     public void Resolve_MapsAltKeysToExternalEditorAndTerminalCommands(uint key, int expected)
     {
         var command = Resolve(CreateContext(key, alt: true));
@@ -131,23 +131,37 @@ public sealed class FileJumpPickerKeyCommandResolverTests
         Assert.Equal((CommandKind)expected, command.Kind);
     }
 
-    [Theory]
-    [InlineData(false)]
-    [InlineData(true)]
-    public void Resolve_EnterUsesNormalKeyForPathTransferAndCtrlForNavigation(bool ctrl)
+    [Fact]
+    public void Resolve_EnterNavigates()
     {
-        var command = Resolve(CreateContext(Win32.VK_RETURN, ctrl: ctrl));
+        var command = Resolve(CreateContext(Win32.VK_RETURN));
 
         Assert.Equal(CommandKind.CommitSelection, command.Kind);
-        Assert.Equal(!ctrl, command.PasteText);
+        Assert.False(command.PasteText);
     }
 
     [Fact]
-    public void Resolve_AltEnterTransfersQuotedFullPath()
+    public void Resolve_CtrlEnterTransfersQuotedFullPath()
+    {
+        var command = Resolve(CreateContext(Win32.VK_RETURN, ctrl: true));
+
+        Assert.Equal(CommandKind.TransferQuotedPath, command.Kind);
+    }
+
+    [Fact]
+    public void Resolve_AltEnterRevealsInExplorer()
     {
         var command = Resolve(CreateContext(Win32.VK_RETURN, alt: true));
 
-        Assert.Equal(CommandKind.TransferQuotedPath, command.Kind);
+        Assert.Equal(CommandKind.RevealInExplorer, command.Kind);
+    }
+
+    [Fact]
+    public void Resolve_AltENoLongerHasACommand()
+    {
+        var command = Resolve(CreateContext(0x45, alt: true));
+
+        Assert.False(command.IsHandled);
     }
 
     [Theory]

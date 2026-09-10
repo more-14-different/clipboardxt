@@ -298,8 +298,8 @@ public partial class ExplorerQuickFindWindow
                     isBatchSelection,
                     allSelectedItemsAreFiles,
                     ExecutePastePathFormat,
-                    defaultGesture: "Enter",
-                    quotedGesture: "Alt+Enter")),
+                    fullPathGesture: "Alt+V",
+                    quotedFullPathGesture: "Ctrl+Enter")),
             new(
                 id: "copy_text_group",
                 text: copyPathLabel,
@@ -315,8 +315,8 @@ public partial class ExplorerQuickFindWindow
                     isBatchSelection,
                     allSelectedItemsAreFiles,
                     ExecuteCopyPathFormat,
-                    defaultGesture: "Ctrl+C",
-                    quotedGesture: "Alt+C")),
+                    fullPathGesture: "Alt+C",
+                    quotedFullPathGesture: "Ctrl+Enter")),
             new(
                 id: "open_result_group",
                 text: openResultLabel,
@@ -331,7 +331,7 @@ public partial class ExplorerQuickFindWindow
                         text: openResultLabel,
                         group: 0,
                         iconKind: pathItemPresentation.IconKind,
-                        gesture: _isExplicitPathPickerMode ? "Ctrl+Enter" : "Enter",
+                        gesture: "Enter",
                         isEnabled: hasSelection,
                         isBatch: isBatchSelection,
                         action: ExecuteOpenResult),
@@ -340,7 +340,7 @@ public partial class ExplorerQuickFindWindow
                         text: revealResultLabel,
                         group: 0,
                         iconKind: CommandIconKind.Folder,
-                        gesture: "Alt+E",
+                        gesture: "Alt+Enter",
                         isEnabled: hasSelection,
                         isBatch: isBatchSelection,
                         action: ExecuteActivateResult)
@@ -659,15 +659,15 @@ public partial class ExplorerQuickFindWindow
         bool isBatchSelection,
         bool allSelectedItemsAreFiles,
         Action<PanelPathTextFormat> execute,
-        string defaultGesture,
-        string quotedGesture)
+        string fullPathGesture,
+        string quotedFullPathGesture)
     {
         return
         [
-            new($"{idPrefix}_full_path", UiLanguage.FormatBatch(labels.FullPath, selectedCount), defaultGesture, CommandIconKind.Text,
-                action: () => execute(PanelPathTextFormat.FullPath), isBatch: isBatchSelection),
-            new($"{idPrefix}_quoted_full_path", UiLanguage.FormatBatch(labels.QuotedFullPath, selectedCount), quotedGesture, CommandIconKind.Text,
+            new($"{idPrefix}_quoted_full_path", UiLanguage.FormatBatch(labels.QuotedFullPath, selectedCount), quotedFullPathGesture, CommandIconKind.Text,
                 action: () => execute(PanelPathTextFormat.QuotedFullPath), isBatch: isBatchSelection),
+            new($"{idPrefix}_full_path", UiLanguage.FormatBatch(labels.FullPath, selectedCount), fullPathGesture, CommandIconKind.Text,
+                action: () => execute(PanelPathTextFormat.FullPath), isBatch: isBatchSelection),
             new($"{idPrefix}_parent_path", UiLanguage.FormatBatch(labels.ParentPath, selectedCount), iconKind: CommandIconKind.Text,
                 action: () => execute(PanelPathTextFormat.ParentPath), isBatch: isBatchSelection),
             new($"{idPrefix}_quoted_parent_path", UiLanguage.FormatBatch(labels.QuotedParentPath, selectedCount), iconKind: CommandIconKind.Text,

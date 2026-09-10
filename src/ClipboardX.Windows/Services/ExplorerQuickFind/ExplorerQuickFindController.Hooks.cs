@@ -324,7 +324,11 @@ public sealed partial class ExplorerQuickFindController : IDisposable
         if (ctrl && !alt && !win && kb.vkCode == Win32.VK_RETURN)
         {
             if (_isExplicitSession)
-                _dispatcher.BeginInvoke(OpenSelectedWithDefaultApp);
+                _dispatcher.BeginInvoke(
+                    () => PasteSelectedPaths(PanelPathTextFormat.QuotedFullPath));
+            else
+                _dispatcher.BeginInvoke(
+                    () => _window?.ExecuteCopyPathFormat(PanelPathTextFormat.QuotedFullPath));
             return SuppressPhysicalKeyDown(kb.vkCode, forwardKeyUpToNextHook: true);
         }
 
@@ -366,13 +370,13 @@ public sealed partial class ExplorerQuickFindController : IDisposable
             return SuppressPhysicalKeyDown(kb.vkCode, forwardKeyUpToNextHook: true);
         }
 
-        if (!ctrl && alt && !win && !shift && kb.vkCode == 0x43) // Alt+C: quoted path copy / Codex in explicit picker
+        if (!ctrl && alt && !win && !shift && kb.vkCode == 0x43) // Alt+C: full path copy / Codex in explicit picker
         {
             if (_isExplicitSession)
                 _dispatcher.BeginInvoke(OpenSelectedWithCodexResume);
             else
                 _dispatcher.BeginInvoke(
-                    () => _window?.ExecuteCopyPathFormat(PanelPathTextFormat.QuotedFullPath));
+                    () => _window?.ExecuteCopyPathFormat(PanelPathTextFormat.FullPath));
             return SuppressPhysicalKeyDown(kb.vkCode, forwardKeyUpToNextHook: true);
         }
 
