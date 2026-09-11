@@ -176,9 +176,6 @@ public sealed class TerminalBatchActionStructureTests
         var quickFindSession = File.ReadAllText(Path.Combine(FindRepositoryRoot(),
             "src", "ClipboardX.Windows", "Services", "ExplorerQuickFind", "ExplorerQuickFindController.Session.cs"))
             .ReplaceLineEndings("\n");
-        var quickFindSelection = File.ReadAllText(Path.Combine(FindRepositoryRoot(),
-            "src", "ClipboardX.Windows", "Presentation", "ExplorerQuickFind", "ExplorerQuickFindWindow.Selection.cs"))
-            .ReplaceLineEndings("\n");
         var fileJumpSelection = File.ReadAllText(Path.Combine(FindRepositoryRoot(),
             "src", "ClipboardX.Windows", "Presentation", "FileDialogPicker", "FileDialogJumpPickerWindow.ListInteraction.cs"))
             .ReplaceLineEndings("\n");
@@ -188,7 +185,6 @@ public sealed class TerminalBatchActionStructureTests
 
         Assert.DoesNotContain("_itemData.RecordUse(path);\n        _fileTransferRequested?.Invoke(operation, paths);", quickFindSession);
         Assert.Contains("_itemData.ApplyTransferResult(operation, result);", quickFindSession);
-        Assert.DoesNotContain("ItemDefaultOpenRequested?.Invoke([path!]);\n            ItemActivated?.Invoke(path!);", quickFindSelection);
         Assert.DoesNotContain("_settings.RecordRecentFolderUse(path);\n            FileTransferRequested?.Invoke(operation, paths);", fileJumpSelection);
         Assert.Contains("FileTransferRequested?.Invoke(operation, paths);", fileJumpSelection);
         Assert.Contains("_settings.RecordRecentFolderUse(row.Path);\n        ExplorerQuickFindRequested?.Invoke", fileJumpSelection);

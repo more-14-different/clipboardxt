@@ -33,7 +33,7 @@ internal static class FileJumpPickerHintCatalog
         if (context.IsTargetFolderMode)
         {
             commitHint = new(
-                "Enter / Click / Ctrl+Click",
+                "Enter / Click",
                 context.TargetActionLabel,
                 "选择一个或多个目标文件夹并执行；Ctrl+Click 可切换多选。",
                 PanelHintTone.Action);
@@ -51,7 +51,7 @@ internal static class FileJumpPickerHintCatalog
                 "把所选文件夹带双引号的完整路径粘贴回打开面板前的原窗口。",
                 PanelHintTone.Transfer);
             transferHint = new(
-                "Enter / Ctrl+Click",
+                "Enter / Click",
                 "打开",
                 "在资源管理器中打开当前选中的文件夹。",
                 PanelHintTone.Action);
@@ -64,7 +64,7 @@ internal static class FileJumpPickerHintCatalog
                 "复制所选文件夹带双引号的完整路径，不改变文件对话框目录。",
                 PanelHintTone.Transfer);
             transferHint = new(
-                "Enter / Ctrl+Click",
+                "Enter / Click",
                 context.AutoForegroundStickyMode ? "切换目录" : "跳转",
                 context.AutoForegroundStickyMode
                     ? "切换文件对话框目录；面板保持贴靠并继续跟随对话框。"
@@ -77,11 +77,11 @@ internal static class FileJumpPickerHintCatalog
         if (!context.IsTargetFolderMode)
         {
             primaryHints.Add(new PanelHintItem(
-                "Alt+V / Click",
+                "Alt+V",
                 context.IsStandaloneMode ? "粘贴完整路径" : "复制完整路径",
                 context.IsStandaloneMode
-                    ? "把不带引号的完整路径粘贴回打开面板前的原窗口；单击行为不变。"
-                    : "复制不带引号的完整路径，不改变文件对话框目录；单击行为不变。",
+                    ? "把不带引号的完整路径粘贴回打开面板前的原窗口。"
+                    : "复制不带引号的完整路径，不改变文件对话框目录。",
                 PanelHintTone.Transfer));
             primaryHints.Add(new PanelHintItem(
                 "Alt+Enter",
@@ -109,9 +109,9 @@ internal static class FileJumpPickerHintCatalog
         primaryHints.Add(searchHint);
 
         var moveHint = new PanelHintItem(
-            "↑↓ / Ctrl+HJKL / Shift",
+            "↑↓ / Ctrl+HJKL / Ctrl/Shift+Click",
             "选择",
-            "向上或向下移动当前选择；按住 Shift 扩展多选。",
+            "向上或向下移动当前选择；Ctrl+Click 切换单项，Shift 扩展连续多选。",
             PanelHintTone.Navigation);
         var edgeHint = new PanelHintItem(
             "Home / End",

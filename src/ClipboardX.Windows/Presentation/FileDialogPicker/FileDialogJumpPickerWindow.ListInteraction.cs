@@ -54,7 +54,7 @@ public partial class FileDialogJumpPickerWindow
         if (index < 0) return;
         var shift = (Keyboard.Modifiers & ModifierKeys.Shift) != 0;
         var ctrl = (Keyboard.Modifiers & ModifierKeys.Control) != 0;
-        var command = FileJumpPickerClickCommandResolver.Resolve(IsTargetFolderMode, ctrl, shift);
+        var command = FileJumpPickerClickCommandResolver.Resolve(ctrl, shift);
         if (command.Selection == FileJumpPickerClickCommandResolver.SelectionKind.ExtendRange
             && CanUseMultipleSelection)
         {
@@ -90,7 +90,7 @@ public partial class FileDialogJumpPickerWindow
         var modifiers = Keyboard.Modifiers;
         var ctrl = (modifiers & ModifierKeys.Control) != 0;
         var shift = (modifiers & ModifierKeys.Shift) != 0;
-        var command = FileJumpPickerClickCommandResolver.Resolve(IsTargetFolderMode, ctrl, shift);
+        var command = FileJumpPickerClickCommandResolver.Resolve(ctrl, shift);
         if (e.ChangedButton != MouseButton.Left
             || !command.Commit
             || ItemsList.SelectedItems.Count != 1)
@@ -101,7 +101,7 @@ public partial class FileDialogJumpPickerWindow
             && lbi.DataContext is FileJumpPickerRow row)
         {
             ItemsList.SelectedItem = row;
-            CommitSelection(row.Path, command.PasteText);
+            CommitSelection(row.Path);
         }
     }
 

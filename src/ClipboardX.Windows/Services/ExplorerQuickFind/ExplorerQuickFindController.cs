@@ -287,7 +287,6 @@ public sealed partial class ExplorerQuickFindController : IDisposable
                 var w = _window;
                 _window = null;
                 w.UserClosed -= OnWindowClosed;
-                w.ItemActivated -= OnItemActivated;
                 w.ItemDefaultOpenRequested -= OnItemDefaultOpenRequested;
                 w.ItemRevealRequested -= OnItemRevealRequested;
                 w.FavoriteToggleRequested -= OnFavoriteToggleRequested;

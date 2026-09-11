@@ -168,9 +168,7 @@ public partial class ExplorerQuickFindWindow
         {
             return;
         }
-        var path = GetSelectedFullPath();
-        if (!string.IsNullOrEmpty(path))
-            ItemActivated?.Invoke(path!);
+        ExecuteOpenResult();
     }
 
     private void ResultsList_OnPreviewMouseRightButtonUp(object sender, MouseButtonEventArgs e)

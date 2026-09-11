@@ -14,8 +14,9 @@ public sealed class FileJumpPickerHintCatalogTests
             targetActionLabel: "复制到此处"));
 
         Assert.Equal("复制到此处", hints.PrimaryHints[0].Label);
-        Assert.Equal("Enter / Click / Ctrl+Click", hints.PrimaryHints[0].Key);
+        Assert.Equal("Enter / Click", hints.PrimaryHints[0].Key);
         Assert.Equal("取消", hints.PrimaryHints[1].Label);
+        Assert.Contains(hints.FooterHints, item => item.Key.Contains("Ctrl/Shift+Click"));
         Assert.DoesNotContain(hints.PrimaryHints, item => item.Label == "数字直达");
         Assert.Equal("选择一个或多个目标目录并复制到此处；不会打开这些目录。", hints.Subtitle);
     }
@@ -31,8 +32,9 @@ public sealed class FileJumpPickerHintCatalogTests
         Assert.Equal("粘贴带引号路径", hints.PrimaryHints[0].Label);
         Assert.Equal("Ctrl+Enter", hints.PrimaryHints[0].Key);
         Assert.Equal("打开", hints.PrimaryHints[1].Label);
-        Assert.Equal("Enter / Ctrl+Click", hints.PrimaryHints[1].Key);
-        Assert.Contains(hints.PrimaryHints, item => item is { Key: "Alt+V / Click", Label: "粘贴完整路径" });
+        Assert.Equal("Enter / Click", hints.PrimaryHints[1].Key);
+        Assert.Contains(hints.PrimaryHints, item => item is { Key: "Alt+V", Label: "粘贴完整路径" });
+        Assert.Contains(hints.FooterHints, item => item.Key.Contains("Ctrl/Shift+Click"));
         Assert.Contains(hints.PrimaryHints, item => item is { Key: "Alt+Enter", Label: "资源管理器定位" });
         Assert.DoesNotContain(hints.PrimaryHints, item => item.Label == "数字直达");
         Assert.Equal("打开文件夹，或把完整路径送回原窗口。", hints.Subtitle);
@@ -49,8 +51,9 @@ public sealed class FileJumpPickerHintCatalogTests
         Assert.Equal("复制带引号路径", hints.PrimaryHints[0].Label);
         Assert.Equal("Ctrl+Enter", hints.PrimaryHints[0].Key);
         Assert.Equal("切换目录", hints.PrimaryHints[1].Label);
-        Assert.Equal("Enter / Ctrl+Click", hints.PrimaryHints[1].Key);
-        Assert.Contains(hints.PrimaryHints, item => item is { Key: "Alt+V / Click", Label: "复制完整路径" });
+        Assert.Equal("Enter / Click", hints.PrimaryHints[1].Key);
+        Assert.Contains(hints.PrimaryHints, item => item is { Key: "Alt+V", Label: "复制完整路径" });
+        Assert.Contains(hints.FooterHints, item => item.Key.Contains("Ctrl/Shift+Click"));
         Assert.Contains(hints.PrimaryHints, item => item is { Key: "Alt+Enter", Label: "资源管理器定位" });
         Assert.Contains(hints.PrimaryHints, item => item.Label == "数字直达");
         Assert.Equal(5, hints.Sections.Count);

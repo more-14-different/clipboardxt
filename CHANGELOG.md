@@ -31,7 +31,7 @@
 
 ### 文件夹跳转 · 跨权限收藏
 
-- **三个路径面板快捷键统一**：Ctrl+G、键入式 Quick Find 与 Ctrl+Alt+L 均以 `Enter` 打开/进入、`Ctrl+Enter` 复制或粘贴带引号完整路径、`Alt+Enter` 在资源管理器中定位；不带引号路径在粘贴型面板使用 `Alt+V`，键入式 Quick Find 使用 `Alt+C`。单击行为与目标目录面板的 `Ctrl+单击` 多选保持不变
+- **三个路径面板快捷键统一**：Ctrl+G、键入式 Quick Find 与 Ctrl+Alt+L 均以 `Enter` 或单击打开/进入、`Ctrl+Enter` 复制或粘贴带引号完整路径、`Alt+Enter` 在资源管理器中定位；不带引号路径在粘贴型面板使用 `Alt+V`，键入式 Quick Find 使用 `Alt+C`。所有路径面板的 `Ctrl+单击` 均切换多选
 - **修复资源管理器复制路径反复弹 UAC**：收藏 IPC 改用仅授权当前 Windows 用户 SID 的显式管道 ACL，允许普通权限 AHK 与管理员 ClipboardX 通信；收藏命令也改为独立非提权路径，IPC 失败时不再进入通用 `runas` 流程
 
 ### 剪贴板 · 网址标签

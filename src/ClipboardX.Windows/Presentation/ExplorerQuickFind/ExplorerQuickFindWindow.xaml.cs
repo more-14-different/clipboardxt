@@ -68,8 +68,6 @@ public partial class ExplorerQuickFindWindow : FloatingOverlayWindowBase
 
     public event EventHandler? UserClosed;
 
-    /// <summary>用户在列表中点击了某项，携带完整路径。</summary>
-    public event Action<string>? ItemActivated;
     internal event Action<IReadOnlyList<string>, PanelPathTextFormat>? PathPasteRequested;
     internal event Action<IReadOnlyList<string>, PanelPathTextFormat>? PathCopyRequested;
     public event Action<IReadOnlyList<string>>? ItemDefaultOpenRequested;
@@ -134,12 +132,12 @@ public partial class ExplorerQuickFindWindow : FloatingOverlayWindowBase
                     ? "把带双引号的完整路径和文件名粘贴回打开面板前的原窗口。"
                     : "复制带双引号的完整路径和文件名。",
                 PanelHintTone.Transfer),
-            new PanelHintItem(_isExplicitPathPickerMode ? "Enter" : "Enter / Click", "直接打开", "使用系统默认方式直接打开当前项。", PanelHintTone.Action),
+            new PanelHintItem("Enter / Click", "直接打开", "使用系统默认方式直接打开当前项。", PanelHintTone.Action),
             new PanelHintItem("Alt+Enter", "资源管理器定位", "打开所在文件夹并选中当前项。", PanelHintTone.Action),
         };
         if (_isExplicitPathPickerMode)
         {
-            primaryHints.Add(new PanelHintItem("Alt+V / Click", "粘贴完整路径", "粘贴不带引号的完整路径和文件名；单击行为不变。", PanelHintTone.Transfer));
+            primaryHints.Add(new PanelHintItem("Alt+V", "粘贴完整路径", "粘贴不带引号的完整路径和文件名。", PanelHintTone.Transfer));
         }
         else
         {

@@ -306,7 +306,6 @@ public sealed partial class ExplorerQuickFindController : IDisposable
         _window.ApplySettings(_settings);
         _window.SetFilterMode((int)_itemFilter);
         _window.UserClosed += OnWindowClosed;
-        _window.ItemActivated += OnItemActivated;
         _window.PathPasteRequested += OnPathPasteRequested;
         _window.PathCopyRequested += OnPathCopyRequested;
         _window.ItemDefaultOpenRequested += OnItemDefaultOpenRequested;
@@ -332,7 +331,6 @@ public sealed partial class ExplorerQuickFindController : IDisposable
         if (sender is ExplorerQuickFindWindow w)
         {
             w.UserClosed -= OnWindowClosed;
-            w.ItemActivated -= OnItemActivated;
             w.PathPasteRequested -= OnPathPasteRequested;
             w.PathCopyRequested -= OnPathCopyRequested;
             w.ItemDefaultOpenRequested -= OnItemDefaultOpenRequested;
@@ -355,14 +353,6 @@ public sealed partial class ExplorerQuickFindController : IDisposable
         }
         RememberCurrentOperationState();
         ResetSessionState();
-    }
-
-    private void OnItemActivated(string fullPath)
-    {
-        if (_isExplicitSession)
-            PastePaths([fullPath], PanelPathTextFormat.FullPath);
-        else
-            OnItemDefaultOpenRequested(fullPath);
     }
 
     private void OnPathPasteRequested(
