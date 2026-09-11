@@ -124,13 +124,33 @@ public partial class PopupWindow
         }
 
         // Keep Ctrl Down visible to the system. The low-level hook runs before
-        // GetAsyncKeyState is updated; swallowing Ctrl here makes a later U/O look
+        // GetAsyncKeyState is updated; swallowing Ctrl here makes a later U/O/H/J/K/L look
         // unmodified. Returning false routes Ctrl to the main handler, which
-        // forwards modifier keys, while U/O remains owned and swallowed by the menu.
+        // forwards modifier keys, while the chord key remains owned by the menu.
         if (KeyPassthroughHelper.IsControlModifierVk(kb.vkCode))
         {
             result = IntPtr.Zero;
             return false;
+        }
+
+        bool ctrlPhy = ((Win32.GetAsyncKeyState(0x11) & 0x8000) != 0)
+            || ((Win32.GetAsyncKeyState(0xA2) & 0x8000) != 0)
+            || ((Win32.GetAsyncKeyState(0xA3) & 0x8000) != 0);
+        bool altPhy = ((Win32.GetAsyncKeyState(0x12) & 0x8000) != 0)
+            || ((Win32.GetAsyncKeyState(0xA4) & 0x8000) != 0)
+            || ((Win32.GetAsyncKeyState(0xA5) & 0x8000) != 0);
+        bool shiftPhy = ((Win32.GetAsyncKeyState(0x10) & 0x8000) != 0)
+            || ((Win32.GetAsyncKeyState(0xA0) & 0x8000) != 0)
+            || ((Win32.GetAsyncKeyState(0xA1) & 0x8000) != 0);
+
+        // Navigation keys belong to an active menu even if a user-configurable
+        // application/item hotkey happens to use the same chord.
+        if (FloatingActionMenuController.IsMenuNavigationChord(
+                kb.vkCode, ctrlPhy, altPhy, shiftPhy)
+            && ContextMenuController.TryHandleMenuKey(
+                kb.vkCode, ctrlPhy, altPhy, shiftPhy, out result))
+        {
+            return true;
         }
 
         if (TryDispatchRegisteredAppHotkeyChordFromHook(kb.vkCode))
@@ -147,18 +167,8 @@ public partial class PopupWindow
             return true;
         }
 
-        bool altPhy = ((Win32.GetAsyncKeyState(0x12) & 0x8000) != 0)
-            || ((Win32.GetAsyncKeyState(0xA4) & 0x8000) != 0)
-            || ((Win32.GetAsyncKeyState(0xA5) & 0x8000) != 0);
         if (altPhy)
             _menuAltGesture.MarkCloseGestureCombination();
-
-        bool ctrlPhy = ((Win32.GetAsyncKeyState(0x11) & 0x8000) != 0)
-            || ((Win32.GetAsyncKeyState(0xA2) & 0x8000) != 0)
-            || ((Win32.GetAsyncKeyState(0xA3) & 0x8000) != 0);
-        bool shiftPhy = ((Win32.GetAsyncKeyState(0x10) & 0x8000) != 0)
-            || ((Win32.GetAsyncKeyState(0xA0) & 0x8000) != 0)
-            || ((Win32.GetAsyncKeyState(0xA1) & 0x8000) != 0);
 
         if (ContextMenuController.TryHandleMenuKey(kb.vkCode, ctrlPhy, altPhy, shiftPhy, out result))
             return true;

@@ -71,6 +71,9 @@ internal static partial class Win32
     public const ushort VK_Y = 0x59;
     public const ushort VK_Z = 0x5A;
     public const ushort VK_G = 0x47;
+    public const ushort VK_H = 0x48;
+    public const ushort VK_J = 0x4A;
+    public const ushort VK_K = 0x4B;
     public const ushort VK_Q = 0x51;
     public const ushort VK_T = 0x54;
     public const ushort VK_U = 0x55;

@@ -643,7 +643,7 @@ public sealed class FloatingSubMenuNavigationTests
     }
 
     [Fact]
-    public void Controller_NotifyChildDeactivated_DeactivatesChildBeforeClearingReference()
+    public void Controller_MouseActivatedChild_KeepsRootKeyboardOwnershipAndCanExitBothLevels()
     {
         RunInSta(() =>
         {
@@ -651,17 +651,23 @@ public sealed class FloatingSubMenuNavigationTests
             var childPopup = new WpfPopup { IsOpen = true };
             var parent = new FloatingActionMenuController(parentPopup);
             var child = new FloatingActionMenuController(childPopup);
+            parent.ConnectChildController(child, (_, _) => { }, () => { });
 
             child.Rebuild([
                 new FloatingActionMenuController.ActionRowItem(new Border(), () => { })
             ]);
             parent.ActivateChildFromMouse(child, 0);
+            Assert.True(parent.IsNavigationActive);
             Assert.True(child.IsNavigationActive);
 
-            parent.NotifyChildDeactivated();
+            Assert.True(parent.TryHandleMenuKey(Win32.VK_ESCAPE, out _));
 
             Assert.Null(parent.ActiveChildController);
             Assert.False(child.IsNavigationActive);
+            Assert.True(parent.IsNavigationActive);
+
+            Assert.True(parent.TryHandleMenuKey(Win32.VK_ESCAPE, out _));
+            Assert.False(parent.IsNavigationActive);
         });
     }
 

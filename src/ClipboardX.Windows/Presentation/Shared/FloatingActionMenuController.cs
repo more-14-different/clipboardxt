@@ -146,19 +146,24 @@ internal sealed class FloatingActionMenuController
         {
             if (_navigator.Items[i].Row == hoveredRow)
             {
-                while (_navigator.SelectedIndex != i)
-                    _navigator.Move(1);
-
-                if (_parentController == null)
-                {
-                    _activeChildController?.DeactivateNavigation();
-                    _activeChildController = null;
-                }
-
-                ApplyHighlight();
+                ActivateItemFromMouse(i);
                 break;
             }
         }
+    }
+
+    public void ActivateItemFromMouse(int hoveredIndex)
+    {
+        _navigator.SelectIndex(hoveredIndex);
+        EnsureNavigationActiveFromMouse();
+
+        if (_parentController == null)
+        {
+            _activeChildController?.DeactivateNavigation();
+            _activeChildController = null;
+        }
+
+        ApplyHighlight();
     }
 
     public void SelectIndex(int index)
@@ -309,9 +314,22 @@ internal sealed class FloatingActionMenuController
 
     public void ActivateChildFromMouse(FloatingActionMenuController child, int hoveredIndex)
     {
+        // Mouse-enter on a submenu row used to activate only the child controller.
+        // Hook owners observe the root controller, so the entire menu then looked
+        // inactive and Esc/arrows/Ctrl+U/O bypassed menu navigation altogether.
+        EnsureNavigationActiveFromMouse();
+
         _activeChildController = child;
         child.ActivateNavigation(hoveredIndex);
         RunOnDispatcher(ApplyRowHighlightState);
+    }
+
+    private void EnsureNavigationActiveFromMouse()
+    {
+        if (_isNavigationActive) return;
+        _isNavigationActive = true;
+        NavigationActiveChanged?.Invoke(true);
+        Activated?.Invoke();
     }
 
     private void ApplyRowHighlightState()
@@ -330,7 +348,7 @@ internal sealed class FloatingActionMenuController
     }
 
     /// <summary>
-    /// 解析按键移动方向（无修饰的左右方向键，或 Ctrl+U 向左 / Ctrl+O 向右）。
+    /// 解析按键移动方向（无修饰的左右方向键，或 Ctrl+U/H 向左、Ctrl+O/L 向右）。
     /// </summary>
     public static FloatingItemPopupPlacementCalculator.PopupSide? ResolveMovementSide(
         uint vkCode, bool ctrl, bool alt, bool shift)
@@ -343,10 +361,39 @@ internal sealed class FloatingActionMenuController
         }
         else
         {
-            if (vkCode == Win32.VK_U) return FloatingItemPopupPlacementCalculator.PopupSide.Left;
-            if (vkCode == Win32.VK_O) return FloatingItemPopupPlacementCalculator.PopupSide.Right;
+            if (vkCode is Win32.VK_U or Win32.VK_H)
+                return FloatingItemPopupPlacementCalculator.PopupSide.Left;
+            if (vkCode is Win32.VK_O or Win32.VK_L)
+                return FloatingItemPopupPlacementCalculator.PopupSide.Right;
         }
         return null;
+    }
+
+    /// <summary>解析菜单内 Ctrl+J/K 的单项纵向移动。</summary>
+    public static int? ResolveVerticalMovement(uint vkCode, bool ctrl, bool alt, bool shift)
+    {
+        if (!ctrl || alt || shift) return null;
+        return vkCode switch
+        {
+            Win32.VK_J => 1,
+            Win32.VK_K => -1,
+            _ => null,
+        };
+    }
+
+    /// <summary>菜单导航保留键；激活菜单时应优先于可配置的应用快捷键。</summary>
+    public static bool IsMenuNavigationChord(uint vkCode, bool ctrl, bool alt, bool shift)
+    {
+        if (alt || shift) return false;
+        if (ctrl)
+        {
+            return vkCode is Win32.VK_U or Win32.VK_O
+                or Win32.VK_H or Win32.VK_J or Win32.VK_K or Win32.VK_L;
+        }
+
+        return vkCode is Win32.VK_UP or Win32.VK_DOWN
+            or Win32.VK_LEFT or Win32.VK_RIGHT
+            or Win32.VK_RETURN or Win32.VK_ESCAPE;
     }
 
     /// <summary>移动方向是否指向浮层菜单（右侧浮层向右，左侧浮层向左）。</summary>
@@ -466,7 +513,10 @@ internal sealed class FloatingActionMenuController
             return true;
         }
 
-        if (_menuView != null && _menuView.TryExecuteGesture(vkCode, ctrl, alt, shift))
+        bool isReservedNavigationChord = IsMenuNavigationChord(vkCode, ctrl, alt, shift);
+        if (!isReservedNavigationChord
+            && _menuView != null
+            && _menuView.TryExecuteGesture(vkCode, ctrl, alt, shift))
         {
             result = (IntPtr)1;
             return true;
@@ -477,6 +527,14 @@ internal sealed class FloatingActionMenuController
         {
             if (_activeChildController.TryHandleMenuKey(vkCode, ctrl, alt, shift, out result))
                 return true;
+        }
+
+        var verticalMovement = ResolveVerticalMovement(vkCode, ctrl, alt, shift);
+        if (verticalMovement.HasValue)
+        {
+            MoveHighlight(verticalMovement.Value);
+            result = (IntPtr)1;
+            return true;
         }
 
         var movementSide = ResolveMovementSide(vkCode, ctrl, alt, shift);

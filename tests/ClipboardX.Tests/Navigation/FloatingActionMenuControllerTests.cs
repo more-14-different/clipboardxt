@@ -154,7 +154,7 @@ public sealed class FloatingActionMenuControllerTests
     }
 
     [Fact]
-    public void ResolveMovementSide_ResolvesArrowsAndCtrlUO()
+    public void ResolveMovementSide_ResolvesArrowsCtrlUOAndCtrlHL()
     {
         // Unmodified arrow keys
         Assert.Equal(FloatingItemPopupPlacementCalculator.PopupSide.Left,
@@ -168,6 +168,12 @@ public sealed class FloatingActionMenuControllerTests
         Assert.Equal(FloatingItemPopupPlacementCalculator.PopupSide.Right,
             FloatingActionMenuController.ResolveMovementSide(Win32.VK_O, ctrl: true, alt: false, shift: false));
 
+        // Ctrl + H / L (Vim-style)
+        Assert.Equal(FloatingItemPopupPlacementCalculator.PopupSide.Left,
+            FloatingActionMenuController.ResolveMovementSide(Win32.VK_H, ctrl: true, alt: false, shift: false));
+        Assert.Equal(FloatingItemPopupPlacementCalculator.PopupSide.Right,
+            FloatingActionMenuController.ResolveMovementSide(Win32.VK_L, ctrl: true, alt: false, shift: false));
+
         // Arrow keys with modifiers are ignored
         Assert.Null(FloatingActionMenuController.ResolveMovementSide(Win32.VK_LEFT, ctrl: true, alt: false, shift: false));
         Assert.Null(FloatingActionMenuController.ResolveMovementSide(Win32.VK_RIGHT, ctrl: false, alt: true, shift: false));
@@ -178,6 +184,58 @@ public sealed class FloatingActionMenuControllerTests
 
         // Other keys with Ctrl are ignored
         Assert.Null(FloatingActionMenuController.ResolveMovementSide(Win32.VK_A, ctrl: true, alt: false, shift: false));
+    }
+
+    [Fact]
+    public void TryHandleMenuKey_CtrlJKNavigatesAndCtrlHExitsRightSideMenu()
+    {
+        RunInSta(() =>
+        {
+            var popup = new WpfPopup { IsOpen = true };
+            var controller = new FloatingActionMenuController(popup);
+            controller.Rebuild([
+                (new Border(), () => { }),
+                (new Border(), () => { }),
+                (new Border(), () => { })
+            ]);
+            controller.UpdateSide(FloatingItemPopupPlacementCalculator.PopupSide.Right);
+            controller.ActivateNavigation(0);
+
+            Assert.True(controller.TryHandleMenuKey(
+                Win32.VK_J, ctrlOverride: true, altOverride: false, shiftOverride: false, out _));
+            Assert.Equal(1, controller.SelectedIndex);
+
+            Assert.True(controller.TryHandleMenuKey(
+                Win32.VK_K, ctrlOverride: true, altOverride: false, shiftOverride: false, out _));
+            Assert.Equal(0, controller.SelectedIndex);
+
+            Assert.True(controller.TryHandleMenuKey(
+                Win32.VK_H, ctrlOverride: true, altOverride: false, shiftOverride: false, out _));
+            Assert.False(controller.IsNavigationActive);
+        });
+    }
+
+    [Fact]
+    public void MouseActivatedFirstLevelItem_OwnsCtrlHjklNavigation()
+    {
+        RunInSta(() =>
+        {
+            var popup = new WpfPopup { IsOpen = true };
+            var controller = new FloatingActionMenuController(popup);
+            controller.Rebuild([
+                (new Border(), () => { }),
+                (new Border(), () => { })
+            ]);
+            controller.UpdateSide(FloatingItemPopupPlacementCalculator.PopupSide.Right);
+
+            controller.ActivateItemFromMouse(1);
+
+            Assert.True(controller.IsNavigationActive);
+            Assert.Equal(1, controller.SelectedIndex);
+            Assert.True(controller.TryHandleMenuKey(
+                Win32.VK_K, ctrlOverride: true, altOverride: false, shiftOverride: false, out _));
+            Assert.Equal(0, controller.SelectedIndex);
+        });
     }
 
     [Fact]
