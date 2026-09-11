@@ -33,6 +33,20 @@ public sealed class DesktopShellSelectionReaderTests
     }
 
     [Fact]
+    public void Read_NonEmptyShellSelectionWithoutFileSystemPathsAllowsFallback()
+    {
+        var source = new FakeSource([null]);
+        var reader = new DesktopShellSelectionReader(new FakeProvider(true, source));
+
+        var result = reader.Read();
+
+        Assert.False(result.IsAvailable);
+        Assert.True(result.CanFallback);
+        Assert.Empty(result.Paths);
+        Assert.True(source.IsDisposed);
+    }
+
+    [Fact]
     public void Read_ConvertsShellSelectionToExistingPathsAndDisposesSource()
     {
         var root = Path.Combine(Path.GetTempPath(), "ClipboardX.Tests", Guid.NewGuid().ToString("N"));

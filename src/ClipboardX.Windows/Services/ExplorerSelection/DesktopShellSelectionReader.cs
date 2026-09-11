@@ -17,8 +17,11 @@ internal sealed class DesktopShellSelectionReader(IDesktopShellSelectionSourcePr
             if (!sourceProvider.TryOpen(out selection) || selection == null)
                 return ExplorerSelectionReadResult.Unavailable();
 
-            return ExplorerSelectionReadResult.Available(
-                ShellItemArrayPathReader.Read(selection));
+            var rawSelectionCount = selection.Count;
+            var paths = ShellItemArrayPathReader.Read(selection);
+            return rawSelectionCount > 0 && paths.Count == 0
+                ? ExplorerSelectionReadResult.Unavailable()
+                : ExplorerSelectionReadResult.Available(paths);
         }
         catch (Exception ex)
         {
