@@ -643,7 +643,65 @@ public sealed class FloatingSubMenuNavigationTests
     }
 
     [Fact]
-    public void Controller_MouseActivatedChild_KeepsRootKeyboardOwnershipAndCanExitBothLevels()
+    public void Controller_MouseActivatedChild_AllBackKeysExitWithoutRebuildingHoveredSubMenu()
+    {
+        RunInSta(() =>
+        {
+            var cases = new[]
+            {
+                (Key: Win32.VK_ESCAPE, Ctrl: false, Side: FloatingItemPopupPlacementCalculator.PopupSide.Right),
+                (Key: Win32.VK_LEFT, Ctrl: false, Side: FloatingItemPopupPlacementCalculator.PopupSide.Right),
+                (Key: (uint)Win32.VK_U, Ctrl: true, Side: FloatingItemPopupPlacementCalculator.PopupSide.Right),
+                (Key: Win32.VK_RIGHT, Ctrl: false, Side: FloatingItemPopupPlacementCalculator.PopupSide.Left),
+                (Key: (uint)Win32.VK_O, Ctrl: true, Side: FloatingItemPopupPlacementCalculator.PopupSide.Left),
+            };
+
+            foreach (var testCase in cases)
+            {
+                var parentPopup = new WpfPopup { IsOpen = true };
+                var childPopup = new WpfPopup { IsOpen = true };
+                var parent = new FloatingActionMenuController(parentPopup);
+                var child = new FloatingActionMenuController(childPopup);
+                var submenuRebuildCount = 0;
+                parent.ConnectChildController(
+                    child,
+                    (_, _) => submenuRebuildCount++,
+                    () => { });
+                parent.UpdateSide(testCase.Side);
+                parent.UpdateSubMenuSide(testCase.Side);
+
+                child.Rebuild([
+                    new FloatingActionMenuController.ActionRowItem(new Border(), () => { })
+                ]);
+                parent.ActivateChildFromMouse(child, 0);
+                Assert.True(parent.IsNavigationActive);
+                Assert.True(child.IsNavigationActive);
+
+                Assert.True(parent.TryHandleMenuKey(
+                    testCase.Key,
+                    ctrlOverride: testCase.Ctrl,
+                    altOverride: false,
+                    shiftOverride: false,
+                    out _));
+
+                Assert.Null(parent.ActiveChildController);
+                Assert.False(child.IsNavigationActive);
+                Assert.True(parent.IsNavigationActive);
+                Assert.Equal(0, submenuRebuildCount);
+
+                Assert.True(parent.TryHandleMenuKey(
+                    testCase.Key,
+                    ctrlOverride: testCase.Ctrl,
+                    altOverride: false,
+                    shiftOverride: false,
+                    out _));
+                Assert.False(parent.IsNavigationActive);
+            }
+        });
+    }
+
+    [Fact]
+    public void Controller_MouseActivatedChild_CtrlHlMovesThreeItemsVertically()
     {
         RunInSta(() =>
         {
@@ -653,21 +711,29 @@ public sealed class FloatingSubMenuNavigationTests
             var child = new FloatingActionMenuController(childPopup);
             parent.ConnectChildController(child, (_, _) => { }, () => { });
 
-            child.Rebuild([
-                new FloatingActionMenuController.ActionRowItem(new Border(), () => { })
-            ]);
-            parent.ActivateChildFromMouse(child, 0);
-            Assert.True(parent.IsNavigationActive);
+            child.Rebuild(Enumerable.Range(0, 7)
+                .Select(_ => new FloatingActionMenuController.ActionRowItem(
+                    new Border(),
+                    () => { })));
+            parent.ActivateChildFromMouse(child, 3);
+
+            Assert.True(parent.TryHandleMenuKey(
+                Win32.VK_H,
+                ctrlOverride: true,
+                altOverride: false,
+                shiftOverride: false,
+                out _));
+            Assert.Equal(0, child.SelectedIndex);
             Assert.True(child.IsNavigationActive);
 
-            Assert.True(parent.TryHandleMenuKey(Win32.VK_ESCAPE, out _));
-
-            Assert.Null(parent.ActiveChildController);
-            Assert.False(child.IsNavigationActive);
-            Assert.True(parent.IsNavigationActive);
-
-            Assert.True(parent.TryHandleMenuKey(Win32.VK_ESCAPE, out _));
-            Assert.False(parent.IsNavigationActive);
+            Assert.True(parent.TryHandleMenuKey(
+                Win32.VK_L,
+                ctrlOverride: true,
+                altOverride: false,
+                shiftOverride: false,
+                out _));
+            Assert.Equal(3, child.SelectedIndex);
+            Assert.True(child.IsNavigationActive);
         });
     }
 

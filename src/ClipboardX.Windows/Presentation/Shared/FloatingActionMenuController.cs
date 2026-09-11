@@ -309,7 +309,12 @@ internal sealed class FloatingActionMenuController
         if (child == null) return;
         child.DeactivateNavigation();
         _activeChildController = null;
-        ApplyHighlight();
+
+        // Only restore the parent's visual selection. Calling ApplyHighlight here
+        // rebuilds the open submenu via ShowSubMenu; if the pointer is still over
+        // a submenu row, that replacement row raises MouseEnter and immediately
+        // reactivates the child, making every back/escape key appear ineffective.
+        RunOnDispatcher(ApplyRowHighlightState);
     }
 
     public void ActivateChildFromMouse(FloatingActionMenuController child, int hoveredIndex)
@@ -348,7 +353,7 @@ internal sealed class FloatingActionMenuController
     }
 
     /// <summary>
-    /// 解析按键移动方向（无修饰的左右方向键，或 Ctrl+U/H 向左、Ctrl+O/L 向右）。
+    /// 解析跨面板移动方向（无修饰的左右方向键，或 Ctrl+U 向左、Ctrl+O 向右）。
     /// </summary>
     public static FloatingItemPopupPlacementCalculator.PopupSide? ResolveMovementSide(
         uint vkCode, bool ctrl, bool alt, bool shift)
@@ -361,24 +366,19 @@ internal sealed class FloatingActionMenuController
         }
         else
         {
-            if (vkCode is Win32.VK_U or Win32.VK_H)
+            if (vkCode == Win32.VK_U)
                 return FloatingItemPopupPlacementCalculator.PopupSide.Left;
-            if (vkCode is Win32.VK_O or Win32.VK_L)
+            if (vkCode == Win32.VK_O)
                 return FloatingItemPopupPlacementCalculator.PopupSide.Right;
         }
         return null;
     }
 
-    /// <summary>解析菜单内 Ctrl+J/K 的单项纵向移动。</summary>
+    /// <summary>解析菜单内 Ctrl+H/J/K/L 的纵向移动，与主面板保持一致。</summary>
     public static int? ResolveVerticalMovement(uint vkCode, bool ctrl, bool alt, bool shift)
     {
         if (!ctrl || alt || shift) return null;
-        return vkCode switch
-        {
-            Win32.VK_J => 1,
-            Win32.VK_K => -1,
-            _ => null,
-        };
+        return KeyboardNavigationKeyResolver.ResolveHjklDelta(vkCode);
     }
 
     /// <summary>菜单导航保留键；激活菜单时应优先于可配置的应用快捷键。</summary>

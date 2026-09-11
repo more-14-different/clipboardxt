@@ -154,7 +154,7 @@ public sealed class FloatingActionMenuControllerTests
     }
 
     [Fact]
-    public void ResolveMovementSide_ResolvesArrowsCtrlUOAndCtrlHL()
+    public void ResolveMovementSide_ResolvesOnlyArrowsAndCtrlUO()
     {
         // Unmodified arrow keys
         Assert.Equal(FloatingItemPopupPlacementCalculator.PopupSide.Left,
@@ -168,11 +168,11 @@ public sealed class FloatingActionMenuControllerTests
         Assert.Equal(FloatingItemPopupPlacementCalculator.PopupSide.Right,
             FloatingActionMenuController.ResolveMovementSide(Win32.VK_O, ctrl: true, alt: false, shift: false));
 
-        // Ctrl + H / L (Vim-style)
-        Assert.Equal(FloatingItemPopupPlacementCalculator.PopupSide.Left,
-            FloatingActionMenuController.ResolveMovementSide(Win32.VK_H, ctrl: true, alt: false, shift: false));
-        Assert.Equal(FloatingItemPopupPlacementCalculator.PopupSide.Right,
-            FloatingActionMenuController.ResolveMovementSide(Win32.VK_L, ctrl: true, alt: false, shift: false));
+        // Ctrl + H / L belong to vertical item navigation, not cross-level movement.
+        Assert.Null(FloatingActionMenuController.ResolveMovementSide(
+            Win32.VK_H, ctrl: true, alt: false, shift: false));
+        Assert.Null(FloatingActionMenuController.ResolveMovementSide(
+            Win32.VK_L, ctrl: true, alt: false, shift: false));
 
         // Arrow keys with modifiers are ignored
         Assert.Null(FloatingActionMenuController.ResolveMovementSide(Win32.VK_LEFT, ctrl: true, alt: false, shift: false));
@@ -187,7 +187,7 @@ public sealed class FloatingActionMenuControllerTests
     }
 
     [Fact]
-    public void TryHandleMenuKey_CtrlJKNavigatesAndCtrlHExitsRightSideMenu()
+    public void TryHandleMenuKey_CtrlHjklUsesMainPanelVerticalDeltas()
     {
         RunInSta(() =>
         {
@@ -196,10 +196,18 @@ public sealed class FloatingActionMenuControllerTests
             controller.Rebuild([
                 (new Border(), () => { }),
                 (new Border(), () => { }),
+                (new Border(), () => { }),
+                (new Border(), () => { }),
+                (new Border(), () => { }),
+                (new Border(), () => { }),
                 (new Border(), () => { })
             ]);
             controller.UpdateSide(FloatingItemPopupPlacementCalculator.PopupSide.Right);
-            controller.ActivateNavigation(0);
+            controller.ActivateNavigation(3);
+
+            Assert.True(controller.TryHandleMenuKey(
+                Win32.VK_H, ctrlOverride: true, altOverride: false, shiftOverride: false, out _));
+            Assert.Equal(0, controller.SelectedIndex);
 
             Assert.True(controller.TryHandleMenuKey(
                 Win32.VK_J, ctrlOverride: true, altOverride: false, shiftOverride: false, out _));
@@ -210,8 +218,9 @@ public sealed class FloatingActionMenuControllerTests
             Assert.Equal(0, controller.SelectedIndex);
 
             Assert.True(controller.TryHandleMenuKey(
-                Win32.VK_H, ctrlOverride: true, altOverride: false, shiftOverride: false, out _));
-            Assert.False(controller.IsNavigationActive);
+                Win32.VK_L, ctrlOverride: true, altOverride: false, shiftOverride: false, out _));
+            Assert.Equal(3, controller.SelectedIndex);
+            Assert.True(controller.IsNavigationActive);
         });
     }
 
@@ -224,17 +233,20 @@ public sealed class FloatingActionMenuControllerTests
             var controller = new FloatingActionMenuController(popup);
             controller.Rebuild([
                 (new Border(), () => { }),
+                (new Border(), () => { }),
+                (new Border(), () => { }),
+                (new Border(), () => { }),
                 (new Border(), () => { })
             ]);
             controller.UpdateSide(FloatingItemPopupPlacementCalculator.PopupSide.Right);
 
-            controller.ActivateItemFromMouse(1);
+            controller.ActivateItemFromMouse(4);
 
             Assert.True(controller.IsNavigationActive);
-            Assert.Equal(1, controller.SelectedIndex);
+            Assert.Equal(4, controller.SelectedIndex);
             Assert.True(controller.TryHandleMenuKey(
-                Win32.VK_K, ctrlOverride: true, altOverride: false, shiftOverride: false, out _));
-            Assert.Equal(0, controller.SelectedIndex);
+                Win32.VK_H, ctrlOverride: true, altOverride: false, shiftOverride: false, out _));
+            Assert.Equal(1, controller.SelectedIndex);
         });
     }
 
