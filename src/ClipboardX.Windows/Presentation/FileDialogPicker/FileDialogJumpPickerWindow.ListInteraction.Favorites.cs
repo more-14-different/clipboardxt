@@ -65,6 +65,8 @@ public partial class FileDialogJumpPickerWindow
         var revealText = UiLanguage.FormatBatch("在资源管理器中定位", folderCount);
 
         var pathItemPresentation = SelectedPathItemPresentation.Create(PanelPathItemKind.Folder);
+        var normalOpenFolderLabel = UiLanguage.FormatBatch(pathItemPresentation.OpenNormally, folderCount);
+        var adminOpenFolderLabel = UiLanguage.FormatBatch(pathItemPresentation.OpenAsAdministrator, folderCount);
         var helixLabel = UiLanguage.FormatBatch(pathItemPresentation.OpenWithHelix, folderCount);
         var zedLabel = UiLanguage.FormatBatch(pathItemPresentation.OpenWithZed, folderCount);
         var rioLabel = UiLanguage.FormatBatch("Rio 终端", folderCount);
@@ -127,10 +129,15 @@ public partial class FileDialogJumpPickerWindow
                 isBatch: isBatchCommit,
                 subItems:
                 [
-                    new("commit", commitText, "Enter", CommandIconKind.Folder, group: 0,
+                    new("commit", _isStandaloneMode ? normalOpenFolderLabel : commitText, "Enter", CommandIconKind.Folder, group: 0,
                         () => CtxCommitSelection_Click(this, new RoutedEventArgs()),
                         isEnabled: row != null,
                         isBatch: isBatchCommit),
+                    new("open_folder_admin", adminOpenFolderLabel, "Alt+Shift+Enter", CommandIconKind.Folder, group: 0,
+                        ExecuteOpenFoldersAsAdministrator,
+                        isVisible: _isStandaloneMode,
+                        isEnabled: hasFolderSelection,
+                        isBatch: isBatchFolder),
                     new("reveal_in_explorer", revealText, "Alt+Enter", CommandIconKind.Folder, group: 0,
                         ExecuteRevealInExplorer,
                         isEnabled: hasFolderSelection,
@@ -300,21 +307,7 @@ public partial class FileDialogJumpPickerWindow
                 _suppressJumpHook = true;
                 Close();
                 _ = Task.Run(() =>
-                {
-                    foreach (var p in validPaths)
-                    {
-                        try
-                        {
-                            System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo
-                            {
-                                FileName = p,
-                                UseShellExecute = true,
-                                Verb = "open"
-                            });
-                        }
-                        catch { }
-                    }
-                });
+                    ShellItemLauncher.TryOpen(validPaths));
                 return;
             }
         }
@@ -355,6 +348,34 @@ public partial class FileDialogJumpPickerWindow
                 RecordPickerFolderUse(path);
         }
         Close();
+    }
+
+    private void ExecuteOpenFoldersAsAdministrator()
+    {
+        if (!_isStandaloneMode || IsTargetFolderMode) return;
+        FlushPendingSearchRefresh();
+        var paths = GetSelectedFolderPaths();
+        if (paths.Count == 0) return;
+
+        var validPaths = new List<string>();
+        foreach (var path in paths)
+        {
+            if (TryNormalizeExistingCommitPath(path, out var normalizedPath))
+            {
+                RecordPickerFolderUse(normalizedPath);
+                validPaths.Add(normalizedPath);
+            }
+        }
+        if (validPaths.Count == 0)
+        {
+            ShowUnavailableFolderWarning(paths[0]);
+            return;
+        }
+
+        _dialogNavigationCoordinator.Invalidate();
+        _suppressJumpHook = true;
+        Close();
+        _ = Task.Run(() => ShellItemLauncher.TryOpen(validPaths, elevated: true));
     }
 
     private void ExecuteOpenHelix()

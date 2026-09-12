@@ -71,6 +71,7 @@ public partial class ExplorerQuickFindWindow : FloatingOverlayWindowBase
     internal event Action<IReadOnlyList<string>, PanelPathTextFormat>? PathPasteRequested;
     internal event Action<IReadOnlyList<string>, PanelPathTextFormat>? PathCopyRequested;
     public event Action<IReadOnlyList<string>>? ItemDefaultOpenRequested;
+    public event Action<IReadOnlyList<string>>? ItemAdministratorOpenRequested;
     public event Action<IReadOnlyList<string>>? ItemRevealRequested;
     public event Action<IReadOnlyList<string>>? OpenRioRequested;
     public event Action<IReadOnlyList<string>>? OpenRioAdminRequested;
@@ -132,7 +133,8 @@ public partial class ExplorerQuickFindWindow : FloatingOverlayWindowBase
                     ? "把带双引号的完整路径和文件名粘贴回打开面板前的原窗口。"
                     : "复制带双引号的完整路径和文件名。",
                 PanelHintTone.Transfer),
-            new PanelHintItem("Enter / Click", "直接打开", "使用系统默认方式直接打开当前项。", PanelHintTone.Action),
+            new PanelHintItem("Enter / Click", "普通打开", "使用系统默认方式以普通权限打开当前项。", PanelHintTone.Action),
+            new PanelHintItem("Alt+Shift+Enter", "管理员打开", "以管理员身份打开当前选中的文件或文件夹。", PanelHintTone.Action),
             new PanelHintItem("Alt+Enter", "资源管理器定位", "打开所在文件夹并选中当前项。", PanelHintTone.Action),
         };
         if (_isExplicitPathPickerMode)

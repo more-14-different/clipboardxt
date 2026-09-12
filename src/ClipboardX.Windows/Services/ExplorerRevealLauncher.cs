@@ -23,10 +23,20 @@ internal static class ExplorerRevealLauncher
 
         try
         {
+            var arguments = $"/select,\"{fullPath}\"";
+            if (ProcessElevation.IsCurrentProcessElevated())
+            {
+                return ExplorerShellLauncher.TryExecute(
+                    "explorer.exe",
+                    arguments,
+                    Path.GetDirectoryName(fullPath) ?? "",
+                    hidden: false);
+            }
+
             Process.Start(new ProcessStartInfo
             {
                 FileName = "explorer.exe",
-                Arguments = $"/select,\"{fullPath}\"",
+                Arguments = arguments,
                 UseShellExecute = true,
             });
             return true;

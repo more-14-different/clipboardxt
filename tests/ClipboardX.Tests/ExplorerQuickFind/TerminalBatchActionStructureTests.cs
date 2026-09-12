@@ -64,11 +64,14 @@ public sealed class TerminalBatchActionStructureTests
         Assert.Contains("fullPathGesture: \"Alt+C\"", selectionSource);
         Assert.Contains("quotedFullPathGesture: \"Ctrl+Enter\"", selectionSource);
         Assert.Contains("gesture: \"Alt+Enter\"", selectionSource);
+        Assert.Contains("id: \"open_result_admin\"", selectionSource);
+        Assert.Contains("gesture: \"Alt+Shift+Enter\"", selectionSource);
         Assert.Contains("gesture: \"Alt+Shift+C\"", selectionSource);
         Assert.Contains("gesture: \"Alt+A\"", selectionSource);
         Assert.Contains("gesture: \"Alt+Shift+A\"", selectionSource);
 
         Assert.Contains("public event Action<IReadOnlyList<string>>? OpenRioRequested;", windowSource);
+        Assert.Contains("public event Action<IReadOnlyList<string>>? ItemAdministratorOpenRequested;", windowSource);
         Assert.Contains("public event Action<IReadOnlyList<string>>? OpenRioAdminRequested;", windowSource);
         Assert.Contains("public event Action<IReadOnlyList<string>>? OpenHelixRequested;", windowSource);
         Assert.Contains("public event Action<IReadOnlyList<string>>? OpenZedRequested;", windowSource);
@@ -137,6 +140,8 @@ public sealed class TerminalBatchActionStructureTests
         Assert.Contains("OpenFoldersInTerminal(paths, \"codext resume\", elevated: false);", source);
         Assert.Contains("OpenFoldersInTerminal(paths, \"codext resume\", elevated: true);", source);
         Assert.Contains("RecordPickerFolderUse(normalizedPath);", source);
+        Assert.Contains("\"open_folder_admin\"", source);
+        Assert.Contains("ShellItemLauncher.TryOpen(validPaths, elevated: true)", source);
     }
 
     [Fact]

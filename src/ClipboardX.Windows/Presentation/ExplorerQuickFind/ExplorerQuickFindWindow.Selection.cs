@@ -274,6 +274,8 @@ public partial class ExplorerQuickFindWindow
         var pastePathLabel = UiLanguage.FormatBatch(pasteTextLabels.Group, selectedCount);
         var copyPathLabel = UiLanguage.FormatBatch(copyTextLabels.Group, selectedCount);
         var openResultLabel = UiLanguage.FormatBatch(pathItemPresentation.DirectOpen, selectedCount);
+        var normalOpenResultLabel = UiLanguage.FormatBatch(pathItemPresentation.OpenNormally, selectedCount);
+        var adminOpenResultLabel = UiLanguage.FormatBatch(pathItemPresentation.OpenAsAdministrator, selectedCount);
         var revealResultLabel = UiLanguage.FormatBatch("在资源管理器中定位", selectedCount);
         var copyLabel = UiLanguage.FormatBatch("ClipboardX 复制到…", selectedCount);
         var moveLabel = UiLanguage.FormatBatch("ClipboardX 移动到…", selectedCount);
@@ -326,13 +328,22 @@ public partial class ExplorerQuickFindWindow
                 [
                     new(
                         id: "open_result",
-                        text: openResultLabel,
+                        text: normalOpenResultLabel,
                         group: 0,
                         iconKind: pathItemPresentation.IconKind,
                         gesture: "Enter",
                         isEnabled: hasSelection,
                         isBatch: isBatchSelection,
                         action: ExecuteOpenResult),
+                    new(
+                        id: "open_result_admin",
+                        text: adminOpenResultLabel,
+                        group: 0,
+                        iconKind: pathItemPresentation.IconKind,
+                        gesture: "Alt+Shift+Enter",
+                        isEnabled: hasSelection,
+                        isBatch: isBatchSelection,
+                        action: ExecuteOpenResultAsAdministrator),
                     new(
                         id: "reveal_result",
                         text: revealResultLabel,
@@ -648,6 +659,13 @@ public partial class ExplorerQuickFindWindow
         var paths = GetSelectedFullPaths();
         if (paths.Count > 0)
             ItemDefaultOpenRequested?.Invoke(paths);
+    }
+
+    private void ExecuteOpenResultAsAdministrator()
+    {
+        var paths = GetSelectedFullPaths();
+        if (paths.Count > 0)
+            ItemAdministratorOpenRequested?.Invoke(paths);
     }
 
     private IReadOnlyList<FloatingActionItem> BuildPathTextItems(

@@ -1,5 +1,4 @@
 using System;
-using System.Diagnostics;
 using System.IO;
 using System.Linq;
 using System.Threading.Tasks;
@@ -214,12 +213,7 @@ public partial class FileDialogJumpPickerWindow
             try
             {
                 if (!Directory.Exists(intent.ActionPath)) return;
-                Process.Start(new ProcessStartInfo
-                {
-                    FileName = intent.ActionPath,
-                    UseShellExecute = true,
-                    Verb = "open"
-                });
+                ShellItemLauncher.TryOpen(intent.ActionPath);
                 RecordPickerFolderUse(intent.ActionPath);
             }
             catch { /* ignore */ }

@@ -14,6 +14,8 @@ internal readonly record struct SelectedPathItemPresentation(
     string Noun,
     CommandIconKind IconKind,
     string DirectOpen,
+    string OpenNormally,
+    string OpenAsAdministrator,
     string OpenWithHelix,
     string OpenWithZed)
 {
@@ -35,6 +37,8 @@ internal readonly record struct SelectedPathItemPresentation(
             noun,
             iconKind,
             $"直接打开{noun}",
+            $"普通打开{noun}",
+            $"以管理员身份打开{noun}",
             $"用 Helix 打开{noun}",
             $"用 Zed 打开{noun}");
     }

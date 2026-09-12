@@ -7,24 +7,14 @@ using System.Text;
 using System.Threading;
 using System.Threading.Tasks;
 using System.Windows.Threading;
+using ClipboardManager.Services;
 
 namespace ClipboardManager;
 
 public sealed partial class ExplorerQuickFindController : IDisposable
 {
-    private static void OpenWithDefaultApp(string targetFullPath)
-    {
-        try
-        {
-            System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo
-            {
-                FileName = targetFullPath,
-                UseShellExecute = true,
-                Verb = "open",
-            });
-        }
-        catch { /* ignore */ }
-    }
+    private static void OpenWithDefaultApp(string targetFullPath, bool elevated = false) =>
+        ShellItemLauncher.TryOpen(targetFullPath, elevated);
 
     private static void NavigateAndSelect(IntPtr explorerFrame, string targetFullPath, string openMode)
     {

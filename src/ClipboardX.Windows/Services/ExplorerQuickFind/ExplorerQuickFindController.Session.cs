@@ -309,6 +309,7 @@ public sealed partial class ExplorerQuickFindController : IDisposable
         _window.PathPasteRequested += OnPathPasteRequested;
         _window.PathCopyRequested += OnPathCopyRequested;
         _window.ItemDefaultOpenRequested += OnItemDefaultOpenRequested;
+        _window.ItemAdministratorOpenRequested += OnItemAdministratorOpenRequested;
         _window.ItemRevealRequested += OnItemRevealRequested;
         _window.OpenRioRequested += OnOpenRioRequested;
         _window.OpenRioAdminRequested += OnOpenRioAdminRequested;
@@ -334,6 +335,7 @@ public sealed partial class ExplorerQuickFindController : IDisposable
             w.PathPasteRequested -= OnPathPasteRequested;
             w.PathCopyRequested -= OnPathCopyRequested;
             w.ItemDefaultOpenRequested -= OnItemDefaultOpenRequested;
+            w.ItemAdministratorOpenRequested -= OnItemAdministratorOpenRequested;
             w.ItemRevealRequested -= OnItemRevealRequested;
             w.OpenRioRequested -= OnOpenRioRequested;
             w.OpenRioAdminRequested -= OnOpenRioAdminRequested;
@@ -435,6 +437,19 @@ public sealed partial class ExplorerQuickFindController : IDisposable
         {
             foreach (var p in paths)
                 OpenWithDefaultApp(p);
+        });
+    }
+
+    private void OnItemAdministratorOpenRequested(IReadOnlyList<string> paths)
+    {
+        if (paths == null || paths.Count == 0) return;
+        foreach (var p in paths)
+            RecordPanelItemUse(p);
+        EndSession(rememberQuery: false);
+        _ = Task.Run(() =>
+        {
+            foreach (var p in paths)
+                OpenWithDefaultApp(p, elevated: true);
         });
     }
 

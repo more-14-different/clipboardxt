@@ -28,14 +28,16 @@ public sealed class ExplorerQuickFindItemActionTests : IDisposable
     }
 
     [Theory]
-    [InlineData((int)PanelPathItemKind.File, "文件", CommandIconKind.File, "直接打开文件", "用 Helix 打开文件", "用 Zed 打开文件")]
-    [InlineData((int)PanelPathItemKind.Folder, "文件夹", CommandIconKind.Folder, "直接打开文件夹", "用 Helix 打开文件夹", "用 Zed 打开文件夹")]
-    [InlineData((int)PanelPathItemKind.Mixed, "文件(夹)", CommandIconKind.FileFolder, "直接打开文件(夹)", "用 Helix 打开文件(夹)", "用 Zed 打开文件(夹)")]
+    [InlineData((int)PanelPathItemKind.File, "文件", CommandIconKind.File, "直接打开文件", "普通打开文件", "以管理员身份打开文件", "用 Helix 打开文件", "用 Zed 打开文件")]
+    [InlineData((int)PanelPathItemKind.Folder, "文件夹", CommandIconKind.Folder, "直接打开文件夹", "普通打开文件夹", "以管理员身份打开文件夹", "用 Helix 打开文件夹", "用 Zed 打开文件夹")]
+    [InlineData((int)PanelPathItemKind.Mixed, "文件(夹)", CommandIconKind.FileFolder, "直接打开文件(夹)", "普通打开文件(夹)", "以管理员身份打开文件(夹)", "用 Helix 打开文件(夹)", "用 Zed 打开文件(夹)")]
     public void Presentation_AdaptsLabelsAndIconToSelectedItemKind(
         int itemKind,
         string expectedNoun,
         CommandIconKind expectedIcon,
         string expectedDirectOpen,
+        string expectedOpenNormally,
+        string expectedOpenAsAdministrator,
         string expectedOpenWithHelix,
         string expectedOpenWithZed)
     {
@@ -45,6 +47,8 @@ public sealed class ExplorerQuickFindItemActionTests : IDisposable
         Assert.Equal(expectedNoun, presentation.Noun);
         Assert.Equal(expectedIcon, presentation.IconKind);
         Assert.Equal(expectedDirectOpen, presentation.DirectOpen);
+        Assert.Equal(expectedOpenNormally, presentation.OpenNormally);
+        Assert.Equal(expectedOpenAsAdministrator, presentation.OpenAsAdministrator);
         Assert.Equal(expectedOpenWithHelix, presentation.OpenWithHelix);
         Assert.Equal(expectedOpenWithZed, presentation.OpenWithZed);
     }

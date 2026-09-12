@@ -178,8 +178,7 @@ internal static class ExternalEditorLauncher
                 WorkingDirectory = workDir,
                 UseShellExecute = false,
             };
-            Process.Start(psi);
-            return true;
+            return StartNormally(psi);
         }
 
         var wt = ProbePath("wt.exe");
@@ -192,8 +191,7 @@ internal static class ExternalEditorLauncher
                 WorkingDirectory = workDir,
                 UseShellExecute = true,
             };
-            Process.Start(psi);
-            return true;
+            return StartNormally(psi);
         }
 
         var hx = ResolveHelixPath();
@@ -204,8 +202,7 @@ internal static class ExternalEditorLauncher
             WorkingDirectory = workDir,
             UseShellExecute = true,
         };
-        Process.Start(fallbackPsi);
-        return true;
+        return StartNormally(fallbackPsi);
     }
 
     internal static bool OpenWithZed(string targetFullPath) =>
@@ -240,8 +237,7 @@ internal static class ExternalEditorLauncher
                 WorkingDirectory = workDir,
                 UseShellExecute = true,
             };
-            Process.Start(psi);
-            return true;
+            return StartNormally(psi);
         }
         catch (Exception ex)
         {
@@ -367,15 +363,8 @@ internal static class ExternalEditorLauncher
                     firstTab.WorkingDirectory,
                     hidden: false))
                 {
-                    ClipboardDiagnosticsLog.Write("ExplorerShellLauncher.TryExecute for Rio failed, attempting standard launch");
-                    var psi = new ProcessStartInfo
-                    {
-                        FileName = rioPath,
-                        Arguments = arguments,
-                        WorkingDirectory = firstTab.WorkingDirectory,
-                        UseShellExecute = false,
-                    };
-                    process = Process.Start(psi);
+                    ClipboardDiagnosticsLog.Write("Explorer shell launch for ordinary Rio failed; elevated fallback suppressed");
+                    return false;
                 }
             }
             else
@@ -518,6 +507,8 @@ internal static class ExternalEditorLauncher
         {
             if (Services.ExplorerShellLauncher.TryExecute(wtPath, arguments, workDir, hidden: false))
                 return true;
+            ClipboardDiagnosticsLog.Write("Explorer shell launch for ordinary Windows Terminal failed; elevated fallback suppressed");
+            return false;
         }
 
         var fallbackPsi = new ProcessStartInfo
@@ -565,6 +556,8 @@ internal static class ExternalEditorLauncher
                 {
                     if (Services.ExplorerShellLauncher.TryExecute("pwsh.exe", arguments, tab.WorkingDirectory, hidden: false))
                         continue;
+                    ClipboardDiagnosticsLog.Write("Explorer shell launch for ordinary PowerShell failed; elevated fallback suppressed");
+                    return false;
                 }
 
                 var psi = new ProcessStartInfo
@@ -577,6 +570,24 @@ internal static class ExternalEditorLauncher
                 Process.Start(psi);
             }
         }
+        return true;
+    }
+
+    private static bool StartNormally(ProcessStartInfo startInfo)
+    {
+        if (ProcessElevation.IsCurrentProcessElevated())
+        {
+            var workingDirectory = string.IsNullOrWhiteSpace(startInfo.WorkingDirectory)
+                ? Environment.CurrentDirectory
+                : startInfo.WorkingDirectory;
+            return Services.ExplorerShellLauncher.TryExecute(
+                startInfo.FileName,
+                startInfo.Arguments,
+                workingDirectory,
+                hidden: false);
+        }
+
+        Process.Start(startInfo);
         return true;
     }
 
