@@ -1,6 +1,7 @@
 using System.ComponentModel;
 using System.IO;
 using System.Windows;
+using ClipboardManager.Services;
 
 namespace ClipboardManager;
 
@@ -118,8 +119,8 @@ public sealed class FileJumpPickerRow : INotifyPropertyChanged
             chips.Add(SearchMetadataChip.CreateRecent(UseCount, isSpecial: true));
         if (!IsNonSearchableSourceLabel(SourceLabel))
             AddTag(chips, SourceLabel, spec);
-        if (!string.IsNullOrWhiteSpace(ExternalSource))
-            AddTag(chips, ExternalSource, spec);
+        foreach (var source in SourceTagList.Split(ExternalSource))
+            AddTag(chips, source, spec);
         if (!string.IsNullOrWhiteSpace(Phrase))
             AddTag(chips, Phrase, spec);
         return chips.ToArray();

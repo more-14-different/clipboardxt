@@ -4,6 +4,7 @@ public partial class App
 {
     private FolderFavoriteCommandServer? _folderFavoriteCommandServer;
     private FolderUseCommandServer? _folderUseCommandServer;
+    private ClipboardItemTagCommandServer? _clipboardItemTagCommandServer;
     private bool _folderFavoriteCommandOnly;
 
     private void ShutdownFolderFavoriteCommand(int exitCode)
@@ -32,5 +33,11 @@ public partial class App
                 _popup?.AnnotateExternalFolderUse(request.Path, request.Source);
                 return response;
             }));
+    }
+
+    private void StartClipboardItemTagCommandServer()
+    {
+        _clipboardItemTagCommandServer = new ClipboardItemTagCommandServer(request =>
+            Dispatcher.Invoke(() => ClipboardItemTagCommand.Handle(_popup, request)));
     }
 }

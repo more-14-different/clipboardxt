@@ -36,6 +36,20 @@ public sealed class AppSettingsRecentFoldersTests
     }
 
     [Fact]
+    public void RecordProjectFolderUse_MergesSourceTagsWithoutDuplicates()
+    {
+        var path = Path.Combine(Path.GetTempPath(), "ClipboardX-Project-" + Guid.NewGuid().ToString("N"));
+        var settings = new AppSettings();
+
+        settings.RecordProjectFolderUse(path, "cde", save: false);
+        settings.RecordProjectFolderUse(path, "yazi", save: false);
+        settings.RecordProjectFolderUse(path, "cde", save: false);
+
+        Assert.Equal("yazi|cde", settings.GetRecentFolderSource(path));
+        Assert.Single(settings.FolderFavorites);
+    }
+
+    [Fact]
     public void RecordProjectFolderUse_IncrementsCountAndFavoritesOnlyOnce()
     {
         var path = Path.Combine(Path.GetTempPath(), "ClipboardX-Project-" + Guid.NewGuid().ToString("N"));
@@ -120,6 +134,19 @@ public sealed class AppSettingsRecentFoldersTests
 
         Assert.Equal([@"D:\Newest", @"D:\Middle"], settings.RecentFileDialogFolders);
         Assert.Equal(@"D:\Newest", settings.LastFileDialogFolder);
+    }
+
+    [Fact]
+    public void ApplyRecentFolderLimit_PreservesSourceMetadataForFavoriteOutsideMru()
+    {
+        var settings = new AppSettings { RecentFolderMaxCount = 1 };
+        settings.RecordProjectFolderUse(@"D:\Project", "cde", save: false);
+        settings.RecordRecentFolderUse(@"D:\Other", source: null, save: false);
+
+        settings.ApplyRecentFolderLimit();
+
+        Assert.Equal([@"D:\Other"], settings.RecentFileDialogFolders);
+        Assert.Equal("cde", settings.GetRecentFolderSource(@"D:\Project"));
     }
 
     [Theory]

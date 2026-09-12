@@ -6,6 +6,8 @@ public partial class PopupWindow
 {
     private readonly Dictionary<string, PendingExternalFolderSource> _pendingExternalFolderSources =
         new(StringComparer.OrdinalIgnoreCase);
+    private readonly Dictionary<string, PendingExternalFolderSource> _pendingExternalClipboardTags =
+        new(StringComparer.Ordinal);
 
     private sealed record PendingExternalFolderSource(string Source, long ExpiresAtTick);
 
@@ -16,6 +18,8 @@ public partial class PopupWindow
         if (normalized.Length == 0 || source.Length == 0) return;
 
         PruneExpiredExternalFolderSources();
+        _pendingExternalFolderSources[normalized] =
+            new PendingExternalFolderSource(source, Environment.TickCount64 + 4_000);
         var existing = _allItems.FirstOrDefault(entry =>
             entry.Type == EntryType.Text
             && !entry.IsQuickPaste
@@ -23,14 +27,29 @@ public partial class PopupWindow
                 NormalizeExternalFolderPath(entry.TextContent),
                 normalized,
                 StringComparison.OrdinalIgnoreCase));
-        if (existing == null)
-        {
-            _pendingExternalFolderSources[normalized] =
-                new PendingExternalFolderSource(source, Environment.TickCount64 + 4_000);
-            return;
-        }
+        if (existing == null) return;
 
-        ApplyExternalFolderSource(existing, source);
+        ApplyExternalSourceTag(existing, source);
+        RefreshFilter();
+        if (ReferenceEquals(ItemsList.SelectedItem, existing))
+            UpdateEntryPreviewBubbleContent(existing);
+    }
+
+    internal void AnnotateExternalClipboardItem(string text, string source)
+    {
+        source = source?.Trim() ?? "";
+        if (string.IsNullOrWhiteSpace(text) || source.Length == 0) return;
+
+        PruneExpiredExternalFolderSources();
+        _pendingExternalClipboardTags[text] =
+            new PendingExternalFolderSource(source, Environment.TickCount64 + 4_000);
+        var existing = _allItems.FirstOrDefault(entry =>
+            entry.Type == EntryType.Text
+            && !entry.IsQuickPaste
+            && string.Equals(entry.TextContent, text, StringComparison.Ordinal));
+        if (existing == null) return;
+
+        ApplyExternalSourceTag(existing, source);
         RefreshFilter();
         if (ReferenceEquals(ItemsList.SelectedItem, existing))
             UpdateEntryPreviewBubbleContent(existing);
@@ -39,16 +58,22 @@ public partial class PopupWindow
     private void ApplyPendingExternalFolderSource(ClipboardEntry entry)
     {
         var normalized = NormalizeExternalFolderPath(entry.TextContent);
-        if (normalized.Length == 0) return;
-
         PruneExpiredExternalFolderSources();
-        if (!_pendingExternalFolderSources.Remove(normalized, out var pending)) return;
-        ApplyExternalFolderSource(entry, pending.Source);
+        if (normalized.Length > 0
+            && _pendingExternalFolderSources.Remove(normalized, out var pending))
+        {
+            ApplyExternalSourceTag(entry, pending.Source);
+        }
+        if (entry.TextContent is { } text
+            && _pendingExternalClipboardTags.Remove(text, out var clipboardTag))
+        {
+            ApplyExternalSourceTag(entry, clipboardTag.Source);
+        }
     }
 
-    private void ApplyExternalFolderSource(ClipboardEntry entry, string source)
+    private void ApplyExternalSourceTag(ClipboardEntry entry, string source)
     {
-        entry.SetSourceCaptureMethod(source);
+        entry.AddSourceCaptureTag(source);
         _historyStore.TryUpdateSourceCaptureMethod(entry);
     }
 
@@ -61,6 +86,13 @@ public partial class PopupWindow
                      .ToArray())
         {
             _pendingExternalFolderSources.Remove(key);
+        }
+        foreach (var key in _pendingExternalClipboardTags
+                     .Where(entry => entry.Value.ExpiresAtTick < now)
+                     .Select(entry => entry.Key)
+                     .ToArray())
+        {
+            _pendingExternalClipboardTags.Remove(key);
         }
     }
 

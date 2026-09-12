@@ -86,6 +86,22 @@ public sealed class FileJumpPickerRowSearchTests
     }
 
     [Fact]
+    public void ExternalSources_AreRenderedAsSeparateTags()
+    {
+        var row = new FileJumpPickerRow(
+            "常用",
+            @"D:\Projects",
+            isFavorite: true,
+            isRecentFolder: true,
+            useCount: 3,
+            externalSource: "cde|yazi|u0-c");
+
+        Assert.Contains(row.MetadataChips, chip => chip.Text == "cde");
+        Assert.Contains(row.MetadataChips, chip => chip.Text == "yazi");
+        Assert.Contains(row.MetadataChips, chip => chip.Text == "u0-c");
+    }
+
+    [Fact]
     public void FormatRecentText_AdaptsToLanguage()
     {
         var prev = UiLanguage.Current;

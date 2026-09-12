@@ -46,6 +46,12 @@ public partial class PopupWindow
         if (!string.IsNullOrWhiteSpace(item.ShortcutPhrase))
             chips.Add(new SearchMetadataChip(item.ShortcutPhrase, !spec.IsEmpty && SourceMetadataPartMatchesQuery(item.ShortcutPhrase, spec)));
 
+        foreach (var tag in item.SourceActionTags)
+        {
+            if (!chips.Any(chip => string.Equals(chip.Text, tag, StringComparison.OrdinalIgnoreCase)))
+                chips.Add(new SearchMetadataChip(tag, !spec.IsEmpty && SourceMetadataPartMatchesQuery(tag, spec)));
+        }
+
         if (!spec.IsEmpty && item.Source != null && item.Source.HasAny)
         {
             var sourceSearchText = item.SourceSearchText;

@@ -241,7 +241,7 @@ public partial class PopupWindow
                     allowKeyboardFallback);
                 if (ok)
                 {
-                    Dispatcher.BeginInvoke(() => _appSettings?.RecordRecentFolderUse(path),
+                    Dispatcher.BeginInvoke(() => _appSettings?.RecordProjectFolderUse(path, "cx-g"),
                         System.Windows.Threading.DispatcherPriority.Background);
                 }
                 onCompleted?.Invoke(ok);

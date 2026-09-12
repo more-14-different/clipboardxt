@@ -9,10 +9,13 @@ public partial class AppSettings
     /// <summary>
     /// 记录一次明确的路径使用（打开、导航、确认或粘贴路径）。
     /// 常用路径是 MRU 历史：首次使用即加入，再次使用移到列表头部。
-    /// 调用方已经完成导航校验，或正在执行无需目录存在的纯文本粘贴；此处不得访问文件系统。
+    /// 调用方已经完成导航校验，或正在执行无需目录存在的纯文本粘贴；此处不得同步访问文件系统。
     /// </summary>
     public void RecordRecentFolderUse(string folder, string? source = null)
-        => RecordRecentFolderUse(folder, source, save: true);
+    {
+        RecordRecentFolderUse(folder, source, save: true);
+        FolderHistoryBridge.AddToZoxide(folder, source);
+    }
 
     internal void RecordRecentFolderUse(string folder, string? source, bool save)
     {
@@ -30,7 +33,10 @@ public partial class AppSettings
     /// codext / agy 启动的目录通常是项目根目录，因此使用这一更强的语义。
     /// </summary>
     public void RecordProjectFolderUse(string folder, string? source = null)
-        => RecordProjectFolderUse(folder, source, save: true);
+    {
+        RecordProjectFolderUse(folder, source, save: true);
+        FolderHistoryBridge.AddToZoxide(folder, source);
+    }
 
     internal void RecordProjectFolderUse(string folder, string? source, bool save)
     {
@@ -160,8 +166,9 @@ public partial class AppSettings
         RecentFolderSources ??= new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
         if (!string.IsNullOrWhiteSpace(source))
         {
+            var mergedSource = SourceTagList.Merge(GetRecentFolderSource(normalized), source);
             RemoveEquivalentKeys(RecentFolderSources, normalized);
-            RecentFolderSources[normalized] = source;
+            RecentFolderSources[normalized] = mergedSource;
         }
 
         var maxCount = Math.Clamp(RecentFolderMaxCount, 1, 50);
@@ -327,7 +334,8 @@ public partial class AppSettings
         });
 
         RemoveEquivalentKeys(FolderConfirmCounts, normalized);
-        RemoveEquivalentKeys(RecentFolderSources, normalized);
+        if (!FolderFavorites.Any(favorite => PathsEqual(favorite.Path, normalized)))
+            RemoveEquivalentKeys(RecentFolderSources, normalized);
 
         LastFileDialogFolder = RecentFileDialogFolders.Count > 0 ? RecentFileDialogFolders[0] : "";
         Save();
@@ -338,6 +346,7 @@ public partial class AppSettings
         FolderConfirmCounts ??= new Dictionary<string, int>(StringComparer.OrdinalIgnoreCase);
         RecentFolderSources ??= new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
         var keep = RecentFileDialogFolders
+            .Concat(FolderFavorites.Select(favorite => favorite.Path))
             .Where(path => !string.IsNullOrWhiteSpace(path))
             .ToArray();
 

@@ -69,6 +69,7 @@ public partial class PopupWindow
         }
 
         var normalizedFolder = Path.GetFullPath(folder);
+        _appSettings?.RecordProjectFolderUse(normalizedFolder, "cx-l");
         Dispatcher.BeginInvoke(
             () =>
             {

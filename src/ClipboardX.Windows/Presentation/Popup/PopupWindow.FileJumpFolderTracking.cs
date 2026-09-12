@@ -71,7 +71,7 @@ public partial class PopupWindow
     private void RememberLastDialogFolder(string folder)
     {
         if (_appSettings == null) return;
-        _appSettings.RecordRecentFolderUse(folder);
+        _appSettings.RecordProjectFolderUse(folder, "cx-g");
     }
 
     private static List<string>? CopyRecentForJump(AppSettings? settings)

@@ -49,6 +49,11 @@ public partial class ClipboardEntry
         }
     }
 
+    public string[] SourceActionTags => SourceTagList
+        .Split(Source?.CaptureMethod)
+        .Where(SourceTagList.IsUserFacingTag)
+        .ToArray();
+
     public string SearchableText
     {
         get
@@ -178,7 +183,18 @@ public partial class ClipboardEntry
         PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(SourceSearchText)));
         PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(FullSearchableText)));
         PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(SourceMetadataDisplayParts)));
+        PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(SourceActionTags)));
         PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(SearchMetadataPreviewChips)));
+    }
+
+    internal void AddSourceCaptureTag(string tag)
+    {
+        tag = tag?.Trim() ?? "";
+        if (tag.Length == 0) return;
+        Source ??= new ClipboardManager.Models.ClipboardSourceInfo();
+        var merged = SourceTagList.Merge(Source.CaptureMethod, tag);
+        if (string.Equals(Source.CaptureMethod, merged, StringComparison.Ordinal)) return;
+        SetSourceCaptureMethod(merged);
     }
 
     public bool MatchesSearch(string query)

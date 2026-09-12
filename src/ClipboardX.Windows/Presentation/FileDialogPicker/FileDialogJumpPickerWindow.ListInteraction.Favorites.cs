@@ -287,7 +287,7 @@ public partial class FileDialogJumpPickerWindow
                 {
                     if (TryNormalizeExistingCommitPath(path, out var normalizedPath))
                     {
-                        _settings.RecordRecentFolderUse(normalizedPath);
+                        RecordPickerFolderUse(normalizedPath);
                         validPaths.Add(normalizedPath);
                     }
                 }
@@ -337,7 +337,7 @@ public partial class FileDialogJumpPickerWindow
         var text = PanelPathTextFormatter.Format(selectedPaths, format);
         if (text.Length == 0) return;
         foreach (var path in selectedPaths)
-            _settings.RecordRecentFolderUse(path);
+            RecordPickerFolderUse(path);
         ClearSearchText();
         CommitNavigateKeepOpen(text, pasteText: true, recordUse: false);
     }
@@ -352,7 +352,7 @@ public partial class FileDialogJumpPickerWindow
         foreach (var path in paths)
         {
             if (ExplorerRevealLauncher.TryReveal(path))
-                _settings.RecordRecentFolderUse(path);
+                RecordPickerFolderUse(path);
         }
         Close();
     }
@@ -382,7 +382,7 @@ public partial class FileDialogJumpPickerWindow
         {
             if (TryNormalizeExistingCommitPath(path, out var normalizedPath))
             {
-                _settings.RecordRecentFolderUse(normalizedPath);
+                RecordPickerFolderUse(normalizedPath);
                 validPaths.Add(normalizedPath);
             }
         }
@@ -428,7 +428,7 @@ public partial class FileDialogJumpPickerWindow
         FlushPendingSearchRefresh();
         var paths = GetSelectedFolderPaths();
         if (paths.Count == 0) return;
-        OpenFoldersInTerminal(paths, null, elevated: false, favoriteAsProject: false);
+        OpenFoldersInTerminal(paths, null, elevated: false);
     }
 
     private void ExecuteOpenRioAdmin()
@@ -437,7 +437,7 @@ public partial class FileDialogJumpPickerWindow
         FlushPendingSearchRefresh();
         var paths = GetSelectedFolderPaths();
         if (paths.Count == 0) return;
-        OpenFoldersInTerminal(paths, null, elevated: true, favoriteAsProject: false);
+        OpenFoldersInTerminal(paths, null, elevated: true);
     }
 
     private void ExecuteOpenCodexResume()
@@ -446,7 +446,7 @@ public partial class FileDialogJumpPickerWindow
         FlushPendingSearchRefresh();
         var paths = GetSelectedFolderPaths();
         if (paths.Count == 0) return;
-        OpenFoldersInTerminal(paths, "codext resume", elevated: false, favoriteAsProject: true);
+        OpenFoldersInTerminal(paths, "codext resume", elevated: false);
     }
 
     private void ExecuteOpenCodexResumeAdmin()
@@ -455,7 +455,7 @@ public partial class FileDialogJumpPickerWindow
         FlushPendingSearchRefresh();
         var paths = GetSelectedFolderPaths();
         if (paths.Count == 0) return;
-        OpenFoldersInTerminal(paths, "codext resume", elevated: true, favoriteAsProject: true);
+        OpenFoldersInTerminal(paths, "codext resume", elevated: true);
     }
 
     private void ExecuteOpenAgy()
@@ -467,8 +467,7 @@ public partial class FileDialogJumpPickerWindow
         OpenFoldersInTerminal(
             paths,
             "agy --dangerously-skip-permissions",
-            elevated: false,
-            favoriteAsProject: true);
+            elevated: false);
     }
 
     private void ExecuteOpenAgyAdmin()
@@ -480,25 +479,20 @@ public partial class FileDialogJumpPickerWindow
         OpenFoldersInTerminal(
             paths,
             "agy --dangerously-skip-permissions",
-            elevated: true,
-            favoriteAsProject: true);
+            elevated: true);
     }
 
     private void OpenFoldersInTerminal(
         IReadOnlyList<string> paths,
         string? command,
-        bool elevated,
-        bool favoriteAsProject)
+        bool elevated)
     {
         var validPaths = new List<string>();
         foreach (var path in paths)
         {
             if (TryNormalizeExistingCommitPath(path, out var normalizedPath))
             {
-                if (favoriteAsProject)
-                    _settings.RecordProjectFolderUse(normalizedPath);
-                else
-                    _settings.RecordRecentFolderUse(normalizedPath);
+                RecordPickerFolderUse(normalizedPath);
                 validPaths.Add(normalizedPath);
             }
         }

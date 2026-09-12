@@ -126,6 +126,33 @@ public partial class App : Application
 
         var addFolderFavoriteRequested = FolderFavoriteCommand.IsRequested(e.Args);
         var recordFolderUseRequested = FolderUseCommand.IsRequested(e.Args);
+        var tagClipboardItemRequested = ClipboardItemTagCommand.IsRequested(e.Args);
+        if (tagClipboardItemRequested)
+        {
+            if (!ClipboardItemTagCommand.TryParse(e.Args, out var request))
+            {
+                ShutdownFolderFavoriteCommand(2);
+                return;
+            }
+
+            if (ClipboardItemTagCommand.TrySendToRunningInstance(request))
+            {
+                ShutdownFolderFavoriteCommand(0);
+                return;
+            }
+
+            using var commandMutex = new Mutex(true, AppPaths.MutexName, out var isNewForCommand);
+            if (!isNewForCommand)
+            {
+                var sent = ClipboardItemTagCommand.TrySendToRunningInstance(request, timeoutMilliseconds: 1800);
+                ShutdownFolderFavoriteCommand(sent ? 0 : 3);
+                return;
+            }
+            commandMutex.ReleaseMutex();
+            ShutdownFolderFavoriteCommand(3);
+            return;
+        }
+
         FolderUseCommand.Request? requestedFolderUse = null;
         if (recordFolderUseRequested)
         {
@@ -267,6 +294,7 @@ public partial class App : Application
         _popup = new PopupWindow();
         _popup.Initialize(_settings);
         StartFolderUseCommandServer();
+        StartClipboardItemTagCommandServer();
         StartFileTransferCommandServer();
         _popup.SettingsRequested += OpenSettings;
         _popup.BatchPasteModeChanged += (_, _) =>
@@ -352,6 +380,8 @@ public partial class App : Application
         _folderFavoriteCommandServer = null;
         _folderUseCommandServer?.Dispose();
         _folderUseCommandServer = null;
+        _clipboardItemTagCommandServer?.Dispose();
+        _clipboardItemTagCommandServer = null;
         _fileTransferCaptureGateServer?.Dispose();
         _fileTransferCaptureGateServer = null;
         _fileTransferCommandServer?.Dispose();

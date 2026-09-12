@@ -101,7 +101,8 @@ public sealed class TerminalBatchActionStructureTests
         Assert.Contains("ExternalEditorLauncher.OpenWithCodexResume(paths, elevated: true)", sessionSource);
         Assert.Contains("ExternalEditorLauncher.OpenWithAgy(paths, elevated: false)", sessionSource);
         Assert.Contains("ExternalEditorLauncher.OpenWithAgy(paths, elevated: true)", sessionSource);
-        Assert.Equal(4, CountOccurrences(sessionSource, "_itemData.RecordProjectUse(p);"));
+        Assert.Equal(4, CountOccurrences(sessionSource, "RecordPanelItemUse(p, projectUse: true);"));
+        Assert.Contains("_settings.RecordProjectFolderUse(path, \"cx-l\");", sessionSource);
     }
 
     [Fact]
@@ -131,12 +132,11 @@ public sealed class TerminalBatchActionStructureTests
         Assert.Contains("ExternalEditorLauncher.OpenTerminalBatch(validPaths, command, elevated)", source);
         Assert.Contains("ExternalEditorLauncher.OpenWithHelix(validPaths)", source);
         Assert.Contains("ExternalEditorLauncher.OpenWithZed(validPaths)", source);
-        Assert.Contains("OpenFoldersInTerminal(paths, null, elevated: false, favoriteAsProject: false);", source);
-        Assert.Contains("OpenFoldersInTerminal(paths, null, elevated: true, favoriteAsProject: false);", source);
-        Assert.Contains("OpenFoldersInTerminal(paths, \"codext resume\", elevated: false, favoriteAsProject: true);", source);
-        Assert.Contains("OpenFoldersInTerminal(paths, \"codext resume\", elevated: true, favoriteAsProject: true);", source);
-        Assert.Equal(4, CountOccurrences(source, "favoriteAsProject: true);"));
-        Assert.Contains("_settings.RecordProjectFolderUse(normalizedPath);", source);
+        Assert.Contains("OpenFoldersInTerminal(paths, null, elevated: false);", source);
+        Assert.Contains("OpenFoldersInTerminal(paths, null, elevated: true);", source);
+        Assert.Contains("OpenFoldersInTerminal(paths, \"codext resume\", elevated: false);", source);
+        Assert.Contains("OpenFoldersInTerminal(paths, \"codext resume\", elevated: true);", source);
+        Assert.Contains("RecordPickerFolderUse(normalizedPath);", source);
     }
 
     [Fact]
@@ -187,7 +187,7 @@ public sealed class TerminalBatchActionStructureTests
         Assert.Contains("_itemData.ApplyTransferResult(operation, result);", quickFindSession);
         Assert.DoesNotContain("_settings.RecordRecentFolderUse(path);\n            FileTransferRequested?.Invoke(operation, paths);", fileJumpSelection);
         Assert.Contains("FileTransferRequested?.Invoke(operation, paths);", fileJumpSelection);
-        Assert.Contains("_settings.RecordRecentFolderUse(row.Path);\n        ExplorerQuickFindRequested?.Invoke", fileJumpSelection);
+        Assert.Contains("RecordPickerFolderUse(row.Path, \"cx-l\");\n        ExplorerQuickFindRequested?.Invoke", fileJumpSelection);
         Assert.Contains("PanelPathTextFormatter.Format(selectedPaths, format);", fileJumpActions);
         Assert.Contains("CommitNavigateKeepOpen(text, pasteText: true, recordUse: false);", fileJumpActions);
     }

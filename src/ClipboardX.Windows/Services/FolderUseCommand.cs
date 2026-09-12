@@ -47,7 +47,9 @@ internal static class FolderUseCommand
         response = "invalid";
         if (!FolderFavoriteCommand.TryNormalizeExistingDirectory(request.Path, out var path)) return false;
 
-        settings.RecordRecentFolderUse(path, request.Source);
+        // External directory selectors represent deliberate project-folder use:
+        // promote to frequent + favorite, retain the source tag, and feed zoxide.
+        settings.RecordProjectFolderUse(path, request.Source);
         settings.SaveSync();
         response = RecordedResponse;
         return true;

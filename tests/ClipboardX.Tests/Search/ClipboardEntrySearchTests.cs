@@ -157,4 +157,22 @@ public sealed class ClipboardEntrySearchTests
 
         Assert.False(entry.MatchesSearch(query));
     }
+
+    [Fact]
+    public void SourceActionTags_PreserveCaptureMethodAndHideTechnicalTags()
+    {
+        var entry = new ClipboardEntry
+        {
+            Type = EntryType.Text,
+            TextContent = "https://example.com",
+            Source = new ClipboardSourceInfo { AppName = "chrome", CaptureMethod = "clipboard_owner" },
+        };
+
+        entry.AddSourceCaptureTag("u0-c");
+        entry.AddSourceCaptureTag("u0-c");
+
+        Assert.Equal("clipboard_owner|u0-c", entry.Source!.CaptureMethod);
+        Assert.Equal(["u0-c"], entry.SourceActionTags);
+        Assert.True(entry.MatchesSearch("u0-c"));
+    }
 }

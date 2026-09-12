@@ -56,7 +56,7 @@ public partial class FileDialogJumpPickerWindow
 
         SelectedPath = validPaths[0];
         foreach (var path in validPaths)
-            _settings.RecordRecentFolderUse(path);
+            RecordPickerFolderUse(path);
         _dialogNavigationCoordinator.Invalidate();
         _suppressJumpHook = true;
         Hide();
@@ -152,7 +152,7 @@ public partial class FileDialogJumpPickerWindow
         {
             if (string.IsNullOrEmpty(intent.ActionPath) || !Directory.Exists(intent.ActionPath)) return;
             SelectedPath = intent.ActionPath;
-            _settings.RecordRecentFolderUse(intent.ActionPath);
+            RecordPickerFolderUse(intent.ActionPath);
             _suppressJumpHook = true;
             Hide();
             _ = RunTargetFolderCallbackAndCloseAsync([intent.ActionPath]);
@@ -163,7 +163,7 @@ public partial class FileDialogJumpPickerWindow
         {
             // 纯文本粘贴不要求路径存在；MRU 记录同样不得访问文件系统。
             if (recordUse)
-                _settings.RecordRecentFolderUse(intent.ActionPath);
+                RecordPickerFolderUse(intent.ActionPath, isKnownExistingDirectory: false);
             _suppressJumpHook = true;
 
             // 1. 隐藏面板，让 UI 立即恢复响应，消除鼠标沙漏卡顿
@@ -220,7 +220,7 @@ public partial class FileDialogJumpPickerWindow
                     UseShellExecute = true,
                     Verb = "open"
                 });
-                _settings.RecordRecentFolderUse(intent.ActionPath);
+                RecordPickerFolderUse(intent.ActionPath);
             }
             catch { /* ignore */ }
             Close();
@@ -250,7 +250,7 @@ public partial class FileDialogJumpPickerWindow
                 try
                 {
                     if (!string.IsNullOrEmpty(result.FolderForSettings))
-                        _settings.RecordRecentFolderUse(result.FolderForSettings);
+                        RecordPickerFolderUse(result.FolderForSettings);
                 }
                 catch { /* ignore */ }
 
