@@ -550,6 +550,12 @@ public sealed partial class ExplorerQuickFindController : IDisposable
         if (downstreamResult != IntPtr.Zero)
             return downstreamResult;
 
+        // Focus WinEvents can lag behind the first keystroke in a rename or
+        // address editor. Recheck native focus/caret state before claiming it.
+        // This does no enumeration, COM, UI Automation, or cross-process messages.
+        if (!QuickCheckFocusNotEditBox(frame))
+            return downstreamResult;
+
         // 通过快速检测：吞键，异步启动会话
         var sessionGeneration = Interlocked.Increment(ref _sessionRequestGeneration);
         _sessionActive = true;

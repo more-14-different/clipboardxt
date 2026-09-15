@@ -35,6 +35,11 @@ internal static class ExplorerQuickFindForegroundPolicy
         int right,
         int bottom)
     {
+        // Shell editors can keep focus on a host such as DirectUIHWND.
+        // A text caret still means Explorer owns the input, regardless of class.
+        if (caret != IntPtr.Zero || (right > left && bottom > top))
+            return false;
+
         if (focus != IntPtr.Zero)
         {
             if (className.Equals("Edit", StringComparison.OrdinalIgnoreCase)
@@ -47,8 +52,7 @@ internal static class ExplorerQuickFindForegroundPolicy
             return true;
         }
 
-        return caret == IntPtr.Zero
-            && !(right > left && bottom > top);
+        return false;
     }
 
     internal static bool IsSequentialParentForeground(

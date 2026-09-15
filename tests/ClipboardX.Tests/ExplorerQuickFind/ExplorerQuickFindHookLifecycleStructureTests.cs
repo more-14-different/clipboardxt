@@ -53,7 +53,11 @@ public sealed class ExplorerQuickFindHookLifecycleStructureTests
         Assert.Contains("ReadForegroundContext()", hookSource);
         Assert.DoesNotContain("Win32.GetForegroundWindow", hookSource);
         Assert.DoesNotContain("TryFindExplorerCabinetFrame", hookSource);
-        Assert.DoesNotContain("QuickCheckFocusNotEditBox", hookSource);
+        var startupProbe = hookSource[hookSource.IndexOf(
+            "private IntPtr TryStartSessionInHook(", StringComparison.Ordinal)..];
+        var liveFocusCheck = startupProbe.IndexOf("if (!QuickCheckFocusNotEditBox(frame))", StringComparison.Ordinal);
+        var claimInput = startupProbe.IndexOf("_sessionActive = true;", StringComparison.Ordinal);
+        Assert.True(liveFocusCheck >= 0 && claimInput > liveFocusCheck);
         Assert.Contains("EVENT_SYSTEM_FOREGROUND", ReadControllerSource());
         Assert.Contains("EVENT_OBJECT_FOCUS", ReadControllerSource());
         Assert.Contains("TryFindExplorerCabinetFrame", contextSource);

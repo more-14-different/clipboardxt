@@ -14,11 +14,15 @@ public sealed partial class ExplorerQuickFindController : IDisposable
 {
     private static bool QuickCheckFocusNotEditBox(IntPtr explorerFrame)
     {
-        var tid = Win32.GetWindowThreadProcessId(explorerFrame, out _);
-        if (tid == 0) return false;
+        var foreground = Win32.GetForegroundWindow();
+        if (foreground != explorerFrame
+            && Win32.GetAncestor(foreground, Win32.GA_ROOT) != explorerFrame)
+            return false;
 
         var gti = new Win32.GUITHREADINFO { cbSize = Marshal.SizeOf<Win32.GUITHREADINFO>() };
-        if (!Win32.GetGUIThreadInfo(tid, ref gti))
+        // Thread zero reads the actual foreground input queue, including shell
+        // editors hosted on a different thread from the Explorer frame.
+        if (!Win32.GetGUIThreadInfo(0, ref gti))
             return false;
 
         var focus = gti.hwndFocus;
