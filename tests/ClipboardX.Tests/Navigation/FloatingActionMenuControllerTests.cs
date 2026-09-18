@@ -225,7 +225,7 @@ public sealed class FloatingActionMenuControllerTests
     }
 
     [Fact]
-    public void MouseActivatedFirstLevelItem_OwnsCtrlHjklNavigation()
+    public void MouseHoveredFirstLevelItem_PreviewsWithoutTakingKeyboardNavigation()
     {
         RunInSta(() =>
         {
@@ -240,13 +240,31 @@ public sealed class FloatingActionMenuControllerTests
             ]);
             controller.UpdateSide(FloatingItemPopupPlacementCalculator.PopupSide.Right);
 
-            controller.ActivateItemFromMouse(4);
+            controller.HandleItemHover(4);
+
+            Assert.False(controller.IsNavigationActive);
+            Assert.Equal(4, controller.SelectedIndex);
+        });
+    }
+
+    [Fact]
+    public void MouseHoveredFirstLevelItem_MovesCursorWhenNavigationWasExplicitlyActivated()
+    {
+        RunInSta(() =>
+        {
+            var popup = new WpfPopup { IsOpen = true };
+            var controller = new FloatingActionMenuController(popup);
+            controller.Rebuild([
+                (new Border(), () => { }),
+                (new Border(), () => { }),
+                (new Border(), () => { })
+            ]);
+
+            controller.ActivateNavigation(0);
+            controller.HandleItemHover(2);
 
             Assert.True(controller.IsNavigationActive);
-            Assert.Equal(4, controller.SelectedIndex);
-            Assert.True(controller.TryHandleMenuKey(
-                Win32.VK_H, ctrlOverride: true, altOverride: false, shiftOverride: false, out _));
-            Assert.Equal(1, controller.SelectedIndex);
+            Assert.Equal(2, controller.SelectedIndex);
         });
     }
 

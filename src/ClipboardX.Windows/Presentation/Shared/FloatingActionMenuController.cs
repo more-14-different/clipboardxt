@@ -146,18 +146,20 @@ internal sealed class FloatingActionMenuController
         {
             if (_navigator.Items[i].Row == hoveredRow)
             {
-                ActivateItemFromMouse(i);
+                HandleItemHover(i);
                 break;
             }
         }
     }
 
-    public void ActivateItemFromMouse(int hoveredIndex)
+    public void HandleItemHover(int hoveredIndex)
     {
         _navigator.SelectIndex(hoveredIndex);
-        EnsureNavigationActiveFromMouse();
 
-        if (_parentController == null)
+        // Pointer hover may preview a row (and open its submenu), but it must not
+        // take keyboard ownership away from the main panel. If menu navigation
+        // was entered explicitly, hovering continues to move that active cursor.
+        if (_isNavigationActive && _parentController == null)
         {
             _activeChildController?.DeactivateNavigation();
             _activeChildController = null;
@@ -317,24 +319,20 @@ internal sealed class FloatingActionMenuController
         RunOnDispatcher(ApplyRowHighlightState);
     }
 
-    public void ActivateChildFromMouse(FloatingActionMenuController child, int hoveredIndex)
+    public void HandleChildHover(FloatingActionMenuController child, int hoveredIndex)
     {
-        // Mouse-enter on a submenu row used to activate only the child controller.
-        // Hook owners observe the root controller, so the entire menu then looked
-        // inactive and Esc/arrows/Ctrl+U/O bypassed menu navigation altogether.
-        EnsureNavigationActiveFromMouse();
+        if (!_isNavigationActive)
+        {
+            // A submenu reached only by pointer hover is still a visual preview.
+            // Keep the root controller inactive so the main panel retains Enter,
+            // arrows and search input; clicking the row executes it directly.
+            child.SelectIndex(hoveredIndex);
+            return;
+        }
 
         _activeChildController = child;
         child.ActivateNavigation(hoveredIndex);
         RunOnDispatcher(ApplyRowHighlightState);
-    }
-
-    private void EnsureNavigationActiveFromMouse()
-    {
-        if (_isNavigationActive) return;
-        _isNavigationActive = true;
-        NavigationActiveChanged?.Invoke(true);
-        Activated?.Invoke();
     }
 
     private void ApplyRowHighlightState()

@@ -6,6 +6,7 @@ using System.Windows.Controls;
 using System.Windows.Controls.Primitives;
 using UserControl = System.Windows.Controls.UserControl;
 using Image = System.Windows.Controls.Image;
+using Rectangle = System.Windows.Shapes.Rectangle;
 
 namespace ClipboardManager;
 
@@ -503,6 +504,17 @@ public partial class FloatingActionMenuView : UserControl
             grid.Children.Add(arrow);
         }
 
+        // Match the main list's dashed hover outline without changing the action
+        // row content structure relied on by sizing and tests. The solid logical
+        // selection outline is drawn by the row Border itself.
+        var hoverOutline = new Rectangle
+        {
+            Margin = new Thickness(-10, -7, -10, -7)
+        };
+        Grid.SetColumnSpan(hoverOutline, 4);
+        hoverOutline.SetResourceReference(StyleProperty, "FloatingActionHoverOutlineStyle");
+        grid.Children.Add(hoverOutline);
+
         row.Child = grid;
 
         row.MouseEnter += (s, e) =>
@@ -512,7 +524,7 @@ public partial class FloatingActionMenuView : UserControl
                 int idx = _currentNavItems.FindIndex(n => n.Row == row);
                 if (idx >= 0)
                 {
-                    _parentView.Controller.ActivateChildFromMouse(Controller, idx);
+                    _parentView.Controller.HandleChildHover(Controller, idx);
                 }
             }
             else if (!IsSubMenu)

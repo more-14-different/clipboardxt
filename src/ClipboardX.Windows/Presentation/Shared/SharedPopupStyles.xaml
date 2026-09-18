@@ -19,7 +19,9 @@
 
     <Style x:Key="FloatingActionRowStyle" TargetType="Border">
         <Setter Property="Background" Value="Transparent"/>
-        <Setter Property="Padding" Value="10,7"/>
+        <Setter Property="BorderBrush" Value="Transparent"/>
+        <Setter Property="BorderThickness" Value="1"/>
+        <Setter Property="Padding" Value="9,6"/>
         <Setter Property="CornerRadius" Value="6"/>
         <Setter Property="Cursor" Value="Hand"/>
         <Style.Triggers>
@@ -29,14 +31,40 @@
             <!-- 展开的二级菜单默认项只作预览；当前键盘所在层级才使用主面板同款选中背景。 -->
             <Trigger Property="local:FloatingActionMenuView.IsSelectionPreview" Value="True">
                 <Setter Property="Background" Value="{DynamicResource HoverBrush}"/>
+                <Setter Property="BorderBrush" Value="{DynamicResource PanelItemOutlineBrush}"/>
             </Trigger>
             <Trigger Property="local:FloatingActionMenuView.IsActiveSelection" Value="True">
                 <Setter Property="Background" Value="{DynamicResource SelectedBrush}"/>
+                <Setter Property="BorderBrush" Value="{DynamicResource PanelItemOutlineBrush}"/>
+            </Trigger>
+            <!-- 与主面板一致：hover 虚线完整取代当前项的实线，而背景仍保留其逻辑状态。 -->
+            <Trigger Property="IsMouseOver" Value="True">
+                <Setter Property="BorderBrush" Value="Transparent"/>
             </Trigger>
             <Trigger Property="IsEnabled" Value="False">
                 <Setter Property="Opacity" Value="0.42"/>
                 <Setter Property="Cursor" Value="Arrow"/>
             </Trigger>
+        </Style.Triggers>
+    </Style>
+
+    <!-- Action rows mirror the main-panel item chrome: a solid outline marks the
+         current/previewed logical item, while pointer hover replaces it with a
+         dashed outline. Background state is Transparent / HoverBrush / SelectedBrush. -->
+    <Style x:Key="FloatingActionHoverOutlineStyle" TargetType="Rectangle">
+        <Setter Property="RadiusX" Value="6"/>
+        <Setter Property="RadiusY" Value="6"/>
+        <Setter Property="Stroke" Value="{DynamicResource PanelItemOutlineBrush}"/>
+        <Setter Property="StrokeThickness" Value="1"/>
+        <Setter Property="StrokeDashArray" Value="4 5"/>
+        <Setter Property="StrokeDashCap" Value="Round"/>
+        <Setter Property="IsHitTestVisible" Value="False"/>
+        <Setter Property="Visibility" Value="Collapsed"/>
+        <Style.Triggers>
+            <DataTrigger Binding="{Binding RelativeSource={RelativeSource AncestorType={x:Type Border}}, Path=IsMouseOver}"
+                         Value="True">
+                <Setter Property="Visibility" Value="Visible"/>
+            </DataTrigger>
         </Style.Triggers>
     </Style>
 

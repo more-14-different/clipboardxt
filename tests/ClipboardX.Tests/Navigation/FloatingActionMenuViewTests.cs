@@ -8,6 +8,7 @@ using System.Windows.Controls.Primitives;
 using ClipboardManager;
 using Xunit;
 using WpfPopup = System.Windows.Controls.Primitives.Popup;
+using Rectangle = System.Windows.Shapes.Rectangle;
 
 namespace ClipboardX.Tests.Navigation;
 
@@ -196,6 +197,7 @@ public sealed class FloatingActionMenuViewTests
             var popup = new WpfPopup();
             var menu = new FloatingActionMenuView();
             menu.Resources["SelectedBrush"] = selectedBrush;
+            menu.Resources["PanelItemOutlineBrush"] = selectedBrush;
             menu.BindPopup(popup);
             menu.SetItems(new[]
             {
@@ -207,6 +209,42 @@ public sealed class FloatingActionMenuViewTests
 
             var row = Assert.IsType<Border>(menu.ItemsHost.Children[0]);
             Assert.Same(selectedBrush, row.Background);
+
+            var grid = Assert.IsType<Grid>(row.Child);
+            var outlines = grid.Children.OfType<Rectangle>().ToList();
+            Assert.Same(selectedBrush, row.BorderBrush);
+            Assert.Single(outlines);
+            Assert.Equal(Visibility.Collapsed, outlines[0].Visibility);
+        });
+    }
+
+    [Fact]
+    public void PassiveMenuPreview_UsesHoverBackgroundAndSolidOutlineWithoutNavigation()
+    {
+        RunInSta(() =>
+        {
+            var hoverBrush = System.Windows.Media.Brushes.DarkSlateGray;
+            var popup = new WpfPopup { IsOpen = true };
+            var menu = new FloatingActionMenuView();
+            menu.Resources["HoverBrush"] = hoverBrush;
+            menu.Resources["PanelItemOutlineBrush"] = hoverBrush;
+            menu.BindPopup(popup);
+            menu.SetItems(new[]
+            {
+                new FloatingActionItem("action1", "Action 1", group: 0)
+            });
+
+            menu.Controller!.HandleItemHover(0);
+
+            var row = Assert.IsType<Border>(menu.ItemsHost.Children[0]);
+            var grid = Assert.IsType<Grid>(row.Child);
+            var outlines = grid.Children.OfType<Rectangle>().ToList();
+            Assert.False(menu.Controller.IsNavigationActive);
+            Assert.True(FloatingActionMenuView.GetIsSelectionPreview(row));
+            Assert.Same(hoverBrush, row.Background);
+            Assert.Same(hoverBrush, row.BorderBrush);
+            Assert.Single(outlines);
+            Assert.Equal(Visibility.Collapsed, outlines[0].Visibility);
         });
     }
 

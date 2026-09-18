@@ -643,6 +643,33 @@ public sealed class FloatingSubMenuNavigationTests
     }
 
     [Fact]
+    public void Controller_MouseHoveredChild_PreviewsWithoutTakingKeyboardNavigation()
+    {
+        RunInSta(() =>
+        {
+            var parentPopup = new WpfPopup { IsOpen = true };
+            var childPopup = new WpfPopup { IsOpen = true };
+            var parent = new FloatingActionMenuController(parentPopup);
+            var child = new FloatingActionMenuController(childPopup);
+            parent.ConnectChildController(child, (_, _) => { }, () => { });
+
+            var childRows = Enumerable.Range(0, 3)
+                .Select(_ => new Border())
+                .ToArray();
+            child.Rebuild(childRows.Select(row =>
+                new FloatingActionMenuController.ActionRowItem(row, () => { })));
+
+            parent.HandleChildHover(child, 2);
+
+            Assert.False(parent.IsNavigationActive);
+            Assert.False(child.IsNavigationActive);
+            Assert.Null(parent.ActiveChildController);
+            Assert.Equal(2, child.SelectedIndex);
+            Assert.True(FloatingActionMenuView.GetIsSelectionPreview(childRows[2]));
+        });
+    }
+
+    [Fact]
     public void Controller_MouseActivatedChild_AllBackKeysExitWithoutRebuildingHoveredSubMenu()
     {
         RunInSta(() =>
@@ -669,11 +696,15 @@ public sealed class FloatingSubMenuNavigationTests
                     () => { });
                 parent.UpdateSide(testCase.Side);
                 parent.UpdateSubMenuSide(testCase.Side);
+                parent.Rebuild([
+                    new FloatingActionMenuController.ActionRowItem(new Border(), () => { })
+                ]);
 
                 child.Rebuild([
                     new FloatingActionMenuController.ActionRowItem(new Border(), () => { })
                 ]);
-                parent.ActivateChildFromMouse(child, 0);
+                parent.ActivateNavigation(0);
+                parent.HandleChildHover(child, 0);
                 Assert.True(parent.IsNavigationActive);
                 Assert.True(child.IsNavigationActive);
 
@@ -710,12 +741,16 @@ public sealed class FloatingSubMenuNavigationTests
             var parent = new FloatingActionMenuController(parentPopup);
             var child = new FloatingActionMenuController(childPopup);
             parent.ConnectChildController(child, (_, _) => { }, () => { });
+            parent.Rebuild([
+                new FloatingActionMenuController.ActionRowItem(new Border(), () => { })
+            ]);
 
             child.Rebuild(Enumerable.Range(0, 7)
                 .Select(_ => new FloatingActionMenuController.ActionRowItem(
                     new Border(),
                     () => { })));
-            parent.ActivateChildFromMouse(child, 3);
+            parent.ActivateNavigation(0);
+            parent.HandleChildHover(child, 3);
 
             Assert.True(parent.TryHandleMenuKey(
                 Win32.VK_H,
