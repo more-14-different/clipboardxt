@@ -11,6 +11,7 @@ public partial class PopupWindow
     private Action<bool>? _setExplorerQuickFindClipboardOverlay;
     private Action<bool>? _setExplorerQuickFindTargetFolderOverlay;
     private Action<string, IntPtr, SequentialPanelInputLease?, IntPtr>? _openExplorerQuickFind;
+    private Func<string, IntPtr, bool>? _startExplorerQuickFindFromTextPaste;
     private volatile bool _isExplorerQuickFindSearchPasteRoutingActive;
 
     private bool HasHigherPrioritySearchPanel =>
@@ -23,13 +24,15 @@ public partial class PopupWindow
         Func<string, bool> insertText,
         Action<bool> setClipboardOverlay,
         Action<bool> setTargetFolderOverlay,
-        Action<string, IntPtr, SequentialPanelInputLease?, IntPtr> openScopedFolder)
+        Action<string, IntPtr, SequentialPanelInputLease?, IntPtr> openScopedFolder,
+        Func<string, IntPtr, bool> startFromTextPaste)
     {
         _hasVisibleExplorerQuickFind = hasVisibleSession;
         _insertTextIntoExplorerQuickFind = insertText;
         _setExplorerQuickFindClipboardOverlay = setClipboardOverlay;
         _setExplorerQuickFindTargetFolderOverlay = setTargetFolderOverlay;
         _openExplorerQuickFind = openScopedFolder;
+        _startExplorerQuickFindFromTextPaste = startFromTextPaste;
     }
 
     private void OpenExplorerQuickFindScoped(string? requestedFolder, IntPtr interactionTarget)
@@ -214,16 +217,28 @@ public partial class PopupWindow
         ClipboardEntry item,
         bool hidePopupAfter)
     {
-        if (!_isExplorerQuickFindSearchPasteRoutingActive)
+        if (_isExplorerQuickFindSearchPasteRoutingActive)
+        {
+            var inserted = item.Type == EntryType.Text
+                && !string.IsNullOrEmpty(item.TextContent)
+                && _insertTextIntoExplorerQuickFind?.Invoke(item.TextContent) == true;
+            ClipboardDiagnosticsLog.Write(
+                $"explorer quick-find search paste direct accepted={inserted} len={item.TextContent?.Length ?? 0}");
+            if (hidePopupAfter)
+                HidePopup();
+            return Task.FromResult(true);
+        }
+
+        var started = hidePopupAfter
+            && item.Type == EntryType.Text
+            && !string.IsNullOrEmpty(item.TextContent)
+            && _startExplorerQuickFindFromTextPaste?.Invoke(item.TextContent, _targetWindow) == true;
+        if (!started)
             return Task.FromResult(false);
 
-        var inserted = item.Type == EntryType.Text
-            && !string.IsNullOrEmpty(item.TextContent)
-            && _insertTextIntoExplorerQuickFind?.Invoke(item.TextContent) == true;
         ClipboardDiagnosticsLog.Write(
-            $"explorer quick-find search paste direct accepted={inserted} len={item.TextContent?.Length ?? 0}");
-        if (hidePopupAfter)
-            HidePopup();
+            $"explorer quick-find search paste startup accepted=true len={item.TextContent?.Length ?? 0} target=0x{_targetWindow.ToInt64():X}");
+        HidePopup();
         return Task.FromResult(true);
     }
 }

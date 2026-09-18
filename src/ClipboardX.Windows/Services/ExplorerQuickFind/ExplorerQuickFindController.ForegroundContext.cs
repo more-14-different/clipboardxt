@@ -40,19 +40,15 @@ internal static class ExplorerQuickFindForegroundPolicy
         if (caret != IntPtr.Zero || (right > left && bottom > top))
             return false;
 
-        if (focus != IntPtr.Zero)
-        {
-            if (className.Equals("Edit", StringComparison.OrdinalIgnoreCase)
-                || className.Contains("ComboBox", StringComparison.OrdinalIgnoreCase)
-                || className.Contains("RichEdit", StringComparison.OrdinalIgnoreCase))
-            {
-                return false;
-            }
-
-            return true;
-        }
-
-        return false;
+        // Modern Explorer address/search editors can expose only an XAML
+        // input host (InputSiteWindowClass/DesktopChildSiteBridge), with no
+        // Win32 Edit or caret. Only known shell browsing controls may start
+        // quick find; absence of editor evidence is not sufficient.
+        return focus != IntPtr.Zero
+            && (className.Equals("DirectUIHWND", StringComparison.OrdinalIgnoreCase)
+                || className.Equals("SysListView32", StringComparison.OrdinalIgnoreCase)
+                || className.Equals("SysTreeView32", StringComparison.OrdinalIgnoreCase)
+                || className.Equals("SHELLDLL_DefView", StringComparison.OrdinalIgnoreCase));
     }
 
     internal static bool IsSequentialParentForeground(

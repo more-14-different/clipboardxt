@@ -37,6 +37,31 @@ public sealed partial class ExplorerQuickFindController : IDisposable
             gti.rcCaret.Bottom);
     }
 
+    private static bool QuickCheckFocusAcceptsTextPaste(IntPtr explorerFrame)
+    {
+        var foreground = Win32.GetForegroundWindow();
+        if (foreground != explorerFrame
+            && Win32.GetAncestor(foreground, Win32.GA_ROOT) != explorerFrame)
+        {
+            return false;
+        }
+
+        var gti = new Win32.GUITHREADINFO { cbSize = Marshal.SizeOf<Win32.GUITHREADINFO>() };
+        if (!Win32.GetGUIThreadInfo(0, ref gti))
+            return false;
+
+        var focus = gti.hwndFocus;
+        var className = focus == IntPtr.Zero ? "" : Win32.GetWindowClassName(focus);
+        return ExplorerQuickFindPasteStartupPolicy.FocusAcceptsPasteToSearch(
+            focus,
+            className,
+            gti.hwndCaret,
+            gti.rcCaret.Left,
+            gti.rcCaret.Top,
+            gti.rcCaret.Right,
+            gti.rcCaret.Bottom);
+    }
+
     /// <summary>会话中快速判断前台是否仍是目标资源管理器。</summary>
     private bool IsStillTargetExplorer(ExplorerQuickFindForegroundContext foreground)
     {

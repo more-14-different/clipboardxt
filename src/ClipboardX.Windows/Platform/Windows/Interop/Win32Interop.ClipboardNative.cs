@@ -6,6 +6,7 @@ namespace ClipboardManager;
 
 internal static partial class Win32
 {
+    public const uint CF_TEXT = 1;
     public const uint CF_UNICODETEXT = 13;
     public const uint CF_DIB = 8;
     public const uint CF_HDROP = 15;
@@ -26,6 +27,13 @@ internal static partial class Win32
 
     [DllImport("user32.dll", SetLastError = true)]
     private static extern IntPtr SetClipboardData(uint format, IntPtr memory);
+
+    [DllImport("user32.dll")]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    public static extern bool IsClipboardFormatAvailable(uint format);
+
+    [DllImport("user32.dll", CharSet = CharSet.Unicode)]
+    public static extern uint RegisterClipboardFormat(string formatName);
 
     public static string DescribeClipboardHolder()
     {

@@ -20,6 +20,7 @@
 
 - Keep low-level hook callbacks fast; no foreground-window discovery, window enumeration, COM, UI Automation, or UI work in `Hooks`.
 - Before claiming the first printable key, revalidate the cached host with native foreground/focus/caret reads. Reject missing focus, edit controls, and caret evidence even when focus belongs to a shell host control; focus WinEvents alone can lag behind editing transitions.
+- Allow implicit typing only on known shell browsing controls (`DirectUIHWND`, `SysListView32`, `SysTreeView32`, `SHELLDLL_DefView`). Modern Explorer address/search inputs may expose `InputSiteWindowClass` or a XAML bridge without a native caret; unknown focus classes must not claim input.
 - Keep Everything IPC/query composition in `Query` and `QueryHelpers`.
 - Keep Shell COM and Explorer selection behavior in `Navigation`.
 - Keep window state and session lifecycle in `Session`.

@@ -186,7 +186,14 @@ public partial class App
                     result => sourceController?.ApplyFileTransferResult(operation, result));
             },
             (text, targetWindow) => _popup?.FileJumpStandalonePasteAsync(text, targetWindow)
-                ?? Task.CompletedTask);
+                ?? Task.CompletedTask,
+            chord =>
+            {
+                if (chord == ExplorerQuickFindPasteChord.ShiftInsert)
+                    PopupWindow.SendShiftInsertPaste();
+                else
+                    PopupWindow.SendCtrlVPaste();
+            });
         _popup?.ConfigureExplorerQuickFindInterop(
             () => _explorerQuickFind?.HasVisibleSession == true,
             text => _explorerQuickFind?.TryInsertClipboardText(text) == true,
@@ -205,7 +212,9 @@ public partial class App
                     interactionTarget,
                     parentLease,
                     sequentialParentWindow);
-            });
+            },
+            (text, interactionTarget) =>
+                _explorerQuickFind?.TryQueueTextPasteSession(text, interactionTarget) == true);
         _popup?.ConfigureExplorerQuickFindExternalSinkInterop(
             () => _explorerQuickFind?.HasVisibleSession == true,
             text => _explorerQuickFind?.TryInsertExternalLauncherText(text) == true,

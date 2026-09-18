@@ -18,7 +18,14 @@ public sealed class ExplorerQuickFindForegroundPolicyTests
     [InlineData(5, "DirectUIHWND", 0, 1, 1, 2, 3, false)]
     [InlineData(5, "SysListView32", 9, 0, 0, 0, 0, false)]
     [InlineData(5, "Microsoft.UI.Content.DesktopChildSiteBridge", 9, 0, 0, 0, 0, false)]
-    public void FocusAcceptsTyping_UsesEditableClassAndCaretFallback(
+    [InlineData(5, "Microsoft.UI.Content.DesktopChildSiteBridge", 0, 0, 0, 0, 0, false)]
+    [InlineData(5, "InputSiteWindowClass", 0, 0, 0, 0, 0, false)]
+    [InlineData(5, "Windows.UI.Core.CoreWindow", 0, 0, 0, 0, 0, false)]
+    [InlineData(5, "UnknownShellInputHost", 0, 0, 0, 0, 0, false)]
+    [InlineData(5, "", 0, 0, 0, 0, 0, false)]
+    [InlineData(5, "SysTreeView32", 0, 0, 0, 0, 0, true)]
+    [InlineData(5, "SHELLDLL_DefView", 0, 0, 0, 0, 0, true)]
+    public void FocusAcceptsTyping_RequiresShellBrowsingControlWithoutCaret(
         long focus, string className, long caret,
         int left, int top, int right, int bottom, bool expected)
     {

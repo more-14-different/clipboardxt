@@ -24,7 +24,8 @@ public sealed partial class ExplorerQuickFindController : IDisposable
         string folder,
         IntPtr interactionTarget,
         SequentialPanelInputLease? sequentialParentLease = null,
-        IntPtr sequentialParentWindow = default)
+        IntPtr sequentialParentWindow = default,
+        string? initialText = null)
     {
         if (!_dispatcher.CheckAccess())
         {
@@ -33,7 +34,8 @@ public sealed partial class ExplorerQuickFindController : IDisposable
                     folder,
                     interactionTarget,
                     sequentialParentLease,
-                    sequentialParentWindow));
+                    sequentialParentWindow,
+                    initialText));
             return;
         }
         if (!_settings.ExplorerEverythingQuickFindEnabled)
@@ -84,6 +86,8 @@ public sealed partial class ExplorerQuickFindController : IDisposable
                 2)
             : ExplorerQuickFindFilterMode.All;
         _searchEditor.Restore(rememberedQuery, rememberedQuery.Length, -1);
+        if (!string.IsNullOrEmpty(initialText))
+            _searchEditor.InsertPastedText(initialText);
 
         // Publish the fully initialized scoped session to the hook thread only
         // after its host, lease, editor and folder state are all ready.
@@ -110,7 +114,7 @@ public sealed partial class ExplorerQuickFindController : IDisposable
 
     private async void BeginSessionAsync(
         IntPtr frame,
-        char firstChar,
+        string initialText,
         bool isDesktop,
         long sessionGeneration)
     {
@@ -178,7 +182,7 @@ public sealed partial class ExplorerQuickFindController : IDisposable
                 2)
             : ExplorerQuickFindFilterMode.All;
         _searchEditor.Restore(rememberedQuery, rememberedQuery.Length, -1);
-        _searchEditor.Insert(firstChar);
+        _searchEditor.InsertPastedText(initialText);
 
         // 消费异步初始化期间缓冲的字符
         if (_pendingChars.Count > 0)
@@ -202,6 +206,35 @@ public sealed partial class ExplorerQuickFindController : IDisposable
         _window!.PositionNearExplorer(_sessionExplorerFrame);
         ScheduleQuery();
         LogDiag($"会话已启动 folder={_sessionFolderPath} typing={_typing}");
+    }
+
+    private async void BeginClipboardPasteSessionAsync(
+        IntPtr frame,
+        bool isDesktop,
+        long sessionGeneration,
+        ExplorerQuickFindPasteChord pasteChord)
+    {
+        var text = await TryReadSystemClipboardTextAsync(requireActiveSession: false);
+        if (string.IsNullOrEmpty(text))
+        {
+            if (sessionGeneration == Volatile.Read(ref _sessionRequestGeneration))
+                ResetSessionState();
+            var fallback = _pasteFallbackRequested;
+            if (fallback != null)
+                _ = Task.Run(() => fallback(pasteChord));
+            return;
+        }
+
+        if (ExplorerQuickFindPasteStartupPolicy.ShouldOpenExplicitPanel(isDesktop))
+        {
+            OpenScopedFolder(
+                Environment.GetFolderPath(Environment.SpecialFolder.DesktopDirectory),
+                frame,
+                initialText: text);
+            return;
+        }
+
+        BeginSessionAsync(frame, text, isDesktop, sessionGeneration);
     }
 
     private void ProcessSessionKey(uint vk, bool shift = false)
@@ -901,22 +934,27 @@ public sealed partial class ExplorerQuickFindController : IDisposable
 
     private async Task PasteSystemClipboardIntoSearchAsync()
     {
-        for (var attempt = 0; attempt < 5 && _sessionActive; attempt++)
+        var text = await TryReadSystemClipboardTextAsync(requireActiveSession: true);
+        if (_searchEditor.InsertPastedText(text))
+            RefreshAfterSearchTextEdit();
+    }
+
+    private async Task<string?> TryReadSystemClipboardTextAsync(bool requireActiveSession)
+    {
+        for (var attempt = 0; attempt < 5 && (!requireActiveSession || _sessionActive); attempt++)
         {
             try
             {
-                if (!System.Windows.Clipboard.ContainsText(System.Windows.TextDataFormat.UnicodeText)) return;
-                if (_searchEditor.InsertPastedText(
-                        System.Windows.Clipboard.GetText(System.Windows.TextDataFormat.UnicodeText)))
-                    RefreshAfterSearchTextEdit();
-                return;
+                return ClipboardSearchTextReader.TryRead();
             }
             catch (ExternalException)
             {
-                if (attempt == 4) return;
+                if (attempt == 4) return null;
                 await Task.Delay(25);
             }
         }
+
+        return null;
     }
 
     private async Task CopySearchSelectionAsync()

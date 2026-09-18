@@ -22,6 +22,9 @@ public sealed partial class ExplorerQuickFindController : IDisposable
     private readonly Func<bool>? _hasOtherClipboardXPanel;
     private readonly Action<ShellFileTransferOperation, IReadOnlyList<string>>? _fileTransferRequested;
     private readonly Func<string, IntPtr, Task>? _standalonePasteRequested;
+    private readonly Action<ExplorerQuickFindPasteChord>? _pasteFallbackRequested;
+    private readonly uint _htmlClipboardFormat;
+    private readonly uint _rtfClipboardFormat;
     private readonly ExplorerQuickFindDataStore _itemData;
     private readonly ConsumedKeyReleaseTracker _consumedKeyReleases = new();
     private ExplorerQuickFindForegroundContext _foregroundContext = ExplorerQuickFindForegroundContext.Empty;
@@ -78,13 +81,17 @@ public sealed partial class ExplorerQuickFindController : IDisposable
         AppSettings settings,
         Func<bool>? hasOtherClipboardXPanel,
         Action<ShellFileTransferOperation, IReadOnlyList<string>>? fileTransferRequested = null,
-        Func<string, IntPtr, Task>? standalonePasteRequested = null)
+        Func<string, IntPtr, Task>? standalonePasteRequested = null,
+        Action<ExplorerQuickFindPasteChord>? pasteFallbackRequested = null)
     {
         _dispatcher = dispatcher;
         _settings = settings;
         _hasOtherClipboardXPanel = hasOtherClipboardXPanel;
         _fileTransferRequested = fileTransferRequested;
         _standalonePasteRequested = standalonePasteRequested;
+        _pasteFallbackRequested = pasteFallbackRequested;
+        _htmlClipboardFormat = Win32.RegisterClipboardFormat("HTML Format");
+        _rtfClipboardFormat = Win32.RegisterClipboardFormat("Rich Text Format");
         _itemData = new ExplorerQuickFindDataStore();
     }
 
@@ -130,6 +137,81 @@ public sealed partial class ExplorerQuickFindController : IDisposable
         RefreshAfterSearchTextEdit();
         return true;
     }
+
+    internal bool TryQueueTextPasteSession(string text, IntPtr interactionTarget)
+    {
+        if (!_dispatcher.CheckAccess())
+            return false;
+        if (!_settings.ExplorerEverythingQuickFindEnabled || string.IsNullOrEmpty(text))
+            return false;
+        if (_sessionActive || _session)
+            return false;
+
+        var foreground = ReadForegroundContext();
+        if (!foreground.CanStartSession || !MatchesInteractionTarget(foreground, interactionTarget))
+            return false;
+
+        var isDesktop = foreground.IsDesktop;
+        var frame = isDesktop ? foreground.ForegroundHwnd : foreground.ExplorerFrame;
+        if (!QuickCheckFocusAcceptsTextPaste(frame)
+            || ExplorerQuickFindRenamePolicy.ShouldSuppressStart(
+                new IntPtr(Interlocked.Read(ref _lastRenameF2Host)),
+                Interlocked.Read(ref _lastRenameF2Tick),
+                frame,
+                Environment.TickCount64))
+        {
+            return false;
+        }
+
+        var sessionGeneration = ClaimSessionInitialization(frame);
+        if (ExplorerQuickFindPasteStartupPolicy.ShouldOpenExplicitPanel(isDesktop))
+        {
+            _dispatcher.BeginInvoke(
+                () => OpenScopedFolder(
+                    Environment.GetFolderPath(Environment.SpecialFolder.DesktopDirectory),
+                    interactionTarget,
+                    initialText: text),
+                DispatcherPriority.ContextIdle);
+        }
+        else
+        {
+            _dispatcher.BeginInvoke(
+                () => BeginSessionAsync(frame, text, isDesktop, sessionGeneration),
+                DispatcherPriority.ContextIdle);
+        }
+        return true;
+    }
+
+    private static bool MatchesInteractionTarget(
+        ExplorerQuickFindForegroundContext foreground,
+        IntPtr interactionTarget)
+    {
+        if (interactionTarget == IntPtr.Zero || !Win32.IsWindow(interactionTarget))
+            return false;
+        var targetRoot = Win32.GetAncestor(interactionTarget, Win32.GA_ROOT);
+        if (targetRoot == IntPtr.Zero) targetRoot = interactionTarget;
+        return targetRoot == foreground.ForegroundRoot
+            || interactionTarget == foreground.ForegroundHwnd;
+    }
+
+    private long ClaimSessionInitialization(IntPtr frame)
+    {
+        var sessionGeneration = Interlocked.Increment(ref _sessionRequestGeneration);
+        _sessionActive = true;
+        _sessionExplorerFrame = frame;
+        Volatile.Write(
+            ref _sessionInitializationDeadlineTick,
+            Environment.TickCount64 + 2_000);
+        return sessionGeneration;
+    }
+
+    private bool HasClipboardTextFormat() =>
+        Win32.IsClipboardFormatAvailable(Win32.CF_UNICODETEXT)
+        || Win32.IsClipboardFormatAvailable(Win32.CF_TEXT)
+        || (_htmlClipboardFormat != 0
+            && Win32.IsClipboardFormatAvailable(_htmlClipboardFormat))
+        || (_rtfClipboardFormat != 0
+            && Win32.IsClipboardFormatAvailable(_rtfClipboardFormat));
 
     public void Start()
     {

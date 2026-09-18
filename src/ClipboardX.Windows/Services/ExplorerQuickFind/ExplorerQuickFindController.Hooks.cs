@@ -521,6 +521,43 @@ public sealed partial class ExplorerQuickFindController : IDisposable
         var alt = IsModifierDown(Win32.MOD_ALT);
         var shift = IsModifierDown(Win32.MOD_SHIFT);
         var win = IsModifierDown(Win32.MOD_WIN);
+        var pasteChord = ExplorerQuickFindPasteStartupPolicy.MatchChord(
+            kb.vkCode,
+            ctrl,
+            alt,
+            shift,
+            win);
+        if (pasteChord != ExplorerQuickFindPasteChord.None)
+        {
+            if (!foreground.CanStartSession || !HasClipboardTextFormat())
+            {
+                return PassThrough();
+            }
+
+            var isDesktopPaste = foreground.IsDesktop;
+            var pasteFrame = isDesktopPaste
+                ? foreground.ForegroundHwnd
+                : foreground.ExplorerFrame;
+            if (ExplorerQuickFindRenamePolicy.ShouldSuppressStart(
+                    new IntPtr(Interlocked.Read(ref _lastRenameF2Host)),
+                    Interlocked.Read(ref _lastRenameF2Tick),
+                    pasteFrame,
+                    Environment.TickCount64)
+                || !QuickCheckFocusAcceptsTextPaste(pasteFrame))
+            {
+                return PassThrough();
+            }
+
+            var pasteGeneration = ClaimSessionInitialization(pasteFrame);
+            _dispatcher.BeginInvoke(
+                () => BeginClipboardPasteSessionAsync(
+                    pasteFrame,
+                    isDesktopPaste,
+                    pasteGeneration,
+                    pasteChord));
+            return SuppressPhysicalKeyDown(kb.vkCode);
+        }
+
         if (ctrl || alt || win)
             return PassThrough();
 
@@ -564,7 +601,7 @@ public sealed partial class ExplorerQuickFindController : IDisposable
             ref _sessionInitializationDeadlineTick,
             Environment.TickCount64 + 2_000);
         _dispatcher.BeginInvoke(
-            () => BeginSessionAsync(frame, ch, isDesktop, sessionGeneration));
+            () => BeginSessionAsync(frame, ch.ToString(), isDesktop, sessionGeneration));
         return SuppressPhysicalKeyDown(kb.vkCode, forwardKeyUpToNextHook: true);
     }
 
