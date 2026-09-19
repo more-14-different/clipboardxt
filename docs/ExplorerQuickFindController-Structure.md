@@ -24,4 +24,5 @@
 - Keep Everything IPC/query composition in `Query` and `QueryHelpers`.
 - Keep Shell COM and Explorer selection behavior in `Navigation`.
 - Keep window state and session lifecycle in `Session`.
+- Default-open of one folder from an implicit typing/paste session in a normal Explorer window navigates that same Explorer HWND. Desktop sessions, explicit panels, files, multi-selection, and failed in-place navigation retain shell default-open behavior.
 - If a helper becomes useful outside Explorer quick find, move it to a standalone service with focused tests.

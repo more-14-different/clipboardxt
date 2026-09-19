@@ -42,6 +42,7 @@ public sealed partial class ExplorerQuickFindController : IDisposable
     private IntPtr _explicitSessionHostRoot;
     private IntPtr _explicitSessionInteractionTarget;
     private volatile bool _isExplicitSession;
+    private bool _sessionIsDesktop;
     private string _sessionFolderPath = "";
     private string _sessionFolderDisplay = "";
     private ExplorerQuickFindFilterMode _itemFilter;

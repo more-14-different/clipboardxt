@@ -75,6 +75,7 @@ public sealed partial class ExplorerQuickFindController : IDisposable
             ? interactionTarget
             : _explicitSessionHostRoot;
         _isExplicitSession = true;
+        _sessionIsDesktop = false;
 
         var rememberedQuery = _settings.RememberPanelOperationState
             ? _settings.PanelOperationStates.ExplorerQuickFindQuery
@@ -159,6 +160,7 @@ public sealed partial class ExplorerQuickFindController : IDisposable
         _explicitSessionHostRoot = IntPtr.Zero;
         _explicitSessionInteractionTarget = IntPtr.Zero;
         _isExplicitSession = false;
+        _sessionIsDesktop = isDesktop;
         _sessionExplorerFrame = frame;
         if (string.IsNullOrEmpty(folder))
         {
@@ -465,9 +467,19 @@ public sealed partial class ExplorerQuickFindController : IDisposable
         if (paths == null || paths.Count == 0) return;
         foreach (var p in paths)
             RecordPanelItemUse(p);
+        var frame = _sessionExplorerFrame;
+        var inPlaceFolder = ExplorerQuickFindLaunchPolicy.TryGetFolderForInPlaceDefaultOpen(
+            _isExplicitSession,
+            _sessionIsDesktop,
+            paths);
         EndSession(rememberQuery: false);
         _ = Task.Run(() =>
         {
+            if (inPlaceFolder != null
+                && TryNavigateFolderViaShellCom(frame, inPlaceFolder))
+            {
+                return;
+            }
             foreach (var p in paths)
                 OpenWithDefaultApp(p);
         });
@@ -851,6 +863,7 @@ public sealed partial class ExplorerQuickFindController : IDisposable
         _explicitSessionHostRoot = IntPtr.Zero;
         _explicitSessionInteractionTarget = IntPtr.Zero;
         _isExplicitSession = false;
+        _sessionIsDesktop = false;
         _sessionFolderPath = "";
         _sessionFolderDisplay = "";
         _searchEditor.Reset();

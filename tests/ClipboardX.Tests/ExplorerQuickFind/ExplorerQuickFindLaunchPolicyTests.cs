@@ -52,4 +52,49 @@ public sealed class ExplorerQuickFindLaunchPolicyTests
             @"C:\desktop",
             ExplorerQuickFindLaunchPolicy.ResolveFolder(null, null, @"C:\desktop"));
     }
+
+    [Fact]
+    public void InPlaceDefaultOpen_UsesSingleFolderForImplicitExplorerSession()
+    {
+        var folder = Path.GetFullPath(".");
+
+        Assert.Equal(
+            folder,
+            ExplorerQuickFindLaunchPolicy.TryGetFolderForInPlaceDefaultOpen(
+                isExplicitSession: false,
+                isDesktopSession: false,
+                [folder]));
+    }
+
+    [Theory]
+    [InlineData(true, false)]
+    [InlineData(false, true)]
+    public void InPlaceDefaultOpen_DoesNotReplaceExplicitOrDesktopWindow(
+        bool isExplicitSession,
+        bool isDesktopSession)
+    {
+        Assert.Null(
+            ExplorerQuickFindLaunchPolicy.TryGetFolderForInPlaceDefaultOpen(
+                isExplicitSession,
+                isDesktopSession,
+                [Path.GetFullPath(".")]));
+    }
+
+    [Fact]
+    public void InPlaceDefaultOpen_RejectsFilesAndMultipleSelections()
+    {
+        var folder = Path.GetFullPath(".");
+        var file = typeof(ExplorerQuickFindLaunchPolicyTests).Assembly.Location;
+
+        Assert.Null(
+            ExplorerQuickFindLaunchPolicy.TryGetFolderForInPlaceDefaultOpen(
+                isExplicitSession: false,
+                isDesktopSession: false,
+                [file]));
+        Assert.Null(
+            ExplorerQuickFindLaunchPolicy.TryGetFolderForInPlaceDefaultOpen(
+                isExplicitSession: false,
+                isDesktopSession: false,
+                [folder, file]));
+    }
 }

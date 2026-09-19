@@ -153,6 +153,84 @@ public sealed partial class ExplorerQuickFindController : IDisposable
         }
     }
 
+    /// <summary>把指定的普通 Explorer 窗口就地导航到文件夹。</summary>
+    private static bool TryNavigateFolderViaShellCom(IntPtr explorerFrame, string folderPath)
+    {
+        if (explorerFrame == IntPtr.Zero || !Directory.Exists(folderPath))
+            return false;
+
+        Type? t = Type.GetTypeFromProgID("Shell.Application");
+        if (t == null) return false;
+
+        object? shell = null;
+        object? windows = null;
+        try
+        {
+            shell = Activator.CreateInstance(t);
+            if (shell == null) return false;
+
+            windows = shell.GetType().InvokeMember(
+                "Windows",
+                BindingFlags.InvokeMethod | BindingFlags.GetProperty,
+                null,
+                shell,
+                null);
+            if (windows == null) return false;
+
+            var windowsType = windows.GetType();
+            var count = Convert.ToInt32(
+                windowsType.InvokeMember(
+                    "Count",
+                    BindingFlags.GetProperty,
+                    null,
+                    windows,
+                    null));
+
+            for (var i = 0; i < count; i++)
+            {
+                object? window = null;
+                try
+                {
+                    window = windowsType.InvokeMember(
+                        "Item",
+                        BindingFlags.InvokeMethod,
+                        null,
+                        windows,
+                        new object[] { i });
+                    if (window == null || !ExplorerFrameMatches(explorerFrame, TryGetComHwnd(window)))
+                        continue;
+
+                    window.GetType().InvokeMember(
+                        "Navigate",
+                        BindingFlags.InvokeMethod,
+                        null,
+                        window,
+                        new object[] { folderPath });
+                    return true;
+                }
+                catch
+                {
+                    // Continue looking in case a stale Shell window was enumerated.
+                }
+                finally
+                {
+                    if (window != null) Marshal.ReleaseComObject(window);
+                }
+            }
+
+            return false;
+        }
+        catch
+        {
+            return false;
+        }
+        finally
+        {
+            if (windows != null) Marshal.ReleaseComObject(windows);
+            if (shell != null) Marshal.ReleaseComObject(shell);
+        }
+    }
+
     private static void TrySelectItem(object shellWindow, string fileName)
     {
         const int SVSI_SELECT = 1;

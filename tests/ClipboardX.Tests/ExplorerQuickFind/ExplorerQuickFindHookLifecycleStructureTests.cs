@@ -315,6 +315,18 @@ public sealed class ExplorerQuickFindHookLifecycleStructureTests
     }
 
     [Fact]
+    public void DefaultOpen_ReusesTypingExplorerForSingleFolderButNotDesktop()
+    {
+        var sessionSource = ReadControllerPartialSource("ExplorerQuickFindController.Session.cs");
+        var navigationSource = ReadControllerPartialSource("ExplorerQuickFindController.Navigation.cs");
+
+        Assert.Contains("_sessionIsDesktop = isDesktop;", sessionSource);
+        Assert.Contains("TryGetFolderForInPlaceDefaultOpen(", sessionSource);
+        Assert.Contains("TryNavigateFolderViaShellCom(frame, inPlaceFolder)", sessionSource);
+        Assert.Contains("\"Navigate\"", navigationSource);
+    }
+
+    [Fact]
     public void QuickFindPlacement_EnforcesScreenWorkAreaCollisionClamping()
     {
         var placementSource = ReadControllerPartialSource("..\\..\\Presentation\\ExplorerQuickFind\\ExplorerQuickFindWindow.Placement.cs");
