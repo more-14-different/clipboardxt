@@ -587,6 +587,11 @@ public partial class ExplorerQuickFindWindow
         if (selectedItems.Count == 0) return;
 
         var shouldFavorite = selectedItems.Any(i => !i.IsFavorite);
+        var parentTagMutations = ExplorerQuickFindFavoriteTagPlanner.Build(
+            selectedItems.Select(item => new ExplorerQuickFindFavoriteSelection(
+                item.FullPath,
+                item.IsDirectory)),
+            shouldFavorite);
         var targetPaths = selectedItems
             .Where(i => shouldFavorite ? !i.IsFavorite : i.IsFavorite)
             .Select(i => i.FullPath)
@@ -596,6 +601,9 @@ public partial class ExplorerQuickFindWindow
 
         if (targetPaths.Count > 0)
             FavoriteToggleRequested?.Invoke(targetPaths);
+
+        foreach (var mutation in parentTagMutations)
+            FileTagsChangedRequested?.Invoke(mutation.Paths, TagMutationKind.Append, mutation.Tag);
     }
 
     internal void ExecuteRemoveRecent()

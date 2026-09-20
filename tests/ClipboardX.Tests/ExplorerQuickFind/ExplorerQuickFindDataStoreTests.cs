@@ -106,6 +106,27 @@ public sealed class ExplorerQuickFindDataStoreTests
     }
 
     [Fact]
+    public void BatchFavoriteParentTag_AppendsWithoutReplacingExistingTags()
+    {
+        WithStore((store, stateFile) =>
+        {
+            const string path = @"C:\clients\alpha\brief.docx";
+            store.SetTags(path, ["important", "alpha"]);
+
+            var mutation = Assert.Single(ExplorerQuickFindFavoriteTagPlanner.Build(
+            [
+                new(path, IsDirectory: false),
+                new(@"C:\clients\alpha\budget.xlsx", IsDirectory: false),
+            ], isAddingFavorites: true));
+            Assert.True(store.MutateTags(mutation.Paths, TagMutationKind.Append, [mutation.Tag]));
+
+            var snapshot = new ExplorerQuickFindDataStore(stateFile).Snapshot();
+            Assert.Equal(["important", "alpha"], snapshot.Tags(path));
+            Assert.Equal(["alpha"], snapshot.Tags(@"C:\clients\alpha\budget.xlsx"));
+        });
+    }
+
+    [Fact]
     public void ApplyTransferResult_CopyCountsSourceWithoutCloningMetadata()
     {
         WithStore((store, stateFile) =>

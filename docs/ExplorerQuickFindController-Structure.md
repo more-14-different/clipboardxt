@@ -14,6 +14,7 @@
 | `src/ClipboardX.Windows/Services/ExplorerQuickFind/ExplorerQuickFindController.QueryHelpers.cs` | Everything query construction, path filtering, relative/searchable path helpers, and result-list merging. |
 | `src/ClipboardX.Windows/Services/ExplorerQuickFind/ExplorerQuickFindController.Navigation.cs` | Explorer/file-dialog navigation, Shell COM selection, shell-window matching, and Shell API fallback. |
 | `src/ClipboardX.Windows/Services/ExplorerQuickFind/ExplorerQuickFindItemAction.cs` | Selected file/folder action labels and source planning for copy/move into the active search folder. |
+| `src/ClipboardX.Windows/Services/ExplorerQuickFind/ExplorerQuickFindFavoriteTagPlanner.cs` | Plans per-parent file tag appends after a batch add-to-favorites action. |
 | `src/ClipboardX.Windows/Services/ExplorerQuickFind/ExplorerQuickFindController.ContextKeyboardDiagnostics.cs` | Fast focus/context checks, keyboard state conversion, Everything error formatting, and diagnostics logging. |
 
 ## Placement Rules
