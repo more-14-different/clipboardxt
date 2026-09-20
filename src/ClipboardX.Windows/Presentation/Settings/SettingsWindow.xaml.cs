@@ -15,6 +15,12 @@ public partial class SettingsWindow : Window
     private bool _pendingRememberClipboardPanelOperationState;
     private bool _pendingRememberFileJumpPanelOperationState;
     private bool _pendingRememberExplorerQuickFindPanelOperationState;
+    private bool? _pendingRememberClipboardHotkeyPanelOperationStateOverride;
+    private bool? _pendingRememberManualFileJumpPanelOperationStateOverride;
+    private bool? _pendingRememberAutomaticFileJumpPanelOperationStateOverride;
+    private bool? _pendingRememberTargetFolderPanelOperationStateOverride;
+    private bool? _pendingRememberExplorerTypingQuickFindPanelOperationStateOverride;
+    private bool? _pendingRememberExplorerHotkeyQuickFindPanelOperationStateOverride;
     private uint _pendingModifiers;
     private uint _pendingKey;
     private bool _isRecordingHotkey;
@@ -88,6 +94,18 @@ public partial class SettingsWindow : Window
         _pendingRememberClipboardPanelOperationState = settings.RememberClipboardPanelOperationState;
         _pendingRememberFileJumpPanelOperationState = settings.RememberFileJumpPanelOperationState;
         _pendingRememberExplorerQuickFindPanelOperationState = settings.RememberExplorerQuickFindPanelOperationState;
+        _pendingRememberClipboardHotkeyPanelOperationStateOverride =
+            settings.RememberClipboardHotkeyPanelOperationStateOverride;
+        _pendingRememberManualFileJumpPanelOperationStateOverride =
+            settings.RememberManualFileJumpPanelOperationStateOverride;
+        _pendingRememberAutomaticFileJumpPanelOperationStateOverride =
+            settings.RememberAutomaticFileJumpPanelOperationStateOverride;
+        _pendingRememberTargetFolderPanelOperationStateOverride =
+            settings.RememberTargetFolderPanelOperationStateOverride;
+        _pendingRememberExplorerTypingQuickFindPanelOperationStateOverride =
+            settings.RememberExplorerTypingQuickFindPanelOperationStateOverride;
+        _pendingRememberExplorerHotkeyQuickFindPanelOperationStateOverride =
+            settings.RememberExplorerHotkeyQuickFindPanelOperationStateOverride;
         UpdateRememberPanelOperationStateTexts();
 
 #if !CLIPX_CLIPBOARD

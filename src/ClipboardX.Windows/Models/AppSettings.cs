@@ -20,14 +20,23 @@ public partial class AppSettings
     /// </summary>
     public bool RememberPanelOperationState
     {
-        get => RememberClipboardPanelOperationState
-               && RememberFileJumpPanelOperationState
-               && RememberExplorerQuickFindPanelOperationState;
+        get => ShouldRememberClipboardHotkeyPanelOperationState
+               && ShouldRememberManualFileJumpPanelOperationState
+               && ShouldRememberAutomaticFileJumpPanelOperationState
+               && ShouldRememberTargetFolderPanelOperationState
+               && ShouldRememberExplorerTypingQuickFindPanelOperationState
+               && ShouldRememberExplorerHotkeyQuickFindPanelOperationState;
         set
         {
             RememberClipboardPanelOperationState = value;
             RememberFileJumpPanelOperationState = value;
             RememberExplorerQuickFindPanelOperationState = value;
+            RememberClipboardHotkeyPanelOperationStateOverride = null;
+            RememberManualFileJumpPanelOperationStateOverride = null;
+            RememberAutomaticFileJumpPanelOperationStateOverride = null;
+            RememberTargetFolderPanelOperationStateOverride = null;
+            RememberExplorerTypingQuickFindPanelOperationStateOverride = null;
+            RememberExplorerHotkeyQuickFindPanelOperationStateOverride = null;
         }
     }
 
@@ -39,6 +48,56 @@ public partial class AppSettings
 
     /// <summary>重新打开 Explorer Quick Find 面板时，恢复本次应用会话内的搜索文字和筛选状态。</summary>
     public bool RememberExplorerQuickFindPanelOperationState { get; set; } = true;
+
+    /// <summary>主剪贴板入口是否覆盖剪贴板类默认值；null 表示跟随分类。</summary>
+    public bool? RememberClipboardHotkeyPanelOperationStateOverride { get; set; }
+
+    /// <summary>主动文件夹选择入口是否覆盖文件夹选择类默认值；null 表示跟随分类。</summary>
+    public bool? RememberManualFileJumpPanelOperationStateOverride { get; set; }
+
+    /// <summary>打开/保存框自动跳转入口是否覆盖文件夹选择类默认值；null 表示跟随分类。</summary>
+    public bool? RememberAutomaticFileJumpPanelOperationStateOverride { get; set; }
+
+    /// <summary>复制到、移动到和导出到入口是否覆盖文件夹选择类默认值；null 表示跟随分类。</summary>
+    public bool? RememberTargetFolderPanelOperationStateOverride { get; set; }
+
+    /// <summary>文件夹内键入筛选是否覆盖 Quick Find 类默认值；null 表示跟随分类。</summary>
+    public bool? RememberExplorerTypingQuickFindPanelOperationStateOverride { get; set; }
+
+    /// <summary>指定文件夹 Quick Find 是否覆盖 Quick Find 类默认值；null 表示跟随分类。</summary>
+    public bool? RememberExplorerHotkeyQuickFindPanelOperationStateOverride { get; set; }
+
+    internal bool ShouldRememberClipboardHotkeyPanelOperationState =>
+        RememberClipboardHotkeyPanelOperationStateOverride ?? RememberClipboardPanelOperationState;
+
+    internal bool ShouldRememberManualFileJumpPanelOperationState =>
+        RememberManualFileJumpPanelOperationStateOverride ?? RememberFileJumpPanelOperationState;
+
+    internal bool ShouldRememberAutomaticFileJumpPanelOperationState =>
+        RememberAutomaticFileJumpPanelOperationStateOverride ?? RememberFileJumpPanelOperationState;
+
+    internal bool ShouldRememberTargetFolderPanelOperationState =>
+        RememberTargetFolderPanelOperationStateOverride ?? RememberFileJumpPanelOperationState;
+
+    internal bool ShouldRememberExplorerTypingQuickFindPanelOperationState =>
+        RememberExplorerTypingQuickFindPanelOperationStateOverride ?? RememberExplorerQuickFindPanelOperationState;
+
+    internal bool ShouldRememberExplorerHotkeyQuickFindPanelOperationState =>
+        RememberExplorerHotkeyQuickFindPanelOperationStateOverride ?? RememberExplorerQuickFindPanelOperationState;
+
+    internal bool ShouldRememberFileJumpPanelOperationState(FileJumpPanelOperationKind kind) => kind switch
+    {
+        FileJumpPanelOperationKind.Automatic => ShouldRememberAutomaticFileJumpPanelOperationState,
+        FileJumpPanelOperationKind.TargetFolder => ShouldRememberTargetFolderPanelOperationState,
+        _ => ShouldRememberManualFileJumpPanelOperationState
+    };
+
+    internal bool ShouldRememberExplorerQuickFindPanelOperationState(
+        ExplorerQuickFindPanelOperationKind kind) => kind switch
+    {
+        ExplorerQuickFindPanelOperationKind.Hotkey => ShouldRememberExplorerHotkeyQuickFindPanelOperationState,
+        _ => ShouldRememberExplorerTypingQuickFindPanelOperationState
+    };
 
     internal PanelOperationStateStore PanelOperationStates { get; } = new();
 

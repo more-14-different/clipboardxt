@@ -71,6 +71,18 @@ public partial class SettingsWindow : Window
         _settings.RememberFileJumpPanelOperationState = _pendingRememberFileJumpPanelOperationState;
         _settings.RememberExplorerQuickFindPanelOperationState =
             _pendingRememberExplorerQuickFindPanelOperationState;
+        _settings.RememberClipboardHotkeyPanelOperationStateOverride =
+            _pendingRememberClipboardHotkeyPanelOperationStateOverride;
+        _settings.RememberManualFileJumpPanelOperationStateOverride =
+            _pendingRememberManualFileJumpPanelOperationStateOverride;
+        _settings.RememberAutomaticFileJumpPanelOperationStateOverride =
+            _pendingRememberAutomaticFileJumpPanelOperationStateOverride;
+        _settings.RememberTargetFolderPanelOperationStateOverride =
+            _pendingRememberTargetFolderPanelOperationStateOverride;
+        _settings.RememberExplorerTypingQuickFindPanelOperationStateOverride =
+            _pendingRememberExplorerTypingQuickFindPanelOperationStateOverride;
+        _settings.RememberExplorerHotkeyQuickFindPanelOperationStateOverride =
+            _pendingRememberExplorerHotkeyQuickFindPanelOperationStateOverride;
         _settings.MaxItems = values.MaxItems;
         _settings.MaxImageItems = maxImageItems;
         _settings.HotkeyModifiers = _pendingModifiers;

@@ -76,8 +76,8 @@ public partial class FileDialogJumpPickerWindow : FloatingOverlayWindowBase
             Title = purpose.WindowTitle();
             FileJumpHeaderText.Text = purpose.ActionLabel();
         }
-        var rememberedState = settings.RememberFileJumpPanelOperationState
-            ? settings.PanelOperationStates.FileJumpPicker
+        var rememberedState = settings.ShouldRememberFileJumpPanelOperationState(OperationStateKind)
+            ? settings.PanelOperationStates.GetFileJump(OperationStateKind)
             : null;
         if (rememberedState != null)
         {

@@ -77,15 +77,12 @@ public sealed partial class ExplorerQuickFindController : IDisposable
         _isExplicitSession = true;
         _sessionIsDesktop = false;
 
-        var rememberedQuery = _settings.RememberExplorerQuickFindPanelOperationState
-            ? _settings.PanelOperationStates.ExplorerQuickFindQuery
-            : "";
-        _itemFilter = _settings.RememberExplorerQuickFindPanelOperationState
-            ? (ExplorerQuickFindFilterMode)Math.Clamp(
-                _settings.PanelOperationStates.ExplorerQuickFindFilterMode,
-                0,
-                2)
-            : ExplorerQuickFindFilterMode.All;
+        var operationStateKind = ExplorerQuickFindPanelOperationKind.Hotkey;
+        var rememberedState = _settings.ShouldRememberExplorerQuickFindPanelOperationState(operationStateKind)
+            ? _settings.PanelOperationStates.GetExplorerQuickFind(operationStateKind)
+            : ExplorerQuickFindOperationState.Empty;
+        var rememberedQuery = rememberedState.Query;
+        _itemFilter = (ExplorerQuickFindFilterMode)Math.Clamp(rememberedState.FilterMode, 0, 2);
         _searchEditor.Restore(rememberedQuery, rememberedQuery.Length, -1);
         if (!string.IsNullOrEmpty(initialText))
             _searchEditor.InsertPastedText(initialText);
@@ -174,15 +171,12 @@ public sealed partial class ExplorerQuickFindController : IDisposable
             catch { _sessionFolderPath = folder; }
             _sessionFolderDisplay = _sessionFolderPath;
         }
-        var rememberedQuery = _settings.RememberExplorerQuickFindPanelOperationState
-            ? _settings.PanelOperationStates.ExplorerQuickFindQuery
-            : "";
-        _itemFilter = _settings.RememberExplorerQuickFindPanelOperationState
-            ? (ExplorerQuickFindFilterMode)Math.Clamp(
-                _settings.PanelOperationStates.ExplorerQuickFindFilterMode,
-                0,
-                2)
-            : ExplorerQuickFindFilterMode.All;
+        var operationStateKind = ExplorerQuickFindPanelOperationKind.Typing;
+        var rememberedState = _settings.ShouldRememberExplorerQuickFindPanelOperationState(operationStateKind)
+            ? _settings.PanelOperationStates.GetExplorerQuickFind(operationStateKind)
+            : ExplorerQuickFindOperationState.Empty;
+        var rememberedQuery = rememberedState.Query;
+        _itemFilter = (ExplorerQuickFindFilterMode)Math.Clamp(rememberedState.FilterMode, 0, 2);
         _searchEditor.Restore(rememberedQuery, rememberedQuery.Length, -1);
         _searchEditor.InsertPastedText(initialText);
 
@@ -829,10 +823,11 @@ public sealed partial class ExplorerQuickFindController : IDisposable
 
     private void EndSession(bool rememberQuery)
     {
+        var operationStateKind = CurrentOperationStateKind;
         if (rememberQuery)
-            RememberCurrentOperationState();
+            RememberCurrentOperationState(operationStateKind);
         else
-            _settings.PanelOperationStates.ExplorerQuickFindQuery = "";
+            _settings.PanelOperationStates.ClearExplorerQuickFind(operationStateKind);
         ResetSessionState(releaseSequentialParent: false);
         if (_window != null)
         {
@@ -842,12 +837,20 @@ public sealed partial class ExplorerQuickFindController : IDisposable
         ReleaseSequentialParent();
     }
 
-    private void RememberCurrentOperationState()
+    private ExplorerQuickFindPanelOperationKind CurrentOperationStateKind =>
+        _isExplicitSession
+            ? ExplorerQuickFindPanelOperationKind.Hotkey
+            : ExplorerQuickFindPanelOperationKind.Typing;
+
+    private void RememberCurrentOperationState() =>
+        RememberCurrentOperationState(CurrentOperationStateKind);
+
+    private void RememberCurrentOperationState(ExplorerQuickFindPanelOperationKind kind)
     {
-        _settings.PanelOperationStates.ExplorerQuickFindQuery =
-            _settings.RememberExplorerQuickFindPanelOperationState ? _typing : "";
-        _settings.PanelOperationStates.ExplorerQuickFindFilterMode =
-            _settings.RememberExplorerQuickFindPanelOperationState ? (int)_itemFilter : 0;
+        if (_settings.ShouldRememberExplorerQuickFindPanelOperationState(kind))
+            _settings.PanelOperationStates.SetExplorerQuickFind(kind, _typing, (int)_itemFilter);
+        else
+            _settings.PanelOperationStates.ClearExplorerQuickFind(kind);
     }
 
     private void ResetSessionState(bool releaseSequentialParent = true)

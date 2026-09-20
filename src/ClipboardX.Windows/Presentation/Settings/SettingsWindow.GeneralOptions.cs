@@ -26,6 +26,62 @@ public partial class SettingsWindow : Window
         UpdateRememberPanelOperationStateTexts();
     }
 
+    private void RememberClipboardHotkeyPanelOperationStateCycle_Click(object sender, RoutedEventArgs e)
+    {
+        _pendingRememberClipboardHotkeyPanelOperationStateOverride =
+            CyclePanelOperationStateOverride(_pendingRememberClipboardHotkeyPanelOperationStateOverride);
+        UpdateRememberPanelOperationStateTexts();
+    }
+
+    private void RememberManualFileJumpPanelOperationStateCycle_Click(object sender, RoutedEventArgs e)
+    {
+        _pendingRememberManualFileJumpPanelOperationStateOverride =
+            CyclePanelOperationStateOverride(_pendingRememberManualFileJumpPanelOperationStateOverride);
+        UpdateRememberPanelOperationStateTexts();
+    }
+
+    private void RememberAutomaticFileJumpPanelOperationStateCycle_Click(object sender, RoutedEventArgs e)
+    {
+        _pendingRememberAutomaticFileJumpPanelOperationStateOverride =
+            CyclePanelOperationStateOverride(_pendingRememberAutomaticFileJumpPanelOperationStateOverride);
+        UpdateRememberPanelOperationStateTexts();
+    }
+
+    private void RememberTargetFolderPanelOperationStateCycle_Click(object sender, RoutedEventArgs e)
+    {
+        _pendingRememberTargetFolderPanelOperationStateOverride =
+            CyclePanelOperationStateOverride(_pendingRememberTargetFolderPanelOperationStateOverride);
+        UpdateRememberPanelOperationStateTexts();
+    }
+
+    private void RememberExplorerTypingQuickFindPanelOperationStateCycle_Click(object sender, RoutedEventArgs e)
+    {
+        _pendingRememberExplorerTypingQuickFindPanelOperationStateOverride =
+            CyclePanelOperationStateOverride(_pendingRememberExplorerTypingQuickFindPanelOperationStateOverride);
+        UpdateRememberPanelOperationStateTexts();
+    }
+
+    private void RememberExplorerHotkeyQuickFindPanelOperationStateCycle_Click(object sender, RoutedEventArgs e)
+    {
+        _pendingRememberExplorerHotkeyQuickFindPanelOperationStateOverride =
+            CyclePanelOperationStateOverride(_pendingRememberExplorerHotkeyQuickFindPanelOperationStateOverride);
+        UpdateRememberPanelOperationStateTexts();
+    }
+
+    private static bool? CyclePanelOperationStateOverride(bool? value) => value switch
+    {
+        null => true,
+        true => false,
+        false => null
+    };
+
+    private static string PanelOperationStateOverrideDisplayName(bool? value) => value switch
+    {
+        true => "保留",
+        false => "不保留",
+        null => "跟随分类"
+    };
+
     private void UpdateRememberPanelOperationStateTexts()
     {
         RememberClipboardPanelOperationStateText.Text =
@@ -34,6 +90,18 @@ public partial class SettingsWindow : Window
             _pendingRememberFileJumpPanelOperationState ? "保留" : "不保留";
         RememberExplorerQuickFindPanelOperationStateText.Text =
             _pendingRememberExplorerQuickFindPanelOperationState ? "保留" : "不保留";
+        RememberClipboardHotkeyPanelOperationStateText.Text =
+            PanelOperationStateOverrideDisplayName(_pendingRememberClipboardHotkeyPanelOperationStateOverride);
+        RememberManualFileJumpPanelOperationStateText.Text =
+            PanelOperationStateOverrideDisplayName(_pendingRememberManualFileJumpPanelOperationStateOverride);
+        RememberAutomaticFileJumpPanelOperationStateText.Text =
+            PanelOperationStateOverrideDisplayName(_pendingRememberAutomaticFileJumpPanelOperationStateOverride);
+        RememberTargetFolderPanelOperationStateText.Text =
+            PanelOperationStateOverrideDisplayName(_pendingRememberTargetFolderPanelOperationStateOverride);
+        RememberExplorerTypingQuickFindPanelOperationStateText.Text =
+            PanelOperationStateOverrideDisplayName(_pendingRememberExplorerTypingQuickFindPanelOperationStateOverride);
+        RememberExplorerHotkeyQuickFindPanelOperationStateText.Text =
+            PanelOperationStateOverrideDisplayName(_pendingRememberExplorerHotkeyQuickFindPanelOperationStateOverride);
     }
 
     private static string ThemeDisplayName(string t) => t switch

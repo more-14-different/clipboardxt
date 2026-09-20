@@ -1,0 +1,57 @@
+using System.Text.Json;
+using ClipboardManager;
+
+namespace ClipboardX.Tests;
+
+public sealed class AppSettingsPanelOperationStateTests
+{
+    [Fact]
+    public void CompatibilityDefaults_LegacySwitchBecomesEveryGroupDefault()
+    {
+        using var document = JsonDocument.Parse("""{"RememberPanelOperationState":false}""");
+        var settings = JsonSerializer.Deserialize<AppSettings>(document.RootElement.GetRawText())!;
+
+        AppSettings.ApplyCompatibilityDefaults(settings, document.RootElement);
+
+        Assert.False(settings.RememberClipboardPanelOperationState);
+        Assert.False(settings.RememberFileJumpPanelOperationState);
+        Assert.False(settings.RememberExplorerQuickFindPanelOperationState);
+        Assert.Null(settings.RememberClipboardHotkeyPanelOperationStateOverride);
+        Assert.Null(settings.RememberManualFileJumpPanelOperationStateOverride);
+        Assert.Null(settings.RememberAutomaticFileJumpPanelOperationStateOverride);
+        Assert.Null(settings.RememberTargetFolderPanelOperationStateOverride);
+        Assert.Null(settings.RememberExplorerTypingQuickFindPanelOperationStateOverride);
+        Assert.Null(settings.RememberExplorerHotkeyQuickFindPanelOperationStateOverride);
+    }
+
+    [Fact]
+    public void CompatibilityDefaults_DetailedValuesWinRegardlessOfJsonPropertyOrder()
+    {
+        const string json = """
+            {
+              "RememberClipboardPanelOperationState": true,
+              "RememberFileJumpPanelOperationState": false,
+              "RememberExplorerQuickFindPanelOperationState": true,
+              "RememberManualFileJumpPanelOperationStateOverride": true,
+              "RememberAutomaticFileJumpPanelOperationStateOverride": false,
+              "RememberExplorerHotkeyQuickFindPanelOperationStateOverride": false,
+              "RememberPanelOperationState": false
+            }
+            """;
+        using var document = JsonDocument.Parse(json);
+        var settings = JsonSerializer.Deserialize<AppSettings>(json)!;
+
+        AppSettings.ApplyCompatibilityDefaults(settings, document.RootElement);
+
+        Assert.True(settings.RememberClipboardPanelOperationState);
+        Assert.False(settings.RememberFileJumpPanelOperationState);
+        Assert.True(settings.RememberExplorerQuickFindPanelOperationState);
+        Assert.True(settings.RememberManualFileJumpPanelOperationStateOverride);
+        Assert.False(settings.RememberAutomaticFileJumpPanelOperationStateOverride);
+        Assert.False(settings.RememberExplorerHotkeyQuickFindPanelOperationStateOverride);
+        Assert.True(settings.ShouldRememberManualFileJumpPanelOperationState);
+        Assert.False(settings.ShouldRememberAutomaticFileJumpPanelOperationState);
+        Assert.False(settings.ShouldRememberExplorerHotkeyQuickFindPanelOperationState);
+        Assert.True(settings.ShouldRememberExplorerTypingQuickFindPanelOperationState);
+    }
+}

@@ -71,7 +71,7 @@ public partial class PopupWindow
         BeginExternalTextSinkLease();
         BeginFileJumpSearchPasteRoutingIfAvailable();
         BeginExplorerQuickFindSearchPasteRoutingIfAvailable();
-        var rememberOperationState = _appSettings?.RememberClipboardPanelOperationState == true;
+        var rememberOperationState = _appSettings?.ShouldRememberClipboardHotkeyPanelOperationState == true;
         var selectedBeforeRefresh = rememberOperationState
             ? ItemsList.SelectedItem as ClipboardEntry
             : null;

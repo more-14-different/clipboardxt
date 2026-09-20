@@ -115,6 +115,11 @@ public partial class FileDialogJumpPickerWindow
     public bool IsAutoForegroundStickyMode => _autoForegroundStickyMode;
     internal IntPtr NativeHandle => _hwnd;
     internal bool IsTargetFolderMode => _purpose != TargetFolderPickerPurpose.Navigate;
+    internal FileJumpPanelOperationKind OperationStateKind => IsTargetFolderMode
+        ? FileJumpPanelOperationKind.TargetFolder
+        : _autoForegroundStickyMode
+            ? FileJumpPanelOperationKind.Automatic
+            : FileJumpPanelOperationKind.Manual;
     internal bool CanReceiveSearchPaste => IsLoaded && IsVisible;
     internal bool CanRequestFileTransfer => !IsTargetFolderMode;
     internal bool CanUseMultipleSelection => true;

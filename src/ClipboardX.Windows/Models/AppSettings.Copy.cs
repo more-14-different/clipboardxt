@@ -8,6 +8,12 @@ public partial class AppSettings
         RememberClipboardPanelOperationState = RememberClipboardPanelOperationState,
         RememberFileJumpPanelOperationState = RememberFileJumpPanelOperationState,
         RememberExplorerQuickFindPanelOperationState = RememberExplorerQuickFindPanelOperationState,
+        RememberClipboardHotkeyPanelOperationStateOverride = RememberClipboardHotkeyPanelOperationStateOverride,
+        RememberManualFileJumpPanelOperationStateOverride = RememberManualFileJumpPanelOperationStateOverride,
+        RememberAutomaticFileJumpPanelOperationStateOverride = RememberAutomaticFileJumpPanelOperationStateOverride,
+        RememberTargetFolderPanelOperationStateOverride = RememberTargetFolderPanelOperationStateOverride,
+        RememberExplorerTypingQuickFindPanelOperationStateOverride = RememberExplorerTypingQuickFindPanelOperationStateOverride,
+        RememberExplorerHotkeyQuickFindPanelOperationStateOverride = RememberExplorerHotkeyQuickFindPanelOperationStateOverride,
         MaxItems = MaxItems,
         MaxImageItems = MaxImageItems,
         MaxImageSizeBytes = MaxImageSizeBytes,
@@ -128,10 +134,28 @@ public partial class AppSettings
         RememberClipboardPanelOperationState = source.RememberClipboardPanelOperationState;
         RememberFileJumpPanelOperationState = source.RememberFileJumpPanelOperationState;
         RememberExplorerQuickFindPanelOperationState = source.RememberExplorerQuickFindPanelOperationState;
-        if (!RememberFileJumpPanelOperationState)
-            PanelOperationStates.ClearFileJumpPicker();
-        if (!RememberExplorerQuickFindPanelOperationState)
-            PanelOperationStates.ClearExplorerQuickFind();
+        RememberClipboardHotkeyPanelOperationStateOverride =
+            source.RememberClipboardHotkeyPanelOperationStateOverride;
+        RememberManualFileJumpPanelOperationStateOverride =
+            source.RememberManualFileJumpPanelOperationStateOverride;
+        RememberAutomaticFileJumpPanelOperationStateOverride =
+            source.RememberAutomaticFileJumpPanelOperationStateOverride;
+        RememberTargetFolderPanelOperationStateOverride =
+            source.RememberTargetFolderPanelOperationStateOverride;
+        RememberExplorerTypingQuickFindPanelOperationStateOverride =
+            source.RememberExplorerTypingQuickFindPanelOperationStateOverride;
+        RememberExplorerHotkeyQuickFindPanelOperationStateOverride =
+            source.RememberExplorerHotkeyQuickFindPanelOperationStateOverride;
+        foreach (var kind in Enum.GetValues<FileJumpPanelOperationKind>())
+        {
+            if (!ShouldRememberFileJumpPanelOperationState(kind))
+                PanelOperationStates.ClearFileJump(kind);
+        }
+        foreach (var kind in Enum.GetValues<ExplorerQuickFindPanelOperationKind>())
+        {
+            if (!ShouldRememberExplorerQuickFindPanelOperationState(kind))
+                PanelOperationStates.ClearExplorerQuickFind(kind);
+        }
         MaxItems = source.MaxItems;
         MaxImageItems = source.MaxImageItems;
         MaxImageSizeBytes = source.MaxImageSizeBytes;

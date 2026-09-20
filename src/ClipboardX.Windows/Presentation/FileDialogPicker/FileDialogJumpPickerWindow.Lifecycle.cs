@@ -18,14 +18,16 @@ public partial class FileDialogJumpPickerWindow
         UninstallKeyboardHook();
         if (_settings != null)
         {
-            _settings.PanelOperationStates.FileJumpPicker = _settings.RememberFileJumpPanelOperationState
+            _settings.PanelOperationStates.SetFileJump(
+                OperationStateKind,
+                _settings.ShouldRememberFileJumpPanelOperationState(OperationStateKind)
                 ? new PanelSearchOperationState(
                     _searchEditor.Text,
                     _searchEditor.CaretIndex,
                     _searchEditor.SelectionAnchor,
                     (int)_filterMode,
                     (ItemsList.SelectedItem as FileJumpPickerRow)?.Path)
-                : null;
+                : null);
             _settings.FileJumpPickerWidth = Width;
             _settings.FileJumpPickerMaxHeight = MaxHeight;
             if (_userHasResized && ActualHeight > 0)

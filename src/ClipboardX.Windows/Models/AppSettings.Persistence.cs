@@ -73,7 +73,7 @@ public partial class AppSettings
         return settings;
     }
 
-    private static void ApplyCompatibilityDefaults(AppSettings settings, JsonElement root)
+    internal static void ApplyCompatibilityDefaults(AppSettings settings, JsonElement root)
     {
         MigrateExplorerTransferHotkeyDefaults(settings, root);
         MigrateExplorerQuickFindHotkeyDefaults(settings, root);
@@ -94,6 +94,24 @@ public partial class AppSettings
             root,
             nameof(RememberExplorerQuickFindPanelOperationState),
             rememberAllPanels);
+        settings.RememberClipboardHotkeyPanelOperationStateOverride = ReadNullableBoolean(
+            root,
+            nameof(RememberClipboardHotkeyPanelOperationStateOverride));
+        settings.RememberManualFileJumpPanelOperationStateOverride = ReadNullableBoolean(
+            root,
+            nameof(RememberManualFileJumpPanelOperationStateOverride));
+        settings.RememberAutomaticFileJumpPanelOperationStateOverride = ReadNullableBoolean(
+            root,
+            nameof(RememberAutomaticFileJumpPanelOperationStateOverride));
+        settings.RememberTargetFolderPanelOperationStateOverride = ReadNullableBoolean(
+            root,
+            nameof(RememberTargetFolderPanelOperationStateOverride));
+        settings.RememberExplorerTypingQuickFindPanelOperationStateOverride = ReadNullableBoolean(
+            root,
+            nameof(RememberExplorerTypingQuickFindPanelOperationStateOverride));
+        settings.RememberExplorerHotkeyQuickFindPanelOperationStateOverride = ReadNullableBoolean(
+            root,
+            nameof(RememberExplorerHotkeyQuickFindPanelOperationStateOverride));
         if (!root.TryGetProperty(nameof(RunAtStartup), out _))
             settings.RunAtStartup = true;
         if (!root.TryGetProperty(nameof(RunAsAdministrator), out _))
@@ -155,6 +173,12 @@ public partial class AppSettings
         && element.ValueKind is JsonValueKind.True or JsonValueKind.False
             ? element.GetBoolean()
             : defaultValue;
+
+    private static bool? ReadNullableBoolean(JsonElement root, string propertyName) =>
+        root.TryGetProperty(propertyName, out var element)
+        && element.ValueKind is JsonValueKind.True or JsonValueKind.False
+            ? element.GetBoolean()
+            : null;
 
     private static void PreserveCorruptPrimary(string path)
     {

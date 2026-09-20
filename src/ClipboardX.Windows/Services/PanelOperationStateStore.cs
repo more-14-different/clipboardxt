@@ -5,24 +5,52 @@ namespace ClipboardManager;
 /// </summary>
 internal sealed class PanelOperationStateStore
 {
-    public PanelSearchOperationState? FileJumpPicker { get; set; }
+    private readonly Dictionary<FileJumpPanelOperationKind, PanelSearchOperationState?> _fileJump = new();
+    private readonly Dictionary<ExplorerQuickFindPanelOperationKind, ExplorerQuickFindOperationState> _quickFind = new();
 
-    public string ExplorerQuickFindQuery { get; set; } = "";
-    public int ExplorerQuickFindFilterMode { get; set; }
+    public PanelSearchOperationState? GetFileJump(FileJumpPanelOperationKind kind) =>
+        _fileJump.GetValueOrDefault(kind);
+
+    public void SetFileJump(FileJumpPanelOperationKind kind, PanelSearchOperationState? state)
+    {
+        if (state == null)
+            _fileJump.Remove(kind);
+        else
+            _fileJump[kind] = state;
+    }
+
+    public ExplorerQuickFindOperationState GetExplorerQuickFind(ExplorerQuickFindPanelOperationKind kind) =>
+        _quickFind.GetValueOrDefault(kind) ?? ExplorerQuickFindOperationState.Empty;
+
+    public void SetExplorerQuickFind(
+        ExplorerQuickFindPanelOperationKind kind,
+        string query,
+        int filterMode) =>
+        _quickFind[kind] = new ExplorerQuickFindOperationState(query, filterMode);
 
     public void Clear()
     {
-        ClearFileJumpPicker();
-        ClearExplorerQuickFind();
+        _fileJump.Clear();
+        _quickFind.Clear();
     }
 
-    public void ClearFileJumpPicker() => FileJumpPicker = null;
+    public void ClearFileJump(FileJumpPanelOperationKind kind) => _fileJump.Remove(kind);
 
-    public void ClearExplorerQuickFind()
-    {
-        ExplorerQuickFindQuery = "";
-        ExplorerQuickFindFilterMode = 0;
-    }
+    public void ClearExplorerQuickFind(ExplorerQuickFindPanelOperationKind kind) => _quickFind.Remove(kind);
+
+}
+
+internal enum FileJumpPanelOperationKind
+{
+    Manual,
+    Automatic,
+    TargetFolder,
+}
+
+internal enum ExplorerQuickFindPanelOperationKind
+{
+    Typing,
+    Hotkey,
 }
 
 internal sealed record PanelSearchOperationState(
@@ -31,3 +59,8 @@ internal sealed record PanelSearchOperationState(
     int SelectionAnchor,
     int FilterMode,
     string? SelectedKey);
+
+internal sealed record ExplorerQuickFindOperationState(string Query, int FilterMode)
+{
+    public static ExplorerQuickFindOperationState Empty { get; } = new("", 0);
+}

@@ -10,6 +10,12 @@ public sealed class AppSettingsCopyTests
         nameof(AppSettings.RememberClipboardPanelOperationState),
         nameof(AppSettings.RememberFileJumpPanelOperationState),
         nameof(AppSettings.RememberExplorerQuickFindPanelOperationState),
+        nameof(AppSettings.RememberClipboardHotkeyPanelOperationStateOverride),
+        nameof(AppSettings.RememberManualFileJumpPanelOperationStateOverride),
+        nameof(AppSettings.RememberAutomaticFileJumpPanelOperationStateOverride),
+        nameof(AppSettings.RememberTargetFolderPanelOperationStateOverride),
+        nameof(AppSettings.RememberExplorerTypingQuickFindPanelOperationStateOverride),
+        nameof(AppSettings.RememberExplorerHotkeyQuickFindPanelOperationStateOverride),
         nameof(AppSettings.MaxItems),
         nameof(AppSettings.SearchColdArchives),
         nameof(AppSettings.HotkeyModifiers),
@@ -201,41 +207,66 @@ public sealed class AppSettingsCopyTests
         Assert.True(settings.RememberClipboardPanelOperationState);
         Assert.True(settings.RememberFileJumpPanelOperationState);
         Assert.True(settings.RememberExplorerQuickFindPanelOperationState);
+        Assert.Null(settings.RememberManualFileJumpPanelOperationStateOverride);
     }
 
     [Fact]
-    public void ApplyEditableSettingsFrom_DisablingIndividualOperationStatesClearsOnlyTheirSessionQueries()
+    public void FineOperationStateOverride_TakesPriorityOverGroupDefault()
+    {
+        var settings = new AppSettings
+        {
+            RememberFileJumpPanelOperationState = false,
+            RememberManualFileJumpPanelOperationStateOverride = true,
+            RememberAutomaticFileJumpPanelOperationStateOverride = null,
+            RememberTargetFolderPanelOperationStateOverride = false,
+        };
+
+        Assert.True(settings.ShouldRememberManualFileJumpPanelOperationState);
+        Assert.False(settings.ShouldRememberAutomaticFileJumpPanelOperationState);
+        Assert.False(settings.ShouldRememberTargetFolderPanelOperationState);
+    }
+
+    [Fact]
+    public void ApplyEditableSettingsFrom_DisablingFineOperationStateClearsOnlyItsSessionQuery()
     {
         var target = new AppSettings { RememberPanelOperationState = true };
-        target.PanelOperationStates.ExplorerQuickFindQuery = "remembered";
-        target.PanelOperationStates.FileJumpPicker = new PanelSearchOperationState(
-            "query", 5, -1, 1, "C:\\remembered");
+        var remembered = new PanelSearchOperationState("query", 5, -1, 1, "C:\\remembered");
+        target.PanelOperationStates.SetFileJump(FileJumpPanelOperationKind.Manual, remembered);
+        target.PanelOperationStates.SetFileJump(FileJumpPanelOperationKind.Automatic, remembered);
+        target.PanelOperationStates.SetFileJump(FileJumpPanelOperationKind.TargetFolder, remembered);
+        target.PanelOperationStates.SetExplorerQuickFind(
+            ExplorerQuickFindPanelOperationKind.Typing,
+            "typing",
+            1);
+        target.PanelOperationStates.SetExplorerQuickFind(
+            ExplorerQuickFindPanelOperationKind.Hotkey,
+            "hotkey",
+            2);
         var source = target.ShallowCopy();
-        source.RememberFileJumpPanelOperationState = false;
+        source.RememberAutomaticFileJumpPanelOperationStateOverride = false;
+        source.RememberExplorerHotkeyQuickFindPanelOperationStateOverride = false;
 
         target.ApplyEditableSettingsFrom(source);
 
         Assert.False(target.RememberPanelOperationState);
         Assert.True(target.RememberClipboardPanelOperationState);
         Assert.True(target.RememberExplorerQuickFindPanelOperationState);
-        Assert.Equal("remembered", target.PanelOperationStates.ExplorerQuickFindQuery);
-        Assert.Null(target.PanelOperationStates.FileJumpPicker);
-
-        source.RememberFileJumpPanelOperationState = true;
-        source.RememberExplorerQuickFindPanelOperationState = false;
-        target.PanelOperationStates.FileJumpPicker = new PanelSearchOperationState(
-            "query", 5, -1, 1, "C:\\remembered");
-
-        target.ApplyEditableSettingsFrom(source);
-
-        Assert.NotNull(target.PanelOperationStates.FileJumpPicker);
-        Assert.Equal("", target.PanelOperationStates.ExplorerQuickFindQuery);
+        Assert.NotNull(target.PanelOperationStates.GetFileJump(FileJumpPanelOperationKind.Manual));
+        Assert.Null(target.PanelOperationStates.GetFileJump(FileJumpPanelOperationKind.Automatic));
+        Assert.NotNull(target.PanelOperationStates.GetFileJump(FileJumpPanelOperationKind.TargetFolder));
+        Assert.Equal(
+            "typing",
+            target.PanelOperationStates.GetExplorerQuickFind(ExplorerQuickFindPanelOperationKind.Typing).Query);
+        Assert.Equal(
+            "",
+            target.PanelOperationStates.GetExplorerQuickFind(ExplorerQuickFindPanelOperationKind.Hotkey).Query);
     }
 
     private static object CreateDistinctValue(Type type, int index, bool sourceValue)
     {
         var offset = sourceValue ? 1000 : 100;
         if (type == typeof(bool)) return sourceValue;
+        if (type == typeof(bool?)) return sourceValue;
         if (type == typeof(int)) return offset + index;
         if (type == typeof(uint)) return (uint)(offset + index);
         if (type == typeof(double)) return offset + index + 0.5;

@@ -199,55 +199,159 @@
                                 <ColumnDefinition Width="*" />
                                 <ColumnDefinition Width="140" />
                             </Grid.ColumnDefinitions>
-                            <TextBlock Text="剪贴板面板" Foreground="{DynamicResource PrimaryText}"
-                                       FontSize="14" VerticalAlignment="Center" />
+                            <TextBlock Text="剪贴板类（默认）" Foreground="{DynamicResource PrimaryText}"
+                                       FontSize="14" FontWeight="SemiBold" VerticalAlignment="Center" />
                             <Border Grid.Column="1" HorizontalAlignment="Right" Width="140"
                                     Background="{DynamicResource SurfaceBrush}" CornerRadius="4" Padding="10,7"
                                     BorderThickness="1" BorderBrush="{DynamicResource ThemeBorder}"
                                     Cursor="Hand" MouseLeftButtonUp="RememberClipboardPanelOperationStateCycle_Click"
-                                    ToolTip="关闭并再次打开剪贴板面板时，是否恢复搜索文字、光标和筛选状态">
+                                    ToolTip="剪贴板类入口的默认搜索状态策略；具体入口覆盖拥有更高优先级">
                                 <TextBlock x:Name="RememberClipboardPanelOperationStateText"
                                            Foreground="{DynamicResource PrimaryText}" FontSize="14"
                                            HorizontalAlignment="Center" />
                             </Border>
                         </Grid>
-                        <Grid Margin="0,8,0,0">
+                        <Grid Margin="24,6,0,0">
                             <Grid.ColumnDefinitions>
                                 <ColumnDefinition Width="*" />
                                 <ColumnDefinition Width="140" />
                             </Grid.ColumnDefinitions>
-                            <TextBlock Text="文件跳转面板" Foreground="{DynamicResource PrimaryText}"
-                                       FontSize="14" VerticalAlignment="Center" />
+                            <TextBlock Text="└─ 主剪贴板面板" Foreground="{DynamicResource SecondaryText}"
+                                       FontSize="13" VerticalAlignment="Center" />
+                            <Border Grid.Column="1" HorizontalAlignment="Right" Width="140"
+                                    Background="{DynamicResource SurfaceBrush}" CornerRadius="4" Padding="10,6"
+                                    BorderThickness="1" BorderBrush="{DynamicResource ThemeBorder}"
+                                    Cursor="Hand" MouseLeftButtonUp="RememberClipboardHotkeyPanelOperationStateCycle_Click"
+                                    ToolTip="主剪贴板面板的覆盖策略，例如默认快捷键 Ctrl+Alt+V">
+                                <TextBlock x:Name="RememberClipboardHotkeyPanelOperationStateText"
+                                           Foreground="{DynamicResource PrimaryText}" FontSize="13"
+                                           HorizontalAlignment="Center" />
+                            </Border>
+                        </Grid>
+
+                        <Grid Margin="0,12,0,0">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="140" />
+                            </Grid.ColumnDefinitions>
+                            <TextBlock Text="文件夹选择类（默认）" Foreground="{DynamicResource PrimaryText}"
+                                       FontSize="14" FontWeight="SemiBold" VerticalAlignment="Center" />
                             <Border Grid.Column="1" HorizontalAlignment="Right" Width="140"
                                     Background="{DynamicResource SurfaceBrush}" CornerRadius="4" Padding="10,7"
                                     BorderThickness="1" BorderBrush="{DynamicResource ThemeBorder}"
                                     Cursor="Hand" MouseLeftButtonUp="RememberFileJumpPanelOperationStateCycle_Click"
-                                    ToolTip="关闭并再次打开文件跳转面板时，是否恢复搜索文字、光标和筛选状态">
+                                    ToolTip="文件夹选择类入口的默认搜索状态策略；具体入口覆盖拥有更高优先级">
                                 <TextBlock x:Name="RememberFileJumpPanelOperationStateText"
                                            Foreground="{DynamicResource PrimaryText}" FontSize="14"
                                            HorizontalAlignment="Center" />
                             </Border>
                         </Grid>
-                        <Grid Margin="0,8,0,0">
+                        <Grid Margin="24,6,0,0">
                             <Grid.ColumnDefinitions>
                                 <ColumnDefinition Width="*" />
                                 <ColumnDefinition Width="140" />
                             </Grid.ColumnDefinitions>
-                            <TextBlock Text="Explorer Quick Find 面板" Foreground="{DynamicResource PrimaryText}"
-                                       FontSize="14" VerticalAlignment="Center" />
+                            <TextBlock Text="├─ 主动文件夹选择" Foreground="{DynamicResource SecondaryText}"
+                                       FontSize="13" VerticalAlignment="Center" />
+                            <Border Grid.Column="1" HorizontalAlignment="Right" Width="140"
+                                    Background="{DynamicResource SurfaceBrush}" CornerRadius="4" Padding="10,6"
+                                    BorderThickness="1" BorderBrush="{DynamicResource ThemeBorder}"
+                                    Cursor="Hand" MouseLeftButtonUp="RememberManualFileJumpPanelOperationStateCycle_Click"
+                                    ToolTip="主动打开的文件夹选择面板覆盖策略，例如默认快捷键 Ctrl+G">
+                                <TextBlock x:Name="RememberManualFileJumpPanelOperationStateText"
+                                           Foreground="{DynamicResource PrimaryText}" FontSize="13"
+                                           HorizontalAlignment="Center" />
+                            </Border>
+                        </Grid>
+                        <Grid Margin="24,6,0,0">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="140" />
+                            </Grid.ColumnDefinitions>
+                            <TextBlock Text="├─ 打开/保存框自动跳转" Foreground="{DynamicResource SecondaryText}"
+                                       FontSize="13" VerticalAlignment="Center" />
+                            <Border Grid.Column="1" HorizontalAlignment="Right" Width="140"
+                                    Background="{DynamicResource SurfaceBrush}" CornerRadius="4" Padding="10,6"
+                                    BorderThickness="1" BorderBrush="{DynamicResource ThemeBorder}"
+                                    Cursor="Hand" MouseLeftButtonUp="RememberAutomaticFileJumpPanelOperationStateCycle_Click"
+                                    ToolTip="其他应用打开/保存框自动拉起的文件夹面板覆盖策略">
+                                <TextBlock x:Name="RememberAutomaticFileJumpPanelOperationStateText"
+                                           Foreground="{DynamicResource PrimaryText}" FontSize="13"
+                                           HorizontalAlignment="Center" />
+                            </Border>
+                        </Grid>
+                        <Grid Margin="24,6,0,0">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="140" />
+                            </Grid.ColumnDefinitions>
+                            <TextBlock Text="└─ 复制到 / 移动到 / 导出到" Foreground="{DynamicResource SecondaryText}"
+                                       FontSize="13" VerticalAlignment="Center" />
+                            <Border Grid.Column="1" HorizontalAlignment="Right" Width="140"
+                                    Background="{DynamicResource SurfaceBrush}" CornerRadius="4" Padding="10,6"
+                                    BorderThickness="1" BorderBrush="{DynamicResource ThemeBorder}"
+                                    Cursor="Hand" MouseLeftButtonUp="RememberTargetFolderPanelOperationStateCycle_Click"
+                                    ToolTip="目标文件夹选择面板的覆盖策略">
+                                <TextBlock x:Name="RememberTargetFolderPanelOperationStateText"
+                                           Foreground="{DynamicResource PrimaryText}" FontSize="13"
+                                           HorizontalAlignment="Center" />
+                            </Border>
+                        </Grid>
+
+                        <Grid Margin="0,12,0,0">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="140" />
+                            </Grid.ColumnDefinitions>
+                            <TextBlock Text="Quick Find 类（默认）" Foreground="{DynamicResource PrimaryText}"
+                                       FontSize="14" FontWeight="SemiBold" VerticalAlignment="Center" />
                             <Border Grid.Column="1" HorizontalAlignment="Right" Width="140"
                                     Background="{DynamicResource SurfaceBrush}" CornerRadius="4" Padding="10,7"
                                     BorderThickness="1" BorderBrush="{DynamicResource ThemeBorder}"
                                     Cursor="Hand" MouseLeftButtonUp="RememberExplorerQuickFindPanelOperationStateCycle_Click"
-                                    ToolTip="关闭并再次打开 Explorer Quick Find 面板时，是否恢复搜索文字、光标和筛选状态">
+                                    ToolTip="Quick Find 类入口的默认搜索状态策略；具体入口覆盖拥有更高优先级">
                                 <TextBlock x:Name="RememberExplorerQuickFindPanelOperationStateText"
                                            Foreground="{DynamicResource PrimaryText}" FontSize="14"
                                            HorizontalAlignment="Center" />
                             </Border>
                         </Grid>
+                        <Grid Margin="24,6,0,0">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="140" />
+                            </Grid.ColumnDefinitions>
+                            <TextBlock Text="├─ 文件夹内键入筛选" Foreground="{DynamicResource SecondaryText}"
+                                       FontSize="13" VerticalAlignment="Center" />
+                            <Border Grid.Column="1" HorizontalAlignment="Right" Width="140"
+                                    Background="{DynamicResource SurfaceBrush}" CornerRadius="4" Padding="10,6"
+                                    BorderThickness="1" BorderBrush="{DynamicResource ThemeBorder}"
+                                    Cursor="Hand" MouseLeftButtonUp="RememberExplorerTypingQuickFindPanelOperationStateCycle_Click"
+                                    ToolTip="Explorer 或桌面内直接键入启动的 Quick Find 覆盖策略；in-folder 同窗导航归入此项">
+                                <TextBlock x:Name="RememberExplorerTypingQuickFindPanelOperationStateText"
+                                           Foreground="{DynamicResource PrimaryText}" FontSize="13"
+                                           HorizontalAlignment="Center" />
+                            </Border>
+                        </Grid>
+                        <Grid Margin="24,6,0,0">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="140" />
+                            </Grid.ColumnDefinitions>
+                            <TextBlock Text="└─ 指定文件夹 Quick Find" Foreground="{DynamicResource SecondaryText}"
+                                       FontSize="13" VerticalAlignment="Center" />
+                            <Border Grid.Column="1" HorizontalAlignment="Right" Width="140"
+                                    Background="{DynamicResource SurfaceBrush}" CornerRadius="4" Padding="10,6"
+                                    BorderThickness="1" BorderBrush="{DynamicResource ThemeBorder}"
+                                    Cursor="Hand" MouseLeftButtonUp="RememberExplorerHotkeyQuickFindPanelOperationStateCycle_Click"
+                                    ToolTip="显式指定文件夹的 Quick Find 覆盖策略，例如默认快捷键 Ctrl+Alt+L">
+                                <TextBlock x:Name="RememberExplorerHotkeyQuickFindPanelOperationStateText"
+                                           Foreground="{DynamicResource PrimaryText}" FontSize="13"
+                                           HorizontalAlignment="Center" />
+                            </Border>
+                        </Grid>
                         <TextBlock Margin="0,10,0,0" TextWrapping="Wrap" FontSize="12"
                                    Foreground="{DynamicResource SecondaryText}"
-                                   Text="各面板可独立选择。搜索内容最多保留到本次应用退出，不会写入设置文件。" />
+                                   Text="具体入口选择“跟随分类”时使用所属分类的默认值；明确选择“保留”或“不保留”时优先。搜索内容最多保留到本次应用退出，不会写入设置文件。" />
                         <Separator Margin="0,18,0,16" Background="{DynamicResource ThemeSeparator}" />
                         <TextBlock Text="界面语言" FontSize="18" FontWeight="SemiBold"
                                    Foreground="{DynamicResource PrimaryText}" Margin="0,0,0,14" />
