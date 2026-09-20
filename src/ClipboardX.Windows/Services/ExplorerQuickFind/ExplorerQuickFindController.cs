@@ -375,6 +375,8 @@ public sealed partial class ExplorerQuickFindController : IDisposable
                 w.ItemRevealRequested -= OnItemRevealRequested;
                 w.FavoriteToggleRequested -= OnFavoriteToggleRequested;
                 w.RecentRemoveRequested -= OnRecentRemoveRequested;
+                w.FileTagsChangedRequested -= OnFileTagsChangedRequested;
+                w.FileTagsRemoveRequested -= OnFileTagsRemoveRequested;
                 w.FileTransferRequested -= OnFileTransferRequested;
                 w.ItemActionRequested -= OnItemActionRequested;
                 w.OpenRioRequested -= OnOpenRioRequested;

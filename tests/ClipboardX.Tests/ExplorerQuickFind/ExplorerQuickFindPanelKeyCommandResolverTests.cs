@@ -38,4 +38,16 @@ public sealed class ExplorerQuickFindPanelKeyCommandResolverTests
 
         Assert.Equal((ExplorerQuickFindPanelKeyCommandResolver.CommandKind)expected, command);
     }
+
+    [Fact]
+    public void Resolve_F2EditsFileTagsWithoutModifiers()
+    {
+        var command = ExplorerQuickFindPanelKeyCommandResolver.Resolve(
+            0x71,
+            ctrl: false,
+            alt: false,
+            win: false);
+
+        Assert.Equal(ExplorerQuickFindPanelKeyCommandResolver.CommandKind.EditFileTags, command);
+    }
 }

@@ -85,7 +85,7 @@ public sealed class PanelTabInteractionStructureTests
     [Theory]
     [InlineData("Popup", "PopupWindow.xaml", "TypeFilterTabs", 5)]
     [InlineData("FileDialogPicker", "FileDialogJumpPickerWindow.xaml", "FileJumpFilterTabs", 3)]
-    [InlineData("ExplorerQuickFind", "ExplorerQuickFindWindow.xaml", "QuickFindFilterTabs", 3)]
+    [InlineData("ExplorerQuickFind", "ExplorerQuickFindWindow.xaml", "QuickFindFilterTabs", 4)]
     public void ItemTypeTabs_ShowSemanticLogoWithMatchingTextColor(
         string folder,
         string file,

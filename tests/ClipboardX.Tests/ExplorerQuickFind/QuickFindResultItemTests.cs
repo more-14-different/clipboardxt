@@ -159,6 +159,67 @@ public sealed class QuickFindResultItemTests
     }
 
     [Fact]
+    public void PrepareResultItems_FindsFileByCustomTagAndShowsMatchingChip()
+    {
+        var root = Path.Combine(Path.GetTempPath(), "ClipboardX-QuickFindTags-" + Guid.NewGuid().ToString("N"));
+        Directory.CreateDirectory(root);
+        var path = Path.Combine(root, "opaque-name.bin");
+        File.WriteAllText(path, "tagged");
+        try
+        {
+            var data = new ExplorerQuickFindDataStore(Path.Combine(root, "state.json"));
+            data.SetTags(path, ["客户资料", "待审核"]);
+
+            var items = ExplorerQuickFindController.PrepareResultItems(
+                [],
+                data.Snapshot(),
+                SearchQuerySpec.Parse("待审核"),
+                root,
+                10,
+                ExplorerQuickFindFilterMode.All);
+
+            var item = Assert.Single(items);
+            Assert.True(item.HasFileTags);
+            Assert.True(item.UseMutedPathText);
+            Assert.Contains(item.MetadataChips, chip => chip.Text == "待审核" && chip.IsMatch);
+        }
+        finally
+        {
+            Directory.Delete(root, recursive: true);
+        }
+    }
+
+    [Fact]
+    public void PrepareResultItems_TaggedFilterExcludesUntaggedFiles()
+    {
+        var root = Path.Combine(Path.GetTempPath(), "ClipboardX-QuickFindTaggedFilter-" + Guid.NewGuid().ToString("N"));
+        Directory.CreateDirectory(root);
+        var taggedPath = Path.Combine(root, "tagged.txt");
+        var plainPath = Path.Combine(root, "plain.txt");
+        File.WriteAllText(taggedPath, "tagged");
+        File.WriteAllText(plainPath, "plain");
+        try
+        {
+            var data = new ExplorerQuickFindDataStore(Path.Combine(root, "state.json"));
+            data.SetTags(taggedPath, ["重要"]);
+
+            var items = ExplorerQuickFindController.PrepareResultItems(
+                QuickFindResultItem.FromFullPaths([plainPath, taggedPath], root),
+                data.Snapshot(),
+                SearchQuerySpec.Parse(""),
+                root,
+                10,
+                ExplorerQuickFindFilterMode.Tagged);
+
+            Assert.Equal(taggedPath, Assert.Single(items).FullPath);
+        }
+        finally
+        {
+            Directory.Delete(root, recursive: true);
+        }
+    }
+
+    [Fact]
     public void PrepareResultItems_RecognizesPathMatchesForFilesAndFolders()
     {
         var root = Path.Combine(Path.GetTempPath(), "ClipboardX-QuickFindKinds-" + Guid.NewGuid().ToString("N"));

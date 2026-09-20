@@ -70,7 +70,7 @@ public partial class ExplorerQuickFindWindow
 
     private void SyncAuxiliaryPopups()
     {
-        if (QuickFindShortcutHelpPopup.IsOpen)
+        if (QuickFindShortcutHelpPopup.IsOpen || FileTagEditPopup.IsOpen)
         {
             ResultActionPopup.IsOpen = false;
             ResultDetailsPopup.IsOpen = false;

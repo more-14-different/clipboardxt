@@ -82,7 +82,7 @@ public sealed partial class ExplorerQuickFindController : IDisposable
             ? _settings.PanelOperationStates.GetExplorerQuickFind(operationStateKind)
             : ExplorerQuickFindOperationState.Empty;
         var rememberedQuery = rememberedState.Query;
-        _itemFilter = (ExplorerQuickFindFilterMode)Math.Clamp(rememberedState.FilterMode, 0, 2);
+        _itemFilter = (ExplorerQuickFindFilterMode)Math.Clamp(rememberedState.FilterMode, 0, 3);
         _searchEditor.Restore(rememberedQuery, rememberedQuery.Length, -1);
         if (!string.IsNullOrEmpty(initialText))
             _searchEditor.InsertPastedText(initialText);
@@ -176,7 +176,7 @@ public sealed partial class ExplorerQuickFindController : IDisposable
             ? _settings.PanelOperationStates.GetExplorerQuickFind(operationStateKind)
             : ExplorerQuickFindOperationState.Empty;
         var rememberedQuery = rememberedState.Query;
-        _itemFilter = (ExplorerQuickFindFilterMode)Math.Clamp(rememberedState.FilterMode, 0, 2);
+        _itemFilter = (ExplorerQuickFindFilterMode)Math.Clamp(rememberedState.FilterMode, 0, 3);
         _searchEditor.Restore(rememberedQuery, rememberedQuery.Length, -1);
         _searchEditor.InsertPastedText(initialText);
 
@@ -350,6 +350,8 @@ public sealed partial class ExplorerQuickFindController : IDisposable
         _window.OpenAgyAdminRequested += OnOpenAgyAdminRequested;
         _window.FavoriteToggleRequested += OnFavoriteToggleRequested;
         _window.RecentRemoveRequested += OnRecentRemoveRequested;
+        _window.FileTagsChangedRequested += OnFileTagsChangedRequested;
+        _window.FileTagsRemoveRequested += OnFileTagsRemoveRequested;
         _window.FileTransferRequested += OnFileTransferRequested;
         _window.ItemActionRequested += OnItemActionRequested;
         _window.FilterModeChanged += OnFilterModeChanged;
@@ -376,6 +378,8 @@ public sealed partial class ExplorerQuickFindController : IDisposable
             w.OpenAgyAdminRequested -= OnOpenAgyAdminRequested;
             w.FavoriteToggleRequested -= OnFavoriteToggleRequested;
             w.RecentRemoveRequested -= OnRecentRemoveRequested;
+            w.FileTagsChangedRequested -= OnFileTagsChangedRequested;
+            w.FileTagsRemoveRequested -= OnFileTagsRemoveRequested;
             w.FileTransferRequested -= OnFileTransferRequested;
             w.ItemActionRequested -= OnItemActionRequested;
             w.FilterModeChanged -= OnFilterModeChanged;
@@ -659,6 +663,19 @@ public sealed partial class ExplorerQuickFindController : IDisposable
             ScheduleQuery();
     }
 
+    private void OnFileTagsChangedRequested(string path, string text)
+    {
+        if (string.IsNullOrWhiteSpace(path) || Directory.Exists(path)) return;
+        if (_itemData.SetTags(path, ExplorerQuickFindDataStore.ParseTags(text)))
+            ScheduleQuery();
+    }
+
+    private void OnFileTagsRemoveRequested(IReadOnlyList<string> paths)
+    {
+        if (paths.Count > 0 && _itemData.RemoveTags(paths))
+            ScheduleQuery();
+    }
+
     private void OnFileTransferRequested(
         ShellFileTransferOperation operation,
         IReadOnlyList<string> paths)
@@ -784,7 +801,7 @@ public sealed partial class ExplorerQuickFindController : IDisposable
 
     private void OnFilterModeChanged(int mode)
     {
-        var next = (ExplorerQuickFindFilterMode)Math.Clamp(mode, 0, 2);
+        var next = (ExplorerQuickFindFilterMode)Math.Clamp(mode, 0, 3);
         if (_itemFilter == next) return;
         _itemFilter = next;
         ScheduleQuery();
@@ -792,7 +809,7 @@ public sealed partial class ExplorerQuickFindController : IDisposable
 
     private void SetFilterModeFromKeyboard(int mode)
     {
-        mode = Math.Clamp(mode, 0, 2);
+        mode = Math.Clamp(mode, 0, 3);
         if (_window != null)
             _window.SetFilterMode(mode);
         else

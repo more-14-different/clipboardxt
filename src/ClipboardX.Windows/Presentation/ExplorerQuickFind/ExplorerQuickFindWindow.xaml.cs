@@ -27,6 +27,8 @@ public partial class ExplorerQuickFindWindow : FloatingOverlayWindowBase
     private Brush? _highlightBrush;
     private AppSettings? _settings;
     private readonly SearchEditorState _searchEditor;
+    private readonly SearchEditorState _fileTagEditor = new();
+    private string _fileTagEditPath = "";
     private readonly SelectionCursorController _selectionCursor = new();
     private QuickFindResultItem? _selectionOutlineFocusItem;
     private QuickFindResultItem? _hitFocusItem;
@@ -49,6 +51,9 @@ public partial class ExplorerQuickFindWindow : FloatingOverlayWindowBase
         ResultActionMenuView.BindPopup(ResultActionPopup);
         SearchBox.AttachEditor(_searchEditor);
         SearchBox.AlwaysVisible = true;
+        FileTagEditBox.AttachEditor(_fileTagEditor);
+        FileTagEditBox.AlwaysVisible = true;
+        FileTagEditBox.ClearResultCount();
         UpdatePrimaryHints(null);
         Loaded += (_, _) => CacheBrushes();
         IsVisibleChanged += (_, e) =>
@@ -83,6 +88,8 @@ public partial class ExplorerQuickFindWindow : FloatingOverlayWindowBase
     public event Action<IReadOnlyList<string>>? OpenAgyAdminRequested;
     public event Action<IReadOnlyList<string>>? FavoriteToggleRequested;
     public event Action<IReadOnlyList<string>>? RecentRemoveRequested;
+    public event Action<string, string>? FileTagsChangedRequested;
+    public event Action<IReadOnlyList<string>>? FileTagsRemoveRequested;
     internal event Action<ShellFileTransferOperation, IReadOnlyList<string>>? FileTransferRequested;
     internal event Action<ExplorerQuickFindItemAction, IReadOnlyList<string>>? ItemActionRequested;
     public event Action<int>? FilterModeChanged;
@@ -93,10 +100,11 @@ public partial class ExplorerQuickFindWindow : FloatingOverlayWindowBase
         QuickFindShortcutHelpPopup.IsOpen = false;
         ResultActionPopup.IsOpen = false;
         ResultDetailsPopup.IsOpen = false;
+        CancelFileTagEdit();
     }
 
     internal void SetFilterMode(int mode) =>
-        QuickFindFilterTabs.SelectedIndex = Math.Clamp(mode, 0, 2);
+        QuickFindFilterTabs.SelectedIndex = Math.Clamp(mode, 0, 3);
 
     internal void SetExplicitPathPickerMode(bool value)
     {
@@ -175,9 +183,9 @@ public partial class ExplorerQuickFindWindow : FloatingOverlayWindowBase
             "直接执行当前可见列表第 1～9 项。",
             PanelHintTone.Action);
         var filterHint = new PanelHintItem(
-            "Tab / Alt+1…3",
+            "Tab / Alt+1…4",
             "范围标签",
-            "Tab 前进、Shift+Tab 后退；Alt+数字直接选择全部、收藏或常用。",
+            "Tab 前进、Shift+Tab 后退；Alt+数字直接选择全部、收藏、常用或标签。",
             PanelHintTone.Filter);
         var caretHint = new PanelHintItem(
             "←→ / Ctrl+←→",
@@ -219,6 +227,11 @@ public partial class ExplorerQuickFindWindow : FloatingOverlayWindowBase
             "详情",
             "显示当前条目的标签、类型和完整路径。",
             PanelHintTone.Filter);
+        var fileTagHint = new PanelHintItem(
+            "F2",
+            "文件标签",
+            "为当前文件新增、修改或移除可搜索标签；多个标签使用逗号分隔。",
+            PanelHintTone.Manage);
         var menuHint = new PanelHintItem(
             "Right Click",
             "操作菜单",
@@ -240,6 +253,7 @@ public partial class ExplorerQuickFindWindow : FloatingOverlayWindowBase
             filterHint,
             copyItemsHint,
             favoriteHint,
+            fileTagHint,
             detailsHint,
             escapeHint,
         };
@@ -274,7 +288,7 @@ public partial class ExplorerQuickFindWindow : FloatingOverlayWindowBase
                 "✦",
                 "收藏与管理",
                 "整理收藏、常用结果和更多条目操作。",
-                new[] { favoriteHint, removeRecentHint, menuHint },
+                new[] { favoriteHint, fileTagHint, removeRecentHint, menuHint },
                 PanelHintTone.Manage),
             new PanelHintSection(
                 "×",
@@ -292,6 +306,7 @@ public partial class ExplorerQuickFindWindow : FloatingOverlayWindowBase
         _actionMenuController?.DeactivateNavigation();
         ResultActionPopup.IsOpen = false;
         ResultDetailsPopup.IsOpen = false;
+        CancelFileTagEdit();
         QuickFindShortcutHelpPopup.IsOpen = shouldOpen;
     }
 }

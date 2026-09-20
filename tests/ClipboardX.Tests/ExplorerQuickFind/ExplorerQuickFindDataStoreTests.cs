@@ -58,6 +58,23 @@ public sealed class ExplorerQuickFindDataStoreTests
     }
 
     [Fact]
+    public void FileTags_AreNormalizedPersistedAndRemovable()
+    {
+        WithStore((store, stateFile) =>
+        {
+            const string path = @"C:\work\brief.docx";
+            Assert.True(store.SetTags(path, ExplorerQuickFindDataStore.ParseTags(" 客户, 待审核，客户；2026 ")));
+
+            var snapshot = new ExplorerQuickFindDataStore(stateFile).Snapshot();
+            Assert.Equal(["客户", "待审核", "2026"], snapshot.Tags(path));
+            Assert.Contains(path, snapshot.CandidatePaths, StringComparer.OrdinalIgnoreCase);
+
+            Assert.True(store.RemoveTags([path]));
+            Assert.Empty(new ExplorerQuickFindDataStore(stateFile).Snapshot().Tags(path));
+        });
+    }
+
+    [Fact]
     public void ApplyTransferResult_CopyCountsSourceWithoutCloningMetadata()
     {
         WithStore((store, stateFile) =>
@@ -95,6 +112,23 @@ public sealed class ExplorerQuickFindDataStoreTests
             Assert.False(snapshot.IsFavorite(@"C:\source\item"));
             Assert.Equal(3, snapshot.UseCount(@"D:\renamed-item"));
             Assert.True(snapshot.IsFavorite(@"D:\renamed-item"));
+        });
+    }
+
+    [Fact]
+    public void ApplyTransferResult_MoveMigratesFileTags()
+    {
+        WithStore((store, stateFile) =>
+        {
+            store.SetTags(@"C:\source\item.txt", ["合同", "归档"]);
+
+            store.ApplyTransferResult(
+                ShellFileTransferOperation.Move,
+                CompletedTransfer(@"C:\source\item.txt", @"D:\target\item.txt", ShellFileTransferOperation.Move));
+
+            var snapshot = new ExplorerQuickFindDataStore(stateFile).Snapshot();
+            Assert.Empty(snapshot.Tags(@"C:\source\item.txt"));
+            Assert.Equal(["合同", "归档"], snapshot.Tags(@"D:\target\item.txt"));
         });
     }
 

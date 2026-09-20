@@ -6,6 +6,7 @@ internal static class ExplorerQuickFindPanelKeyCommandResolver
     {
         None,
         ToggleDetails,
+        EditFileTags,
         CopySelectedItemsToClipboard,
     }
 
@@ -18,6 +19,9 @@ internal static class ExplorerQuickFindPanelKeyCommandResolver
     {
         if (virtualKey == Win32.VK_C && ctrl && shift && !alt && !win)
             return CommandKind.CopySelectedItemsToClipboard;
+
+        if (virtualKey == 0x71 && !ctrl && !alt && !shift && !win) // F2
+            return CommandKind.EditFileTags;
 
         return virtualKey == Win32.VK_F1 && !ctrl && !alt && !shift && !win
             ? CommandKind.ToggleDetails

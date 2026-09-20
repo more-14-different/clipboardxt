@@ -7,6 +7,7 @@ internal enum ExplorerQuickFindFilterMode
     All,
     Favorites,
     Recent,
+    Tagged,
 }
 
 public sealed partial class ExplorerQuickFindController
@@ -29,7 +30,8 @@ public sealed partial class ExplorerQuickFindController
             if (seen.Contains(path) || !PathExists(path)) continue;
             var tags = snapshot.IsFavorite(path) ? " 收藏" : "";
             if (snapshot.IsRecent(path)) tags += " 常用";
-            if (!spec.IsEmpty && !spec.MatchesText(path + tags)) continue;
+            tags += " " + string.Join(" ", snapshot.Tags(path));
+            if (!spec.IsEmpty && !MatchesPathOrTags(spec, path + tags)) continue;
 
             var global = !IsWithinFolder(path, baseFolder);
             items.Add(QuickFindResultItem.FromPath(path, baseFolder, global));
@@ -48,6 +50,7 @@ public sealed partial class ExplorerQuickFindController
             {
                 ExplorerQuickFindFilterMode.Favorites => value.item.IsFavorite,
                 ExplorerQuickFindFilterMode.Recent => value.item.IsRecent,
+                ExplorerQuickFindFilterMode.Tagged => value.item.HasFileTags,
                 _ => true,
             });
 
@@ -65,6 +68,12 @@ public sealed partial class ExplorerQuickFindController
 
     private static bool PathExists(string path) =>
         File.Exists(path) || Directory.Exists(path);
+
+    private static bool MatchesPathOrTags(SearchQuerySpec spec, string searchable) =>
+        spec.MatchesTextOrPinyin(
+            searchable,
+            (_, token) => searchable.Contains(token, StringComparison.OrdinalIgnoreCase)
+                || PinyinSearchIndex.MatchesToken(searchable, token, ClipboardEntry.PinyinFilterMode));
 
     private static bool IsWithinFolder(string path, string folder)
     {

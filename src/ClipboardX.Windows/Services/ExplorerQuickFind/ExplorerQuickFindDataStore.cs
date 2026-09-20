@@ -9,20 +9,35 @@ internal sealed record ExplorerQuickFindUsageEntry(
     int UseCount,
     long LastUsedUtcTicks);
 
+internal sealed record ExplorerQuickFindTagEntry(
+    string Path,
+    List<string> Tags);
+
 internal sealed class ExplorerQuickFindDataSnapshot
 {
     private readonly HashSet<string> _favorites;
     private readonly Dictionary<string, ExplorerQuickFindUsageEntry> _usage;
+    private readonly Dictionary<string, string[]> _tags;
 
     internal ExplorerQuickFindDataSnapshot(
         IEnumerable<string> favorites,
-        IEnumerable<ExplorerQuickFindUsageEntry> usage)
+        IEnumerable<ExplorerQuickFindUsageEntry> usage,
+        IEnumerable<ExplorerQuickFindTagEntry> tags)
     {
         _favorites = new HashSet<string>(favorites, StringComparer.OrdinalIgnoreCase);
         _usage = usage
             .Where(entry => !string.IsNullOrWhiteSpace(entry.Path))
             .GroupBy(entry => entry.Path, StringComparer.OrdinalIgnoreCase)
             .ToDictionary(group => group.Key, group => group.First(), StringComparer.OrdinalIgnoreCase);
+        _tags = tags
+            .Where(entry => !string.IsNullOrWhiteSpace(entry.Path) && entry.Tags.Count > 0)
+            .GroupBy(entry => entry.Path, StringComparer.OrdinalIgnoreCase)
+            .ToDictionary(
+                group => group.Key,
+                group => group.SelectMany(entry => entry.Tags)
+                    .Distinct(StringComparer.OrdinalIgnoreCase)
+                    .ToArray(),
+                StringComparer.OrdinalIgnoreCase);
     }
 
     internal bool IsFavorite(string path) => _favorites.Contains(path);
@@ -30,17 +45,21 @@ internal sealed class ExplorerQuickFindDataSnapshot
     internal int UseCount(string path) => _usage.TryGetValue(path, out var value) ? value.UseCount : 0;
     internal long LastUsedUtcTicks(string path) =>
         _usage.TryGetValue(path, out var value) ? value.LastUsedUtcTicks : 0;
+    internal IReadOnlyList<string> Tags(string path) =>
+        _tags.TryGetValue(path, out var value) ? value : [];
+    internal bool HasTags(string path) => _tags.ContainsKey(path);
 
     internal IReadOnlyList<string> CandidatePaths => _favorites
         .Concat(_usage.Values
             .OrderByDescending(entry => entry.LastUsedUtcTicks)
             .Select(entry => entry.Path))
+        .Concat(_tags.Keys)
         .Distinct(StringComparer.OrdinalIgnoreCase)
         .ToArray();
 }
 
 /// <summary>
-/// Explorer 快速筛选面板自己的收藏与常用项。数据量很小，使用原子 JSON 与 Ctrl+G 的
+/// Explorer 快速筛选面板自己的收藏、常用项与文件标签。数据量很小，使用原子 JSON 与 Ctrl+G 的
 /// state.json 保持一致；无需为路径元数据引入 SQLite。
 /// </summary>
 internal sealed class ExplorerQuickFindDataStore
@@ -53,9 +72,10 @@ internal sealed class ExplorerQuickFindDataStore
 
     private sealed class State
     {
-        public int Version { get; set; } = 1;
+        public int Version { get; set; } = 2;
         public List<string> Favorites { get; set; } = [];
         public List<ExplorerQuickFindUsageEntry> Usage { get; set; } = [];
+        public List<ExplorerQuickFindTagEntry> Tags { get; set; } = [];
     }
 
     internal ExplorerQuickFindDataStore(string? path = null)
@@ -68,8 +88,47 @@ internal sealed class ExplorerQuickFindDataStore
     internal ExplorerQuickFindDataSnapshot Snapshot()
     {
         lock (_gate)
-            return new ExplorerQuickFindDataSnapshot(_state.Favorites, _state.Usage);
+            return new ExplorerQuickFindDataSnapshot(_state.Favorites, _state.Usage, _state.Tags);
     }
+
+    internal bool SetTags(string path, IEnumerable<string> tags)
+    {
+        path = NormalizePath(path);
+        if (path.Length == 0) return false;
+        var normalizedTags = NormalizeTags(tags);
+        lock (_gate)
+        {
+            var existing = _state.Tags.FirstOrDefault(entry => PathsEqual(entry.Path, path));
+            if (existing != null
+                && existing.Tags.SequenceEqual(normalizedTags, StringComparer.OrdinalIgnoreCase))
+                return false;
+            if (existing == null && normalizedTags.Count == 0)
+                return false;
+
+            _state.Tags.RemoveAll(entry => PathsEqual(entry.Path, path));
+            if (normalizedTags.Count > 0)
+                _state.Tags.Add(new ExplorerQuickFindTagEntry(path, normalizedTags));
+            SaveLocked();
+            return true;
+        }
+    }
+
+    internal bool RemoveTags(IEnumerable<string> paths)
+    {
+        var normalized = paths.Select(NormalizePath)
+            .Where(path => path.Length > 0)
+            .ToHashSet(StringComparer.OrdinalIgnoreCase);
+        if (normalized.Count == 0) return false;
+        lock (_gate)
+        {
+            var removed = _state.Tags.RemoveAll(entry => normalized.Contains(NormalizePath(entry.Path))) > 0;
+            if (removed) SaveLocked();
+            return removed;
+        }
+    }
+
+    internal static List<string> ParseTags(string? text) => NormalizeTags(
+        (text ?? "").Split([',', '\uFF0C', ';', '\uFF1B', '\r', '\n'], StringSplitOptions.RemoveEmptyEntries));
 
     internal bool ToggleFavorite(string path)
     {
@@ -163,9 +222,11 @@ internal sealed class ExplorerQuickFindDataStore
     {
         var previous = _state.Usage.FirstOrDefault(entry => PathsEqual(entry.Path, source));
         var wasFavorite = _state.Favorites.Any(path => PathsEqual(path, source));
+        var tags = _state.Tags.FirstOrDefault(entry => PathsEqual(entry.Path, source))?.Tags.ToList() ?? [];
         _state.Usage.RemoveAll(entry => PathsEqual(entry.Path, source));
         _state.Usage.RemoveAll(entry => PathsEqual(entry.Path, destination));
         _state.Favorites.RemoveAll(path => PathsEqual(path, source));
+        _state.Tags.RemoveAll(entry => PathsEqual(entry.Path, source) || PathsEqual(entry.Path, destination));
 
         _state.Usage.Add(new ExplorerQuickFindUsageEntry(
             destination,
@@ -173,6 +234,8 @@ internal sealed class ExplorerQuickFindDataStore
             DateTime.UtcNow.Ticks));
         if (wasFavorite && !_state.Favorites.Any(path => PathsEqual(path, destination)))
             _state.Favorites.Add(destination);
+        if (tags.Count > 0)
+            _state.Tags.Add(new ExplorerQuickFindTagEntry(destination, tags));
         TrimUsageLocked();
     }
 
@@ -202,8 +265,28 @@ internal sealed class ExplorerQuickFindDataStore
                 .OrderByDescending(entry => entry.LastUsedUtcTicks)
                 .Take(MaxUsageEntries)
                 .ToList();
+            _state.Tags = (_state.Tags ?? [])
+                .Where(entry => entry != null)
+                .Select(entry => new ExplorerQuickFindTagEntry(
+                    NormalizePath(entry.Path),
+                    NormalizeTags(entry.Tags ?? [])))
+                .Where(entry => entry.Path.Length > 0 && entry.Tags.Count > 0)
+                .GroupBy(entry => entry.Path, StringComparer.OrdinalIgnoreCase)
+                .Select(group => new ExplorerQuickFindTagEntry(
+                    group.Key,
+                    NormalizeTags(group.SelectMany(entry => entry.Tags))))
+                .ToList();
+            _state.Version = 2;
         }
     }
+
+    private static List<string> NormalizeTags(IEnumerable<string> tags) => tags
+        .Select(tag => (tag ?? "").Trim())
+        .Where(tag => tag.Length > 0)
+        .Select(tag => tag.Length > 40 ? tag[..40] : tag)
+        .Distinct(StringComparer.OrdinalIgnoreCase)
+        .Take(24)
+        .ToList();
 
     private void SaveLocked() =>
         AtomicFile.WriteAllText(_path, JsonSerializer.Serialize(_state, Options));

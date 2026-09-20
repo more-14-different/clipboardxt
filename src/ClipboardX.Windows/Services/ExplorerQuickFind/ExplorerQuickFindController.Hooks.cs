@@ -82,7 +82,8 @@ public sealed partial class ExplorerQuickFindController : IDisposable
         var altNow = IsModifierDown(Win32.MOD_ALT);
         var shiftNow = IsModifierDown(Win32.MOD_SHIFT);
         var windowsNow = IsModifierDown(Win32.MOD_WIN);
-        if (kb.vkCode == 0x71 // F2
+        if (!_sessionActive
+            && kb.vkCode == 0x71 // F2
             && !controlNow
             && !altNow
             && !shiftNow
@@ -253,6 +254,9 @@ public sealed partial class ExplorerQuickFindController : IDisposable
         var shift = IsModifierDown(Win32.MOD_SHIFT);
         var win = IsModifierDown(Win32.MOD_WIN);
 
+        if (_window?.IsFileTagEditorOpen == true)
+            return HandleFileTagEditorKeyInHook(kb, ctrl, alt, shift, win);
+
         var panelCommand = ExplorerQuickFindPanelKeyCommandResolver.Resolve(
             kb.vkCode,
             ctrl,
@@ -263,6 +267,11 @@ public sealed partial class ExplorerQuickFindController : IDisposable
         {
             _dispatcher.BeginInvoke(() => _window?.ToggleDetailsPopup());
             return SuppressPhysicalKeyDown(kb.vkCode);
+        }
+        if (panelCommand == ExplorerQuickFindPanelKeyCommandResolver.CommandKind.EditFileTags)
+        {
+            _dispatcher.BeginInvoke(() => _window?.OpenFileTagEditor());
+            return SuppressPhysicalKeyDown(kb.vkCode, forwardKeyUpToNextHook: true);
         }
         if (panelCommand == ExplorerQuickFindPanelKeyCommandResolver.CommandKind.CopySelectedItemsToClipboard)
         {
@@ -339,7 +348,7 @@ public sealed partial class ExplorerQuickFindController : IDisposable
             return SuppressPhysicalKeyDown(kb.vkCode, forwardKeyUpToNextHook: true);
         }
 
-        if (!ctrl && alt && !win && kb.vkCode is >= 0x31 and <= 0x33)
+        if (!ctrl && alt && !win && kb.vkCode is >= 0x31 and <= 0x34)
         {
             var mode = (int)(kb.vkCode - 0x31);
             _dispatcher.BeginInvoke(() => SetFilterModeFromKeyboard(mode));
@@ -492,6 +501,76 @@ public sealed partial class ExplorerQuickFindController : IDisposable
             return SuppressPhysicalKeyDown(kb.vkCode, forwardKeyUpToNextHook: true);
         }
 
+        return SuppressPhysicalKeyDown(kb.vkCode, forwardKeyUpToNextHook: true);
+    }
+
+    private IntPtr HandleFileTagEditorKeyInHook(
+        Win32.KBDLLHOOKSTRUCT kb,
+        bool ctrl,
+        bool alt,
+        bool shift,
+        bool win)
+    {
+        if (kb.vkCode == Win32.VK_ESCAPE)
+        {
+            _dispatcher.BeginInvoke(() => _window?.CancelFileTagEdit());
+            return SuppressPhysicalKeyDown(kb.vkCode, forwardKeyUpToNextHook: true);
+        }
+        if (kb.vkCode == Win32.VK_RETURN)
+        {
+            _dispatcher.BeginInvoke(() => _window?.CommitFileTagEdit());
+            return SuppressPhysicalKeyDown(kb.vkCode, forwardKeyUpToNextHook: true);
+        }
+        if (kb.vkCode == Win32.VK_TAB)
+            return SuppressPhysicalKeyDown(kb.vkCode, forwardKeyUpToNextHook: true);
+
+        if (!ctrl && !alt && !win && shift && kb.vkCode == Win32.VK_INSERT)
+        {
+            _dispatcher.BeginInvoke(() => _window?.PasteIntoFileTagEditor());
+            return SuppressPhysicalKeyDown(kb.vkCode, forwardKeyUpToNextHook: true);
+        }
+
+        if (ctrl && !alt && !win)
+        {
+            var command = SearchEditKeyCommandResolver.Resolve(kb.vkCode, shift);
+            if (command.IsHandled)
+                _dispatcher.BeginInvoke(() => _window?.HandleFileTagEditorCommand(command));
+            return SuppressPhysicalKeyDown(kb.vkCode, forwardKeyUpToNextHook: true);
+        }
+
+        if (ctrl || alt || win)
+            return SuppressPhysicalKeyDown(kb.vkCode, forwardKeyUpToNextHook: true);
+
+        switch (kb.vkCode)
+        {
+            case Win32.VK_BACK:
+                _dispatcher.BeginInvoke(() => _window?.DeleteFileTagEditorBackward(byUnit: false));
+                return SuppressPhysicalKeyDown(kb.vkCode, forwardKeyUpToNextHook: true);
+            case Win32.VK_DELETE:
+                _dispatcher.BeginInvoke(() => _window?.DeleteFileTagEditorForward(byUnit: false));
+                return SuppressPhysicalKeyDown(kb.vkCode, forwardKeyUpToNextHook: true);
+            case Win32.VK_LEFT:
+                _dispatcher.BeginInvoke(() => _window?.MoveFileTagEditorCaretLeft(byUnit: false, shift));
+                return SuppressPhysicalKeyDown(kb.vkCode, forwardKeyUpToNextHook: true);
+            case Win32.VK_RIGHT:
+                _dispatcher.BeginInvoke(() => _window?.MoveFileTagEditorCaretRight(byUnit: false, shift));
+                return SuppressPhysicalKeyDown(kb.vkCode, forwardKeyUpToNextHook: true);
+            case Win32.VK_HOME:
+                _dispatcher.BeginInvoke(() => _window?.MoveFileTagEditorCaret(0, shift));
+                return SuppressPhysicalKeyDown(kb.vkCode, forwardKeyUpToNextHook: true);
+            case Win32.VK_END:
+                _dispatcher.BeginInvoke(() => _window?.MoveFileTagEditorCaret(int.MaxValue, shift));
+                return SuppressPhysicalKeyDown(kb.vkCode, forwardKeyUpToNextHook: true);
+            case Win32.VK_UP:
+            case Win32.VK_DOWN:
+            case Win32.VK_PRIOR:
+            case Win32.VK_NEXT:
+                return SuppressPhysicalKeyDown(kb.vkCode, forwardKeyUpToNextHook: true);
+        }
+
+        CaptureKeyState(ctrl, alt, shift, win, out var keyState);
+        if (TryGetChar(kb.vkCode, kb.scanCode, keyState, out var ch) && ch >= ' ')
+            _dispatcher.BeginInvoke(() => _window?.InsertFileTagEditorChar(ch));
         return SuppressPhysicalKeyDown(kb.vkCode, forwardKeyUpToNextHook: true);
     }
 

@@ -63,6 +63,8 @@ public sealed class QuickFindResultItem : INotifyPropertyChanged
     }
     public bool IsFavorite { get; private set; }
     public bool IsRecent { get; private set; }
+    public string[] FileTags { get; private set; } = [];
+    public bool HasFileTags => FileTags.Length > 0;
     public int UseCount { get; private set; }
     public long LastUsedUtcTicks { get; private set; }
     public bool PathMatchesQuery { get; private set; } = true;
@@ -93,6 +95,8 @@ public sealed class QuickFindResultItem : INotifyPropertyChanged
         get
         {
             var chips = new List<SearchMetadataChip>();
+            foreach (var tag in FileTags)
+                chips.Add(new SearchMetadataChip(tag, TagMatchesQuery(tag)));
             if (IsRecent)
                 chips.Add(SearchMetadataChip.CreateRecent(UseCount));
             if (IsDirectChild && !IsGlobalMatch)
@@ -105,17 +109,20 @@ public sealed class QuickFindResultItem : INotifyPropertyChanged
 
     /// <summary>来自第二次「全盘」关键词检索的补充项（与 <see cref="FromScopedAndGlobalLists"/> 配套）。</summary>
     public bool IsGlobalMatch { get; init; }
+    private SearchQuerySpec _searchSpec = SearchQuerySpec.Parse("");
 
     internal void ApplyMetadata(ExplorerQuickFindDataSnapshot snapshot)
     {
         IsFavorite = snapshot.IsFavorite(FullPath);
         IsRecent = snapshot.IsRecent(FullPath);
+        FileTags = snapshot.Tags(FullPath).ToArray();
         UseCount = snapshot.UseCount(FullPath);
         LastUsedUtcTicks = snapshot.LastUsedUtcTicks(FullPath);
     }
 
     internal void ApplyPathMatch(SearchQuerySpec spec, string searchablePath)
     {
+        _searchSpec = spec;
         PathMatchesQuery = spec.IsEmpty
             || spec.MatchesText(searchablePath)
             || spec.MatchesText(FullPath);
@@ -125,6 +132,20 @@ public sealed class QuickFindResultItem : INotifyPropertyChanged
             && HasLocationLabel
             && spec.MatchesText(LocationLabel);
         LocationHighlightQuery = LocationMatchesQuery ? spec.Raw.Trim() : null;
+    }
+
+    private bool TagMatchesQuery(string tag)
+    {
+        if (_searchSpec.IsEmpty) return false;
+        if (_searchSpec.MatchesTextOrPinyin(
+            tag,
+            (_, token) => tag.Contains(token, StringComparison.OrdinalIgnoreCase)
+                || PinyinSearchIndex.MatchesToken(tag, token, ClipboardEntry.PinyinFilterMode)))
+            return true;
+
+        return _searchSpec.BroadTokens.Any(token =>
+            tag.Contains(token, StringComparison.OrdinalIgnoreCase)
+            || PinyinSearchIndex.MatchesToken(tag, token, ClipboardEntry.PinyinFilterMode));
     }
 
     /// <summary>

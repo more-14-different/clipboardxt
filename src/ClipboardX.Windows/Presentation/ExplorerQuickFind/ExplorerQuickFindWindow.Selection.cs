@@ -255,6 +255,13 @@ public partial class ExplorerQuickFindWindow
         var recentCount = recentItems.Count;
         var removeRecentLabel = UiLanguage.FormatBatch("移除常用记录", recentCount);
         var isBatchRecent = recentCount > 1;
+        var selectedFiles = selectedItems.Where(item => !item.IsDirectory).ToList();
+        var taggedFileCount = selectedFiles.Count(item => item.HasFileTags);
+        var canEditFileTags = selectedFiles.Count == 1 && selectedItems.Count == 1;
+        var editFileTagsLabel = canEditFileTags && selectedFiles[0].HasFileTags
+            ? "修改文件标签…"
+            : "添加文件标签…";
+        var removeFileTagsLabel = UiLanguage.FormatBatch("移除文件标签", taggedFileCount);
 
         var helixLabel = UiLanguage.FormatBatch(pathItemPresentation.OpenWithHelix, selectedCount);
         var zedLabel = UiLanguage.FormatBatch(pathItemPresentation.OpenWithZed, selectedCount);
@@ -540,6 +547,24 @@ public partial class ExplorerQuickFindWindow
                 isEnabled: hasSelection,
                 isBatch: isBatchFav,
                 action: ExecuteToggleFavorite),
+            new(
+                id: "edit_file_tags",
+                text: editFileTagsLabel,
+                gesture: "F2",
+                group: 2,
+                iconKind: CommandIconKind.Edit,
+                isVisible: selectedFiles.Count > 0,
+                isEnabled: canEditFileTags,
+                action: OpenFileTagEditor),
+            new(
+                id: "remove_file_tags",
+                text: removeFileTagsLabel,
+                group: 2,
+                iconKind: CommandIconKind.Delete,
+                isVisible: selectedFiles.Count > 0,
+                isEnabled: taggedFileCount > 0,
+                isBatch: taggedFileCount > 1,
+                action: ExecuteRemoveFileTags),
             new(
                 id: "remove_recent",
                 text: removeRecentLabel,

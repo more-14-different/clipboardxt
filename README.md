@@ -22,7 +22,7 @@ Jump an Open/Save dialog to a folder collected from File Explorer, recent locati
 
 ### File Explorer Quick Find
 
-Start typing in File Explorer to search the current folder and its subfolders through [Everything](https://www.voidtools.com/). The panel filters results as you type and locates the selected file or folder directly in Explorer. Configurable `Ctrl+Alt+L` uses the single folder selected in Ctrl+G, File Explorer, Desktop, or Everything; without one, it detects the current Explorer/Desktop folder in place and only falls back to Desktop when no folder context exists.
+Start typing in File Explorer to search the current folder and its subfolders through [Everything](https://www.voidtools.com/). The panel filters results as you type and locates the selected file or folder directly in Explorer. Press `F2` on a file to edit searchable ClipboardX tags (comma-separated); tags appear as chips and in the Tagged scope without changing file-system metadata. Configurable `Ctrl+Alt+L` uses the single folder selected in Ctrl+G, File Explorer, Desktop, or Everything; without one, it detects the current Explorer/Desktop folder in place and only falls back to Desktop when no folder context exists.
 
 ### Radical departures from upstream
 
@@ -54,7 +54,7 @@ ClipboardXt 围绕三个键盘优先的面板构建；三个面板均支持中�
 
 ### 资源管理器 Quick Find 面板
 
-在资源管理器中直接键入，通过 [Everything](https://www.voidtools.com/) 检索当前文件夹及其子目录。结果随输入即时过滤，确认后直接定位；也可多选文件与文件夹，通过右键菜单或可配置快捷键统一「复制到 / 移动到」。`Ctrl+Alt+L` 会优先使用 Ctrl+G、资源管理器、桌面或 Everything 中恰好单选的文件夹；没有唯一文件夹选区时就地探测当前 Explorer/桌面目录，只有不存在目录上下文时才回退桌面。
+在资源管理器中直接键入，通过 [Everything](https://www.voidtools.com/) 检索当前文件夹及其子目录。结果随输入即时过滤，确认后直接定位；也可多选文件与文件夹，通过右键菜单或可配置快捷键统一「复制到 / 移动到」。选中文件按 `F2` 可编辑 ClipboardX 文件标签（逗号分隔多个标签），标签会显示为 chip、参与搜索，并可从「标签」范围页集中查看；该功能不修改磁盘文件元数据。`Ctrl+Alt+L` 会优先使用 Ctrl+G、资源管理器、桌面或 Everything 中恰好单选的文件夹；没有唯一文件夹选区时就地探测当前 Explorer/桌面目录，只有不存在目录上下文时才回退桌面。
 
 ### 与 upstream 的激进分歧
 
