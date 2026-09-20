@@ -28,6 +28,7 @@ public partial class ExplorerQuickFindWindow : FloatingOverlayWindowBase
     private AppSettings? _settings;
     private readonly SearchEditorState _searchEditor;
     private readonly SearchEditorState _fileTagEditor = new();
+    private IReadOnlyList<string> _availableFileTags = [];
     private string _fileTagEditPath = "";
     private volatile bool _isFileTagEditorOpen;
     private readonly SelectionCursorController _selectionCursor = new();
@@ -55,6 +56,7 @@ public partial class ExplorerQuickFindWindow : FloatingOverlayWindowBase
         FileTagEditBox.AttachEditor(_fileTagEditor);
         FileTagEditBox.AlwaysVisible = true;
         FileTagEditBox.ClearResultCount();
+        FileTagEditBox.SearchTextChanged += (_, _) => RefreshFileTagSuggestions();
         UpdatePrimaryHints(null);
         Loaded += (_, _) => CacheBrushes();
         IsVisibleChanged += (_, e) =>

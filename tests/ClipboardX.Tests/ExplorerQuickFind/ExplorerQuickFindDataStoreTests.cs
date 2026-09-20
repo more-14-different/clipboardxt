@@ -67,6 +67,10 @@ public sealed class ExplorerQuickFindDataStoreTests
 
             var snapshot = new ExplorerQuickFindDataStore(stateFile).Snapshot();
             Assert.Equal(["客户", "待审核", "2026"], snapshot.Tags(path));
+            Assert.Equal(3, snapshot.AllTags.Count);
+            Assert.Contains("客户", snapshot.AllTags);
+            Assert.Contains("待审核", snapshot.AllTags);
+            Assert.Contains("2026", snapshot.AllTags);
             Assert.Contains(path, snapshot.CandidatePaths, StringComparer.OrdinalIgnoreCase);
 
             Assert.True(store.RemoveTags([path]));

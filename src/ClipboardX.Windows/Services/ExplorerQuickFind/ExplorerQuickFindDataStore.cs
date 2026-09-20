@@ -48,6 +48,11 @@ internal sealed class ExplorerQuickFindDataSnapshot
     internal IReadOnlyList<string> Tags(string path) =>
         _tags.TryGetValue(path, out var value) ? value : [];
     internal bool HasTags(string path) => _tags.ContainsKey(path);
+    internal IReadOnlyList<string> AllTags => _tags.Values
+        .SelectMany(tags => tags)
+        .Distinct(StringComparer.OrdinalIgnoreCase)
+        .OrderBy(tag => tag, StringComparer.CurrentCultureIgnoreCase)
+        .ToArray();
 
     internal IReadOnlyList<string> CandidatePaths => _favorites
         .Concat(_usage.Values

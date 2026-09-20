@@ -327,12 +327,14 @@ public sealed partial class ExplorerQuickFindController : IDisposable
         if (_window != null)
         {
             _window.ApplySettings(_settings);
+            _window.SetAvailableFileTags(_itemData.Snapshot().AllTags);
             if (!_window.IsVisible)
                 _window.Show();
             return;
         }
         _window = new ExplorerQuickFindWindow(_searchEditor);
         _window.ApplySettings(_settings);
+        _window.SetAvailableFileTags(_itemData.Snapshot().AllTags);
         _window.SetFilterMode((int)_itemFilter);
         _window.UserClosed += OnWindowClosed;
         _window.PathPasteRequested += OnPathPasteRequested;
@@ -667,13 +669,19 @@ public sealed partial class ExplorerQuickFindController : IDisposable
     {
         if (string.IsNullOrWhiteSpace(path) || Directory.Exists(path)) return;
         if (_itemData.SetTags(path, ExplorerQuickFindDataStore.ParseTags(text)))
+        {
+            _window?.SetAvailableFileTags(_itemData.Snapshot().AllTags);
             ScheduleQuery();
+        }
     }
 
     private void OnFileTagsRemoveRequested(IReadOnlyList<string> paths)
     {
         if (paths.Count > 0 && _itemData.RemoveTags(paths))
+        {
+            _window?.SetAvailableFileTags(_itemData.Snapshot().AllTags);
             ScheduleQuery();
+        }
     }
 
     private void OnFileTransferRequested(

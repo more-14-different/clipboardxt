@@ -62,7 +62,7 @@ public partial class PopupWindow
         }
         if (kb.vkCode == Win32.VK_RETURN)
         {
-            Dispatcher.BeginInvoke(CommitPhraseEdit);
+            Dispatcher.BeginInvoke(() => AcceptPhraseSuggestionOrCommit(commitWhenUnselected: true));
             result = (IntPtr)1;
             return true;
         }
@@ -124,6 +124,7 @@ public partial class PopupWindow
 
         if (kb.vkCode == 0x09)
         {
+            Dispatcher.BeginInvoke(() => AcceptPhraseSuggestionOrCommit(commitWhenUnselected: false));
             result = (IntPtr)1;
             return true;
         }
@@ -158,7 +159,13 @@ public partial class PopupWindow
                 result = (IntPtr)1;
                 return true;
             case Win32.VK_UP:
+                Dispatcher.BeginInvoke(() => MovePhraseSuggestion(-1));
+                result = (IntPtr)1;
+                return true;
             case Win32.VK_DOWN:
+                Dispatcher.BeginInvoke(() => MovePhraseSuggestion(1));
+                result = (IntPtr)1;
+                return true;
             case Win32.VK_PRIOR:
             case Win32.VK_NEXT:
                 result = (IntPtr)1;

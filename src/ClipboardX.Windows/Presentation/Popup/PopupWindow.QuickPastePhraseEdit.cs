@@ -39,8 +39,8 @@ public partial class PopupWindow
         PhrasePreview.Text = preview;
         var phrase = source.ShortcutPhrase ?? "";
         _phraseEditor.Restore(phrase, phrase.Length, -1);
-        RefreshPhraseEditDisplay();
         PhraseEditPopup.IsOpen = true;
+        RefreshPhraseEditDisplay();
     }
 
     private void CommitPhraseEdit()
@@ -99,8 +99,75 @@ public partial class PopupWindow
     {
         EndPhraseMouseSelection();
         PhraseEditPopup.IsOpen = false;
+        PhraseSuggestionList.ItemsSource = null;
+        PhraseSuggestionBorder.Visibility = Visibility.Collapsed;
         _phraseEditEntry = null;
         _phraseEditor.Reset();
+    }
+
+    private IReadOnlyList<string> AvailableShortcutPhrases() => _allItems
+        .Select(item => item.ShortcutPhrase)
+        .Concat(_quickPastes.Select(item => item.Phrase))
+        .Where(phrase => !string.IsNullOrWhiteSpace(phrase))
+        .Select(phrase => phrase!.Trim())
+        .Distinct(StringComparer.OrdinalIgnoreCase)
+        .ToArray();
+
+    private void RefreshPhraseSuggestions()
+    {
+        if (!_isPhraseEditPopupOpen && !PhraseEditPopup.IsOpen)
+        {
+            PhraseSuggestionBorder.Visibility = Visibility.Collapsed;
+            return;
+        }
+
+        var matches = TagSuggestionMatcher.Match(
+            AvailableShortcutPhrases(),
+            _phraseEditor.Text,
+            _phraseEditor.CaretIndex);
+        PhraseSuggestionList.ItemsSource = matches;
+        PhraseSuggestionList.SelectedIndex = -1;
+        PhraseSuggestionBorder.Visibility = matches.Count > 0
+            ? Visibility.Visible
+            : Visibility.Collapsed;
+    }
+
+    private void MovePhraseSuggestion(int delta)
+    {
+        if (PhraseSuggestionBorder.Visibility != Visibility.Visible
+            || PhraseSuggestionList.Items.Count == 0) return;
+        var count = PhraseSuggestionList.Items.Count;
+        var current = PhraseSuggestionList.SelectedIndex;
+        PhraseSuggestionList.SelectedIndex = current < 0
+            ? (delta < 0 ? count - 1 : 0)
+            : (current + delta + count) % count;
+        PhraseSuggestionList.ScrollIntoView(PhraseSuggestionList.SelectedItem);
+    }
+
+    private void AcceptPhraseSuggestionOrCommit(bool commitWhenUnselected)
+    {
+        if (PhraseSuggestionList.SelectedItem is string selected)
+        {
+            ApplyPhraseSuggestion(selected);
+            return;
+        }
+        if (!commitWhenUnselected && PhraseSuggestionList.Items.Count > 0)
+        {
+            ApplyPhraseSuggestion((string)PhraseSuggestionList.Items[0]);
+            return;
+        }
+        if (commitWhenUnselected)
+            CommitPhraseEdit();
+    }
+
+    private void ApplyPhraseSuggestion(string suggestion)
+    {
+        var replacement = TagSuggestionMatcher.Apply(
+            _phraseEditor.Text,
+            _phraseEditor.CaretIndex,
+            suggestion);
+        _phraseEditor.Restore(replacement.Text, replacement.CaretIndex, -1);
+        RefreshPhraseEditDisplay();
     }
 
     private void SaveQuickPastes()
@@ -115,5 +182,12 @@ public partial class PopupWindow
     private void PhraseCancel_Click(object sender, MouseButtonEventArgs e)
     {
         ResetPhraseEditState();
+    }
+
+    private void PhraseSuggestion_Click(object sender, MouseButtonEventArgs e)
+    {
+        if (PhraseSuggestionList.SelectedItem is not string selected) return;
+        e.Handled = true;
+        ApplyPhraseSuggestion(selected);
     }
 }

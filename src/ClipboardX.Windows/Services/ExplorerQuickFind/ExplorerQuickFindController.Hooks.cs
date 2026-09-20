@@ -518,11 +518,14 @@ public sealed partial class ExplorerQuickFindController : IDisposable
         }
         if (kb.vkCode == Win32.VK_RETURN)
         {
-            _dispatcher.BeginInvoke(() => _window?.CommitFileTagEdit());
+            _dispatcher.BeginInvoke(() => _window?.AcceptFileTagSuggestionOrCommit(commitWhenUnselected: true));
             return SuppressPhysicalKeyDown(kb.vkCode, forwardKeyUpToNextHook: true);
         }
         if (kb.vkCode == Win32.VK_TAB)
+        {
+            _dispatcher.BeginInvoke(() => _window?.AcceptFileTagSuggestionOrCommit(commitWhenUnselected: false));
             return SuppressPhysicalKeyDown(kb.vkCode, forwardKeyUpToNextHook: true);
+        }
 
         if (!ctrl && !alt && !win && shift && kb.vkCode == Win32.VK_INSERT)
         {
@@ -562,7 +565,11 @@ public sealed partial class ExplorerQuickFindController : IDisposable
                 _dispatcher.BeginInvoke(() => _window?.MoveFileTagEditorCaret(int.MaxValue, shift));
                 return SuppressPhysicalKeyDown(kb.vkCode, forwardKeyUpToNextHook: true);
             case Win32.VK_UP:
+                _dispatcher.BeginInvoke(() => _window?.MoveFileTagSuggestion(-1));
+                return SuppressPhysicalKeyDown(kb.vkCode, forwardKeyUpToNextHook: true);
             case Win32.VK_DOWN:
+                _dispatcher.BeginInvoke(() => _window?.MoveFileTagSuggestion(1));
+                return SuppressPhysicalKeyDown(kb.vkCode, forwardKeyUpToNextHook: true);
             case Win32.VK_PRIOR:
             case Win32.VK_NEXT:
                 return SuppressPhysicalKeyDown(kb.vkCode, forwardKeyUpToNextHook: true);

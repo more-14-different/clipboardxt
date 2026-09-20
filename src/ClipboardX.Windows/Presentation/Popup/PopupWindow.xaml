@@ -726,6 +726,23 @@
                                PreviewMouseMove="PhraseEditDisplay_PreviewMouseMove"
                                LostMouseCapture="PhraseEditDisplay_LostMouseCapture"/>
                 </Border>
+                <Border x:Name="PhraseSuggestionBorder" Margin="0,4,0,0" Padding="2"
+                        MaxHeight="150" CornerRadius="7"
+                        Background="{DynamicResource SurfaceBrush}"
+                        BorderBrush="{DynamicResource ThemeBorder}" BorderThickness="1"
+                        Visibility="Collapsed">
+                    <ListBox x:Name="PhraseSuggestionList" Background="Transparent" BorderThickness="0"
+                             Focusable="False" SelectionMode="Single"
+                             ItemContainerStyle="{StaticResource PanelListBoxItemStyle}"
+                             PreviewMouseLeftButtonUp="PhraseSuggestion_Click">
+                        <ListBox.ItemTemplate>
+                            <DataTemplate>
+                                <TextBlock Text="{Binding}" FontSize="12"
+                                           Foreground="{DynamicResource PrimaryText}"/>
+                            </DataTemplate>
+                        </ListBox.ItemTemplate>
+                    </ListBox>
+                </Border>
                 <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,14,0,0">
                     <Border Padding="10,6" CornerRadius="6" Cursor="Hand" Margin="0,0,8,0"
                             Background="{DynamicResource SurfaceBrush}"

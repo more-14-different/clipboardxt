@@ -346,6 +346,23 @@
                                FontSize="10" TextWrapping="Wrap"
                                Foreground="{DynamicResource MutedText}" Margin="0,0,0,2"/>
                     <local:PanelSearchBox x:Name="FileTagEditBox" AlwaysVisible="True"/>
+                    <Border x:Name="FileTagSuggestionBorder" Margin="0,4,0,0" Padding="2"
+                            MaxHeight="150" CornerRadius="7"
+                            Background="{DynamicResource SurfaceBrush}"
+                            BorderBrush="{DynamicResource ThemeBorder}" BorderThickness="1"
+                            Visibility="Collapsed">
+                        <ListBox x:Name="FileTagSuggestionList" Background="Transparent" BorderThickness="0"
+                                 Focusable="False" SelectionMode="Single"
+                                 ItemContainerStyle="{StaticResource PanelListBoxItemStyle}"
+                                 PreviewMouseLeftButtonUp="FileTagSuggestion_Click">
+                            <ListBox.ItemTemplate>
+                                <DataTemplate>
+                                    <TextBlock Text="{Binding}" FontSize="12"
+                                               Foreground="{DynamicResource PrimaryText}"/>
+                                </DataTemplate>
+                            </ListBox.ItemTemplate>
+                        </ListBox>
+                    </Border>
                     <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,10,0,0">
                         <Border Padding="10,6" CornerRadius="6" Cursor="Hand" Margin="0,0,8,0"
                                 MouseLeftButtonUp="FileTagCancel_Click">

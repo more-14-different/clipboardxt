@@ -4,6 +4,7 @@ using System.IO;
 using System.Linq;
 using System.Windows;
 using System.Windows.Controls;
+using System.Windows.Input;
 using ClipboardManager.Models;
 using ClipboardManager.Services;
 using Media = System.Windows.Media;
@@ -721,6 +722,12 @@ public partial class FileDialogJumpPickerWindow
 
     private string? PromptSimpleText(string title, string initial)
     {
+        var keywordCandidates = _settings.FolderFavorites
+            .Select(favorite => favorite.Phrase)
+            .Where(phrase => !string.IsNullOrWhiteSpace(phrase))
+            .Select(phrase => phrase.Trim())
+            .Distinct(StringComparer.OrdinalIgnoreCase)
+            .ToArray();
         var dlg = new Window
         {
             Title = title,
@@ -742,6 +749,86 @@ public partial class FileDialogJumpPickerWindow
             Foreground = TryFindResource("PrimaryText") as Media.Brush,
             BorderBrush = TryFindResource("ThemeBorder") as Media.Brush,
             CaretBrush = TryFindResource("PrimaryText") as Media.Brush,
+        };
+        var suggestions = new System.Windows.Controls.ListBox
+        {
+            MaxHeight = 150,
+            Margin = new Thickness(14, 0, 14, 8),
+            Padding = new Thickness(2),
+            Background = TryFindResource("SurfaceBrush") as Media.Brush,
+            Foreground = TryFindResource("PrimaryText") as Media.Brush,
+            BorderBrush = TryFindResource("ThemeBorder") as Media.Brush,
+            BorderThickness = new Thickness(1),
+            Visibility = Visibility.Collapsed,
+            Focusable = false
+        };
+        System.Windows.Controls.ScrollViewer.SetVerticalScrollBarVisibility(
+            suggestions,
+            System.Windows.Controls.ScrollBarVisibility.Auto);
+
+        void RefreshSuggestions()
+        {
+            var matches = TagSuggestionMatcher.Match(
+                keywordCandidates,
+                tb.Text,
+                tb.CaretIndex);
+            suggestions.ItemsSource = matches;
+            suggestions.SelectedIndex = -1;
+            suggestions.Visibility = matches.Count > 0
+                ? Visibility.Visible
+                : Visibility.Collapsed;
+        }
+
+        void ApplySuggestion(string suggestion)
+        {
+            var replacement = TagSuggestionMatcher.Apply(tb.Text, tb.CaretIndex, suggestion);
+            tb.Text = replacement.Text;
+            tb.CaretIndex = replacement.CaretIndex;
+            tb.Focus();
+            RefreshSuggestions();
+        }
+
+        void MoveSuggestion(int delta)
+        {
+            if (suggestions.Items.Count == 0) return;
+            var count = suggestions.Items.Count;
+            var current = suggestions.SelectedIndex;
+            suggestions.SelectedIndex = current < 0
+                ? (delta < 0 ? count - 1 : 0)
+                : (current + delta + count) % count;
+            suggestions.ScrollIntoView(suggestions.SelectedItem);
+        }
+
+        tb.TextChanged += (_, _) => RefreshSuggestions();
+        tb.SelectionChanged += (_, _) => RefreshSuggestions();
+        tb.PreviewKeyDown += (_, e) =>
+        {
+            if (e.Key == Key.Down)
+            {
+                MoveSuggestion(1);
+                e.Handled = true;
+            }
+            else if (e.Key == Key.Up)
+            {
+                MoveSuggestion(-1);
+                e.Handled = true;
+            }
+            else if (e.Key == Key.Tab && suggestions.Items.Count > 0)
+            {
+                ApplySuggestion((string)(suggestions.SelectedItem ?? suggestions.Items[0]));
+                e.Handled = true;
+            }
+            else if (e.Key == Key.Enter && suggestions.SelectedItem is string selected)
+            {
+                ApplySuggestion(selected);
+                e.Handled = true;
+            }
+        };
+        suggestions.PreviewMouseLeftButtonUp += (_, e) =>
+        {
+            if (suggestions.SelectedItem is not string selected) return;
+            ApplySuggestion(selected);
+            e.Handled = true;
         };
         string? result = null;
         var ok = new System.Windows.Controls.Button { Content = "确定", Width = 88, Margin = new Thickness(0, 0, 8, 0), IsDefault = true };
@@ -765,8 +852,15 @@ public partial class FileDialogJumpPickerWindow
             Foreground = TryFindResource("PrimaryText") as Media.Brush,
         });
         sp.Children.Add(tb);
+        sp.Children.Add(suggestions);
         sp.Children.Add(btnRow);
         dlg.Content = sp;
+        dlg.Loaded += (_, _) =>
+        {
+            tb.Focus();
+            tb.CaretIndex = tb.Text.Length;
+            RefreshSuggestions();
+        };
         _suppressJumpHook = true;
         _suppressDismissForSubDialog = true;
         try

@@ -25,6 +25,7 @@ public partial class PopupWindow
         {
             PhraseEditDisplay.Foreground = primary;
         }
+        RefreshPhraseSuggestions();
     }
 
     private void InsertPhraseEditChar(char ch)
