@@ -52,7 +52,7 @@ public partial class PopupWindow
     public void ApplySettings(AppSettings settings)
     {
         var searchColdArchivesChanged = _searchColdArchives != settings.SearchColdArchives;
-        var clearOperationState = !settings.RememberPanelOperationState;
+        var clearOperationState = !settings.RememberClipboardPanelOperationState;
         _appSettings = settings;
         _maxItems = settings.MaxItems;
         _searchColdArchives = settings.SearchColdArchives;

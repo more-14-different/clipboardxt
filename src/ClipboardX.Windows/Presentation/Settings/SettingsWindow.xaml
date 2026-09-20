@@ -192,26 +192,62 @@
                     <StackPanel Margin="16,10,16,12">
                         <TextBlock Text="面板交互" FontSize="18" FontWeight="SemiBold"
                                    Foreground="{DynamicResource PrimaryText}" Margin="0,0,0,14" />
+                        <TextBlock Text="重新打开面板时保留搜索状态" Foreground="{DynamicResource PrimaryText}"
+                                   FontSize="14" FontWeight="SemiBold" Margin="0,0,0,10" />
                         <Grid>
                             <Grid.ColumnDefinitions>
                                 <ColumnDefinition Width="*" />
                                 <ColumnDefinition Width="140" />
                             </Grid.ColumnDefinitions>
-                            <TextBlock Text="记住操作状态" Foreground="{DynamicResource PrimaryText}"
+                            <TextBlock Text="剪贴板面板" Foreground="{DynamicResource PrimaryText}"
                                        FontSize="14" VerticalAlignment="Center" />
                             <Border Grid.Column="1" HorizontalAlignment="Right" Width="140"
                                     Background="{DynamicResource SurfaceBrush}" CornerRadius="4" Padding="10,7"
                                     BorderThickness="1" BorderBrush="{DynamicResource ThemeBorder}"
-                                    Cursor="Hand" MouseLeftButtonUp="RememberPanelOperationStateCycle_Click"
-                                    ToolTip="关闭并再次打开同一面板时，恢复本次应用会话内的搜索文字、光标和筛选状态">
-                                <TextBlock x:Name="RememberPanelOperationStateText"
+                                    Cursor="Hand" MouseLeftButtonUp="RememberClipboardPanelOperationStateCycle_Click"
+                                    ToolTip="关闭并再次打开剪贴板面板时，是否恢复搜索文字、光标和筛选状态">
+                                <TextBlock x:Name="RememberClipboardPanelOperationStateText"
+                                           Foreground="{DynamicResource PrimaryText}" FontSize="14"
+                                           HorizontalAlignment="Center" />
+                            </Border>
+                        </Grid>
+                        <Grid Margin="0,8,0,0">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="140" />
+                            </Grid.ColumnDefinitions>
+                            <TextBlock Text="文件跳转面板" Foreground="{DynamicResource PrimaryText}"
+                                       FontSize="14" VerticalAlignment="Center" />
+                            <Border Grid.Column="1" HorizontalAlignment="Right" Width="140"
+                                    Background="{DynamicResource SurfaceBrush}" CornerRadius="4" Padding="10,7"
+                                    BorderThickness="1" BorderBrush="{DynamicResource ThemeBorder}"
+                                    Cursor="Hand" MouseLeftButtonUp="RememberFileJumpPanelOperationStateCycle_Click"
+                                    ToolTip="关闭并再次打开文件跳转面板时，是否恢复搜索文字、光标和筛选状态">
+                                <TextBlock x:Name="RememberFileJumpPanelOperationStateText"
+                                           Foreground="{DynamicResource PrimaryText}" FontSize="14"
+                                           HorizontalAlignment="Center" />
+                            </Border>
+                        </Grid>
+                        <Grid Margin="0,8,0,0">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="140" />
+                            </Grid.ColumnDefinitions>
+                            <TextBlock Text="Explorer Quick Find 面板" Foreground="{DynamicResource PrimaryText}"
+                                       FontSize="14" VerticalAlignment="Center" />
+                            <Border Grid.Column="1" HorizontalAlignment="Right" Width="140"
+                                    Background="{DynamicResource SurfaceBrush}" CornerRadius="4" Padding="10,7"
+                                    BorderThickness="1" BorderBrush="{DynamicResource ThemeBorder}"
+                                    Cursor="Hand" MouseLeftButtonUp="RememberExplorerQuickFindPanelOperationStateCycle_Click"
+                                    ToolTip="关闭并再次打开 Explorer Quick Find 面板时，是否恢复搜索文字、光标和筛选状态">
+                                <TextBlock x:Name="RememberExplorerQuickFindPanelOperationStateText"
                                            Foreground="{DynamicResource PrimaryText}" FontSize="14"
                                            HorizontalAlignment="Center" />
                             </Border>
                         </Grid>
                         <TextBlock Margin="0,10,0,0" TextWrapping="Wrap" FontSize="12"
                                    Foreground="{DynamicResource SecondaryText}"
-                                   Text="适用于剪贴板、文件跳转和资源管理器 Quick Find 面板。查询内容只保留到本次应用退出，不会写入设置文件。" />
+                                   Text="各面板可独立选择。搜索内容最多保留到本次应用退出，不会写入设置文件。" />
                         <Separator Margin="0,18,0,16" Background="{DynamicResource ThemeSeparator}" />
                         <TextBlock Text="界面语言" FontSize="18" FontWeight="SemiBold"
                                    Foreground="{DynamicResource PrimaryText}" Margin="0,0,0,14" />

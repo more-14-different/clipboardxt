@@ -7,6 +7,9 @@ public sealed class AppSettingsCopyTests
     private static readonly string[] DirectEditablePropertyNames =
     [
         nameof(AppSettings.RememberPanelOperationState),
+        nameof(AppSettings.RememberClipboardPanelOperationState),
+        nameof(AppSettings.RememberFileJumpPanelOperationState),
+        nameof(AppSettings.RememberExplorerQuickFindPanelOperationState),
         nameof(AppSettings.MaxItems),
         nameof(AppSettings.SearchColdArchives),
         nameof(AppSettings.HotkeyModifiers),
@@ -185,20 +188,48 @@ public sealed class AppSettingsCopyTests
     }
 
     [Fact]
-    public void ApplyEditableSettingsFrom_DisablingOperationStateClearsSessionQueries()
+    public void LegacyOperationStateSwitch_UpdatesEveryPanelSwitch()
+    {
+        var settings = new AppSettings { RememberPanelOperationState = false };
+
+        Assert.False(settings.RememberClipboardPanelOperationState);
+        Assert.False(settings.RememberFileJumpPanelOperationState);
+        Assert.False(settings.RememberExplorerQuickFindPanelOperationState);
+
+        settings.RememberPanelOperationState = true;
+
+        Assert.True(settings.RememberClipboardPanelOperationState);
+        Assert.True(settings.RememberFileJumpPanelOperationState);
+        Assert.True(settings.RememberExplorerQuickFindPanelOperationState);
+    }
+
+    [Fact]
+    public void ApplyEditableSettingsFrom_DisablingIndividualOperationStatesClearsOnlyTheirSessionQueries()
     {
         var target = new AppSettings { RememberPanelOperationState = true };
         target.PanelOperationStates.ExplorerQuickFindQuery = "remembered";
         target.PanelOperationStates.FileJumpPicker = new PanelSearchOperationState(
             "query", 5, -1, 1, "C:\\remembered");
         var source = target.ShallowCopy();
-        source.RememberPanelOperationState = false;
+        source.RememberFileJumpPanelOperationState = false;
 
         target.ApplyEditableSettingsFrom(source);
 
         Assert.False(target.RememberPanelOperationState);
-        Assert.Equal("", target.PanelOperationStates.ExplorerQuickFindQuery);
+        Assert.True(target.RememberClipboardPanelOperationState);
+        Assert.True(target.RememberExplorerQuickFindPanelOperationState);
+        Assert.Equal("remembered", target.PanelOperationStates.ExplorerQuickFindQuery);
         Assert.Null(target.PanelOperationStates.FileJumpPicker);
+
+        source.RememberFileJumpPanelOperationState = true;
+        source.RememberExplorerQuickFindPanelOperationState = false;
+        target.PanelOperationStates.FileJumpPicker = new PanelSearchOperationState(
+            "query", 5, -1, 1, "C:\\remembered");
+
+        target.ApplyEditableSettingsFrom(source);
+
+        Assert.NotNull(target.PanelOperationStates.FileJumpPicker);
+        Assert.Equal("", target.PanelOperationStates.ExplorerQuickFindQuery);
     }
 
     private static object CreateDistinctValue(Type type, int index, bool sourceValue)

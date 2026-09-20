@@ -5,7 +5,9 @@ public partial class AppSettings
     public AppSettings ShallowCopy() => new()
     {
         UiLanguage = UiLanguage,
-        RememberPanelOperationState = RememberPanelOperationState,
+        RememberClipboardPanelOperationState = RememberClipboardPanelOperationState,
+        RememberFileJumpPanelOperationState = RememberFileJumpPanelOperationState,
+        RememberExplorerQuickFindPanelOperationState = RememberExplorerQuickFindPanelOperationState,
         MaxItems = MaxItems,
         MaxImageItems = MaxImageItems,
         MaxImageSizeBytes = MaxImageSizeBytes,
@@ -123,9 +125,13 @@ public partial class AppSettings
     internal void ApplyEditableSettingsFrom(AppSettings source)
     {
         UiLanguage = ClipboardManager.UiLanguage.Normalize(source.UiLanguage);
-        RememberPanelOperationState = source.RememberPanelOperationState;
-        if (!RememberPanelOperationState)
-            PanelOperationStates.Clear();
+        RememberClipboardPanelOperationState = source.RememberClipboardPanelOperationState;
+        RememberFileJumpPanelOperationState = source.RememberFileJumpPanelOperationState;
+        RememberExplorerQuickFindPanelOperationState = source.RememberExplorerQuickFindPanelOperationState;
+        if (!RememberFileJumpPanelOperationState)
+            PanelOperationStates.ClearFileJumpPicker();
+        if (!RememberExplorerQuickFindPanelOperationState)
+            PanelOperationStates.ClearExplorerQuickFind();
         MaxItems = source.MaxItems;
         MaxImageItems = source.MaxImageItems;
         MaxImageSizeBytes = source.MaxImageSizeBytes;

@@ -8,10 +8,32 @@ namespace ClipboardManager;
 
 public partial class SettingsWindow : Window
 {
-    private void RememberPanelOperationStateCycle_Click(object sender, RoutedEventArgs e)
+    private void RememberClipboardPanelOperationStateCycle_Click(object sender, RoutedEventArgs e)
     {
-        _pendingRememberPanelOperationState = !_pendingRememberPanelOperationState;
-        RememberPanelOperationStateText.Text = _pendingRememberPanelOperationState ? "开启" : "关闭";
+        _pendingRememberClipboardPanelOperationState = !_pendingRememberClipboardPanelOperationState;
+        UpdateRememberPanelOperationStateTexts();
+    }
+
+    private void RememberFileJumpPanelOperationStateCycle_Click(object sender, RoutedEventArgs e)
+    {
+        _pendingRememberFileJumpPanelOperationState = !_pendingRememberFileJumpPanelOperationState;
+        UpdateRememberPanelOperationStateTexts();
+    }
+
+    private void RememberExplorerQuickFindPanelOperationStateCycle_Click(object sender, RoutedEventArgs e)
+    {
+        _pendingRememberExplorerQuickFindPanelOperationState = !_pendingRememberExplorerQuickFindPanelOperationState;
+        UpdateRememberPanelOperationStateTexts();
+    }
+
+    private void UpdateRememberPanelOperationStateTexts()
+    {
+        RememberClipboardPanelOperationStateText.Text =
+            _pendingRememberClipboardPanelOperationState ? "保留" : "不保留";
+        RememberFileJumpPanelOperationStateText.Text =
+            _pendingRememberFileJumpPanelOperationState ? "保留" : "不保留";
+        RememberExplorerQuickFindPanelOperationStateText.Text =
+            _pendingRememberExplorerQuickFindPanelOperationState ? "保留" : "不保留";
     }
 
     private static string ThemeDisplayName(string t) => t switch

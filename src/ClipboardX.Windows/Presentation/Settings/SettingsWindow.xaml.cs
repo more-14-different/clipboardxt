@@ -12,7 +12,9 @@ public partial class SettingsWindow : Window
     private readonly string _originalTheme;
     private readonly string _originalUiLanguage;
     private string _pendingUiLanguage;
-    private bool _pendingRememberPanelOperationState;
+    private bool _pendingRememberClipboardPanelOperationState;
+    private bool _pendingRememberFileJumpPanelOperationState;
+    private bool _pendingRememberExplorerQuickFindPanelOperationState;
     private uint _pendingModifiers;
     private uint _pendingKey;
     private bool _isRecordingHotkey;
@@ -83,8 +85,10 @@ public partial class SettingsWindow : Window
         _originalUiLanguage = UiLanguage.Normalize(settings.UiLanguage);
         _pendingUiLanguage = _originalUiLanguage;
         UpdateUiLanguageText();
-        _pendingRememberPanelOperationState = settings.RememberPanelOperationState;
-        RememberPanelOperationStateText.Text = _pendingRememberPanelOperationState ? "开启" : "关闭";
+        _pendingRememberClipboardPanelOperationState = settings.RememberClipboardPanelOperationState;
+        _pendingRememberFileJumpPanelOperationState = settings.RememberFileJumpPanelOperationState;
+        _pendingRememberExplorerQuickFindPanelOperationState = settings.RememberExplorerQuickFindPanelOperationState;
+        UpdateRememberPanelOperationStateTexts();
 
 #if !CLIPX_CLIPBOARD
         ClipboardTab.Visibility = Visibility.Collapsed;

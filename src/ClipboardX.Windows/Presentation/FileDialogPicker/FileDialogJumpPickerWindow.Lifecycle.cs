@@ -18,7 +18,7 @@ public partial class FileDialogJumpPickerWindow
         UninstallKeyboardHook();
         if (_settings != null)
         {
-            _settings.PanelOperationStates.FileJumpPicker = _settings.RememberPanelOperationState
+            _settings.PanelOperationStates.FileJumpPicker = _settings.RememberFileJumpPanelOperationState
                 ? new PanelSearchOperationState(
                     _searchEditor.Text,
                     _searchEditor.CaretIndex,

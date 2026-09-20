@@ -78,8 +78,22 @@ public partial class AppSettings
         MigrateExplorerTransferHotkeyDefaults(settings, root);
         MigrateExplorerQuickFindHotkeyDefaults(settings, root);
         settings.UiLanguage = ClipboardManager.UiLanguage.Normalize(settings.UiLanguage);
-        if (!root.TryGetProperty(nameof(RememberPanelOperationState), out _))
-            settings.RememberPanelOperationState = true;
+        var rememberAllPanels = root.TryGetProperty(nameof(RememberPanelOperationState), out var rememberAllElement)
+                               && rememberAllElement.ValueKind is JsonValueKind.True or JsonValueKind.False
+            ? rememberAllElement.GetBoolean()
+            : true;
+        settings.RememberClipboardPanelOperationState = ReadBooleanOrDefault(
+            root,
+            nameof(RememberClipboardPanelOperationState),
+            rememberAllPanels);
+        settings.RememberFileJumpPanelOperationState = ReadBooleanOrDefault(
+            root,
+            nameof(RememberFileJumpPanelOperationState),
+            rememberAllPanels);
+        settings.RememberExplorerQuickFindPanelOperationState = ReadBooleanOrDefault(
+            root,
+            nameof(RememberExplorerQuickFindPanelOperationState),
+            rememberAllPanels);
         if (!root.TryGetProperty(nameof(RunAtStartup), out _))
             settings.RunAtStartup = true;
         if (!root.TryGetProperty(nameof(RunAsAdministrator), out _))
@@ -135,6 +149,12 @@ public partial class AppSettings
             settings.PinyinFilterIndexVersion = 0;
         NormalizePopupPanelSettings(settings);
     }
+
+    private static bool ReadBooleanOrDefault(JsonElement root, string propertyName, bool defaultValue) =>
+        root.TryGetProperty(propertyName, out var element)
+        && element.ValueKind is JsonValueKind.True or JsonValueKind.False
+            ? element.GetBoolean()
+            : defaultValue;
 
     private static void PreserveCorruptPrimary(string path)
     {

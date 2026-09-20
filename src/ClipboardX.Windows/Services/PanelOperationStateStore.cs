@@ -12,7 +12,14 @@ internal sealed class PanelOperationStateStore
 
     public void Clear()
     {
-        FileJumpPicker = null;
+        ClearFileJumpPicker();
+        ClearExplorerQuickFind();
+    }
+
+    public void ClearFileJumpPicker() => FileJumpPicker = null;
+
+    public void ClearExplorerQuickFind()
+    {
         ExplorerQuickFindQuery = "";
         ExplorerQuickFindFilterMode = 0;
     }

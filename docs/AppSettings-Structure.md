@@ -6,7 +6,7 @@
 
 | File | Responsibility |
 |---|---|
-| `src/ClipboardX.Windows/Models/AppSettings.cs` | `QuickPasteEntry`, core settings fields, the operation-state toggle/session store owner, file-jump settings fields, popup sizing fields, batch settings fields, recent-folder data fields, and exclusion app fields. |
+| `src/ClipboardX.Windows/Models/AppSettings.cs` | `QuickPasteEntry`, core settings fields, the per-panel operation-state toggles/session store owner, file-jump settings fields, popup sizing fields, batch settings fields, recent-folder data fields, and exclusion app fields. |
 | `src/ClipboardX.Windows/Models/AppSettings.RecentFolders.cs` | Recent file-dialog folder confirmation, insertion, normalization, app install-directory guard, and removal. |
 | `src/ClipboardX.Windows/Models/AppSettings.ExplorerQuickFind.cs` | Explorer quick-find and file-jump Everything feature settings fields. |
 | `src/ClipboardX.Windows/Models/AppSettings.Display.cs` | Hotkey display-name properties and virtual-key formatting. |

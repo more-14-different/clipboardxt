@@ -67,7 +67,10 @@ public partial class SettingsWindow : Window
         }
 
         _settings.UiLanguage = UiLanguage.Normalize(_pendingUiLanguage);
-        _settings.RememberPanelOperationState = _pendingRememberPanelOperationState;
+        _settings.RememberClipboardPanelOperationState = _pendingRememberClipboardPanelOperationState;
+        _settings.RememberFileJumpPanelOperationState = _pendingRememberFileJumpPanelOperationState;
+        _settings.RememberExplorerQuickFindPanelOperationState =
+            _pendingRememberExplorerQuickFindPanelOperationState;
         _settings.MaxItems = values.MaxItems;
         _settings.MaxImageItems = maxImageItems;
         _settings.HotkeyModifiers = _pendingModifiers;

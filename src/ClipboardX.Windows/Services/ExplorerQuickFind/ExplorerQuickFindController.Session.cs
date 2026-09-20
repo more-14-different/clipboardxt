@@ -77,10 +77,10 @@ public sealed partial class ExplorerQuickFindController : IDisposable
         _isExplicitSession = true;
         _sessionIsDesktop = false;
 
-        var rememberedQuery = _settings.RememberPanelOperationState
+        var rememberedQuery = _settings.RememberExplorerQuickFindPanelOperationState
             ? _settings.PanelOperationStates.ExplorerQuickFindQuery
             : "";
-        _itemFilter = _settings.RememberPanelOperationState
+        _itemFilter = _settings.RememberExplorerQuickFindPanelOperationState
             ? (ExplorerQuickFindFilterMode)Math.Clamp(
                 _settings.PanelOperationStates.ExplorerQuickFindFilterMode,
                 0,
@@ -174,10 +174,10 @@ public sealed partial class ExplorerQuickFindController : IDisposable
             catch { _sessionFolderPath = folder; }
             _sessionFolderDisplay = _sessionFolderPath;
         }
-        var rememberedQuery = _settings.RememberPanelOperationState
+        var rememberedQuery = _settings.RememberExplorerQuickFindPanelOperationState
             ? _settings.PanelOperationStates.ExplorerQuickFindQuery
             : "";
-        _itemFilter = _settings.RememberPanelOperationState
+        _itemFilter = _settings.RememberExplorerQuickFindPanelOperationState
             ? (ExplorerQuickFindFilterMode)Math.Clamp(
                 _settings.PanelOperationStates.ExplorerQuickFindFilterMode,
                 0,
@@ -845,9 +845,9 @@ public sealed partial class ExplorerQuickFindController : IDisposable
     private void RememberCurrentOperationState()
     {
         _settings.PanelOperationStates.ExplorerQuickFindQuery =
-            _settings.RememberPanelOperationState ? _typing : "";
+            _settings.RememberExplorerQuickFindPanelOperationState ? _typing : "";
         _settings.PanelOperationStates.ExplorerQuickFindFilterMode =
-            _settings.RememberPanelOperationState ? (int)_itemFilter : 0;
+            _settings.RememberExplorerQuickFindPanelOperationState ? (int)_itemFilter : 0;
     }
 
     private void ResetSessionState(bool releaseSequentialParent = true)

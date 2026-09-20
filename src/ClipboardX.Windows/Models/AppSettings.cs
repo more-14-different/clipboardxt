@@ -14,8 +14,31 @@ public partial class AppSettings
     /// <summary>前端界面语言：zh-CN（简体中文）或 en-US（English）。</summary>
     public string UiLanguage { get; set; } = ClipboardManager.UiLanguage.Chinese;
 
-    /// <summary>关闭并再次打开同一面板时，恢复本次应用会话内的搜索文字和筛选状态。</summary>
-    public bool RememberPanelOperationState { get; set; } = true;
+    /// <summary>
+    /// 旧版统一开关。读取旧配置时会把值应用到三个面板；写出时表示三个面板是否全部开启。
+    /// 新代码应使用各面板独立开关。
+    /// </summary>
+    public bool RememberPanelOperationState
+    {
+        get => RememberClipboardPanelOperationState
+               && RememberFileJumpPanelOperationState
+               && RememberExplorerQuickFindPanelOperationState;
+        set
+        {
+            RememberClipboardPanelOperationState = value;
+            RememberFileJumpPanelOperationState = value;
+            RememberExplorerQuickFindPanelOperationState = value;
+        }
+    }
+
+    /// <summary>重新打开剪贴板面板时，恢复本次应用会话内的搜索文字和筛选状态。</summary>
+    public bool RememberClipboardPanelOperationState { get; set; } = true;
+
+    /// <summary>重新打开文件跳转面板时，恢复本次应用会话内的搜索文字和筛选状态。</summary>
+    public bool RememberFileJumpPanelOperationState { get; set; } = true;
+
+    /// <summary>重新打开 Explorer Quick Find 面板时，恢复本次应用会话内的搜索文字和筛选状态。</summary>
+    public bool RememberExplorerQuickFindPanelOperationState { get; set; } = true;
 
     internal PanelOperationStateStore PanelOperationStates { get; } = new();
 
