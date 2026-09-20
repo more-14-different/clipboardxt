@@ -108,6 +108,9 @@ internal static class WebUrlLauncher
             return false;
 
         var trimmed = candidate.Trim();
+        if (trimmed.Length >= 2 && trimmed[0] == '"' && trimmed[^1] == '"')
+            trimmed = trimmed[1..^1].Trim();
+
         if (trimmed.Any(char.IsWhiteSpace)
             || trimmed.Any(char.IsControl)
             || !Uri.IsWellFormedUriString(trimmed, UriKind.Absolute)

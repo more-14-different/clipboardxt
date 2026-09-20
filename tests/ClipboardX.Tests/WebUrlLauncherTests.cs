@@ -12,6 +12,8 @@ public sealed class WebUrlLauncherTests
     [InlineData("http://localhost:5000/")]
     [InlineData("https://127.0.0.1/")]
     [InlineData("https://[::1]/")]
+    [InlineData("\"https://example.com/path?value=1&next=2\"")]
+    [InlineData("  \"https://example.com/quoted\"  ")]
     public void TryNormalize_AcceptsAbsoluteHttpAndHttpsUrls(string candidate)
     {
         Assert.True(WebUrlLauncher.TryNormalize(candidate, out var uri));
@@ -30,6 +32,8 @@ public sealed class WebUrlLauncherTests
     [InlineData("file:///C:/Windows/System32/notepad.exe")]
     [InlineData("javascript:alert(1)")]
     [InlineData("mailto:user@example.com")]
+    [InlineData("\"https://example.com")]
+    [InlineData("https://example.com\"")]
     public void TryNormalize_RejectsNonWebOrMalformedValues(string? candidate)
     {
         Assert.False(WebUrlLauncher.TryNormalize(candidate, out _));
