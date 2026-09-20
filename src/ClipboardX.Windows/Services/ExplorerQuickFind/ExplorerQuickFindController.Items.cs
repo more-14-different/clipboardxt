@@ -10,6 +10,20 @@ internal enum ExplorerQuickFindFilterMode
     Tagged,
 }
 
+internal enum ExplorerQuickFindLocationFilterMode
+{
+    All,
+    CurrentFolder,
+    OtherFolders,
+}
+
+internal enum ExplorerQuickFindItemTypeFilterMode
+{
+    All,
+    Files,
+    Folders,
+}
+
 public sealed partial class ExplorerQuickFindController
 {
     internal static List<QuickFindResultItem> PrepareResultItems(
@@ -18,22 +32,9 @@ public sealed partial class ExplorerQuickFindController
         SearchQuerySpec spec,
         string baseFolder,
         int maxResults,
-        ExplorerQuickFindFilterMode filterMode)
-        => PrepareResultItems(
-            source,
-            snapshot,
-            ExplorerQuickFindSearchQuery.Parse(spec.Raw),
-            baseFolder,
-            maxResults,
-            filterMode);
-
-    private static List<QuickFindResultItem> PrepareResultItems(
-        IReadOnlyList<QuickFindResultItem> source,
-        ExplorerQuickFindDataSnapshot snapshot,
-        ExplorerQuickFindSearchQuery query,
-        string baseFolder,
-        int maxResults,
-        ExplorerQuickFindFilterMode filterMode)
+        ExplorerQuickFindFilterMode filterMode,
+        ExplorerQuickFindLocationFilterMode locationFilterMode = ExplorerQuickFindLocationFilterMode.All,
+        ExplorerQuickFindItemTypeFilterMode itemTypeFilterMode = ExplorerQuickFindItemTypeFilterMode.All)
     {
         var items = source.ToList();
         var seen = new HashSet<string>(
@@ -46,22 +47,17 @@ public sealed partial class ExplorerQuickFindController
             var tags = snapshot.IsFavorite(path) ? " 收藏" : "";
             if (snapshot.IsRecent(path)) tags += " 常用";
             tags += " " + string.Join(" ", snapshot.Tags(path));
-            if (!query.PathSpec.IsEmpty && !MatchesPathOrTags(query.PathSpec, path + tags)) continue;
+            if (!spec.IsEmpty && !MatchesPathOrTags(spec, path + tags)) continue;
 
             var global = !IsWithinFolder(path, baseFolder);
-            var candidate = QuickFindResultItem.FromPath(path, baseFolder, global);
-            if (query.RequiresCurrentFolder && !query.CurrentFolderTagMatches(candidate)) continue;
-            items.Add(candidate);
+            items.Add(QuickFindResultItem.FromPath(path, baseFolder, global));
             seen.Add(path);
         }
 
         foreach (var item in items)
         {
             item.ApplyMetadata(snapshot);
-            item.ApplyPathMatch(
-                query.PathSpec,
-                QuickFindSearchablePath(item.FullPath, baseFolder),
-                query.CurrentFolderTagMatches(item));
+            item.ApplyPathMatch(spec, QuickFindSearchablePath(item.FullPath, baseFolder));
         }
 
         IEnumerable<(QuickFindResultItem item, int index)> filtered = items
@@ -73,7 +69,19 @@ public sealed partial class ExplorerQuickFindController
                 ExplorerQuickFindFilterMode.Tagged => value.item.HasFileTags,
                 _ => true,
             })
-            .Where(value => !query.RequiresCurrentFolder || query.CurrentFolderTagMatches(value.item));
+            .Where(value => locationFilterMode switch
+            {
+                ExplorerQuickFindLocationFilterMode.CurrentFolder =>
+                    value.item.IsDirectChild && !value.item.IsGlobalMatch,
+                ExplorerQuickFindLocationFilterMode.OtherFolders => value.item.IsGlobalMatch,
+                _ => true,
+            })
+            .Where(value => itemTypeFilterMode switch
+            {
+                ExplorerQuickFindItemTypeFilterMode.Files => !value.item.IsDirectory,
+                ExplorerQuickFindItemTypeFilterMode.Folders => value.item.IsDirectory,
+                _ => true,
+            });
 
         return filtered
             .OrderByDescending(value => value.item.IsFavorite)

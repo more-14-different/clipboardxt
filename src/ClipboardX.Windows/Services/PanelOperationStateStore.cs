@@ -25,8 +25,14 @@ internal sealed class PanelOperationStateStore
     public void SetExplorerQuickFind(
         ExplorerQuickFindPanelOperationKind kind,
         string query,
-        int filterMode) =>
-        _quickFind[kind] = new ExplorerQuickFindOperationState(query, filterMode);
+        int filterMode,
+        int locationFilterMode = 0,
+        int itemTypeFilterMode = 0) =>
+        _quickFind[kind] = new ExplorerQuickFindOperationState(
+            query,
+            filterMode,
+            locationFilterMode,
+            itemTypeFilterMode);
 
     public void Clear()
     {
@@ -60,7 +66,11 @@ internal sealed record PanelSearchOperationState(
     int FilterMode,
     string? SelectedKey);
 
-internal sealed record ExplorerQuickFindOperationState(string Query, int FilterMode)
+internal sealed record ExplorerQuickFindOperationState(
+    string Query,
+    int FilterMode,
+    int LocationFilterMode,
+    int ItemTypeFilterMode)
 {
-    public static ExplorerQuickFindOperationState Empty { get; } = new("", 0);
+    public static ExplorerQuickFindOperationState Empty { get; } = new("", 0, 0, 0);
 }

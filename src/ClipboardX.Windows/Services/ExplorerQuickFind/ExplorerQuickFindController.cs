@@ -46,6 +46,8 @@ public sealed partial class ExplorerQuickFindController : IDisposable
     private string _sessionFolderPath = "";
     private string _sessionFolderDisplay = "";
     private ExplorerQuickFindFilterMode _itemFilter;
+    private ExplorerQuickFindLocationFilterMode _locationFilter;
+    private ExplorerQuickFindItemTypeFilterMode _itemTypeFilter;
     private readonly SearchEditorState _searchEditor = new();
     private string _typing => _searchEditor.Text;
     private int _queryGen;

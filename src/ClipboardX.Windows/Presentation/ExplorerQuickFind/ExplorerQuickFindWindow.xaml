@@ -57,17 +57,18 @@
                                Foreground="{DynamicResource SecondaryText}"/>
                 </Grid>
 
-                <Grid Grid.Row="1" Margin="16,0,16,8">
-                    <Grid.ColumnDefinitions>
-                        <ColumnDefinition Width="38"/>
-                        <ColumnDefinition Width="*"/>
-                    </Grid.ColumnDefinitions>
-                    <TextBlock Text="范围" FontSize="10" Foreground="{DynamicResource MutedText}"
-                               VerticalAlignment="Center"/>
-                    <TabControl x:Name="QuickFindFilterTabs" Grid.Column="1" SelectedIndex="0"
-                                Style="{StaticResource PanelTabControlStyle}"
-                                ItemContainerStyle="{StaticResource PanelTabItemStyle}"
-                                SelectionChanged="QuickFindFilterTabs_SelectionChanged">
+                <StackPanel Grid.Row="1" Margin="16,0,16,8">
+                    <Grid>
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="38"/>
+                            <ColumnDefinition Width="*"/>
+                        </Grid.ColumnDefinitions>
+                        <TextBlock Text="范围" FontSize="10" Foreground="{DynamicResource MutedText}"
+                                   VerticalAlignment="Center"/>
+                        <TabControl x:Name="QuickFindFilterTabs" Grid.Column="1" SelectedIndex="0"
+                                    Style="{StaticResource PanelTabControlStyle}"
+                                    ItemContainerStyle="{StaticResource PanelTabItemStyle}"
+                                    SelectionChanged="QuickFindFilterTabs_SelectionChanged">
                         <TabItem ToolTip="Alt+1；显示全部匹配项">
                             <TabItem.Header>
                                 <StackPanel Orientation="Horizontal">
@@ -95,7 +96,7 @@
                                 </StackPanel>
                             </TabItem.Header>
                         </TabItem>
-                        <TabItem ToolTip="Alt+4；只显示带文件标签的项">
+                        <TabItem ToolTip="Alt+4；只显示带标签的项">
                             <TabItem.Header>
                                 <StackPanel Orientation="Horizontal">
                                     <Image Source="{local:SvgIcon Kind=Edit}" Width="14" Height="14" Margin="0,0,5,0"/>
@@ -104,8 +105,55 @@
                                 </StackPanel>
                             </TabItem.Header>
                         </TabItem>
-                    </TabControl>
-                </Grid>
+                        </TabControl>
+                    </Grid>
+
+                    <Grid Margin="0,5,0,0">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="38"/>
+                            <ColumnDefinition Width="*"/>
+                        </Grid.ColumnDefinitions>
+                        <TextBlock Text="位置" FontSize="10" Foreground="{DynamicResource MutedText}"
+                                   VerticalAlignment="Center"/>
+                        <TabControl x:Name="QuickFindLocationFilterTabs" Grid.Column="1" SelectedIndex="0"
+                                    Style="{StaticResource PanelTabControlStyle}"
+                                    SelectionChanged="QuickFindLocationFilterTabs_SelectionChanged">
+                            <TabItem Header="1 全部" Style="{StaticResource QuickFindAllTabItemStyle}"
+                                     ToolTip="快捷键：Alt+Shift+1；显示所有位置的结果"/>
+                            <TabItem Header="2 当前文件夹" Style="{StaticResource QuickFindCurrentFolderTabItemStyle}"
+                                     ToolTip="快捷键：Alt+Shift+2；只显示当前文件夹的直属项目"/>
+                            <TabItem Style="{StaticResource QuickFindOtherFolderTabItemStyle}"
+                                     ToolTip="快捷键：Alt+Shift+3；输入关键词后只显示全盘补充结果">
+                                <TabItem.Header>
+                                    <TextBlock Text="3 其他文件夹"/>
+                                </TabItem.Header>
+                            </TabItem>
+                        </TabControl>
+                    </Grid>
+
+                    <Grid Margin="0,5,0,0">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="38"/>
+                            <ColumnDefinition Width="*"/>
+                        </Grid.ColumnDefinitions>
+                        <TextBlock Text="类型" FontSize="10" Foreground="{DynamicResource MutedText}"
+                                   VerticalAlignment="Center"/>
+                        <TabControl x:Name="QuickFindItemTypeFilterTabs" Grid.Column="1" SelectedIndex="0"
+                                    Style="{StaticResource PanelTabControlStyle}"
+                                    SelectionChanged="QuickFindItemTypeFilterTabs_SelectionChanged">
+                            <TabItem Header="1 全部" Style="{StaticResource QuickFindAllTabItemStyle}"
+                                     ToolTip="快捷键：Ctrl+Alt+1；显示文件和文件夹"/>
+                            <TabItem Style="{StaticResource QuickFindFileTabItemStyle}"
+                                     ToolTip="快捷键：Ctrl+Alt+2；只显示文件">
+                                <TabItem.Header><TextBlock Text="2 文件"/></TabItem.Header>
+                            </TabItem>
+                            <TabItem Style="{StaticResource QuickFindFolderTabItemStyle}"
+                                     ToolTip="快捷键：Ctrl+Alt+3；只显示文件夹">
+                                <TabItem.Header><TextBlock Text="3 文件夹"/></TabItem.Header>
+                            </TabItem>
+                        </TabControl>
+                    </Grid>
+                </StackPanel>
 
                 <Border Grid.Row="2" Height="1" Background="{DynamicResource ThemeSeparator}"/>
 
@@ -336,7 +384,7 @@
                 <StackPanel>
                     <StackPanel Orientation="Horizontal" Margin="0,0,0,10">
                         <Image Source="{local:SvgIcon Kind=Edit}" Width="18" Height="18" Margin="0,0,8,0"/>
-                        <TextBlock x:Name="FileTagEditTitle" Text="文件标签" FontSize="14" FontWeight="SemiBold"
+                        <TextBlock x:Name="FileTagEditTitle" Text="项目标签" FontSize="14" FontWeight="SemiBold"
                                    Foreground="{DynamicResource PrimaryText}"/>
                     </StackPanel>
                     <TextBlock x:Name="FileTagEditPreview" FontSize="12" TextTrimming="CharacterEllipsis"

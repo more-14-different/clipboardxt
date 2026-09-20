@@ -51,7 +51,9 @@ public sealed class QuickFindResultItemTests
     [InlineData("当前文件夹")]
     [InlineData("Current Folder")]
     [InlineData("current folder")]
-    public void PrepareResultItems_CurrentFolderLabelFindsOnlyDirectScopedChildren(string query)
+    [InlineData(" 当前文件夹")]
+    [InlineData(" Current Folder")]
+    public void PrepareResultItems_DoesNotInterpretLocalizedCurrentFolderLabelsAsFilters(string query)
     {
         const string folder = @"C:\work";
         var source = new[]
@@ -69,36 +71,85 @@ public sealed class QuickFindResultItemTests
             10,
             ExplorerQuickFindFilterMode.All);
 
-        var item = Assert.Single(items);
-        Assert.Equal(@"C:\work\readme.txt", item.FullPath);
-        Assert.Contains(item.MetadataChips, chip => chip.Tone == "CurrentFolder" && chip.IsMatch);
+        Assert.Equal(3, items.Count);
+        Assert.All(items, item => Assert.True(item.UseMutedPathText));
+        Assert.DoesNotContain(
+            items.SelectMany(item => item.MetadataChips),
+            chip => chip.Tone == "CurrentFolder" && chip.IsMatch);
     }
 
-    [Theory]
-    [InlineData("当前文件夹 readme")]
-    [InlineData("CURRENT FOLDER readme")]
-    public void CurrentFolderSearchQuery_RemovesLocalizedLabelBeforePathSearch(string query)
+    [Fact]
+    public void PrepareResultItems_AppliesLocationAndItemTypeFiltersOrthogonally()
     {
-        var parsed = ExplorerQuickFindSearchQuery.Parse(query);
+        const string folder = @"C:\work";
+        var source = new[]
+        {
+            new QuickFindResultItem
+            {
+                FullPath = @"C:\work\direct.txt",
+                FileName = "direct.txt",
+                IsDirectChild = true,
+            },
+            new QuickFindResultItem
+            {
+                FullPath = @"C:\work\direct-folder",
+                FileName = "direct-folder",
+                IsDirectory = true,
+                IsDirectChild = true,
+            },
+            new QuickFindResultItem
+            {
+                FullPath = @"C:\work\nested\nested.txt",
+                FileName = "nested.txt",
+            },
+            new QuickFindResultItem
+            {
+                FullPath = @"D:\other\global-folder",
+                FileName = "global-folder",
+                IsDirectory = true,
+                IsGlobalMatch = true,
+            },
+        };
+        var snapshot = new ExplorerQuickFindDataStore(
+            Path.Combine(Path.GetTempPath(), Guid.NewGuid() + ".json")).Snapshot();
 
-        Assert.True(parsed.RequiresCurrentFolder);
-        Assert.True(parsed.PathSpec.MatchesText("readme.txt"));
-        Assert.False(parsed.PathSpec.MatchesText("notes.txt"));
+        var currentFolders = ExplorerQuickFindController.PrepareResultItems(
+            source,
+            snapshot,
+            SearchQuerySpec.Parse(""),
+            folder,
+            10,
+            ExplorerQuickFindFilterMode.All,
+            ExplorerQuickFindLocationFilterMode.CurrentFolder,
+            ExplorerQuickFindItemTypeFilterMode.Folders);
+        var otherFolders = ExplorerQuickFindController.PrepareResultItems(
+            source,
+            snapshot,
+            SearchQuerySpec.Parse(""),
+            folder,
+            10,
+            ExplorerQuickFindFilterMode.All,
+            ExplorerQuickFindLocationFilterMode.OtherFolders,
+            ExplorerQuickFindItemTypeFilterMode.All);
+
+        Assert.Equal(@"C:\work\direct-folder", Assert.Single(currentFolders).FullPath);
+        Assert.Equal(@"D:\other\global-folder", Assert.Single(otherFolders).FullPath);
     }
 
-    [Theory]
-    [InlineData(" readme", true, false)]
-    [InlineData("readme ", false, true)]
-    public void CurrentFolderSearchQuery_PreservesPathAnchorsWithoutMetadataLabel(
-        string query,
-        bool anchorStart,
-        bool anchorEnd)
+    [Fact]
+    public void TagTargetResolver_KeepsMixedFileAndFolderSelections()
     {
-        var parsed = ExplorerQuickFindSearchQuery.Parse(query);
+        var file = new QuickFindResultItem { FullPath = @"C:\work\file.txt", FileName = "file.txt" };
+        var folder = new QuickFindResultItem
+        {
+            FullPath = @"C:\work\folder",
+            FileName = "folder",
+            IsDirectory = true,
+        };
 
-        Assert.False(parsed.RequiresCurrentFolder);
-        Assert.Equal(anchorStart, parsed.PathSpec.AnchorStart);
-        Assert.Equal(anchorEnd, parsed.PathSpec.AnchorEnd);
+        var targets = ExplorerQuickFindTagTargetResolver.Resolve([file, folder], focused: null);
+
+        Assert.Equal([file, folder], targets);
     }
 
     [Fact]

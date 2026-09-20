@@ -24,7 +24,7 @@ public partial class ExplorerQuickFindWindow
 
     internal void OpenFileTagEditor(TagMutationKind kind)
     {
-        var items = GetSelectedFileTagItems();
+        var items = GetSelectedTagItems();
         if (items.Count == 0) return;
 
         _actionMenuController?.DeactivateNavigation();
@@ -38,18 +38,18 @@ public partial class ExplorerQuickFindWindow
         _fileTagMutationKind = kind;
         FileTagEditTitle.Text = kind switch
         {
-            TagMutationKind.Append => "追加文件标签",
-            TagMutationKind.Remove => "删除指定文件标签",
-            _ => "设置文件标签"
+            TagMutationKind.Append => "追加项目标签",
+            TagMutationKind.Remove => "删除指定项目标签",
+            _ => "设置项目标签"
         };
         FileTagEditPreview.Text = items.Count == 1
             ? items[0].FileName
-            : $"已选择 {items.Count} 个文件";
+            : UiLanguage.T($"已选择 {items.Count} 个项目");
         FileTagEditInstruction.Text = kind switch
         {
-            TagMutationKind.Append => "用逗号分隔；输入的标签会追加到每个文件",
+            TagMutationKind.Append => "用逗号分隔；输入的标签会追加到每个项目",
             TagMutationKind.Remove => "用逗号分隔；只删除输入的标签",
-            _ => "用逗号分隔；将以此列表覆盖所选文件的标签"
+            _ => "用逗号分隔；将以此列表覆盖所选项目的标签"
         };
         var text = kind == TagMutationKind.Set && items.Count == 1
             ? string.Join(", ", items[0].FileTags)
@@ -189,7 +189,7 @@ public partial class ExplorerQuickFindWindow
 
     internal void ExecuteClearAllFileTags()
     {
-        var paths = GetSelectedFileTagItems()
+        var paths = GetSelectedTagItems()
             .Select(item => item.FullPath)
             .Where(path => !string.IsNullOrWhiteSpace(path))
             .Distinct(StringComparer.OrdinalIgnoreCase)
@@ -198,15 +198,10 @@ public partial class ExplorerQuickFindWindow
             FileTagsChangedRequested?.Invoke(paths, TagMutationKind.Clear, "");
     }
 
-    private List<QuickFindResultItem> GetSelectedFileTagItems()
-    {
-        var items = ResultsList.SelectedItems.Cast<QuickFindResultItem>()
-            .Where(item => !item.IsDirectory)
-            .ToList();
-        if (items.Count == 0 && GetFocusedResultItem() is { IsDirectory: false } focused)
-            items.Add(focused);
-        return items;
-    }
+    private List<QuickFindResultItem> GetSelectedTagItems() =>
+        ExplorerQuickFindTagTargetResolver.Resolve(
+            ResultsList.SelectedItems.Cast<QuickFindResultItem>(),
+            GetFocusedResultItem());
 
     private void FileTagConfirm_Click(object sender, MouseButtonEventArgs e)
     {

@@ -58,7 +58,7 @@ public sealed class ExplorerQuickFindDataStoreTests
     }
 
     [Fact]
-    public void FileTags_AreNormalizedPersistedAndRemovable()
+    public void ItemTags_AreNormalizedPersistedAndRemovable()
     {
         WithStore((store, stateFile) =>
         {
@@ -79,12 +79,12 @@ public sealed class ExplorerQuickFindDataStoreTests
     }
 
     [Fact]
-    public void FileTagMutations_AreBatchCapableAndAlwaysFavoriteTargets()
+    public void ItemTagMutations_HandleMixedFileAndFolderPaths()
     {
         WithStore((store, stateFile) =>
         {
             const string first = @"C:\work\first.txt";
-            const string second = @"C:\work\second.txt";
+            const string second = @"C:\work\second-folder";
 
             Assert.True(store.MutateTags([first, second], TagMutationKind.Set, ["alpha", "beta"]));
             Assert.True(store.MutateTags([first, second], TagMutationKind.Append, ["BETA", "gamma"]));

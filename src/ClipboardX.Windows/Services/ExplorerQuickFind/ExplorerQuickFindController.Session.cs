@@ -83,6 +83,8 @@ public sealed partial class ExplorerQuickFindController : IDisposable
             : ExplorerQuickFindOperationState.Empty;
         var rememberedQuery = rememberedState.Query;
         _itemFilter = (ExplorerQuickFindFilterMode)Math.Clamp(rememberedState.FilterMode, 0, 3);
+        _locationFilter = (ExplorerQuickFindLocationFilterMode)Math.Clamp(rememberedState.LocationFilterMode, 0, 2);
+        _itemTypeFilter = (ExplorerQuickFindItemTypeFilterMode)Math.Clamp(rememberedState.ItemTypeFilterMode, 0, 2);
         _searchEditor.Restore(rememberedQuery, rememberedQuery.Length, -1);
         if (!string.IsNullOrEmpty(initialText))
             _searchEditor.InsertPastedText(initialText);
@@ -104,6 +106,8 @@ public sealed partial class ExplorerQuickFindController : IDisposable
         _window!.SetExplicitPathPickerMode(true);
         _window.SetCurrentFolderPath(_sessionFolderPath);
         _window!.SetFilterMode((int)_itemFilter);
+        _window.SetLocationFilterMode((int)_locationFilter);
+        _window.SetItemTypeFilterMode((int)_itemTypeFilter);
         _window.SetQueryText(_sessionFolderDisplay, _typing, TypingHighlightNeedle(_typing));
         _window.PositionNearCursor();
         ScheduleQuery();
@@ -177,6 +181,8 @@ public sealed partial class ExplorerQuickFindController : IDisposable
             : ExplorerQuickFindOperationState.Empty;
         var rememberedQuery = rememberedState.Query;
         _itemFilter = (ExplorerQuickFindFilterMode)Math.Clamp(rememberedState.FilterMode, 0, 3);
+        _locationFilter = (ExplorerQuickFindLocationFilterMode)Math.Clamp(rememberedState.LocationFilterMode, 0, 2);
+        _itemTypeFilter = (ExplorerQuickFindItemTypeFilterMode)Math.Clamp(rememberedState.ItemTypeFilterMode, 0, 2);
         _searchEditor.Restore(rememberedQuery, rememberedQuery.Length, -1);
         _searchEditor.InsertPastedText(initialText);
 
@@ -198,6 +204,9 @@ public sealed partial class ExplorerQuickFindController : IDisposable
         EnsureWindow();
         _window!.SetExplicitPathPickerMode(false);
         _window.SetCurrentFolderPath(_sessionFolderPath);
+        _window.SetFilterMode((int)_itemFilter);
+        _window.SetLocationFilterMode((int)_locationFilter);
+        _window.SetItemTypeFilterMode((int)_itemTypeFilter);
         _window!.SetQueryText(_sessionFolderDisplay, _typing, TypingHighlightNeedle(_typing));
         _window!.PositionNearExplorer(_sessionExplorerFrame);
         ScheduleQuery();
@@ -336,6 +345,8 @@ public sealed partial class ExplorerQuickFindController : IDisposable
         _window.ApplySettings(_settings);
         _window.SetAvailableFileTags(_itemData.Snapshot().AllTags);
         _window.SetFilterMode((int)_itemFilter);
+        _window.SetLocationFilterMode((int)_locationFilter);
+        _window.SetItemTypeFilterMode((int)_itemTypeFilter);
         _window.UserClosed += OnWindowClosed;
         _window.PathPasteRequested += OnPathPasteRequested;
         _window.PathCopyRequested += OnPathCopyRequested;
@@ -356,6 +367,8 @@ public sealed partial class ExplorerQuickFindController : IDisposable
         _window.FileTransferRequested += OnFileTransferRequested;
         _window.ItemActionRequested += OnItemActionRequested;
         _window.FilterModeChanged += OnFilterModeChanged;
+        _window.LocationFilterModeChanged += OnLocationFilterModeChanged;
+        _window.ItemTypeFilterModeChanged += OnItemTypeFilterModeChanged;
         _window.Show();
     }
 
@@ -383,6 +396,8 @@ public sealed partial class ExplorerQuickFindController : IDisposable
             w.FileTransferRequested -= OnFileTransferRequested;
             w.ItemActionRequested -= OnItemActionRequested;
             w.FilterModeChanged -= OnFilterModeChanged;
+            w.LocationFilterModeChanged -= OnLocationFilterModeChanged;
+            w.ItemTypeFilterModeChanged -= OnItemTypeFilterModeChanged;
             if (_window == w)
                 _window = null;
         }
@@ -823,6 +838,56 @@ public sealed partial class ExplorerQuickFindController : IDisposable
         SetFilterModeFromKeyboard(((int)_itemFilter + delta + count) % count);
     }
 
+    private void OnLocationFilterModeChanged(int mode)
+    {
+        var next = (ExplorerQuickFindLocationFilterMode)Math.Clamp(mode, 0, 2);
+        if (_locationFilter == next) return;
+        _locationFilter = next;
+        ScheduleQuery();
+    }
+
+    private void SetLocationFilterModeFromKeyboard(int mode)
+    {
+        mode = Math.Clamp(mode, 0, 2);
+        if (_window != null)
+            _window.SetLocationFilterMode(mode);
+        else
+            OnLocationFilterModeChanged(mode);
+    }
+
+    private void OnItemTypeFilterModeChanged(int mode)
+    {
+        var next = (ExplorerQuickFindItemTypeFilterMode)Math.Clamp(mode, 0, 2);
+        if (_itemTypeFilter == next) return;
+        _itemTypeFilter = next;
+        ScheduleQuery();
+    }
+
+    private void SetItemTypeFilterModeFromKeyboard(int mode)
+    {
+        mode = Math.Clamp(mode, 0, 2);
+        if (_window != null)
+            _window.SetItemTypeFilterMode(mode);
+        else
+            OnItemTypeFilterModeChanged(mode);
+    }
+
+    private void SetFilterShortcutFromKeyboard(ExplorerQuickFindFilterShortcut shortcut)
+    {
+        switch (shortcut.Axis)
+        {
+            case ExplorerQuickFindFilterAxis.Primary:
+                SetFilterModeFromKeyboard(shortcut.Index);
+                break;
+            case ExplorerQuickFindFilterAxis.Location:
+                SetLocationFilterModeFromKeyboard(shortcut.Index);
+                break;
+            case ExplorerQuickFindFilterAxis.ItemType:
+                SetItemTypeFilterModeFromKeyboard(shortcut.Index);
+                break;
+        }
+    }
+
     private void ToggleSelectedFavorite() =>
         _window?.ExecuteToggleFavorite();
 
@@ -866,7 +931,12 @@ public sealed partial class ExplorerQuickFindController : IDisposable
     private void RememberCurrentOperationState(ExplorerQuickFindPanelOperationKind kind)
     {
         if (_settings.ShouldRememberExplorerQuickFindPanelOperationState(kind))
-            _settings.PanelOperationStates.SetExplorerQuickFind(kind, _typing, (int)_itemFilter);
+            _settings.PanelOperationStates.SetExplorerQuickFind(
+                kind,
+                _typing,
+                (int)_itemFilter,
+                (int)_locationFilter,
+                (int)_itemTypeFilter);
         else
             _settings.PanelOperationStates.ClearExplorerQuickFind(kind);
     }

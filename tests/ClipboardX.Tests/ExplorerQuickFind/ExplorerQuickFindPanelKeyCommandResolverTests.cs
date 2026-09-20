@@ -50,4 +50,38 @@ public sealed class ExplorerQuickFindPanelKeyCommandResolverTests
 
         Assert.Equal(ExplorerQuickFindPanelKeyCommandResolver.CommandKind.EditFileTags, command);
     }
+
+    [Theory]
+    [InlineData(false, true, false, false, 0x31, (int)ExplorerQuickFindFilterAxis.Primary, 0)]
+    [InlineData(false, true, true, false, 0x33, (int)ExplorerQuickFindFilterAxis.Location, 2)]
+    [InlineData(true, true, false, false, 0x32, (int)ExplorerQuickFindFilterAxis.ItemType, 1)]
+    public void FilterShortcutResolver_MapsEachFilterRowToItsOwnModifierChord(
+        bool ctrl,
+        bool alt,
+        bool shift,
+        bool win,
+        uint key,
+        int expectedAxis,
+        int expectedIndex)
+    {
+        var shortcut = Assert.IsType<ExplorerQuickFindFilterShortcut>(
+            ExplorerQuickFindFilterShortcutResolver.Resolve(key, ctrl, alt, shift, win));
+
+        Assert.Equal((ExplorerQuickFindFilterAxis)expectedAxis, shortcut.Axis);
+        Assert.Equal(expectedIndex, shortcut.Index);
+    }
+
+    [Theory]
+    [InlineData(true, false, false, false, 0x31)]
+    [InlineData(false, true, true, false, 0x34)]
+    [InlineData(true, true, true, false, 0x31)]
+    public void FilterShortcutResolver_RejectsReservedOrOutOfRangeChords(
+        bool ctrl,
+        bool alt,
+        bool shift,
+        bool win,
+        uint key)
+    {
+        Assert.Null(ExplorerQuickFindFilterShortcutResolver.Resolve(key, ctrl, alt, shift, win));
+    }
 }

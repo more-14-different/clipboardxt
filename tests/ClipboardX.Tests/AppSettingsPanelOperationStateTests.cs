@@ -6,6 +6,25 @@ namespace ClipboardX.Tests;
 public sealed class AppSettingsPanelOperationStateTests
 {
     [Fact]
+    public void ExplorerQuickFindState_RetainsAllThreeFilterAxes()
+    {
+        var store = new PanelOperationStateStore();
+
+        store.SetExplorerQuickFind(
+            ExplorerQuickFindPanelOperationKind.Hotkey,
+            "needle",
+            filterMode: 3,
+            locationFilterMode: 2,
+            itemTypeFilterMode: 1);
+
+        var state = store.GetExplorerQuickFind(ExplorerQuickFindPanelOperationKind.Hotkey);
+        Assert.Equal("needle", state.Query);
+        Assert.Equal(3, state.FilterMode);
+        Assert.Equal(2, state.LocationFilterMode);
+        Assert.Equal(1, state.ItemTypeFilterMode);
+    }
+
+    [Fact]
     public void CompatibilityDefaults_LegacySwitchBecomesEveryGroupDefault()
     {
         using var document = JsonDocument.Parse("""{"RememberPanelOperationState":false}""");

@@ -257,9 +257,9 @@ public partial class ExplorerQuickFindWindow
         var recentCount = recentItems.Count;
         var removeRecentLabel = UiLanguage.FormatBatch("移除常用记录", recentCount);
         var isBatchRecent = recentCount > 1;
-        var selectedFiles = selectedItems.Where(item => !item.IsDirectory).ToList();
-        var taggedFileCount = selectedFiles.Count(item => item.HasFileTags);
-        var fileTagCount = selectedFiles.Count;
+        var selectedTagItems = selectedItems.ToList();
+        var taggedItemCount = selectedTagItems.Count(item => item.HasFileTags);
+        var tagItemCount = selectedTagItems.Count;
 
         var helixLabel = UiLanguage.FormatBatch(pathItemPresentation.OpenWithHelix, selectedCount);
         var zedLabel = UiLanguage.FormatBatch(pathItemPresentation.OpenWithZed, selectedCount);
@@ -547,22 +547,22 @@ public partial class ExplorerQuickFindWindow
                 action: ExecuteToggleFavorite),
             new(
                 id: "file_tags_group",
-                text: UiLanguage.FormatBatch("文件标签", fileTagCount),
+                text: UiLanguage.FormatBatch("项目标签", tagItemCount),
                 group: 2,
                 iconKind: CommandIconKind.Edit,
-                isVisible: fileTagCount > 0,
-                isEnabled: fileTagCount > 0,
-                isBatch: fileTagCount > 1,
+                isVisible: tagItemCount > 0,
+                isEnabled: tagItemCount > 0,
+                isBatch: tagItemCount > 1,
                 subItems:
                 [
-                    new("append_file_tags", UiLanguage.FormatBatch("追加标签…", fileTagCount), null, CommandIconKind.Edit,
-                        action: () => OpenFileTagEditor(TagMutationKind.Append), isBatch: fileTagCount > 1),
-                    new("set_file_tags", UiLanguage.FormatBatch("覆盖标签…", fileTagCount), "F2", CommandIconKind.Edit,
-                        action: () => OpenFileTagEditor(TagMutationKind.Set), isBatch: fileTagCount > 1),
-                    new("remove_selected_file_tags", UiLanguage.FormatBatch("删除指定标签…", fileTagCount), null, CommandIconKind.Delete,
-                        action: () => OpenFileTagEditor(TagMutationKind.Remove), isEnabled: taggedFileCount > 0, isBatch: fileTagCount > 1),
-                    new("clear_file_tags", UiLanguage.FormatBatch("清空全部标签", fileTagCount), null, CommandIconKind.Delete,
-                        action: ExecuteClearAllFileTags, isEnabled: taggedFileCount > 0, isBatch: fileTagCount > 1)
+                    new("append_file_tags", UiLanguage.FormatBatch("追加标签…", tagItemCount), null, CommandIconKind.Edit,
+                        action: () => OpenFileTagEditor(TagMutationKind.Append), isBatch: tagItemCount > 1),
+                    new("set_file_tags", UiLanguage.FormatBatch("覆盖标签…", tagItemCount), "F2", CommandIconKind.Edit,
+                        action: () => OpenFileTagEditor(TagMutationKind.Set), isBatch: tagItemCount > 1),
+                    new("remove_selected_file_tags", UiLanguage.FormatBatch("删除指定标签…", tagItemCount), null, CommandIconKind.Delete,
+                        action: () => OpenFileTagEditor(TagMutationKind.Remove), isEnabled: taggedItemCount > 0, isBatch: tagItemCount > 1),
+                    new("clear_file_tags", UiLanguage.FormatBatch("清空全部标签", tagItemCount), null, CommandIconKind.Delete,
+                        action: ExecuteClearAllFileTags, isEnabled: taggedItemCount > 0, isBatch: tagItemCount > 1)
                 ]),
             new(
                 id: "remove_recent",

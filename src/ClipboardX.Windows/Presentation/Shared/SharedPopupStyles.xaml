@@ -206,6 +206,54 @@
         </Style.Triggers>
     </Style>
 
+    <!-- Quick Find 的正交筛选行：选中和悬停都使用该语义项自己的模式色。 -->
+    <SolidColorBrush x:Key="QuickFindAllFilterFill" Color="#137F7E"/>
+    <SolidColorBrush x:Key="QuickFindCurrentFolderFilterFill" Color="#2563EB"/>
+    <SolidColorBrush x:Key="QuickFindOtherFolderFilterFill" Color="#7C3AED"/>
+    <SolidColorBrush x:Key="QuickFindFileFilterFill" Color="#0E7490"/>
+    <SolidColorBrush x:Key="QuickFindFolderFilterFill" Color="#CA8A04"/>
+
+    <Style x:Key="QuickFindModeTabItemStyle" TargetType="TabItem"
+           BasedOn="{StaticResource PanelTabItemStyle}">
+        <Style.Triggers>
+            <MultiTrigger>
+                <MultiTrigger.Conditions>
+                    <Condition Property="IsSelected" Value="False"/>
+                    <Condition Property="IsMouseOver" Value="True"/>
+                </MultiTrigger.Conditions>
+                <Setter Property="Background" Value="{Binding Tag, RelativeSource={RelativeSource Self}}"/>
+                <Setter Property="BorderBrush" Value="{Binding Tag, RelativeSource={RelativeSource Self}}"/>
+                <Setter Property="Foreground" Value="White"/>
+            </MultiTrigger>
+            <Trigger Property="IsSelected" Value="True">
+                <Setter Property="Background" Value="{Binding Tag, RelativeSource={RelativeSource Self}}"/>
+                <Setter Property="BorderBrush" Value="{Binding Tag, RelativeSource={RelativeSource Self}}"/>
+                <Setter Property="Foreground" Value="White"/>
+            </Trigger>
+        </Style.Triggers>
+    </Style>
+
+    <Style x:Key="QuickFindAllTabItemStyle" TargetType="TabItem"
+           BasedOn="{StaticResource QuickFindModeTabItemStyle}">
+        <Setter Property="Tag" Value="{StaticResource QuickFindAllFilterFill}"/>
+    </Style>
+    <Style x:Key="QuickFindCurrentFolderTabItemStyle" TargetType="TabItem"
+           BasedOn="{StaticResource QuickFindModeTabItemStyle}">
+        <Setter Property="Tag" Value="{StaticResource QuickFindCurrentFolderFilterFill}"/>
+    </Style>
+    <Style x:Key="QuickFindOtherFolderTabItemStyle" TargetType="TabItem"
+           BasedOn="{StaticResource QuickFindModeTabItemStyle}">
+        <Setter Property="Tag" Value="{StaticResource QuickFindOtherFolderFilterFill}"/>
+    </Style>
+    <Style x:Key="QuickFindFileTabItemStyle" TargetType="TabItem"
+           BasedOn="{StaticResource QuickFindModeTabItemStyle}">
+        <Setter Property="Tag" Value="{StaticResource QuickFindFileFilterFill}"/>
+    </Style>
+    <Style x:Key="QuickFindFolderTabItemStyle" TargetType="TabItem"
+           BasedOn="{StaticResource QuickFindModeTabItemStyle}">
+        <Setter Property="Tag" Value="{StaticResource QuickFindFolderFilterFill}"/>
+    </Style>
+
     <!-- 语义色承载器：同类操作跨顶部、底部与 more 保持同色。 -->
     <Style x:Key="PanelHintToneCarrierStyle" TargetType="{x:Type FrameworkElement}">
         <Setter Property="Tag" Value="{DynamicResource HintActionBrush}"/>

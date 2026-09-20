@@ -348,10 +348,15 @@ public sealed partial class ExplorerQuickFindController : IDisposable
             return SuppressPhysicalKeyDown(kb.vkCode, forwardKeyUpToNextHook: true);
         }
 
-        if (!ctrl && alt && !win && kb.vkCode is >= 0x31 and <= 0x34)
+        var filterShortcut = ExplorerQuickFindFilterShortcutResolver.Resolve(
+            kb.vkCode,
+            ctrl,
+            alt,
+            shift,
+            win);
+        if (filterShortcut != null)
         {
-            var mode = (int)(kb.vkCode - 0x31);
-            _dispatcher.BeginInvoke(() => SetFilterModeFromKeyboard(mode));
+            _dispatcher.BeginInvoke(() => SetFilterShortcutFromKeyboard(filterShortcut));
             return SuppressPhysicalKeyDown(kb.vkCode, forwardKeyUpToNextHook: true);
         }
 

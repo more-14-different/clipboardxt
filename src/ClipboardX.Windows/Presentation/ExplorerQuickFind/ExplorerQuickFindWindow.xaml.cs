@@ -96,6 +96,8 @@ public partial class ExplorerQuickFindWindow : FloatingOverlayWindowBase
     internal event Action<ShellFileTransferOperation, IReadOnlyList<string>>? FileTransferRequested;
     internal event Action<ExplorerQuickFindItemAction, IReadOnlyList<string>>? ItemActionRequested;
     public event Action<int>? FilterModeChanged;
+    public event Action<int>? LocationFilterModeChanged;
+    public event Action<int>? ItemTypeFilterModeChanged;
 
     internal void DismissTransientPopups()
     {
@@ -108,6 +110,12 @@ public partial class ExplorerQuickFindWindow : FloatingOverlayWindowBase
 
     internal void SetFilterMode(int mode) =>
         QuickFindFilterTabs.SelectedIndex = Math.Clamp(mode, 0, 3);
+
+    internal void SetLocationFilterMode(int mode) =>
+        QuickFindLocationFilterTabs.SelectedIndex = Math.Clamp(mode, 0, 2);
+
+    internal void SetItemTypeFilterMode(int mode) =>
+        QuickFindItemTypeFilterTabs.SelectedIndex = Math.Clamp(mode, 0, 2);
 
     internal void SetExplicitPathPickerMode(bool value)
     {
@@ -126,6 +134,18 @@ public partial class ExplorerQuickFindWindow : FloatingOverlayWindowBase
     {
         if (!IsLoaded) return;
         FilterModeChanged?.Invoke(QuickFindFilterTabs.SelectedIndex);
+    }
+
+    private void QuickFindLocationFilterTabs_SelectionChanged(object sender, SelectionChangedEventArgs e)
+    {
+        if (!IsLoaded) return;
+        LocationFilterModeChanged?.Invoke(QuickFindLocationFilterTabs.SelectedIndex);
+    }
+
+    private void QuickFindItemTypeFilterTabs_SelectionChanged(object sender, SelectionChangedEventArgs e)
+    {
+        if (!IsLoaded) return;
+        ItemTypeFilterModeChanged?.Invoke(QuickFindItemTypeFilterTabs.SelectedIndex);
     }
 
     internal void UpdatePrimaryHints(AppSettings? settings)
@@ -190,6 +210,16 @@ public partial class ExplorerQuickFindWindow : FloatingOverlayWindowBase
             "范围标签",
             "Tab 前进、Shift+Tab 后退；Alt+数字直接选择全部、收藏、常用或标签。",
             PanelHintTone.Filter);
+        var locationFilterHint = new PanelHintItem(
+            "Alt+Shift+1…3",
+            "位置标签",
+            "选择全部、当前文件夹直属项目或来自全盘补充的其他文件夹结果。",
+            PanelHintTone.Filter);
+        var itemTypeFilterHint = new PanelHintItem(
+            "Ctrl+Alt+1…3",
+            "类型标签",
+            "选择全部项目、文件或文件夹。",
+            PanelHintTone.Filter);
         var caretHint = new PanelHintItem(
             "←→ / Ctrl+←→",
             "搜索光标",
@@ -232,8 +262,8 @@ public partial class ExplorerQuickFindWindow : FloatingOverlayWindowBase
             PanelHintTone.Filter);
         var fileTagHint = new PanelHintItem(
             "F2",
-            "文件标签",
-            "为当前文件新增、修改或移除可搜索标签；多个标签使用逗号分隔。",
+            "项目标签",
+            "为所选文件或文件夹新增、修改或移除可搜索标签；多个标签使用逗号分隔。",
             PanelHintTone.Manage);
         var menuHint = new PanelHintItem(
             "Right Click",
@@ -254,6 +284,8 @@ public partial class ExplorerQuickFindWindow : FloatingOverlayWindowBase
         {
             moveHint,
             filterHint,
+            locationFilterHint,
+            itemTypeFilterHint,
             copyItemsHint,
             favoriteHint,
             fileTagHint,
@@ -279,7 +311,7 @@ public partial class ExplorerQuickFindWindow : FloatingOverlayWindowBase
                 "⌕",
                 "筛选与编辑",
                 "缩小结果范围，并编辑搜索条件或查看当前项详情。",
-                new[] { filterHint, editHint, wordDeleteHint, detailsHint },
+                new[] { filterHint, locationFilterHint, itemTypeFilterHint, editHint, wordDeleteHint, detailsHint },
                 PanelHintTone.Filter),
             new PanelHintSection(
                 "⇄",

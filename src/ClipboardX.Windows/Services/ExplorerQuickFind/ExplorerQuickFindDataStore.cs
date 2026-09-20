@@ -64,7 +64,7 @@ internal sealed class ExplorerQuickFindDataSnapshot
 }
 
 /// <summary>
-/// Explorer 快速筛选面板自己的收藏、常用项与文件标签。数据量很小，使用原子 JSON 与 Ctrl+G 的
+/// Explorer 快速筛选面板自己的收藏、常用项与路径标签。数据量很小，使用原子 JSON 与 Ctrl+G 的
 /// state.json 保持一致；无需为路径元数据引入 SQLite。
 /// </summary>
 internal sealed class ExplorerQuickFindDataStore
