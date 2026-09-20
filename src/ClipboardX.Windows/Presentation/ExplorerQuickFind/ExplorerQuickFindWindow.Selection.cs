@@ -23,7 +23,8 @@ public partial class ExplorerQuickFindWindow
             var range = _selectionCursor.ExtendRange(
                 ResultsList.Items.Count,
                 ResultsList.SelectedIndex,
-                delta);
+                delta,
+                GetSelectedResultIndices());
             ReplaceSelectedIndices(range.Indices, range.FocusIndex);
             if (range.FocusIndex >= 0 && range.FocusIndex < ResultsList.Items.Count)
                 ResultsList.ScrollIntoView(ResultsList.Items[range.FocusIndex]);
@@ -137,7 +138,8 @@ public partial class ExplorerQuickFindWindow
             var range = _selectionCursor.SelectMouseRange(
                 ResultsList.Items.Count,
                 index,
-                ResultsList.SelectedIndex);
+                ResultsList.SelectedIndex,
+                GetSelectedResultIndices());
             ReplaceSelectedIndices(range.Indices, range.FocusIndex);
         }
         else if (ctrl)
@@ -763,6 +765,12 @@ public partial class ExplorerQuickFindWindow
             SetHitFocus(focus);
         }
     }
+
+    private HashSet<int> GetSelectedResultIndices() =>
+        ResultsList.SelectedItems.Cast<QuickFindResultItem>()
+            .Select(ResultsList.Items.IndexOf)
+            .Where(index => index >= 0)
+            .ToHashSet();
 
     private void SetSelectionOutlineFocus(QuickFindResultItem? item)
     {

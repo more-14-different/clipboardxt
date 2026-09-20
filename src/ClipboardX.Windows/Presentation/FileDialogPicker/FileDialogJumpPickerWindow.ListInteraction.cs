@@ -61,7 +61,8 @@ public partial class FileDialogJumpPickerWindow
             var range = _selectionCursor.SelectMouseRange(
                 _displayRows.Count,
                 index,
-                ItemsList.SelectedIndex);
+                ItemsList.SelectedIndex,
+                GetSelectedRowIndices());
             ReplaceSelectedIndices(range.Indices, range.FocusIndex);
         }
         else if (command.Selection == FileJumpPickerClickCommandResolver.SelectionKind.Toggle
@@ -175,7 +176,8 @@ public partial class FileDialogJumpPickerWindow
             var range = _selectionCursor.ExtendRange(
                 _displayRows.Count,
                 ItemsList.SelectedIndex,
-                delta);
+                delta,
+                GetSelectedRowIndices());
             ReplaceSelectedIndices(range.Indices, range.FocusIndex);
             if (range.FocusIndex >= 0 && range.FocusIndex < _displayRows.Count)
                 ItemsList.ScrollIntoView(_displayRows[range.FocusIndex]);
@@ -201,7 +203,8 @@ public partial class FileDialogJumpPickerWindow
             var range = _selectionCursor.ExtendRange(
                 _displayRows.Count,
                 ItemsList.SelectedIndex,
-                moveToEnd ? _displayRows.Count : -_displayRows.Count);
+                moveToEnd ? _displayRows.Count : -_displayRows.Count,
+                GetSelectedRowIndices());
             ReplaceSelectedIndices(range.Indices, range.FocusIndex);
             if (range.FocusIndex >= 0 && range.FocusIndex < _displayRows.Count)
                 ItemsList.ScrollIntoView(_displayRows[range.FocusIndex]);
@@ -358,6 +361,12 @@ public partial class FileDialogJumpPickerWindow
             SetHitFocus(_displayRows[focusIndex]);
         }
     }
+
+    private HashSet<int> GetSelectedRowIndices() =>
+        ItemsList.SelectedItems.Cast<FileJumpPickerRow>()
+            .Select(_displayRows.IndexOf)
+            .Where(index => index >= 0)
+            .ToHashSet();
 
     private void SetSelectionOutlineFocus(FileJumpPickerRow? row)
     {

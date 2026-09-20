@@ -2,6 +2,9 @@ namespace ClipboardManager;
 
 internal sealed class SelectionCursorController
 {
+    private readonly HashSet<int> _rangeBaseSelection = [];
+    private bool _isExtendingRange;
+
     public int RangeAnchor { get; private set; } = -1;
     public int RangeCursor { get; private set; } = -1;
     public int MouseAnchor { get; private set; } = -1;
@@ -15,6 +18,7 @@ internal sealed class SelectionCursorController
         RangeCursor = -1;
         MouseAnchor = -1;
         PointCursor = -1;
+        ResetRangeExtension();
     }
 
     public void ClearPointCursor()
@@ -38,43 +42,58 @@ internal sealed class SelectionCursorController
         return next;
     }
 
-    public RangeSelectionResult ExtendRange(int itemCount, int currentIndex, int delta)
+    public RangeSelectionResult ExtendRange(
+        int itemCount,
+        int currentIndex,
+        int delta,
+        IReadOnlyCollection<int> selectedIndices)
     {
         ClearPointCursor();
         if (itemCount <= 0)
             return RangeSelectionResult.Empty;
 
-        if (RangeAnchor < 0)
+        if (!_isExtendingRange)
         {
-            var cur = ClampIndex(itemCount, currentIndex >= 0 ? currentIndex : 0);
-            RangeAnchor = cur;
-            RangeCursor = cur;
+            if (RangeAnchor < 0)
+            {
+                var cur = ClampIndex(itemCount, currentIndex >= 0 ? currentIndex : 0);
+                RangeAnchor = cur;
+                RangeCursor = cur;
+            }
+
+            CaptureRangeBaseSelection(itemCount, selectedIndices);
+            _isExtendingRange = true;
         }
 
         RangeCursor = ClampIndex(itemCount, RangeCursor + delta);
         MouseAnchor = RangeCursor;
-        return RangeSelectionResult.FromRange(RangeAnchor, RangeCursor);
+        return MergeRangeWithBaseSelection(RangeAnchor, RangeCursor);
     }
 
     public void SetMouseAnchor(int itemCount, int index)
     {
+        ResetRangeExtension();
         var next = ClampIndex(itemCount, index);
         MouseAnchor = next;
         RangeAnchor = next;
         RangeCursor = next;
     }
 
-    public RangeSelectionResult SelectMouseRange(int itemCount, int index, int currentIndex)
+    public RangeSelectionResult SelectMouseRange(
+        int itemCount,
+        int index,
+        int currentIndex,
+        IReadOnlyCollection<int> selectedIndices)
     {
         if (itemCount <= 0)
             return RangeSelectionResult.Empty;
 
         var idx = ClampIndex(itemCount, index);
         var anchor = MouseAnchor >= 0 ? MouseAnchor : ClampIndex(itemCount, currentIndex >= 0 ? currentIndex : idx);
-        RangeAnchor = Math.Min(anchor, idx);
-        RangeCursor = Math.Max(anchor, idx);
+        CaptureRangeBaseSelection(itemCount, selectedIndices);
+        var result = MergeRangeWithBaseSelection(anchor, idx);
         SetPointCursor(itemCount, idx);
-        return RangeSelectionResult.FromRange(anchor, idx);
+        return result;
     }
 
     public PointSelectionResult TogglePoint(int itemCount, int currentIndex, IReadOnlySet<int> selectedIndices)
@@ -122,6 +141,7 @@ internal sealed class SelectionCursorController
 
     public void SetPointCursor(int itemCount, int index)
     {
+        ResetRangeExtension();
         PointCursor = ClampIndex(itemCount, index);
         MouseAnchor = PointCursor;
         RangeAnchor = PointCursor;
@@ -133,6 +153,33 @@ internal sealed class SelectionCursorController
         RangeAnchor = -1;
         RangeCursor = -1;
         PointCursor = -1;
+        ResetRangeExtension();
+    }
+
+    private void CaptureRangeBaseSelection(int itemCount, IEnumerable<int> selectedIndices)
+    {
+        _rangeBaseSelection.Clear();
+        foreach (var index in selectedIndices)
+        {
+            if (index >= 0 && index < itemCount)
+                _rangeBaseSelection.Add(index);
+        }
+    }
+
+    private RangeSelectionResult MergeRangeWithBaseSelection(int anchor, int cursor)
+    {
+        var indices = _rangeBaseSelection
+            .Concat(RangeSelectionResult.FromRange(anchor, cursor).Indices)
+            .Distinct()
+            .Order()
+            .ToArray();
+        return new RangeSelectionResult(indices, cursor);
+    }
+
+    private void ResetRangeExtension()
+    {
+        _isExtendingRange = false;
+        _rangeBaseSelection.Clear();
     }
 
     private static int ClampIndex(int itemCount, int index)

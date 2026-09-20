@@ -123,7 +123,11 @@ public partial class PopupWindow
 
         if (shift)
         {
-            var range = _selectionCursor.SelectMouseRange(_displayItems.Count, idx, ItemsList.SelectedIndex);
+            var range = _selectionCursor.SelectMouseRange(
+                _displayItems.Count,
+                idx,
+                ItemsList.SelectedIndex,
+                GetSelectedIndices());
             ReplaceSelectedIndices(range.Indices, range.FocusIndex);
             SetKeyboardPointSelectionCursor(idx);
             QueueContextMenuFollow();

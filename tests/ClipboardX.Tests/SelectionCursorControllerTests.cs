@@ -63,7 +63,11 @@ public sealed class SelectionCursorControllerTests
     {
         var controller = new SelectionCursorController();
 
-        var result = controller.ExtendRange(itemCount: 5, currentIndex: 2, delta: 2);
+        var result = controller.ExtendRange(
+            itemCount: 5,
+            currentIndex: 2,
+            delta: 2,
+            selectedIndices: new HashSet<int>());
 
         Assert.Equal([2, 3, 4], result.Indices);
         Assert.Equal(4, result.FocusIndex);
@@ -76,10 +80,53 @@ public sealed class SelectionCursorControllerTests
         var controller = new SelectionCursorController();
         controller.SetMouseAnchor(itemCount: 6, index: 1);
 
-        var result = controller.SelectMouseRange(itemCount: 6, index: 4, currentIndex: 1);
+        var result = controller.SelectMouseRange(
+            itemCount: 6,
+            index: 4,
+            currentIndex: 1,
+            selectedIndices: new HashSet<int>());
 
         Assert.Equal([1, 2, 3, 4], result.Indices);
         Assert.Equal(4, result.FocusIndex);
         Assert.Equal(4, controller.MouseAnchor);
+    }
+
+    [Fact]
+    public void SelectMouseRange_PreservesSparseCtrlSelection()
+    {
+        var controller = new SelectionCursorController();
+        controller.SetMouseAnchor(itemCount: 7, index: 2);
+
+        var result = controller.SelectMouseRange(
+            itemCount: 7,
+            index: 4,
+            currentIndex: 2,
+            selectedIndices: new HashSet<int> { 0, 2, 6 });
+
+        Assert.Equal([0, 2, 3, 4, 6], result.Indices);
+        Assert.Equal(4, result.FocusIndex);
+    }
+
+    [Fact]
+    public void ExtendRange_PreservesSparseCtrlSelectionWhileRangeShrinks()
+    {
+        var controller = new SelectionCursorController();
+        controller.SetMouseAnchor(itemCount: 7, index: 2);
+        var selected = new HashSet<int> { 0, 2, 6 };
+
+        var expanded = controller.ExtendRange(
+            itemCount: 7,
+            currentIndex: 2,
+            delta: 2,
+            selectedIndices: selected);
+        var shrunk = controller.ExtendRange(
+            itemCount: 7,
+            currentIndex: 4,
+            delta: -1,
+            selectedIndices: expanded.Indices.ToHashSet());
+
+        Assert.Equal([0, 2, 3, 4, 6], expanded.Indices);
+        Assert.Equal([0, 2, 3, 6], shrunk.Indices);
+        Assert.Equal(3, shrunk.FocusIndex);
     }
 }

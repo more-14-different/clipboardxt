@@ -40,7 +40,11 @@ public partial class PopupWindow
         if (_displayItems.Count == 0) return;
         ClearKeyboardPointSelectionCursor();
 
-        var range = _selectionCursor.ExtendRange(_displayItems.Count, ItemsList.SelectedIndex, delta);
+        var range = _selectionCursor.ExtendRange(
+            _displayItems.Count,
+            ItemsList.SelectedIndex,
+            delta,
+            GetSelectedIndices());
         ReplaceSelectedIndices(range.Indices, range.FocusIndex);
         ScrollIndexIntoView(range.FocusIndex);
     }
