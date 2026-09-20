@@ -353,7 +353,6 @@ public sealed partial class ExplorerQuickFindController : IDisposable
         _window.FavoriteToggleRequested += OnFavoriteToggleRequested;
         _window.RecentRemoveRequested += OnRecentRemoveRequested;
         _window.FileTagsChangedRequested += OnFileTagsChangedRequested;
-        _window.FileTagsRemoveRequested += OnFileTagsRemoveRequested;
         _window.FileTransferRequested += OnFileTransferRequested;
         _window.ItemActionRequested += OnItemActionRequested;
         _window.FilterModeChanged += OnFilterModeChanged;
@@ -381,7 +380,6 @@ public sealed partial class ExplorerQuickFindController : IDisposable
             w.FavoriteToggleRequested -= OnFavoriteToggleRequested;
             w.RecentRemoveRequested -= OnRecentRemoveRequested;
             w.FileTagsChangedRequested -= OnFileTagsChangedRequested;
-            w.FileTagsRemoveRequested -= OnFileTagsRemoveRequested;
             w.FileTransferRequested -= OnFileTransferRequested;
             w.ItemActionRequested -= OnItemActionRequested;
             w.FilterModeChanged -= OnFilterModeChanged;
@@ -665,19 +663,14 @@ public sealed partial class ExplorerQuickFindController : IDisposable
             ScheduleQuery();
     }
 
-    private void OnFileTagsChangedRequested(string path, string text)
+    private void OnFileTagsChangedRequested(
+        IReadOnlyList<string> paths,
+        TagMutationKind kind,
+        string text)
     {
-        if (string.IsNullOrWhiteSpace(path) || Directory.Exists(path)) return;
-        if (_itemData.SetTags(path, ExplorerQuickFindDataStore.ParseTags(text)))
-        {
-            _window?.SetAvailableFileTags(_itemData.Snapshot().AllTags);
-            ScheduleQuery();
-        }
-    }
-
-    private void OnFileTagsRemoveRequested(IReadOnlyList<string> paths)
-    {
-        if (paths.Count > 0 && _itemData.RemoveTags(paths))
+        var files = paths.Where(path => !string.IsNullOrWhiteSpace(path) && !Directory.Exists(path)).ToArray();
+        if (files.Length > 0
+            && _itemData.MutateTags(files, kind, ExplorerQuickFindDataStore.ParseTags(text)))
         {
             _window?.SetAvailableFileTags(_itemData.Snapshot().AllTags);
             ScheduleQuery();

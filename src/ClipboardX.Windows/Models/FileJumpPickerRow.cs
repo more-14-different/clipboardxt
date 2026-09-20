@@ -121,8 +121,8 @@ public sealed class FileJumpPickerRow : INotifyPropertyChanged
             AddTag(chips, SourceLabel, spec);
         foreach (var source in SourceTagList.Split(ExternalSource))
             AddTag(chips, source, spec);
-        if (!string.IsNullOrWhiteSpace(Phrase))
-            AddTag(chips, Phrase, spec);
+        foreach (var phrase in TagMutation.Parse(Phrase))
+            AddTag(chips, phrase, spec);
         return chips.ToArray();
     }
 

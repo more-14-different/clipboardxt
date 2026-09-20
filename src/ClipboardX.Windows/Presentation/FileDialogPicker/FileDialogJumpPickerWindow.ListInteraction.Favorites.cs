@@ -85,6 +85,7 @@ public partial class FileDialogJumpPickerWindow
         var addFavLabel = UiLanguage.FormatBatch("加入收藏", unfavCount);
         var removeFavLabel = UiLanguage.FormatBatch("移除收藏", favCount);
         var removeRecentLabel = UiLanguage.FormatBatch("移除常用路径", recentCount);
+        var keywordCount = selectedRows.Count;
 
         JumpActionMenuView.SetItems([
             // Group 0: 核心动作 / 路径流转
@@ -249,9 +250,22 @@ public partial class FileDialogJumpPickerWindow
                 () => CtxRemoveFavorite_Click(this, new RoutedEventArgs()),
                 isVisible: favCount > 0,
                 isBatch: favCount > 1),
-            new("edit_phrase", "修改关键词…", _settings.FileJumpEditPhraseHotkeyDisplayName, CommandIconKind.Edit, group: 2,
-                () => CtxEditPhrase_Click(this, new RoutedEventArgs()),
-                isVisible: selectedRows.Count == 1 && row is { IsFavorite: true }),
+            new("folder_keywords_group", UiLanguage.FormatBatch("文件夹关键词", keywordCount), null, CommandIconKind.Edit, group: 2,
+                isVisible: keywordCount > 0,
+                isEnabled: keywordCount > 0,
+                isBatch: keywordCount > 1,
+                subItems:
+                [
+                    new("append_folder_keywords", UiLanguage.FormatBatch("追加关键词…", keywordCount), null, CommandIconKind.Edit,
+                        action: () => EditKeywordsForCurrentSelection(TagMutationKind.Append), isBatch: keywordCount > 1),
+                    new("set_folder_keywords", UiLanguage.FormatBatch("覆盖关键词…", keywordCount), _settings.FileJumpEditPhraseHotkeyDisplayName, CommandIconKind.Edit,
+                        action: () => EditKeywordsForCurrentSelection(TagMutationKind.Set), isBatch: keywordCount > 1),
+                    new("remove_folder_keywords", UiLanguage.FormatBatch("删除指定关键词…", keywordCount), null, CommandIconKind.Delete,
+                        action: () => EditKeywordsForCurrentSelection(TagMutationKind.Remove), isEnabled: favCount > 0, isBatch: keywordCount > 1),
+                    new("clear_folder_keywords", UiLanguage.FormatBatch("清空全部关键词", keywordCount), null, CommandIconKind.Delete,
+                        action: () => ApplyFolderKeywordMutation(GetSelectedKeywordRows(), TagMutationKind.Clear, ""),
+                        isEnabled: favCount > 0, isBatch: keywordCount > 1)
+                ]),
 
             // Group 3: 常用记录
             new("remove_recent", removeRecentLabel, _settings.FileJumpRemoveRecentHotkeyDisplayName, CommandIconKind.Delete, group: 3,
@@ -664,20 +678,69 @@ public partial class FileDialogJumpPickerWindow
     private void CtxEditPhrase_Click(object sender, RoutedEventArgs e)
         => EditPhraseForCurrentSelection();
 
-    private void EditPhraseForCurrentSelection()
+    private void EditPhraseForCurrentSelection() =>
+        EditKeywordsForCurrentSelection(TagMutationKind.Set);
+
+    private void EditKeywordsForCurrentSelection(TagMutationKind kind)
     {
-        if (GetFocusedRow() is not { } row || !row.IsFavorite) return;
-        var phrase = PromptSimpleText("修改关键词", row.Phrase);
+        var rows = GetSelectedKeywordRows();
+        if (rows.Count == 0) return;
+        var title = kind switch
+        {
+            TagMutationKind.Append => "追加文件夹关键词",
+            TagMutationKind.Remove => "删除指定文件夹关键词",
+            _ => "覆盖文件夹关键词"
+        };
+        var initial = kind == TagMutationKind.Set && rows.Count == 1
+            ? rows[0].Phrase ?? ""
+            : "";
+        var phrase = PromptSimpleText(title, initial);
         if (phrase == null) return;
-        phrase = phrase.Trim();
-        var fav = _settings.FolderFavorites.FirstOrDefault(f =>
-            string.Equals(f.Path, row.Path, StringComparison.OrdinalIgnoreCase));
-        if (fav == null) return;
-        fav.Phrase = phrase;
+        if (kind is TagMutationKind.Append or TagMutationKind.Remove
+            && TagMutation.Parse(phrase).Count == 0)
+            return;
+        ApplyFolderKeywordMutation(rows, kind, phrase);
+    }
+
+    private List<FileJumpPickerRow> GetSelectedKeywordRows()
+    {
+        var rows = ItemsList.SelectedItems.Cast<FileJumpPickerRow>()
+            .Where(r => _displayRows.Contains(r))
+            .ToList();
+        if (rows.Count == 0 && GetFocusedRow() is { } focused)
+            rows.Add(focused);
+        return rows;
+    }
+
+    private void ApplyFolderKeywordMutation(
+        IReadOnlyList<FileJumpPickerRow> rows,
+        TagMutationKind kind,
+        string requested)
+    {
+        var paths = rows.Select(row => row.Path)
+            .Where(path => !string.IsNullOrWhiteSpace(path))
+            .Distinct(StringComparer.OrdinalIgnoreCase)
+            .ToArray();
+        if (paths.Length == 0) return;
+
+        foreach (var path in paths)
+        {
+            var favorite = _settings.FolderFavorites.FirstOrDefault(item =>
+                string.Equals(item.Path, path, StringComparison.OrdinalIgnoreCase));
+            if (favorite == null)
+            {
+                favorite = new FolderFavoriteEntry { Path = path };
+                _settings.FolderFavorites.Add(favorite);
+            }
+            favorite.Phrase = TagMutation.ApplyText(favorite.Phrase, kind, requested);
+        }
+
+        var keepPath = paths[0];
         _settings.Save();
         BuildMasterList();
         RefreshFilter();
-        var i = _displayRows.ToList().FindIndex(r => string.Equals(r.Path, row.Path, StringComparison.OrdinalIgnoreCase));
+        var i = _displayRows.ToList().FindIndex(r =>
+            string.Equals(r.Path, keepPath, StringComparison.OrdinalIgnoreCase));
         if (i >= 0) ItemsList.SelectedIndex = i;
         SyncJumpPreviewWithSelection();
     }
@@ -723,7 +786,7 @@ public partial class FileDialogJumpPickerWindow
     private string? PromptSimpleText(string title, string initial)
     {
         var keywordCandidates = _settings.FolderFavorites
-            .Select(favorite => favorite.Phrase)
+            .SelectMany(favorite => TagMutation.Parse(favorite.Phrase))
             .Where(phrase => !string.IsNullOrWhiteSpace(phrase))
             .Select(phrase => phrase.Trim())
             .Distinct(StringComparer.OrdinalIgnoreCase)
@@ -771,7 +834,8 @@ public partial class FileDialogJumpPickerWindow
             var matches = TagSuggestionMatcher.Match(
                 keywordCandidates,
                 tb.Text,
-                tb.CaretIndex);
+                tb.CaretIndex,
+                TagSuggestionMatcher.TagSeparators);
             suggestions.ItemsSource = matches;
             suggestions.SelectedIndex = -1;
             suggestions.Visibility = matches.Count > 0
@@ -781,7 +845,11 @@ public partial class FileDialogJumpPickerWindow
 
         void ApplySuggestion(string suggestion)
         {
-            var replacement = TagSuggestionMatcher.Apply(tb.Text, tb.CaretIndex, suggestion);
+            var replacement = TagSuggestionMatcher.Apply(
+                tb.Text,
+                tb.CaretIndex,
+                suggestion,
+                TagSuggestionMatcher.TagSeparators);
             tb.Text = replacement.Text;
             tb.CaretIndex = replacement.CaretIndex;
             tb.Focus();

@@ -52,11 +52,11 @@ public partial class PopupWindow
         var deleteHotkey = _appSettings != null ? _appSettings.ClipboardDeleteHotkeyDisplayName + " ×2" : "Del ×2";
 
         var starText = entry.IsStarred ? "取消收藏" : "收藏";
-        var shortcutText = !string.IsNullOrWhiteSpace(entry.ShortcutPhrase) ? "修改快捷短语" : "设为快捷短语";
         var isJson = entry.Type == EntryType.Text && IsWellFormedJson(entry.TextContent);
 
         var isBatch = selectedEntries.Count > 1;
         var batchCount = selectedEntries.Count;
+        var phraseCount = selectedEntries.Count(selected => !string.IsNullOrWhiteSpace(selected.ShortcutPhrase));
 
         var pasteText = UiLanguage.FormatBatch("粘贴", batchCount);
         var linePasteText = UiLanguage.FormatBatch("↵ 逐项换行粘贴", batchCount);
@@ -116,8 +116,24 @@ public partial class PopupWindow
         // Group 2: 条目编辑与短语收藏
         if (entry.Type == EntryType.Text && !isBatch)
             menuItems.Add(new("edit_text", "编辑文本", editTextHotkey, CommandIconKind.Edit, group: 2, ActivateCtxEditText));
-        if (!isBatch)
-            menuItems.Add(new("shortcut", shortcutText, shortcutHotkey, CommandIconKind.QuickPhrase, group: 2, ActivateCtxShortcut));
+        menuItems.Add(new(
+            "shortcut_group",
+            UiLanguage.FormatBatch("快捷短语", batchCount),
+            null,
+            CommandIconKind.QuickPhrase,
+            group: 2,
+            isBatch: isBatch,
+            subItems:
+            [
+                new("append_shortcut", UiLanguage.FormatBatch("追加短语…", batchCount), null, CommandIconKind.Edit,
+                    action: () => ActivateCtxShortcut(TagMutationKind.Append), isBatch: isBatch),
+                new("set_shortcut", UiLanguage.FormatBatch("覆盖短语…", batchCount), shortcutHotkey, CommandIconKind.Edit,
+                    action: ActivateCtxShortcut, isBatch: isBatch),
+                new("remove_shortcut", UiLanguage.FormatBatch("删除指定短语…", batchCount), null, CommandIconKind.Delete,
+                    action: () => ActivateCtxShortcut(TagMutationKind.Remove), isEnabled: phraseCount > 0, isBatch: isBatch),
+                new("clear_shortcut", UiLanguage.FormatBatch("清空全部短语", batchCount), null, CommandIconKind.Delete,
+                    action: ActivateCtxClearShortcutPhrases, isEnabled: phraseCount > 0, isBatch: isBatch)
+            ]));
         if (!entry.IsQuickPaste)
             menuItems.Add(new("star", starLabel, starHotkey, CommandIconKind.Favorite, group: 2, ActivateCtxStar, isBatch: isBatch));
 

@@ -26,18 +26,44 @@ namespace ClipboardManager;
 
 public partial class PopupWindow
 {
-    private ClipboardEntry? _phraseEditEntry;
+    private IReadOnlyList<ClipboardEntry> _phraseEditEntries = [];
+    private TagMutationKind _phraseMutationKind = TagMutationKind.Set;
     private readonly SearchEditorState _phraseEditor = new();
 
-    private void AddQuickPaste(ClipboardEntry source)
+    private void AddQuickPaste(ClipboardEntry source) =>
+        OpenShortcutPhraseEditor(TagMutationKind.Set, source);
+
+    private void OpenShortcutPhraseEditor(TagMutationKind kind, ClipboardEntry? fallback = null)
     {
-        _phraseEditEntry = source;
-        var previewText = source.Preview;
-        var preview = previewText.Length > 60
-            ? previewText[..60] + "..."
-            : previewText;
-        PhrasePreview.Text = preview;
-        var phrase = source.ShortcutPhrase ?? "";
+        var entries = GetSelectedShortcutPhraseEntries(fallback);
+        if (entries.Count == 0) return;
+
+        _phraseEditEntries = entries;
+        _phraseMutationKind = kind;
+        PhraseEditTitle.Text = kind switch
+        {
+            TagMutationKind.Append => "追加快捷短语",
+            TagMutationKind.Remove => "删除指定快捷短语",
+            _ => "设置快捷短语"
+        };
+        PhraseEditInstruction.Text = kind switch
+        {
+            TagMutationKind.Append => "用逗号分隔；追加到每个条目",
+            TagMutationKind.Remove => "用逗号分隔；只删除输入的短语",
+            _ => "用逗号分隔；覆盖所选条目的短语"
+        };
+        if (entries.Count == 1)
+        {
+            var previewText = entries[0].Preview;
+            PhrasePreview.Text = previewText.Length > 60 ? previewText[..60] + "..." : previewText;
+        }
+        else
+        {
+            PhrasePreview.Text = $"已选择 {entries.Count} 个条目";
+        }
+        var phrase = kind == TagMutationKind.Set && entries.Count == 1
+            ? entries[0].ShortcutPhrase ?? ""
+            : "";
         _phraseEditor.Restore(phrase, phrase.Length, -1);
         PhraseEditPopup.IsOpen = true;
         RefreshPhraseEditDisplay();
@@ -46,53 +72,69 @@ public partial class PopupWindow
     private void CommitPhraseEdit()
     {
         var phrase = _phraseEditor.Text.Trim();
-        if (_phraseEditEntry == null)
+        if (_phraseEditEntries.Count == 0)
         {
             ResetPhraseEditState();
             return;
         }
 
-        var source = _phraseEditEntry;
-        if (string.IsNullOrWhiteSpace(phrase))
+        var kind = _phraseMutationKind;
+        if (kind is TagMutationKind.Append or TagMutationKind.Remove
+            && TagMutation.Parse(phrase).Count == 0)
+            return;
+
+        ApplyShortcutPhraseMutation(_phraseEditEntries, kind, phrase);
+        ResetPhraseEditState();
+    }
+
+    private void ApplyShortcutPhraseMutation(
+        IReadOnlyList<ClipboardEntry> entries,
+        TagMutationKind kind,
+        string requested)
+    {
+        var quickPastesChanged = false;
+        foreach (var source in entries.Distinct().ToArray())
         {
+            var phrase = TagMutation.ApplyText(source.ShortcutPhrase, kind, requested);
             if (source.IsQuickPaste)
             {
                 _quickPastes.RemoveAll(q => q.Content == source.TextContent);
-                _allItems.Remove(source);
-                SaveQuickPastes();
+                if (phrase.Length == 0)
+                    _allItems.Remove(source);
+                else
+                    _quickPastes.Add(new QuickPasteEntry { Phrase = phrase, Content = source.TextContent ?? "" });
+                source.ShortcutPhrase = phrase;
+                quickPastesChanged = true;
             }
             else
             {
-                source.ShortcutPhrase = null;
+                source.ShortcutPhrase = phrase;
+                if (source.IsArchived)
+                    _historyStore.TryRestoreArchived(source);
                 if (source.PersistedId is long id)
-                    _historyStore.TryUpdateShortcutPhrase(id, null);
+                {
+                    _historyStore.TryUpdateShortcutPhrase(id, phrase);
+                    _historyStore.TryUpdateStarred(id, true);
+                }
+                source.IsStarred = true;
             }
-
-            RefreshFilter();
-            ResetPhraseEditState();
-            return;
         }
 
-        if (source.IsQuickPaste)
-        {
-            _quickPastes.RemoveAll(q => q.Content == source.TextContent);
-            _quickPastes.Add(new QuickPasteEntry { Phrase = phrase, Content = source.TextContent ?? "" });
-            source.ShortcutPhrase = phrase;
-        }
-        else
-        {
-            source.ShortcutPhrase = phrase;
-            if (source.IsArchived)
-                _historyStore.TryRestoreArchived(source);
-            if (source.PersistedId is long id)
-                _historyStore.TryUpdateShortcutPhrase(id, phrase);
-        }
-
-        if (source.IsQuickPaste)
+        if (quickPastesChanged)
             SaveQuickPastes();
         RefreshFilter();
+    }
 
-        ResetPhraseEditState();
+    private List<ClipboardEntry> GetSelectedShortcutPhraseEntries(ClipboardEntry? fallback = null)
+    {
+        var entries = ItemsList.SelectedItems.Cast<ClipboardEntry>()
+            .Where(entry => _displayItems.Contains(entry))
+            .OrderBy(entry => _displayItems.IndexOf(entry))
+            .ToList();
+        fallback ??= _contextEntry;
+        if (entries.Count == 0 && fallback != null)
+            entries.Add(fallback);
+        return entries;
     }
 
     private void ResetPhraseEditState()
@@ -101,7 +143,8 @@ public partial class PopupWindow
         PhraseEditPopup.IsOpen = false;
         PhraseSuggestionList.ItemsSource = null;
         PhraseSuggestionBorder.Visibility = Visibility.Collapsed;
-        _phraseEditEntry = null;
+        _phraseEditEntries = [];
+        _phraseMutationKind = TagMutationKind.Set;
         _phraseEditor.Reset();
     }
 
@@ -109,7 +152,7 @@ public partial class PopupWindow
         .Select(item => item.ShortcutPhrase)
         .Concat(_quickPastes.Select(item => item.Phrase))
         .Where(phrase => !string.IsNullOrWhiteSpace(phrase))
-        .Select(phrase => phrase!.Trim())
+        .SelectMany(phrase => TagMutation.Parse(phrase))
         .Distinct(StringComparer.OrdinalIgnoreCase)
         .ToArray();
 
@@ -124,7 +167,8 @@ public partial class PopupWindow
         var matches = TagSuggestionMatcher.Match(
             AvailableShortcutPhrases(),
             _phraseEditor.Text,
-            _phraseEditor.CaretIndex);
+            _phraseEditor.CaretIndex,
+            TagSuggestionMatcher.TagSeparators);
         PhraseSuggestionList.ItemsSource = matches;
         PhraseSuggestionList.SelectedIndex = -1;
         PhraseSuggestionBorder.Visibility = matches.Count > 0
@@ -165,7 +209,8 @@ public partial class PopupWindow
         var replacement = TagSuggestionMatcher.Apply(
             _phraseEditor.Text,
             _phraseEditor.CaretIndex,
-            suggestion);
+            suggestion,
+            TagSuggestionMatcher.TagSeparators);
         _phraseEditor.Restore(replacement.Text, replacement.CaretIndex, -1);
         RefreshPhraseEditDisplay();
     }

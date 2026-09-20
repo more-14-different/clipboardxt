@@ -42,7 +42,7 @@ public partial class PopupWindow
         EntryPreviewOcrText.Visibility = Visibility.Collapsed;
         EntryPreviewOcrText.Text = "";
         EntryPreviewShortcutPhraseRow.Visibility = Visibility.Collapsed;
-        EntryPreviewShortcutPhraseChip.Content = null;
+        EntryPreviewShortcutPhraseChips.ItemsSource = null;
         EntryPreviewSourcePanel.Visibility = Visibility.Collapsed;
         EntryPreviewSourceIcon.Source = null;
         ClearEntryPreviewTextBlock(EntryPreviewSourceApp);
@@ -134,9 +134,11 @@ public partial class PopupWindow
         if (string.IsNullOrWhiteSpace(entry.ShortcutPhrase)) return;
 
         var spec = SearchQuerySpec.Parse(_searchText.Trim());
-        EntryPreviewShortcutPhraseChip.Content = new SearchMetadataChip(
-            entry.ShortcutPhrase,
-            !spec.IsEmpty && SourceMetadataPartMatchesQuery(entry.ShortcutPhrase, spec));
+        EntryPreviewShortcutPhraseChips.ItemsSource = TagMutation.Parse(entry.ShortcutPhrase)
+            .Select(phrase => new SearchMetadataChip(
+                phrase,
+                !spec.IsEmpty && SourceMetadataPartMatchesQuery(phrase, spec)))
+            .ToArray();
         EntryPreviewShortcutPhraseRow.Visibility = Visibility.Visible;
     }
 

@@ -79,6 +79,33 @@ public sealed class ExplorerQuickFindDataStoreTests
     }
 
     [Fact]
+    public void FileTagMutations_AreBatchCapableAndAlwaysFavoriteTargets()
+    {
+        WithStore((store, stateFile) =>
+        {
+            const string first = @"C:\work\first.txt";
+            const string second = @"C:\work\second.txt";
+
+            Assert.True(store.MutateTags([first, second], TagMutationKind.Set, ["alpha", "beta"]));
+            Assert.True(store.MutateTags([first, second], TagMutationKind.Append, ["BETA", "gamma"]));
+            Assert.True(store.MutateTags([first, second], TagMutationKind.Remove, ["Alpha"]));
+
+            var snapshot = new ExplorerQuickFindDataStore(stateFile).Snapshot();
+            Assert.Equal(["beta", "gamma"], snapshot.Tags(first));
+            Assert.Equal(["beta", "gamma"], snapshot.Tags(second));
+            Assert.True(snapshot.IsFavorite(first));
+            Assert.True(snapshot.IsFavorite(second));
+
+            Assert.True(store.MutateTags([first, second], TagMutationKind.Clear));
+            snapshot = new ExplorerQuickFindDataStore(stateFile).Snapshot();
+            Assert.Empty(snapshot.Tags(first));
+            Assert.Empty(snapshot.Tags(second));
+            Assert.True(snapshot.IsFavorite(first));
+            Assert.True(snapshot.IsFavorite(second));
+        });
+    }
+
+    [Fact]
     public void ApplyTransferResult_CopyCountsSourceWithoutCloningMetadata()
     {
         WithStore((store, stateFile) =>

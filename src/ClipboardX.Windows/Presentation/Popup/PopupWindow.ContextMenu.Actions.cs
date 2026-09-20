@@ -172,10 +172,21 @@ public partial class PopupWindow
     }
 
     private void ActivateCtxShortcut()
+        => ActivateCtxShortcut(TagMutationKind.Set);
+
+    private void ActivateCtxShortcut(TagMutationKind kind)
     {
+        var fallback = _contextEntry;
         CloseContextMenuPopup();
-        if (_contextEntry != null)
-            AddQuickPaste(_contextEntry);
+        OpenShortcutPhraseEditor(kind, fallback);
+    }
+
+    private void ActivateCtxClearShortcutPhrases()
+    {
+        var entries = GetSelectedShortcutPhraseEntries(_contextEntry);
+        CloseContextMenuPopup();
+        if (entries.Count > 0)
+            ApplyShortcutPhraseMutation(entries, TagMutationKind.Clear, "");
     }
 
     private void ActivateCtxStar()

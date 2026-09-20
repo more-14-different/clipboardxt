@@ -336,13 +336,13 @@
                 <StackPanel>
                     <StackPanel Orientation="Horizontal" Margin="0,0,0,10">
                         <Image Source="{local:SvgIcon Kind=Edit}" Width="18" Height="18" Margin="0,0,8,0"/>
-                        <TextBlock Text="文件标签" FontSize="14" FontWeight="SemiBold"
+                        <TextBlock x:Name="FileTagEditTitle" Text="文件标签" FontSize="14" FontWeight="SemiBold"
                                    Foreground="{DynamicResource PrimaryText}"/>
                     </StackPanel>
                     <TextBlock x:Name="FileTagEditPreview" FontSize="12" TextTrimming="CharacterEllipsis"
                                Foreground="{DynamicResource SecondaryText}" Margin="0,0,0,8"
                                ToolTip="{Binding Text, RelativeSource={RelativeSource Self}}"/>
-                    <TextBlock Text="用逗号分隔多个标签；清空后保存即可移除"
+                    <TextBlock x:Name="FileTagEditInstruction" Text="用逗号分隔多个标签"
                                FontSize="10" TextWrapping="Wrap"
                                Foreground="{DynamicResource MutedText}" Margin="0,0,0,2"/>
                     <local:PanelSearchBox x:Name="FileTagEditBox" AlwaysVisible="True"/>

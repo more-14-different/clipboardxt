@@ -96,44 +96,56 @@ internal sealed class ExplorerQuickFindDataStore
             return new ExplorerQuickFindDataSnapshot(_state.Favorites, _state.Usage, _state.Tags);
     }
 
-    internal bool SetTags(string path, IEnumerable<string> tags)
-    {
-        path = NormalizePath(path);
-        if (path.Length == 0) return false;
-        var normalizedTags = NormalizeTags(tags);
-        lock (_gate)
-        {
-            var existing = _state.Tags.FirstOrDefault(entry => PathsEqual(entry.Path, path));
-            if (existing != null
-                && existing.Tags.SequenceEqual(normalizedTags, StringComparer.OrdinalIgnoreCase))
-                return false;
-            if (existing == null && normalizedTags.Count == 0)
-                return false;
+    internal bool SetTags(string path, IEnumerable<string> tags) =>
+        MutateTags([path], TagMutationKind.Set, tags);
 
-            _state.Tags.RemoveAll(entry => PathsEqual(entry.Path, path));
-            if (normalizedTags.Count > 0)
-                _state.Tags.Add(new ExplorerQuickFindTagEntry(path, normalizedTags));
-            SaveLocked();
-            return true;
-        }
-    }
-
-    internal bool RemoveTags(IEnumerable<string> paths)
+    internal bool MutateTags(
+        IEnumerable<string> paths,
+        TagMutationKind kind,
+        IEnumerable<string>? tags = null)
     {
-        var normalized = paths.Select(NormalizePath)
+        var normalizedPaths = paths.Select(NormalizePath)
             .Where(path => path.Length > 0)
-            .ToHashSet(StringComparer.OrdinalIgnoreCase);
-        if (normalized.Count == 0) return false;
+            .Distinct(StringComparer.OrdinalIgnoreCase)
+            .ToArray();
+        if (normalizedPaths.Length == 0) return false;
+
+        var requested = NormalizeTags(tags ?? []);
         lock (_gate)
         {
-            var removed = _state.Tags.RemoveAll(entry => normalized.Contains(NormalizePath(entry.Path))) > 0;
-            if (removed) SaveLocked();
-            return removed;
+            var changed = false;
+            foreach (var path in normalizedPaths)
+            {
+                var existing = _state.Tags.FirstOrDefault(entry => PathsEqual(entry.Path, path));
+                var updated = TagMutation.Apply(existing?.Tags ?? [], kind, requested).ToList();
+                if (existing == null
+                    ? updated.Count > 0
+                    : !existing.Tags.SequenceEqual(updated, StringComparer.OrdinalIgnoreCase))
+                {
+                    _state.Tags.RemoveAll(entry => PathsEqual(entry.Path, path));
+                    if (updated.Count > 0)
+                        _state.Tags.Add(new ExplorerQuickFindTagEntry(path, updated));
+                    changed = true;
+                }
+
+                // Tagging is a curation action. Keep the item even when this
+                // particular operation clears its last tag.
+                if (!_state.Favorites.Any(value => PathsEqual(value, path)))
+                {
+                    _state.Favorites.Add(path);
+                    changed = true;
+                }
+            }
+
+            if (changed) SaveLocked();
+            return changed;
         }
     }
 
-    internal static List<string> ParseTags(string? text) => NormalizeTags(
-        (text ?? "").Split([',', '\uFF0C', ';', '\uFF1B', '\r', '\n'], StringSplitOptions.RemoveEmptyEntries));
+    internal bool RemoveTags(IEnumerable<string> paths) =>
+        MutateTags(paths, TagMutationKind.Clear);
+
+    internal static List<string> ParseTags(string? text) => TagMutation.Parse(text).ToList();
 
     internal bool ToggleFavorite(string path)
     {

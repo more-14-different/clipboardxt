@@ -146,6 +146,20 @@ public sealed class FileJumpPickerRowSearchTests
         Assert.True(row.MatchesSearch("workspace"));
     }
 
+    [Fact]
+    public void FavoriteKeywords_AreRenderedAsSeparateMetadataChips()
+    {
+        var row = new FileJumpPickerRow(
+            "收藏",
+            @"D:\Projects",
+            isFavorite: true,
+            phrase: "workspace, client；urgent");
+
+        Assert.Contains(row.MetadataChips, chip => chip.Text == "workspace");
+        Assert.Contains(row.MetadataChips, chip => chip.Text == "client");
+        Assert.Contains(row.MetadataChips, chip => chip.Text == "urgent");
+    }
+
     [Theory]
     [InlineData("标签")]
     [InlineData("文件夹")]

@@ -29,7 +29,8 @@ public partial class ExplorerQuickFindWindow : FloatingOverlayWindowBase
     private readonly SearchEditorState _searchEditor;
     private readonly SearchEditorState _fileTagEditor = new();
     private IReadOnlyList<string> _availableFileTags = [];
-    private string _fileTagEditPath = "";
+    private IReadOnlyList<string> _fileTagEditPaths = [];
+    private TagMutationKind _fileTagMutationKind = TagMutationKind.Set;
     private volatile bool _isFileTagEditorOpen;
     private readonly SelectionCursorController _selectionCursor = new();
     private QuickFindResultItem? _selectionOutlineFocusItem;
@@ -91,8 +92,7 @@ public partial class ExplorerQuickFindWindow : FloatingOverlayWindowBase
     public event Action<IReadOnlyList<string>>? OpenAgyAdminRequested;
     public event Action<IReadOnlyList<string>>? FavoriteToggleRequested;
     public event Action<IReadOnlyList<string>>? RecentRemoveRequested;
-    public event Action<string, string>? FileTagsChangedRequested;
-    public event Action<IReadOnlyList<string>>? FileTagsRemoveRequested;
+    internal event Action<IReadOnlyList<string>, TagMutationKind, string>? FileTagsChangedRequested;
     internal event Action<ShellFileTransferOperation, IReadOnlyList<string>>? FileTransferRequested;
     internal event Action<ExplorerQuickFindItemAction, IReadOnlyList<string>>? ItemActionRequested;
     public event Action<int>? FilterModeChanged;

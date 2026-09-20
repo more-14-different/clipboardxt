@@ -43,8 +43,10 @@ public partial class PopupWindow
                 IsWebUrl: true));
         }
 
-        if (!string.IsNullOrWhiteSpace(item.ShortcutPhrase))
-            chips.Add(new SearchMetadataChip(item.ShortcutPhrase, !spec.IsEmpty && SourceMetadataPartMatchesQuery(item.ShortcutPhrase, spec)));
+        foreach (var phrase in TagMutation.Parse(item.ShortcutPhrase))
+            chips.Add(new SearchMetadataChip(
+                phrase,
+                !spec.IsEmpty && SourceMetadataPartMatchesQuery(phrase, spec)));
 
         foreach (var tag in item.SourceActionTags)
         {

@@ -20,19 +20,40 @@ public partial class ExplorerQuickFindWindow
             RefreshFileTagSuggestions();
     }
 
-    internal void OpenFileTagEditor()
+    internal void OpenFileTagEditor() => OpenFileTagEditor(TagMutationKind.Set);
+
+    internal void OpenFileTagEditor(TagMutationKind kind)
     {
-        var item = GetFocusedResultItem();
-        if (item == null || item.IsDirectory) return;
+        var items = GetSelectedFileTagItems();
+        if (items.Count == 0) return;
 
         _actionMenuController?.DeactivateNavigation();
         QuickFindShortcutHelpPopup.IsOpen = false;
         ResultActionPopup.IsOpen = false;
         ResultDetailsPopup.IsOpen = false;
 
-        _fileTagEditPath = item.FullPath;
-        FileTagEditPreview.Text = item.FileName;
-        var text = string.Join(", ", item.FileTags);
+        _fileTagEditPaths = items.Select(item => item.FullPath)
+            .Distinct(StringComparer.OrdinalIgnoreCase)
+            .ToArray();
+        _fileTagMutationKind = kind;
+        FileTagEditTitle.Text = kind switch
+        {
+            TagMutationKind.Append => "追加文件标签",
+            TagMutationKind.Remove => "删除指定文件标签",
+            _ => "设置文件标签"
+        };
+        FileTagEditPreview.Text = items.Count == 1
+            ? items[0].FileName
+            : $"已选择 {items.Count} 个文件";
+        FileTagEditInstruction.Text = kind switch
+        {
+            TagMutationKind.Append => "用逗号分隔；输入的标签会追加到每个文件",
+            TagMutationKind.Remove => "用逗号分隔；只删除输入的标签",
+            _ => "用逗号分隔；将以此列表覆盖所选文件的标签"
+        };
+        var text = kind == TagMutationKind.Set && items.Count == 1
+            ? string.Join(", ", items[0].FileTags)
+            : "";
         _fileTagEditor.Restore(text, text.Length, -1);
         FileTagEditBox.UpdateSearchUI();
         FileTagEditBox.ClearResultCount();
@@ -43,11 +64,15 @@ public partial class ExplorerQuickFindWindow
 
     internal void CommitFileTagEdit()
     {
-        if (!FileTagEditPopup.IsOpen || string.IsNullOrWhiteSpace(_fileTagEditPath)) return;
-        var path = _fileTagEditPath;
+        if (!FileTagEditPopup.IsOpen || _fileTagEditPaths.Count == 0) return;
+        var paths = _fileTagEditPaths;
+        var kind = _fileTagMutationKind;
         var text = _fileTagEditor.Text;
+        if (kind is TagMutationKind.Append or TagMutationKind.Remove
+            && TagMutation.Parse(text).Count == 0)
+            return;
         CancelFileTagEdit();
-        FileTagsChangedRequested?.Invoke(path, text);
+        FileTagsChangedRequested?.Invoke(paths, kind, text);
     }
 
     internal void CancelFileTagEdit()
@@ -58,7 +83,8 @@ public partial class ExplorerQuickFindWindow
         FileTagEditPopup.IsOpen = false;
         FileTagSuggestionList.ItemsSource = null;
         FileTagSuggestionBorder.Visibility = System.Windows.Visibility.Collapsed;
-        _fileTagEditPath = "";
+        _fileTagEditPaths = [];
+        _fileTagMutationKind = TagMutationKind.Set;
         _fileTagEditor.Reset();
     }
 
@@ -161,20 +187,25 @@ public partial class ExplorerQuickFindWindow
         RefreshFileTagSuggestions();
     }
 
-    internal void ExecuteRemoveFileTags()
+    internal void ExecuteClearAllFileTags()
     {
-        var items = ResultsList.SelectedItems.Cast<QuickFindResultItem>().ToList();
-        if (items.Count == 0 && GetFocusedResultItem() is { } focused)
-            items.Add(focused);
-
-        var paths = items
-            .Where(item => !item.IsDirectory && item.HasFileTags)
+        var paths = GetSelectedFileTagItems()
             .Select(item => item.FullPath)
             .Where(path => !string.IsNullOrWhiteSpace(path))
             .Distinct(StringComparer.OrdinalIgnoreCase)
             .ToList();
         if (paths.Count > 0)
-            FileTagsRemoveRequested?.Invoke(paths);
+            FileTagsChangedRequested?.Invoke(paths, TagMutationKind.Clear, "");
+    }
+
+    private List<QuickFindResultItem> GetSelectedFileTagItems()
+    {
+        var items = ResultsList.SelectedItems.Cast<QuickFindResultItem>()
+            .Where(item => !item.IsDirectory)
+            .ToList();
+        if (items.Count == 0 && GetFocusedResultItem() is { IsDirectory: false } focused)
+            items.Add(focused);
+        return items;
     }
 
     private void FileTagConfirm_Click(object sender, MouseButtonEventArgs e)

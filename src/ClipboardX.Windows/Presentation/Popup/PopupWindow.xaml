@@ -524,9 +524,15 @@
                                 </Grid.ColumnDefinitions>
                                 <TextBlock Text="快捷短语" Style="{StaticResource InfoFieldLabelStyle}"
                                            Margin="0,1,10,0"/>
-                                <ContentControl x:Name="EntryPreviewShortcutPhraseChip" Grid.Column="1"
-                                                HorizontalAlignment="Left"
-                                                ContentTemplate="{StaticResource SearchMetadataChipTemplate}"/>
+                                <ItemsControl x:Name="EntryPreviewShortcutPhraseChips" Grid.Column="1"
+                                              HorizontalAlignment="Left"
+                                              ItemTemplate="{StaticResource SearchMetadataChipTemplate}">
+                                    <ItemsControl.ItemsPanel>
+                                        <ItemsPanelTemplate>
+                                            <WrapPanel/>
+                                        </ItemsPanelTemplate>
+                                    </ItemsControl.ItemsPanel>
+                                </ItemsControl>
                             </Grid>
                             <Grid x:Name="EntryPreviewSourcePanel" Margin="0,0,0,12" Visibility="Collapsed">
                                 <Grid.ColumnDefinitions>
@@ -707,13 +713,13 @@
             <StackPanel>
                 <StackPanel Orientation="Horizontal" Margin="0,0,0,10">
                     <Image Source="{local:SvgIcon Kind=QuickPhrase}" Width="18" Height="18" Margin="0,0,8,0"/>
-                    <TextBlock Text="快捷短语" FontSize="14" FontWeight="SemiBold"
+                    <TextBlock x:Name="PhraseEditTitle" Text="快捷短语" FontSize="14" FontWeight="SemiBold"
                                Foreground="{DynamicResource PrimaryText}"/>
                 </StackPanel>
                 <TextBlock x:Name="PhrasePreview" FontSize="12" TextTrimming="CharacterEllipsis"
                            Foreground="{DynamicResource SecondaryText}" Margin="0,0,0,12" MaxHeight="36"
                            TextWrapping="Wrap"/>
-                <TextBlock Text="短语关键词" FontSize="12"
+                <TextBlock x:Name="PhraseEditInstruction" Text="短语关键词" FontSize="12"
                            Foreground="{DynamicResource MutedText}" Margin="0,0,0,6"/>
                 <Border MinHeight="34" Padding="8,6" CornerRadius="6"
                         Background="{DynamicResource SurfaceBrush}"

@@ -215,7 +215,8 @@ public partial class PopupWindow
         _selectionCursor.Reset();
         ShortcutHelpPopup.IsOpen = false;
         PhraseEditPopup.IsOpen = false;
-        _phraseEditEntry = null;
+        _phraseEditEntries = [];
+        _phraseMutationKind = TagMutationKind.Set;
         EndPhraseMouseSelection();
         _phraseEditor.Reset();
         TextEntryEditPopup.IsOpen = false;
