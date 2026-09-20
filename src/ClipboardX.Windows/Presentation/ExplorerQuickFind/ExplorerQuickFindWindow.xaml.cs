@@ -29,6 +29,7 @@ public partial class ExplorerQuickFindWindow : FloatingOverlayWindowBase
     private readonly SearchEditorState _searchEditor;
     private readonly SearchEditorState _fileTagEditor = new();
     private string _fileTagEditPath = "";
+    private volatile bool _isFileTagEditorOpen;
     private readonly SelectionCursorController _selectionCursor = new();
     private QuickFindResultItem? _selectionOutlineFocusItem;
     private QuickFindResultItem? _hitFocusItem;

@@ -5,6 +5,30 @@ namespace ClipboardX.Tests.ExplorerQuickFind;
 public sealed class ExplorerQuickFindHookLifecycleStructureTests
 {
     [Fact]
+    public void FileTagEditorState_IsHookThreadSafeAndDoesNotReadWpfPopupState()
+    {
+        var root = FindRepositoryRoot();
+        var windowSource = File.ReadAllText(Path.Combine(
+            root,
+            "src",
+            "ClipboardX.Windows",
+            "Presentation",
+            "ExplorerQuickFind",
+            "ExplorerQuickFindWindow.FileTags.cs"));
+        var stateSource = File.ReadAllText(Path.Combine(
+            root,
+            "src",
+            "ClipboardX.Windows",
+            "Presentation",
+            "ExplorerQuickFind",
+            "ExplorerQuickFindWindow.xaml.cs"));
+
+        Assert.Contains("private volatile bool _isFileTagEditorOpen;", stateSource);
+        Assert.Contains("internal bool IsFileTagEditorOpen => _isFileTagEditorOpen;", windowSource);
+        Assert.DoesNotContain("IsFileTagEditorOpen => FileTagEditPopup.IsOpen", windowSource);
+    }
+
+    [Fact]
     public void LowLevelKeyboardHook_IsInstalledAndRemovedOnDedicatedHookThread()
     {
         var source = ReadControllerSource();

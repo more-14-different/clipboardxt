@@ -4,7 +4,11 @@ namespace ClipboardManager;
 
 public partial class ExplorerQuickFindWindow
 {
-    internal bool IsFileTagEditorOpen => FileTagEditPopup.IsOpen;
+    /// <summary>
+    /// Read by the dedicated low-level keyboard-hook thread. Never derive this
+    /// value from a WPF dependency property: Popup.IsOpen is UI-thread-affine.
+    /// </summary>
+    internal bool IsFileTagEditorOpen => _isFileTagEditorOpen;
 
     internal void OpenFileTagEditor()
     {
@@ -22,6 +26,7 @@ public partial class ExplorerQuickFindWindow
         _fileTagEditor.Restore(text, text.Length, -1);
         FileTagEditBox.UpdateSearchUI();
         FileTagEditBox.ClearResultCount();
+        _isFileTagEditorOpen = true;
         FileTagEditPopup.IsOpen = true;
     }
 
@@ -37,6 +42,7 @@ public partial class ExplorerQuickFindWindow
     internal void CancelFileTagEdit()
     {
         if (FileTagEditPopup == null) return;
+        _isFileTagEditorOpen = false;
         FileTagEditBox?.EndSearchMouseSelection();
         FileTagEditPopup.IsOpen = false;
         _fileTagEditPath = "";
