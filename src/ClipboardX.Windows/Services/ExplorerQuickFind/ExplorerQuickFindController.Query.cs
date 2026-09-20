@@ -21,11 +21,12 @@ public sealed partial class ExplorerQuickFindController : IDisposable
         var folder = _sessionFolderPath;
         var typing = _typing;
         var maxResults = _settings.ExplorerEverythingQuickFindMaxResults;
-        var spec = SearchQuerySpec.Parse(typing);
+        var query = ExplorerQuickFindSearchQuery.Parse(typing);
+        var spec = query.PathSpec;
         var itemData = _itemData.Snapshot();
         var itemFilter = _itemFilter;
         var typingTrim = typing.Trim();
-        var hasTyping = !spec.IsEmpty;
+        var hasTyping = !query.OriginalSpec.IsEmpty;
 
         // 早期 debounce 写到 120ms，叠加上 LL 钩 → BeginInvoke 的自然延迟，每次按键都要等
         // 100ms+ 才出结果，连按时表现为「打了字面板像没反应」。
@@ -39,7 +40,7 @@ public sealed partial class ExplorerQuickFindController : IDisposable
             {
                 if (tok.IsCancellationRequested || gen != _queryGen) return;
                 var sourceCount = items.Count;
-                items = PrepareResultItems(items, itemData, spec, folder, maxResults, itemFilter);
+                items = PrepareResultItems(items, itemData, query, folder, maxResults, itemFilter);
                 if (items.Count != sourceCount)
                     countLine = null;
                 var hl = hasTyping ? typingTrim : null;
@@ -64,7 +65,7 @@ public sealed partial class ExplorerQuickFindController : IDisposable
 
             if (tok.IsCancellationRequested || gen != _queryGen) return;
 
-            if (!hasTyping)
+            if (!hasTyping || query.RequiresCurrentFolder)
             {
                 if (!okParent)
                 {

@@ -212,6 +212,7 @@ internal static partial class EnglishTranslations
         ["当前文件夹内键入筛选"] = "Type to Filter the Current Folder",
         ["ClipboardX — 当前文件夹内筛选"] = "ClipboardX — Filter Current Folder",
         ["当前文件夹内筛选"] = "Filter Current Folder",
+        ["当前文件夹"] = "Current Folder",
         ["全盘"] = "All drives",
         ["Ctrl+A/C/X/V/Z/Y · Shift+方向选取 · Esc 关闭"] = "Ctrl+A/C/X/V/Z/Y · Shift+Arrows to select · Esc to close",
         ["Ctrl+Backspace/Delete/←/→ · A/C/X/V/Z/Y · Shift+方向选取 · Esc 关闭"] = "Ctrl+Backspace/Delete/←/→ · A/C/X/V/Z/Y · Shift+Arrows to select · Esc to close",

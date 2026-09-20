@@ -47,6 +47,60 @@ public sealed class QuickFindResultItemTests
         Assert.Contains(global.MetadataChips, chip => chip.Tone == "Global");
     }
 
+    [Theory]
+    [InlineData("当前文件夹")]
+    [InlineData("Current Folder")]
+    [InlineData("current folder")]
+    public void PrepareResultItems_CurrentFolderLabelFindsOnlyDirectScopedChildren(string query)
+    {
+        const string folder = @"C:\work";
+        var source = new[]
+        {
+            QuickFindResultItem.FromPath(@"C:\work\readme.txt", folder, isGlobalMatch: false),
+            QuickFindResultItem.FromPath(@"C:\work\docs\readme.txt", folder, isGlobalMatch: false),
+            QuickFindResultItem.FromPath(@"D:\other\readme.txt", folder, isGlobalMatch: true),
+        };
+
+        var items = ExplorerQuickFindController.PrepareResultItems(
+            source,
+            new ExplorerQuickFindDataStore(Path.Combine(Path.GetTempPath(), Guid.NewGuid() + ".json")).Snapshot(),
+            SearchQuerySpec.Parse(query),
+            folder,
+            10,
+            ExplorerQuickFindFilterMode.All);
+
+        var item = Assert.Single(items);
+        Assert.Equal(@"C:\work\readme.txt", item.FullPath);
+        Assert.Contains(item.MetadataChips, chip => chip.Tone == "CurrentFolder" && chip.IsMatch);
+    }
+
+    [Theory]
+    [InlineData("当前文件夹 readme")]
+    [InlineData("CURRENT FOLDER readme")]
+    public void CurrentFolderSearchQuery_RemovesLocalizedLabelBeforePathSearch(string query)
+    {
+        var parsed = ExplorerQuickFindSearchQuery.Parse(query);
+
+        Assert.True(parsed.RequiresCurrentFolder);
+        Assert.True(parsed.PathSpec.MatchesText("readme.txt"));
+        Assert.False(parsed.PathSpec.MatchesText("notes.txt"));
+    }
+
+    [Theory]
+    [InlineData(" readme", true, false)]
+    [InlineData("readme ", false, true)]
+    public void CurrentFolderSearchQuery_PreservesPathAnchorsWithoutMetadataLabel(
+        string query,
+        bool anchorStart,
+        bool anchorEnd)
+    {
+        var parsed = ExplorerQuickFindSearchQuery.Parse(query);
+
+        Assert.False(parsed.RequiresCurrentFolder);
+        Assert.Equal(anchorStart, parsed.PathSpec.AnchorStart);
+        Assert.Equal(anchorEnd, parsed.PathSpec.AnchorEnd);
+    }
+
     [Fact]
     public void RecentChip_IncludesUseCount()
     {

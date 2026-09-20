@@ -75,6 +75,7 @@ public sealed class QuickFindResultItem : INotifyPropertyChanged
     public bool UseMutedLocationText => !LocationMatchesQuery;
     public string? FileNameHighlightQuery { get; private set; }
     public string? LocationHighlightQuery { get; private set; }
+    public bool CurrentFolderTagMatchesQuery { get; private set; }
 
     /// <summary>文件名下方只显示位置；范围、收藏和常用状态由 metadata chips 表达。</summary>
     public string LocationLabel
@@ -100,7 +101,10 @@ public sealed class QuickFindResultItem : INotifyPropertyChanged
             if (IsRecent)
                 chips.Add(SearchMetadataChip.CreateRecent(UseCount));
             if (IsDirectChild && !IsGlobalMatch)
-                chips.Add(new SearchMetadataChip("当前文件夹", false, Tone: "CurrentFolder"));
+                chips.Add(new SearchMetadataChip(
+                    UiLanguage.T("当前文件夹"),
+                    CurrentFolderTagMatchesQuery,
+                    Tone: "CurrentFolder"));
             if (IsGlobalMatch)
                 chips.Add(new SearchMetadataChip("全盘", false, Tone: "Global"));
             return chips.ToArray();
@@ -120,9 +124,13 @@ public sealed class QuickFindResultItem : INotifyPropertyChanged
         LastUsedUtcTicks = snapshot.LastUsedUtcTicks(FullPath);
     }
 
-    internal void ApplyPathMatch(SearchQuerySpec spec, string searchablePath)
+    internal void ApplyPathMatch(
+        SearchQuerySpec spec,
+        string searchablePath,
+        bool currentFolderTagMatchesQuery = false)
     {
         _searchSpec = spec;
+        CurrentFolderTagMatchesQuery = currentFolderTagMatchesQuery;
         PathMatchesQuery = spec.IsEmpty
             || spec.MatchesText(searchablePath)
             || spec.MatchesText(FullPath);

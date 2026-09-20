@@ -19,6 +19,21 @@ public sealed partial class ExplorerQuickFindController
         string baseFolder,
         int maxResults,
         ExplorerQuickFindFilterMode filterMode)
+        => PrepareResultItems(
+            source,
+            snapshot,
+            ExplorerQuickFindSearchQuery.Parse(spec.Raw),
+            baseFolder,
+            maxResults,
+            filterMode);
+
+    private static List<QuickFindResultItem> PrepareResultItems(
+        IReadOnlyList<QuickFindResultItem> source,
+        ExplorerQuickFindDataSnapshot snapshot,
+        ExplorerQuickFindSearchQuery query,
+        string baseFolder,
+        int maxResults,
+        ExplorerQuickFindFilterMode filterMode)
     {
         var items = source.ToList();
         var seen = new HashSet<string>(
@@ -31,17 +46,22 @@ public sealed partial class ExplorerQuickFindController
             var tags = snapshot.IsFavorite(path) ? " 收藏" : "";
             if (snapshot.IsRecent(path)) tags += " 常用";
             tags += " " + string.Join(" ", snapshot.Tags(path));
-            if (!spec.IsEmpty && !MatchesPathOrTags(spec, path + tags)) continue;
+            if (!query.PathSpec.IsEmpty && !MatchesPathOrTags(query.PathSpec, path + tags)) continue;
 
             var global = !IsWithinFolder(path, baseFolder);
-            items.Add(QuickFindResultItem.FromPath(path, baseFolder, global));
+            var candidate = QuickFindResultItem.FromPath(path, baseFolder, global);
+            if (query.RequiresCurrentFolder && !query.CurrentFolderTagMatches(candidate)) continue;
+            items.Add(candidate);
             seen.Add(path);
         }
 
         foreach (var item in items)
         {
             item.ApplyMetadata(snapshot);
-            item.ApplyPathMatch(spec, QuickFindSearchablePath(item.FullPath, baseFolder));
+            item.ApplyPathMatch(
+                query.PathSpec,
+                QuickFindSearchablePath(item.FullPath, baseFolder),
+                query.CurrentFolderTagMatches(item));
         }
 
         IEnumerable<(QuickFindResultItem item, int index)> filtered = items
@@ -52,7 +72,8 @@ public sealed partial class ExplorerQuickFindController
                 ExplorerQuickFindFilterMode.Recent => value.item.IsRecent,
                 ExplorerQuickFindFilterMode.Tagged => value.item.HasFileTags,
                 _ => true,
-            });
+            })
+            .Where(value => !query.RequiresCurrentFolder || query.CurrentFolderTagMatches(value.item));
 
         return filtered
             .OrderByDescending(value => value.item.IsFavorite)
