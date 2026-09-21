@@ -20,7 +20,7 @@ internal sealed class PanelOperationStateStore
     }
 
     public ExplorerQuickFindOperationState GetExplorerQuickFind(ExplorerQuickFindPanelOperationKind kind) =>
-        _quickFind.GetValueOrDefault(kind) ?? ExplorerQuickFindOperationState.Empty;
+        _quickFind.GetValueOrDefault(kind) ?? ExplorerQuickFindOperationState.DefaultFor(kind);
 
     public void SetExplorerQuickFind(
         ExplorerQuickFindPanelOperationKind kind,
@@ -73,4 +73,9 @@ internal sealed record ExplorerQuickFindOperationState(
     int ItemTypeFilterMode)
 {
     public static ExplorerQuickFindOperationState Empty { get; } = new("", 0, 0, 0);
+
+    public static ExplorerQuickFindOperationState DefaultFor(ExplorerQuickFindPanelOperationKind kind) =>
+        kind == ExplorerQuickFindPanelOperationKind.Typing
+            ? new("", 0, (int)ExplorerQuickFindLocationFilterMode.CurrentFolder, 0)
+            : Empty;
 }

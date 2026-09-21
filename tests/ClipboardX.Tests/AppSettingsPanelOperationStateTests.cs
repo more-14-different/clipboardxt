@@ -6,6 +6,18 @@ namespace ClipboardX.Tests;
 public sealed class AppSettingsPanelOperationStateTests
 {
     [Fact]
+    public void ExplorerQuickFindDefaults_AreScopedByOpeningGesture()
+    {
+        var store = new PanelOperationStateStore();
+
+        var typing = store.GetExplorerQuickFind(ExplorerQuickFindPanelOperationKind.Typing);
+        var hotkey = store.GetExplorerQuickFind(ExplorerQuickFindPanelOperationKind.Hotkey);
+
+        Assert.Equal((int)ExplorerQuickFindLocationFilterMode.CurrentFolder, typing.LocationFilterMode);
+        Assert.Equal((int)ExplorerQuickFindLocationFilterMode.All, hotkey.LocationFilterMode);
+    }
+
+    [Fact]
     public void ExplorerQuickFindState_RetainsAllThreeFilterAxes()
     {
         var store = new PanelOperationStateStore();

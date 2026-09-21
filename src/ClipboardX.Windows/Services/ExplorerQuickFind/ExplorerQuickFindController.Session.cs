@@ -80,7 +80,7 @@ public sealed partial class ExplorerQuickFindController : IDisposable
         var operationStateKind = ExplorerQuickFindPanelOperationKind.Hotkey;
         var rememberedState = _settings.ShouldRememberExplorerQuickFindPanelOperationState(operationStateKind)
             ? _settings.PanelOperationStates.GetExplorerQuickFind(operationStateKind)
-            : ExplorerQuickFindOperationState.Empty;
+            : ExplorerQuickFindOperationState.DefaultFor(operationStateKind);
         var rememberedQuery = rememberedState.Query;
         _itemFilter = (ExplorerQuickFindFilterMode)Math.Clamp(rememberedState.FilterMode, 0, 3);
         _locationFilter = (ExplorerQuickFindLocationFilterMode)Math.Clamp(rememberedState.LocationFilterMode, 0, 2);
@@ -178,7 +178,7 @@ public sealed partial class ExplorerQuickFindController : IDisposable
         var operationStateKind = ExplorerQuickFindPanelOperationKind.Typing;
         var rememberedState = _settings.ShouldRememberExplorerQuickFindPanelOperationState(operationStateKind)
             ? _settings.PanelOperationStates.GetExplorerQuickFind(operationStateKind)
-            : ExplorerQuickFindOperationState.Empty;
+            : ExplorerQuickFindOperationState.DefaultFor(operationStateKind);
         var rememberedQuery = rememberedState.Query;
         _itemFilter = (ExplorerQuickFindFilterMode)Math.Clamp(rememberedState.FilterMode, 0, 3);
         _locationFilter = (ExplorerQuickFindLocationFilterMode)Math.Clamp(rememberedState.LocationFilterMode, 0, 2);
