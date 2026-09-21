@@ -59,6 +59,10 @@ public partial class PopupWindow
                 _hwnd);
             await Dispatcher.InvokeAsync(() =>
             {
+                ExplorerTransferRefreshService.RefreshAfterTransfer(
+                    sourceWindow,
+                    sources,
+                    destinations);
                 try
                 {
                     transferCompleted?.Invoke(result);
