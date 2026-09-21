@@ -49,6 +49,9 @@ public partial class FileDialogJumpPickerWindow
 
     private IntPtr _jumpKeyboardHook;
     private readonly ConsumedKeyReleaseTracker _consumedKeyReleases = new();
+    // Set only for the duration of a low-level callback after this visible
+    // panel has passed all overlay and foreground ownership gates.
+    private bool _jumpHookOwnsCurrentKey;
     private bool _restoreOwnerFocusOnClose;
     private bool _suppressJumpHook;
     private volatile bool _suppressJumpHookForClipboardPopup;

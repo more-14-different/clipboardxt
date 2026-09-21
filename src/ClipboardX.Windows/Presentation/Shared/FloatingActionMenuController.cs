@@ -19,6 +19,9 @@ internal sealed class FloatingActionMenuController
     private readonly FloatingActionMenuView? _menuView;
     private readonly CyclicMenuNavigator<ActionRowItem> _navigator = new();
     private volatile bool _isNavigationActive;
+    // Low-level keyboard hooks call the navigation predicates from the shared
+    // hook thread. This snapshot is the only popup-open state those predicates
+    // may read; Popup.IsOpen is a UI-thread-affine dependency property.
     private volatile bool _isOpen;
     private volatile bool _isSubMenuOpen;
     private volatile int _itemCount;
@@ -226,10 +229,6 @@ internal sealed class FloatingActionMenuController
 
     public bool ActivateNavigation(int initialIndex = 0)
     {
-        if (_itemCount == 0 && _navigator.Count > 0)
-            _itemCount = _navigator.Count;
-        if (!_isOpen && _menuPopup.IsOpen)
-            _isOpen = true;
         if (_itemCount == 0 || !_isOpen)
             return false;
 
@@ -440,11 +439,6 @@ internal sealed class FloatingActionMenuController
     /// </summary>
     public bool CanActivateFromMainDirect(FloatingItemPopupPlacementCalculator.PopupSide side)
     {
-        if (!_isOpen && _menuPopup.IsOpen)
-            _isOpen = true;
-        if (_itemCount == 0 && _navigator.Count > 0)
-            _itemCount = _navigator.Count;
-
         if (!_isOpen || _itemCount == 0)
             return false;
 
@@ -453,11 +447,6 @@ internal sealed class FloatingActionMenuController
 
     public bool CanActivateFromMain(uint vkCode, SearchEditorState? searchEditor)
     {
-        if (!_isOpen && _menuPopup.IsOpen)
-            _isOpen = true;
-        if (_itemCount == 0 && _navigator.Count > 0)
-            _itemCount = _navigator.Count;
-
         if (!_isOpen || _itemCount == 0)
             return false;
 

@@ -29,6 +29,18 @@ public sealed class ExplorerQuickFindHookLifecycleStructureTests
     }
 
     [Fact]
+    public void ActiveSessionHookFailure_SuppressesOwnedPhysicalKeys()
+    {
+        var hookSource = ReadControllerPartialSource("ExplorerQuickFindController.Hooks.cs");
+
+        Assert.Contains("return o.HandleActiveSessionHookFailure(nCode, wParam, lParam);", hookSource);
+        Assert.Contains("if (nCode < 0\n            || !_sessionActive", hookSource);
+        Assert.Contains(
+            "return SuppressPhysicalKeyDown(kb.vkCode, forwardKeyUpToNextHook: true);",
+            hookSource);
+    }
+
+    [Fact]
     public void LowLevelKeyboardHook_IsInstalledAndRemovedOnDedicatedHookThread()
     {
         var source = ReadControllerSource();

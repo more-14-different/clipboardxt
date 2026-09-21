@@ -24,8 +24,40 @@ public sealed partial class ExplorerQuickFindController : IDisposable
         catch (Exception ex)
         {
             ClipboardDiagnosticsLog.Write($"native Explorer quick-find keyboard hook exception: {ex}");
-            return Win32.CallNextHookEx(o._hook, nCode, wParam, lParam);
+            return o.HandleActiveSessionHookFailure(nCode, wParam, lParam);
         }
+    }
+
+    /// <summary>
+    /// An active NOACTIVATE panel already owns physical keyboard input. If a
+    /// future hook-thread regression throws while routing that input, fail
+    /// closed instead of delivering the key to Explorer or the app beneath it.
+    /// Explicit later overlays keep ownership and therefore still pass through.
+    /// </summary>
+    private IntPtr HandleActiveSessionHookFailure(int nCode, IntPtr wParam, IntPtr lParam)
+    {
+        if (nCode < 0
+            || !_sessionActive
+            || _externalLauncherOverlayActive
+            || _clipboardOverlayActive
+            || _targetFolderOverlayActive)
+        {
+            return Win32.CallNextHookEx(_hook, nCode, wParam, lParam);
+        }
+
+        var message = wParam.ToInt32();
+        if (message is not (Win32.WM_KEYDOWN or Win32.WM_SYSKEYDOWN))
+            return Win32.CallNextHookEx(_hook, nCode, wParam, lParam);
+
+        var kb = Marshal.PtrToStructure<Win32.KBDLLHOOKSTRUCT>(lParam);
+        if ((kb.flags & Win32.LLKHF_INJECTED) != 0
+            || ExternalLauncherHotkeyHelper.IsTriggerKey(kb.vkCode)
+            || IsModifierKey(kb.vkCode))
+        {
+            return Win32.CallNextHookEx(_hook, nCode, wParam, lParam);
+        }
+
+        return SuppressPhysicalKeyDown(kb.vkCode, forwardKeyUpToNextHook: true);
     }
 
     // 用于在分支方法中传递原始钩参数给 CallNextHookEx

@@ -8,7 +8,7 @@
 
 ### 全局输入 · AHK / Quicker 兼容性
 
-- **修复 Quick Find 按键穿透**：文件标签编辑状态改为由低级键盘钩可安全读取的线程状态，不再从专用钩线程访问 WPF `Popup.IsOpen`；修复当前文件夹键入筛选与 `Ctrl+Alt+L` 面板中搜索字符、`Esc` 因跨线程异常落入下方应用
+- **修复 Quick Find 按键穿透**：文件标签编辑与共享操作菜单改为由低级键盘钩可安全读取的线程状态，不再从专用钩线程访问 WPF `Popup.IsOpen`；当前文件夹键入筛选、`Ctrl+Alt+L`、Ctrl+G 与目标目录面板在已取得输入所有权后也会对钩异常默认吞键，修复搜索字符、方向键和 `Esc` 落入桌面、下方文件夹或应用
 - **Quick Find 方向键独占与连按**：当前文件夹筛选会话中的 `↑/↓`（含 `Shift` 扩展多选）改为与 Ctrl+G 一致；两种启动方式在面板显示前都会重新取得低级键盘钩链首位，接管完整 Down/Up，并按 Windows 键盘设置持续重复移动；不再因后置 AHK/Quicker 钩响应方向键而退出、无法连按或把按键留给下层 Explorer
 - **修复下游吞键归属误判**：ClipboardX 不再把 `CallNextHookEx` 返回的非零结果误当成自身消费，避免截断 AHK/Quicker 已接管按键的 KeyUp；Explorer Quick Find 在启动及会话中先让下游键盘 owner 接管，`LCtrl` 命令面板的字母、Backspace 与私有 F10–F18/F24 载波保持完整 Down/Up
 - **移除合成 Ctrl 单击**：Alt 热键收尾只补发 Alt KeyUp，不再注入 `Ctrl Down → Ctrl Up`，避免误触发以单击 Ctrl 为入口的外部面板

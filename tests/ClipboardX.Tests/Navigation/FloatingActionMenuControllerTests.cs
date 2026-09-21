@@ -108,6 +108,28 @@ public sealed class FloatingActionMenuControllerTests
     }
 
     [Fact]
+    public void HookThreadPredicates_DoNotReadPopupDependencyProperties()
+    {
+        FloatingActionMenuController? controller = null;
+        RunInSta(() =>
+        {
+            var popup = new WpfPopup();
+            controller = new FloatingActionMenuController(popup);
+            controller.Rebuild([(new Border(), () => { })]);
+        });
+
+        Assert.NotNull(controller);
+        var exception = Record.Exception(() =>
+        {
+            Assert.False(controller.CanActivateFromMain(Win32.VK_RIGHT, null));
+            Assert.False(controller.CanActivateFromMainDirect(
+                FloatingItemPopupPlacementCalculator.PopupSide.Right));
+        });
+
+        Assert.Null(exception);
+    }
+
+    [Fact]
     public void TryHandleMenuKey_NavigatesExecutesAndDeactivates()
     {
         RunInSta(() =>

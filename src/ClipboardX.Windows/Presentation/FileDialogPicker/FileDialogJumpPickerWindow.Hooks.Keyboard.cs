@@ -15,7 +15,11 @@ public partial class FileDialogJumpPickerWindow
         if (owner != null && hhk != IntPtr.Zero)
         {
             try { return owner.JumpKeyboardHookProc(nCode, wParam, lParam); }
-            catch (Exception ex) { ClipboardDiagnosticsLog.Write($"native jump-picker keyboard hook exception: {ex}"); }
+            catch (Exception ex)
+            {
+                ClipboardDiagnosticsLog.Write($"native jump-picker keyboard hook exception: {ex}");
+                return owner.HandleOwnedKeyboardHookFailure(nCode, wParam, lParam);
+            }
         }
         return Win32.CallNextHookEx(hhk, nCode, wParam, lParam);
     }
@@ -54,6 +58,7 @@ public partial class FileDialogJumpPickerWindow
 
     private IntPtr JumpKeyboardHookProc(int nCode, IntPtr wParam, IntPtr lParam)
     {
+        _jumpHookOwnsCurrentKey = false;
         if (nCode < 0)
             return Win32.CallNextHookEx(_jumpKeyboardHook, nCode, wParam, lParam);
         var message = wParam.ToInt32();
@@ -115,6 +120,8 @@ public partial class FileDialogJumpPickerWindow
         if (KeyboardFocusIsExternalEditable())
             return Win32.CallNextHookEx(_jumpKeyboardHook, nCode, wParam, lParam);
 
+        _jumpHookOwnsCurrentKey = true;
+
         // Do not suppress Ctrl itself while the action menu is active. A
         // WH_KEYBOARD_LL callback observes the event before GetAsyncKeyState is
         // updated, so the following U/O chord depends on Ctrl Down reaching the
@@ -153,30 +160,43 @@ public partial class FileDialogJumpPickerWindow
             return SuppressPhysicalKeyDown(kb.vkCode);
         }
 
-        try
+        var command = ResolveKeyCommand(kb.vkCode, kb.scanCode);
+        if (command.IsHandled)
         {
-            var command = ResolveKeyCommand(kb.vkCode, kb.scanCode);
-            if (command.IsHandled)
-            {
-                if (kb.vkCode == 0x09 && _consumedKeyReleases.IsKeyDown(0x09))
-                    return SuppressPhysicalKeyDown(kb.vkCode);
-
-                Dispatcher.BeginInvoke(() => ApplyKeyCommand(command),
-                    DispatcherPriority.Input);
+            if (kb.vkCode == 0x09 && _consumedKeyReleases.IsKeyDown(0x09))
                 return SuppressPhysicalKeyDown(kb.vkCode);
-            }
 
-            if (JumpActionMenuView.TryExecuteGesture(kb.vkCode, modifiers.Control, modifiers.Alt, modifiers.Shift))
-            {
-                return SuppressPhysicalKeyDown(kb.vkCode);
-            }
+            Dispatcher.BeginInvoke(() => ApplyKeyCommand(command),
+                DispatcherPriority.Input);
+            return SuppressPhysicalKeyDown(kb.vkCode);
         }
-        catch
+
+        if (JumpActionMenuView.TryExecuteGesture(kb.vkCode, modifiers.Control, modifiers.Alt, modifiers.Shift))
         {
-            // fall through to CallNextHookEx
+            return SuppressPhysicalKeyDown(kb.vkCode);
         }
 
         return Win32.CallNextHookEx(_jumpKeyboardHook, nCode, wParam, lParam);
+    }
+
+    private IntPtr HandleOwnedKeyboardHookFailure(int nCode, IntPtr wParam, IntPtr lParam)
+    {
+        if (nCode < 0 || !_jumpHookOwnsCurrentKey)
+            return Win32.CallNextHookEx(_jumpKeyboardHook, nCode, wParam, lParam);
+
+        var message = wParam.ToInt32();
+        if (message is not (Win32.WM_KEYDOWN or Win32.WM_SYSKEYDOWN))
+            return Win32.CallNextHookEx(_jumpKeyboardHook, nCode, wParam, lParam);
+
+        var kb = Marshal.PtrToStructure<Win32.KBDLLHOOKSTRUCT>(lParam);
+        if ((kb.flags & (Win32.LLKHF_INJECTED | Win32.LLKHF_LOWER_IL_INJECTED)) != 0
+            || ExternalLauncherHotkeyHelper.IsTriggerKey(kb.vkCode)
+            || KeyPassthroughHelper.IsModifierVk(kb.vkCode))
+        {
+            return Win32.CallNextHookEx(_jumpKeyboardHook, nCode, wParam, lParam);
+        }
+
+        return SuppressPhysicalKeyDown(kb.vkCode);
     }
 
     private IntPtr SuppressPhysicalKeyDown(uint virtualKey)
