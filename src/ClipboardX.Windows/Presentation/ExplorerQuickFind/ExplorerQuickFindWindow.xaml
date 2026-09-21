@@ -157,7 +157,7 @@
 
                 <Border Grid.Row="2" Height="1" Background="{DynamicResource ThemeSeparator}"/>
 
-                <local:PanelSearchBox x:Name="SearchBox" Grid.Row="3" AlwaysVisible="True"/>
+                <local:PanelSearchBox x:Name="SearchBox" Grid.Row="3"/>
 
                 <Border Grid.Row="4" Margin="10,5,10,0" Padding="10,5,10,0">
                     <Grid>

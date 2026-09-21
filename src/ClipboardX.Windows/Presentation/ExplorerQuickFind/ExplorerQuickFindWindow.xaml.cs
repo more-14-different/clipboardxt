@@ -53,7 +53,6 @@ public partial class ExplorerQuickFindWindow : FloatingOverlayWindowBase
         InitializeComponent();
         ResultActionMenuView.BindPopup(ResultActionPopup);
         SearchBox.AttachEditor(_searchEditor);
-        SearchBox.AlwaysVisible = true;
         FileTagEditBox.AttachEditor(_fileTagEditor);
         FileTagEditBox.AlwaysVisible = true;
         FileTagEditBox.ClearResultCount();
