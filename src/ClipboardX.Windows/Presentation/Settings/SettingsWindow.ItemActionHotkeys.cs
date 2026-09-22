@@ -21,6 +21,7 @@ public partial class SettingsWindow : Window
         Add("FileJumpRemoveRecent", settings.FileJumpRemoveRecentHotkeyModifiers, settings.FileJumpRemoveRecentHotkeyKey, FileJumpRemoveRecentHotkeyText);
         Add("ExplorerCopyTo", settings.ExplorerCopyToHotkeyModifiers, settings.ExplorerCopyToHotkeyKey, ExplorerCopyToHotkeyText);
         Add("ExplorerMoveTo", settings.ExplorerMoveToHotkeyModifiers, settings.ExplorerMoveToHotkeyKey, ExplorerMoveToHotkeyText);
+        Add("ExplorerQuickFavorite", settings.ExplorerQuickFavoriteHotkeyModifiers, settings.ExplorerQuickFavoriteHotkeyKey, ExplorerQuickFavoriteHotkeyText);
 
         void Add(string name, uint modifiers, uint key, TextBlock display)
         {
@@ -98,7 +99,8 @@ public partial class SettingsWindow : Window
         var explorer = new List<(string Label, uint Modifiers, uint Key)>
         {
             Item("复制到", "ExplorerCopyTo"),
-            Item("移动到", "ExplorerMoveTo")
+            Item("移动到", "ExplorerMoveTo"),
+            Item("批量快捷收藏", "ExplorerQuickFavorite")
         };
         var explorerConflict = Find(explorer, "Explorer 文件操作");
         if (explorerConflict != null) return explorerConflict;
@@ -147,7 +149,7 @@ public partial class SettingsWindow : Window
     }
 
     private static bool IsExplorerGlobalHotkey(string name) =>
-        name is "ExplorerCopyTo" or "ExplorerMoveTo";
+        name is "ExplorerCopyTo" or "ExplorerMoveTo" or "ExplorerQuickFavorite";
 
     private void ApplyItemActionHotkeys(AppSettings settings)
     {
@@ -164,5 +166,6 @@ public partial class SettingsWindow : Window
         (settings.FileJumpRemoveRecentHotkeyModifiers, settings.FileJumpRemoveRecentHotkeyKey) = v["FileJumpRemoveRecent"];
         (settings.ExplorerCopyToHotkeyModifiers, settings.ExplorerCopyToHotkeyKey) = v["ExplorerCopyTo"];
         (settings.ExplorerMoveToHotkeyModifiers, settings.ExplorerMoveToHotkeyKey) = v["ExplorerMoveTo"];
+        (settings.ExplorerQuickFavoriteHotkeyModifiers, settings.ExplorerQuickFavoriteHotkeyKey) = v["ExplorerQuickFavorite"];
     }
 }

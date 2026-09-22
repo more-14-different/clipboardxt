@@ -68,6 +68,8 @@ public sealed class AppSettingsCopyTests
         nameof(AppSettings.FileJumpEditPhraseHotkeyKey),
         nameof(AppSettings.FileJumpRemoveRecentHotkeyModifiers),
         nameof(AppSettings.FileJumpRemoveRecentHotkeyKey),
+        nameof(AppSettings.ExplorerQuickFavoriteHotkeyModifiers),
+        nameof(AppSettings.ExplorerQuickFavoriteHotkeyKey),
         nameof(AppSettings.PanelModifierKey),
         nameof(AppSettings.BatchModeCycleHotkeyModifiers),
         nameof(AppSettings.BatchModeCycleHotkeyKey),

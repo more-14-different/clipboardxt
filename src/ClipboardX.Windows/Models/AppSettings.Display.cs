@@ -28,6 +28,9 @@ public partial class AppSettings
     public string FileJumpRemoveRecentHotkeyDisplayName => FormatHotkey(FileJumpRemoveRecentHotkeyModifiers, FileJumpRemoveRecentHotkeyKey);
     public string ExplorerCopyToHotkeyDisplayName => FormatHotkey(ExplorerCopyToHotkeyModifiers, ExplorerCopyToHotkeyKey);
     public string ExplorerMoveToHotkeyDisplayName => FormatHotkey(ExplorerMoveToHotkeyModifiers, ExplorerMoveToHotkeyKey);
+    public string ExplorerQuickFavoriteHotkeyDisplayName => FormatHotkey(
+        ExplorerQuickFavoriteHotkeyModifiers,
+        ExplorerQuickFavoriteHotkeyKey);
 
     /// <summary>用于设置中单键展示（无修饰键）。</summary>
     public static string FormatSingleVk(uint vk) => VkToName(vk);

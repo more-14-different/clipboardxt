@@ -127,6 +127,37 @@ public sealed class ExplorerQuickFindDataStoreTests
     }
 
     [Fact]
+    public void QuickFavorite_AddsFilesAndFoldersWithSourceAndBatchParentTags()
+    {
+        var root = Path.Combine(Path.GetTempPath(), "ClipboardX-QuickFavorite-" + Guid.NewGuid().ToString("N"));
+        var folder = Path.Combine(root, "project");
+        var first = Path.Combine(folder, "first.txt");
+        var second = Path.Combine(folder, "second.txt");
+        try
+        {
+            Directory.CreateDirectory(folder);
+            File.WriteAllText(first, "first");
+            File.WriteAllText(second, "second");
+            var store = new ExplorerQuickFindDataStore(Path.Combine(root, "state.json"));
+
+            Assert.True(ExplorerQuickFavoriteService.AddToQuickFind(store, [first, second, folder]));
+
+            var snapshot = store.Snapshot();
+            Assert.True(snapshot.IsFavorite(first));
+            Assert.True(snapshot.IsFavorite(second));
+            Assert.True(snapshot.IsFavorite(folder));
+            Assert.Contains(ExplorerQuickFavoriteService.SourceTag, snapshot.Tags(first));
+            Assert.Contains(ExplorerQuickFavoriteService.SourceTag, snapshot.Tags(folder));
+            Assert.Contains("project", snapshot.Tags(first));
+            Assert.Contains("project", snapshot.Tags(second));
+        }
+        finally
+        {
+            if (Directory.Exists(root)) Directory.Delete(root, recursive: true);
+        }
+    }
+
+    [Fact]
     public void ApplyTransferResult_CopyCountsSourceWithoutCloningMetadata()
     {
         WithStore((store, stateFile) =>

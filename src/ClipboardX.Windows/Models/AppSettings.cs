@@ -273,6 +273,10 @@ public partial class AppSettings
     public uint ExplorerCopyToHotkeyKey { get; set; } = 0x44; // D (duplicate)
     public uint ExplorerMoveToHotkeyModifiers { get; set; } = Win32.MOD_CONTROL | Win32.MOD_ALT;
     public uint ExplorerMoveToHotkeyKey { get; set; } = 0x4D; // M
+
+    /// <summary>将 Explorer / Everything 当前选中项目批量加入收藏的全局快捷键。</summary>
+    public uint ExplorerQuickFavoriteHotkeyModifiers { get; set; } = Win32.MOD_CONTROL | Win32.MOD_SHIFT;
+    public uint ExplorerQuickFavoriteHotkeyKey { get; set; } = 0x44; // D
     public int ExplorerTransferHotkeyDefaultsVersion { get; set; } = 2;
 
     public string PanelModifierKey { get; set; } = "Ctrl";

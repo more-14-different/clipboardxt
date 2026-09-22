@@ -7,6 +7,47 @@ namespace ClipboardManager;
 public partial class AppSettings
 {
     /// <summary>
+    /// 将目录加入所有文件夹选择面板共享的收藏，并记录产生收藏的动作来源。
+    /// 与面板 Ctrl+D 一样只改变收藏元数据，不把目录伪装成一次已使用记录。
+    /// </summary>
+    internal bool AddFolderFavorites(
+        IEnumerable<string> folders,
+        string sourceTag,
+        bool save = true)
+    {
+        FolderFavorites ??= [];
+        RecentFolderSources ??= new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+        var changed = false;
+        foreach (var folder in folders)
+        {
+            if (!TryNormalizePath(folder, out var normalized) || !Directory.Exists(normalized))
+                continue;
+
+            if (!FolderFavorites.Any(entry => PathsEqual(entry.Path, normalized)))
+            {
+                FolderFavorites.Add(new FolderFavoriteEntry
+                {
+                    Phrase = GuessFavoritePhrase(normalized),
+                    Path = normalized,
+                });
+                changed = true;
+            }
+
+            var mergedSource = SourceTagList.Merge(GetRecentFolderSource(normalized), sourceTag);
+            if (!string.Equals(mergedSource, GetRecentFolderSource(normalized), StringComparison.Ordinal))
+            {
+                RemoveEquivalentKeys(RecentFolderSources, normalized);
+                RecentFolderSources[normalized] = mergedSource;
+                changed = true;
+            }
+        }
+
+        if (changed && save)
+            Save();
+        return changed;
+    }
+
+    /// <summary>
     /// 记录一次明确的路径使用（打开、导航、确认或粘贴路径）。
     /// 常用路径是 MRU 历史：首次使用即加入，再次使用移到列表头部。
     /// 调用方已经完成导航校验，或正在执行无需目录存在的纯文本粘贴；此处不得同步访问文件系统。

@@ -81,6 +81,7 @@ internal static partial class EnglishTranslations
         ["设为快捷短语"] = "Set as Quick Phrase",
         ["批量粘贴（依次贴完全部队列）"] = "Paste Entire Queue in Order",
         ["加入收藏"] = "Add to Favorites",
+        ["批量快捷收藏"] = "Quick Favorite Selection",
         ["移除收藏"] = "Remove Favorite",
         ["修改关键词…"] = "Edit Keyword…",
         ["移除常用路径"] = "Remove Recent Path",

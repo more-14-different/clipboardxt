@@ -32,6 +32,7 @@ public partial class PopupWindow
     private const int HotkeyExplorerCopyToId = 9003;
     private const int HotkeyExplorerMoveToId = 9004;
     private const int HotkeyExplorerQuickFindId = 9005;
+    private const int HotkeyExplorerQuickFavoriteId = 9006;
     private static readonly bool EnableExternalClipboardProviderForAltV = true;
 
     private readonly List<ClipboardEntry> _allItems = new();
@@ -236,6 +237,7 @@ public partial class PopupWindow
     private bool _explorerQuickFindHotkeyRegistered;
     private HotkeyBinding _explorerCopyToHotkey;
     private HotkeyBinding _explorerMoveToHotkey;
+    private HotkeyBinding _explorerQuickFavoriteHotkey;
 
     private IntPtr _fileJumpAutoMouseHook;
 #if CLIPX_FILEJUMP
@@ -266,6 +268,8 @@ public partial class PopupWindow
     private readonly FileJumpNavigationSuppressionTracker _fileJumpNavigationSuppression = new();
 
     public event Action? SettingsRequested;
+
+    internal event Action<IReadOnlyList<string>>? ExplorerQuickFavoriteRequested;
 
     /// <summary>
     /// 呼出剪贴板面板时前台为开始菜单/搜索等 Shell；Win11 等系统可能将此类界面置于普通应用 HWND_TOPMOST 之上，

@@ -204,6 +204,7 @@ internal static partial class EnglishTranslations
         ["{purpose.ActionLabel()}操作未完成（错误 {result.ErrorCode}）。"] = "{purpose.ActionLabel()} did not complete (error {result.ErrorCode}).",
         ["Explorer 文件操作快捷键注册失败，已恢复原快捷键：{string.Join(\" / \", failedHotkeys)}"] = "The File Explorer operation shortcuts could not be registered. The previous shortcuts were restored: {string.Join(\" / \", failedHotkeys)}",
         ["Explorer 文件操作快捷键注册失败：{string.Join(\" / \", failedHotkeys)}"] = "Could not register the File Explorer operation shortcuts: {string.Join(\" / \", failedHotkeys)}",
+        ["请先在 Windows 资源管理器或 Everything 中选择要收藏的文件或文件夹。"] = "Select the files or folders to favorite in File Explorer or Everything first.",
         ["Explorer 文件操作“{action.Label}”不能与全局快捷键“{global.Label}”相同。"] = "The File Explorer operation “{action.Label}” cannot use the same shortcut as the global shortcut “{global.Label}”.",
         ["Explorer 文件操作“{action.Label}”不能与剪贴板条目动作“{panelAction.Label}”相同。"] = "The File Explorer operation “{action.Label}” cannot use the same shortcut as the clipboard item action “{panelAction.Label}”.",
         ["在此文件夹中筛选…"] = "Filter in This Folder…",

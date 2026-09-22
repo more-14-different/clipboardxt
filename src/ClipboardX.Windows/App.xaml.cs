@@ -297,6 +297,7 @@ public partial class App : Application
         StartClipboardItemTagCommandServer();
         StartFileTransferCommandServer();
         _popup.SettingsRequested += OpenSettings;
+        _popup.ExplorerQuickFavoriteRequested += AddExplorerQuickFavorites;
         _popup.BatchPasteModeChanged += (_, _) =>
             Dispatcher.Invoke(RefreshTrayIcon);
 

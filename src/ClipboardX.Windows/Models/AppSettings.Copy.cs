@@ -85,6 +85,8 @@ public partial class AppSettings
         ExplorerCopyToHotkeyKey = ExplorerCopyToHotkeyKey,
         ExplorerMoveToHotkeyModifiers = ExplorerMoveToHotkeyModifiers,
         ExplorerMoveToHotkeyKey = ExplorerMoveToHotkeyKey,
+        ExplorerQuickFavoriteHotkeyModifiers = ExplorerQuickFavoriteHotkeyModifiers,
+        ExplorerQuickFavoriteHotkeyKey = ExplorerQuickFavoriteHotkeyKey,
         ExplorerTransferHotkeyDefaultsVersion = ExplorerTransferHotkeyDefaultsVersion,
         PanelModifierKey = PanelModifierKey,
         BatchPasteMode = BatchPasteMode,
@@ -219,6 +221,8 @@ public partial class AppSettings
         ExplorerCopyToHotkeyKey = source.ExplorerCopyToHotkeyKey;
         ExplorerMoveToHotkeyModifiers = source.ExplorerMoveToHotkeyModifiers;
         ExplorerMoveToHotkeyKey = source.ExplorerMoveToHotkeyKey;
+        ExplorerQuickFavoriteHotkeyModifiers = source.ExplorerQuickFavoriteHotkeyModifiers;
+        ExplorerQuickFavoriteHotkeyKey = source.ExplorerQuickFavoriteHotkeyKey;
         PanelModifierKey = source.PanelModifierKey;
         BatchModeCycleHotkeyModifiers = source.BatchModeCycleHotkeyModifiers;
         BatchModeCycleHotkeyKey = source.BatchModeCycleHotkeyKey;

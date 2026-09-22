@@ -57,6 +57,9 @@ public partial class PopupWindow
         _explorerMoveToHotkey = new HotkeyBinding(
             settings.ExplorerMoveToHotkeyModifiers,
             settings.ExplorerMoveToHotkeyKey);
+        _explorerQuickFavoriteHotkey = new HotkeyBinding(
+            settings.ExplorerQuickFavoriteHotkeyModifiers,
+            settings.ExplorerQuickFavoriteHotkeyKey);
         ApplyPopupPanelLayout(settings);
 
 #if CLIPX_CLIPBOARD
@@ -134,6 +137,8 @@ public partial class PopupWindow
                 failedHotkeys.Add(settings.ExplorerCopyToHotkeyDisplayName);
             if (!explorerHotkeys.MoveRegistered)
                 failedHotkeys.Add(settings.ExplorerMoveToHotkeyDisplayName);
+            if (!explorerHotkeys.QuickFavoriteRegistered)
+                failedHotkeys.Add(settings.ExplorerQuickFavoriteHotkeyDisplayName);
             LocalizedMessageBox.Show(
                 $"Explorer 文件操作快捷键注册失败：{string.Join(" / ", failedHotkeys)}",
                 "提示", MessageBoxButton.OK, MessageBoxImage.Warning);

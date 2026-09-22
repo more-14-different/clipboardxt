@@ -7,6 +7,30 @@ namespace ClipboardX.Tests;
 public sealed class AppSettingsRecentFoldersTests
 {
     [Fact]
+    public void AddFolderFavorites_AddsKeywordAndSourceWithoutCreatingRecentUse()
+    {
+        var path = Path.Combine(Path.GetTempPath(), "ClipboardX-QuickFavoriteFolder-" + Guid.NewGuid().ToString("N"));
+        try
+        {
+            Directory.CreateDirectory(path);
+            var settings = new AppSettings();
+
+            Assert.True(settings.AddFolderFavorites([path], ExplorerQuickFavoriteService.SourceTag, save: false));
+
+            var favorite = Assert.Single(settings.FolderFavorites);
+            Assert.Equal(Path.GetFileName(path), favorite.Phrase);
+            Assert.Equal(Path.GetFullPath(path), favorite.Path);
+            Assert.Equal(ExplorerQuickFavoriteService.SourceTag, settings.GetRecentFolderSource(path));
+            Assert.Empty(settings.RecentFileDialogFolders);
+            Assert.Equal(0, settings.GetRecentFolderUseCount(path));
+        }
+        finally
+        {
+            if (Directory.Exists(path)) Directory.Delete(path, recursive: true);
+        }
+    }
+
+    [Fact]
     public void RecordRecentFolderUse_DoesNotRequireDirectoryToExist()
     {
         var missing = Path.Combine(

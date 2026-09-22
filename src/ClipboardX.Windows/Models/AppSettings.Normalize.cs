@@ -55,6 +55,9 @@ public partial class AppSettings
         if (s.FileJumpRemoveRecentHotkeyKey == 0) s.FileJumpRemoveRecentHotkeyKey = Win32.VK_DELETE;
         if (s.ExplorerCopyToHotkeyKey == 0) s.ExplorerCopyToHotkeyKey = 0x44;
         if (s.ExplorerMoveToHotkeyKey == 0) s.ExplorerMoveToHotkeyKey = 0x4D;
+        if (s.ExplorerQuickFavoriteHotkeyKey == 0) s.ExplorerQuickFavoriteHotkeyKey = 0x44;
+        if (s.ExplorerQuickFavoriteHotkeyModifiers == 0)
+            s.ExplorerQuickFavoriteHotkeyModifiers = Win32.MOD_CONTROL | Win32.MOD_SHIFT;
         if (s.ExplorerTransferHotkeyDefaultsVersion < 2) s.ExplorerTransferHotkeyDefaultsVersion = 2;
         if (s.ExplorerQuickFindHotkeyDefaultsVersion < 2) s.ExplorerQuickFindHotkeyDefaultsVersion = 2;
         if (s.PanelPageScrollUpModifiers == s.PanelPageScrollDownModifiers

@@ -156,14 +156,20 @@ public partial class PopupWindow
         var requestedExplorerMoveToHotkey = new HotkeyBinding(
             settings.ExplorerMoveToHotkeyModifiers,
             settings.ExplorerMoveToHotkeyKey);
+        var requestedExplorerQuickFavoriteHotkey = new HotkeyBinding(
+            settings.ExplorerQuickFavoriteHotkeyModifiers,
+            settings.ExplorerQuickFavoriteHotkeyKey);
         if (requestedExplorerCopyToHotkey != _explorerCopyToHotkey
-            || requestedExplorerMoveToHotkey != _explorerMoveToHotkey)
+            || requestedExplorerMoveToHotkey != _explorerMoveToHotkey
+            || requestedExplorerQuickFavoriteHotkey != _explorerQuickFavoriteHotkey)
         {
             var explorerHotkeys = UpdateExplorerTransferHotkeys(
                     settings.ExplorerCopyToHotkeyModifiers,
                     settings.ExplorerCopyToHotkeyKey,
                     settings.ExplorerMoveToHotkeyModifiers,
-                    settings.ExplorerMoveToHotkeyKey);
+                    settings.ExplorerMoveToHotkeyKey,
+                    settings.ExplorerQuickFavoriteHotkeyModifiers,
+                    settings.ExplorerQuickFavoriteHotkeyKey);
             if (!explorerHotkeys.AllRegistered)
             {
                 var failedHotkeys = new List<string>();
@@ -171,6 +177,8 @@ public partial class PopupWindow
                     failedHotkeys.Add(settings.ExplorerCopyToHotkeyDisplayName);
                 if (!explorerHotkeys.MoveRegistered)
                     failedHotkeys.Add(settings.ExplorerMoveToHotkeyDisplayName);
+                if (!explorerHotkeys.QuickFavoriteRegistered)
+                    failedHotkeys.Add(settings.ExplorerQuickFavoriteHotkeyDisplayName);
                 LocalizedMessageBox.Show(
                     $"Explorer 文件操作快捷键注册失败，已恢复原快捷键：{string.Join(" / ", failedHotkeys)}",
                     "提示", MessageBoxButton.OK, MessageBoxImage.Warning);
@@ -178,6 +186,8 @@ public partial class PopupWindow
                 settings.ExplorerCopyToHotkeyKey = _explorerCopyToHotkey.Key;
                 settings.ExplorerMoveToHotkeyModifiers = _explorerMoveToHotkey.Modifiers;
                 settings.ExplorerMoveToHotkeyKey = _explorerMoveToHotkey.Key;
+                settings.ExplorerQuickFavoriteHotkeyModifiers = _explorerQuickFavoriteHotkey.Modifiers;
+                settings.ExplorerQuickFavoriteHotkeyKey = _explorerQuickFavoriteHotkey.Key;
             }
         }
 

@@ -654,6 +654,12 @@ public sealed partial class ExplorerQuickFindController : IDisposable
         ScheduleQuery();
     }
 
+    internal void AddQuickFavorites(IReadOnlyList<string> paths)
+    {
+        if (ExplorerQuickFavoriteService.AddToQuickFind(_itemData, paths) && HasVisibleSession)
+            ScheduleQuery();
+    }
+
     private void RecordPanelItemUse(string path, bool projectUse = false)
     {
         if (projectUse)

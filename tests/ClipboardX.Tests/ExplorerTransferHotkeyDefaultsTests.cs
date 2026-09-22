@@ -14,6 +14,8 @@ public sealed class ExplorerTransferHotkeyDefaultsTests
         Assert.Equal((uint)0x44, settings.ExplorerCopyToHotkeyKey);
         Assert.Equal(Win32.MOD_CONTROL | Win32.MOD_ALT, settings.ExplorerMoveToHotkeyModifiers);
         Assert.Equal((uint)0x4D, settings.ExplorerMoveToHotkeyKey);
+        Assert.Equal(Win32.MOD_CONTROL | Win32.MOD_SHIFT, settings.ExplorerQuickFavoriteHotkeyModifiers);
+        Assert.Equal((uint)0x44, settings.ExplorerQuickFavoriteHotkeyKey);
         Assert.Equal(2, settings.ExplorerTransferHotkeyDefaultsVersion);
     }
 

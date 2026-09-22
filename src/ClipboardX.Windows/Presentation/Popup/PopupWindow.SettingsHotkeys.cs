@@ -89,15 +89,17 @@ public partial class PopupWindow
 
     private readonly record struct ExplorerTransferHotkeyRegistrationResult(
         bool CopyRegistered,
-        bool MoveRegistered)
+        bool MoveRegistered,
+        bool QuickFavoriteRegistered)
     {
-        internal bool AllRegistered => CopyRegistered && MoveRegistered;
+        internal bool AllRegistered => CopyRegistered && MoveRegistered && QuickFavoriteRegistered;
     }
 
     private ExplorerTransferHotkeyRegistrationResult RegisterExplorerTransferHotkeys()
     {
         Win32.UnregisterHotKey(_hwnd, HotkeyExplorerCopyToId);
         Win32.UnregisterHotKey(_hwnd, HotkeyExplorerMoveToId);
+        Win32.UnregisterHotKey(_hwnd, HotkeyExplorerQuickFavoriteId);
         var copyOk = Win32.RegisterHotKey(
             _hwnd,
             HotkeyExplorerCopyToId,
@@ -108,24 +110,34 @@ public partial class PopupWindow
             HotkeyExplorerMoveToId,
             _explorerMoveToHotkey.Modifiers | Win32.MOD_NOREPEAT,
             _explorerMoveToHotkey.Key);
-        return new ExplorerTransferHotkeyRegistrationResult(copyOk, moveOk);
+        var quickFavoriteOk = Win32.RegisterHotKey(
+            _hwnd,
+            HotkeyExplorerQuickFavoriteId,
+            _explorerQuickFavoriteHotkey.Modifiers | Win32.MOD_NOREPEAT,
+            _explorerQuickFavoriteHotkey.Key);
+        return new ExplorerTransferHotkeyRegistrationResult(copyOk, moveOk, quickFavoriteOk);
     }
 
     private ExplorerTransferHotkeyRegistrationResult UpdateExplorerTransferHotkeys(
         uint copyModifiers,
         uint copyKey,
         uint moveModifiers,
-        uint moveKey)
+        uint moveKey,
+        uint quickFavoriteModifiers,
+        uint quickFavoriteKey)
     {
         var oldCopyHotkey = _explorerCopyToHotkey;
         var oldMoveHotkey = _explorerMoveToHotkey;
+        var oldQuickFavoriteHotkey = _explorerQuickFavoriteHotkey;
         _explorerCopyToHotkey = new HotkeyBinding(copyModifiers, copyKey);
         _explorerMoveToHotkey = new HotkeyBinding(moveModifiers, moveKey);
+        _explorerQuickFavoriteHotkey = new HotkeyBinding(quickFavoriteModifiers, quickFavoriteKey);
         var attempted = RegisterExplorerTransferHotkeys();
         if (attempted.AllRegistered) return attempted;
 
         _explorerCopyToHotkey = oldCopyHotkey;
         _explorerMoveToHotkey = oldMoveHotkey;
+        _explorerQuickFavoriteHotkey = oldQuickFavoriteHotkey;
         RegisterExplorerTransferHotkeys();
         return attempted;
     }
