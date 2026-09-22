@@ -140,7 +140,14 @@ public sealed class ExplorerQuickFindDataStoreTests
             File.WriteAllText(second, "second");
             var store = new ExplorerQuickFindDataStore(Path.Combine(root, "state.json"));
 
-            Assert.True(ExplorerQuickFavoriteService.AddToQuickFind(store, [first, second, folder]));
+            var result = ExplorerQuickFavoriteService.AddToQuickFind(store, [first, second, folder]);
+            Assert.True(result.Changed);
+            Assert.All(result.Items, item =>
+            {
+                Assert.False(item.WasFavorite);
+                Assert.True(item.IsFavorite);
+                Assert.Null(item.Error);
+            });
 
             var snapshot = store.Snapshot();
             Assert.True(snapshot.IsFavorite(first));
@@ -150,6 +157,15 @@ public sealed class ExplorerQuickFindDataStoreTests
             Assert.Contains(ExplorerQuickFavoriteService.SourceTag, snapshot.Tags(folder));
             Assert.Contains("project", snapshot.Tags(first));
             Assert.Contains("project", snapshot.Tags(second));
+
+            result = ExplorerQuickFavoriteService.AddToQuickFind(store, [first, second, folder]);
+            Assert.False(result.Changed);
+            Assert.All(result.Items, item =>
+            {
+                Assert.True(item.WasFavorite);
+                Assert.True(item.IsFavorite);
+                Assert.Null(item.Error);
+            });
         }
         finally
         {

@@ -7,7 +7,17 @@ internal static class ExplorerQuickFavoriteService
 {
     internal const string SourceTag = "cx-star";
 
-    internal static bool AddToQuickFind(
+    internal sealed record ItemResult(
+        string Path,
+        bool WasFavorite,
+        bool IsFavorite,
+        string? Error = null);
+
+    internal sealed record StoreResult(
+        IReadOnlyList<ItemResult> Items,
+        bool Changed);
+
+    internal static StoreResult AddToQuickFind(
         ExplorerQuickFindDataStore store,
         IEnumerable<string> paths)
     {
@@ -17,25 +27,44 @@ internal static class ExplorerQuickFavoriteService
             .Where(item => item.IsDirectory || File.Exists(item.Path))
             .DistinctBy(item => item.Path, StringComparer.OrdinalIgnoreCase)
             .ToArray();
-        if (selections.Length == 0) return false;
+        if (selections.Length == 0) return new StoreResult([], false);
 
-        // 来源标签适用于文件和文件夹；MutateTags 同时保证所有项目为收藏。
-        var changed = store.MutateTags(
-            selections.Select(item => item.Path),
-            TagMutationKind.Append,
-            [SourceTag]);
+        var before = store.Snapshot();
+        var changed = false;
+        string? error = null;
 
-        // 保持 Quick Find 中批量 Ctrl+D 的既有行为：多个文件按父目录名追加标签。
-        foreach (var mutation in ExplorerQuickFindFavoriteTagPlanner.Build(
-                     selections,
-                     isAddingFavorites: true))
+        try
         {
-            changed |= store.MutateTags(
-                mutation.Paths,
+            // 来源标签适用于文件和文件夹；MutateTags 同时保证所有项目为收藏。
+            changed = store.MutateTags(
+                selections.Select(item => item.Path),
                 TagMutationKind.Append,
-                [mutation.Tag]);
+                [SourceTag]);
+
+            // 保持 Quick Find 中批量 Ctrl+D 的既有行为：多个文件按父目录名追加标签。
+            foreach (var mutation in ExplorerQuickFindFavoriteTagPlanner.Build(
+                         selections,
+                         isAddingFavorites: true))
+            {
+                changed |= store.MutateTags(
+                    mutation.Paths,
+                    TagMutationKind.Append,
+                    [mutation.Tag]);
+            }
+        }
+        catch (Exception ex)
+        {
+            error = ex.Message;
+            ClipboardDiagnosticsLog.Write($"explorer quick favorite metadata failed: {ex}");
         }
 
-        return changed;
+        var after = store.Snapshot();
+        return new StoreResult(
+            selections.Select(item => new ItemResult(
+                item.Path,
+                before.IsFavorite(item.Path),
+                after.IsFavorite(item.Path),
+                error)).ToArray(),
+            changed);
     }
 }
