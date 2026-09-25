@@ -64,6 +64,8 @@ public sealed class QuickFindResultItem : INotifyPropertyChanged
     public bool IsFavorite { get; private set; }
     public bool IsRecent { get; private set; }
     public string[] FileTags { get; private set; } = [];
+    private IReadOnlyDictionary<string, string> FileTagOrigins { get; set; } =
+        new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
     public bool HasFileTags => FileTags.Length > 0;
     public int UseCount { get; private set; }
     public long LastUsedUtcTicks { get; private set; }
@@ -96,7 +98,18 @@ public sealed class QuickFindResultItem : INotifyPropertyChanged
         {
             var chips = new List<SearchMetadataChip>();
             foreach (var tag in FileTags)
-                chips.Add(new SearchMetadataChip(tag, TagMatchesQuery(tag)));
+            {
+                var isMatch = TagMatchesQuery(tag);
+                var origin = FileTagOrigins.TryGetValue(tag, out var value) ? value : "";
+                chips.Add(origin switch
+                {
+                    MetadataTagOrigins.ClipboardX =>
+                        SearchMetadataChip.CreateSourceTag(tag, isMatch),
+                    MetadataTagOrigins.Generated =>
+                        SearchMetadataChip.CreateGeneratedTag(tag, isMatch),
+                    _ => new SearchMetadataChip(tag, isMatch),
+                });
+            }
             if (IsRecent)
                 chips.Add(SearchMetadataChip.CreateRecent(UseCount));
             if (IsDirectChild && !IsGlobalMatch)
@@ -119,6 +132,13 @@ public sealed class QuickFindResultItem : INotifyPropertyChanged
         IsFavorite = snapshot.IsFavorite(FullPath);
         IsRecent = snapshot.IsRecent(FullPath);
         FileTags = snapshot.Tags(FullPath).ToArray();
+        FileTagOrigins = FileTags
+            .Select(tag => (Tag: tag, Origin: snapshot.TagOrigin(FullPath, tag)))
+            .Where(pair => pair.Origin.Length > 0)
+            .ToDictionary(
+                pair => pair.Tag,
+                pair => pair.Origin,
+                StringComparer.OrdinalIgnoreCase);
         UseCount = snapshot.UseCount(FullPath);
         LastUsedUtcTicks = snapshot.LastUsedUtcTicks(FullPath);
     }

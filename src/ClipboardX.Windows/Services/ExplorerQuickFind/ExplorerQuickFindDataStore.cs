@@ -11,13 +11,15 @@ internal sealed record ExplorerQuickFindUsageEntry(
 
 internal sealed record ExplorerQuickFindTagEntry(
     string Path,
-    List<string> Tags);
+    List<string> Tags,
+    Dictionary<string, string>? Origins = null);
 
 internal sealed class ExplorerQuickFindDataSnapshot
 {
     private readonly HashSet<string> _favorites;
     private readonly Dictionary<string, ExplorerQuickFindUsageEntry> _usage;
     private readonly Dictionary<string, string[]> _tags;
+    private readonly Dictionary<string, Dictionary<string, string>> _tagOrigins;
 
     internal ExplorerQuickFindDataSnapshot(
         IEnumerable<string> favorites,
@@ -38,6 +40,19 @@ internal sealed class ExplorerQuickFindDataSnapshot
                     .Distinct(StringComparer.OrdinalIgnoreCase)
                     .ToArray(),
                 StringComparer.OrdinalIgnoreCase);
+        _tagOrigins = tags
+            .Where(entry => !string.IsNullOrWhiteSpace(entry.Path) && entry.Origins is { Count: > 0 })
+            .GroupBy(entry => entry.Path, StringComparer.OrdinalIgnoreCase)
+            .ToDictionary(
+                group => group.Key,
+                group => group
+                    .SelectMany(entry => entry.Origins ?? [])
+                    .GroupBy(pair => pair.Key, StringComparer.OrdinalIgnoreCase)
+                    .ToDictionary(
+                        pairs => pairs.Key,
+                        pairs => pairs.Last().Value,
+                        StringComparer.OrdinalIgnoreCase),
+                StringComparer.OrdinalIgnoreCase);
     }
 
     internal bool IsFavorite(string path) => _favorites.Contains(path);
@@ -47,6 +62,11 @@ internal sealed class ExplorerQuickFindDataSnapshot
         _usage.TryGetValue(path, out var value) ? value.LastUsedUtcTicks : 0;
     internal IReadOnlyList<string> Tags(string path) =>
         _tags.TryGetValue(path, out var value) ? value : [];
+    internal string TagOrigin(string path, string tag) =>
+        _tagOrigins.TryGetValue(path, out var origins)
+        && origins.TryGetValue(tag, out var origin)
+            ? origin
+            : "";
     internal bool HasTags(string path) => _tags.ContainsKey(path);
     internal IReadOnlyList<string> AllTags => _tags.Values
         .SelectMany(tags => tags)
@@ -77,7 +97,7 @@ internal sealed class ExplorerQuickFindDataStore
 
     private sealed class State
     {
-        public int Version { get; set; } = 2;
+        public int Version { get; set; } = 3;
         public List<string> Favorites { get; set; } = [];
         public List<ExplorerQuickFindUsageEntry> Usage { get; set; } = [];
         public List<ExplorerQuickFindTagEntry> Tags { get; set; } = [];
@@ -102,7 +122,8 @@ internal sealed class ExplorerQuickFindDataStore
     internal bool MutateTags(
         IEnumerable<string> paths,
         TagMutationKind kind,
-        IEnumerable<string>? tags = null)
+        IEnumerable<string>? tags = null,
+        string? origin = null)
     {
         var normalizedPaths = paths.Select(NormalizePath)
             .Where(path => path.Length > 0)
@@ -118,13 +139,34 @@ internal sealed class ExplorerQuickFindDataStore
             {
                 var existing = _state.Tags.FirstOrDefault(entry => PathsEqual(entry.Path, path));
                 var updated = TagMutation.Apply(existing?.Tags ?? [], kind, requested).ToList();
+                var updatedOrigins = new Dictionary<string, string>(
+                    existing?.Origins ?? [],
+                    StringComparer.OrdinalIgnoreCase);
+                foreach (var tag in updatedOrigins.Keys
+                             .Where(tag => !updated.Contains(tag, StringComparer.OrdinalIgnoreCase))
+                             .ToArray())
+                {
+                    updatedOrigins.Remove(tag);
+                }
+                if (kind == TagMutationKind.Set)
+                    updatedOrigins.Clear();
+                if (!string.IsNullOrWhiteSpace(origin)
+                    && kind is TagMutationKind.Set or TagMutationKind.Append)
+                {
+                    foreach (var tag in requested)
+                        updatedOrigins[tag] = origin;
+                }
                 if (existing == null
                     ? updated.Count > 0
-                    : !existing.Tags.SequenceEqual(updated, StringComparer.OrdinalIgnoreCase))
+                    : !existing.Tags.SequenceEqual(updated, StringComparer.OrdinalIgnoreCase)
+                      || !OriginsEqual(existing.Origins, updatedOrigins))
                 {
                     _state.Tags.RemoveAll(entry => PathsEqual(entry.Path, path));
                     if (updated.Count > 0)
-                        _state.Tags.Add(new ExplorerQuickFindTagEntry(path, updated));
+                        _state.Tags.Add(new ExplorerQuickFindTagEntry(
+                            path,
+                            updated,
+                            updatedOrigins.Count > 0 ? updatedOrigins : null));
                     changed = true;
                 }
 
@@ -239,7 +281,11 @@ internal sealed class ExplorerQuickFindDataStore
     {
         var previous = _state.Usage.FirstOrDefault(entry => PathsEqual(entry.Path, source));
         var wasFavorite = _state.Favorites.Any(path => PathsEqual(path, source));
-        var tags = _state.Tags.FirstOrDefault(entry => PathsEqual(entry.Path, source))?.Tags.ToList() ?? [];
+        var sourceTagEntry = _state.Tags.FirstOrDefault(entry => PathsEqual(entry.Path, source));
+        var tags = sourceTagEntry?.Tags.ToList() ?? [];
+        var tagOrigins = sourceTagEntry?.Origins is { Count: > 0 }
+            ? new Dictionary<string, string>(sourceTagEntry.Origins, StringComparer.OrdinalIgnoreCase)
+            : null;
         _state.Usage.RemoveAll(entry => PathsEqual(entry.Path, source));
         _state.Usage.RemoveAll(entry => PathsEqual(entry.Path, destination));
         _state.Favorites.RemoveAll(path => PathsEqual(path, source));
@@ -252,7 +298,7 @@ internal sealed class ExplorerQuickFindDataStore
         if (wasFavorite && !_state.Favorites.Any(path => PathsEqual(path, destination)))
             _state.Favorites.Add(destination);
         if (tags.Count > 0)
-            _state.Tags.Add(new ExplorerQuickFindTagEntry(destination, tags));
+            _state.Tags.Add(new ExplorerQuickFindTagEntry(destination, tags, tagOrigins));
         TrimUsageLocked();
     }
 
@@ -282,18 +328,93 @@ internal sealed class ExplorerQuickFindDataStore
                 .OrderByDescending(entry => entry.LastUsedUtcTicks)
                 .Take(MaxUsageEntries)
                 .ToList();
-            _state.Tags = (_state.Tags ?? [])
+            var migrateLegacyOrigins = _state.Version < 3;
+            var normalizedTagEntries = (_state.Tags ?? [])
                 .Where(entry => entry != null)
-                .Select(entry => new ExplorerQuickFindTagEntry(
-                    NormalizePath(entry.Path),
-                    NormalizeTags(entry.Tags ?? [])))
+                .Select(entry => NormalizeTagEntry(entry, migrateLegacyOrigins))
                 .Where(entry => entry.Path.Length > 0 && entry.Tags.Count > 0)
-                .GroupBy(entry => entry.Path, StringComparer.OrdinalIgnoreCase)
-                .Select(group => new ExplorerQuickFindTagEntry(
-                    group.Key,
-                    NormalizeTags(group.SelectMany(entry => entry.Tags))))
                 .ToList();
-            _state.Version = 2;
+            _state.Tags = normalizedTagEntries
+                .GroupBy(entry => entry.Path, StringComparer.OrdinalIgnoreCase)
+                .Select(MergeTagEntries)
+                .ToList();
+            _state.Version = 3;
+        }
+    }
+
+    private static ExplorerQuickFindTagEntry NormalizeTagEntry(
+        ExplorerQuickFindTagEntry entry,
+        bool migrateLegacyOrigins)
+    {
+        var path = NormalizePath(entry.Path);
+        var rawTags = entry.Tags ?? [];
+        var tags = NormalizeTags(rawTags.Select(NormalizeStoredTag));
+        var origins = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+        foreach (var rawTag in rawTags)
+        {
+            var tag = NormalizeStoredTag(rawTag);
+            if (!tags.Contains(tag, StringComparer.OrdinalIgnoreCase)) continue;
+
+            var origin = entry.Origins?
+                .FirstOrDefault(pair => string.Equals(
+                    NormalizeStoredTag(pair.Key),
+                    tag,
+                    StringComparison.OrdinalIgnoreCase))
+                .Value;
+            if (string.IsNullOrWhiteSpace(origin)
+                && string.Equals(rawTag?.Trim(), "cx-star", StringComparison.OrdinalIgnoreCase))
+            {
+                origin = MetadataTagOrigins.ClipboardX;
+            }
+            if (migrateLegacyOrigins
+                && string.IsNullOrWhiteSpace(origin)
+                && IsGeneratedParentTag(path, tag))
+                origin = MetadataTagOrigins.Generated;
+            if (!string.IsNullOrWhiteSpace(origin))
+                origins[tag] = origin;
+        }
+
+        return new ExplorerQuickFindTagEntry(path, tags, origins.Count > 0 ? origins : null);
+    }
+
+    private static ExplorerQuickFindTagEntry MergeTagEntries(
+        IGrouping<string, ExplorerQuickFindTagEntry> group)
+    {
+        var tags = NormalizeTags(group.SelectMany(entry => entry.Tags));
+        var origins = group
+            .SelectMany(entry => entry.Origins ?? [])
+            .Where(pair => tags.Contains(pair.Key, StringComparer.OrdinalIgnoreCase))
+            .GroupBy(pair => pair.Key, StringComparer.OrdinalIgnoreCase)
+            .ToDictionary(
+                pairs => pairs.Key,
+                pairs => pairs.Last().Value,
+                StringComparer.OrdinalIgnoreCase);
+        return new ExplorerQuickFindTagEntry(
+            group.Key,
+            tags,
+            origins.Count > 0 ? origins : null);
+    }
+
+    private static string NormalizeStoredTag(string? tag)
+    {
+        tag = (tag ?? "").Trim();
+        return string.Equals(tag, "cx-star", StringComparison.OrdinalIgnoreCase) ? "star" : tag;
+    }
+
+    private static bool IsGeneratedParentTag(string path, string tag)
+    {
+        try
+        {
+            var parent = Path.GetDirectoryName(path);
+            var parentName = string.IsNullOrWhiteSpace(parent)
+                ? ""
+                : Path.GetFileName(Path.TrimEndingDirectorySeparator(parent));
+            return parentName.Length > 0
+                   && string.Equals(parentName, tag, StringComparison.OrdinalIgnoreCase);
+        }
+        catch (ArgumentException)
+        {
+            return false;
         }
     }
 
@@ -304,6 +425,19 @@ internal sealed class ExplorerQuickFindDataStore
         .Distinct(StringComparer.OrdinalIgnoreCase)
         .Take(24)
         .ToList();
+
+    private static bool OriginsEqual(
+        IReadOnlyDictionary<string, string>? left,
+        IReadOnlyDictionary<string, string>? right)
+    {
+        var leftCount = left?.Count ?? 0;
+        var rightCount = right?.Count ?? 0;
+        if (leftCount != rightCount) return false;
+        if (leftCount == 0) return true;
+        return left!.All(pair => right!.Any(other =>
+            string.Equals(other.Key, pair.Key, StringComparison.OrdinalIgnoreCase)
+            && string.Equals(other.Value, pair.Value, StringComparison.Ordinal)));
+    }
 
     private void SaveLocked() =>
         AtomicFile.WriteAllText(_path, JsonSerializer.Serialize(_state, Options));

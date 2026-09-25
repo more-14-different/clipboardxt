@@ -286,11 +286,49 @@ public sealed class QuickFindResultItemTests
             var item = Assert.Single(items);
             Assert.True(item.HasFileTags);
             Assert.True(item.UseMutedPathText);
-            Assert.Contains(item.MetadataChips, chip => chip.Text == "待审核" && chip.IsMatch);
+            Assert.Contains(item.MetadataChips, chip =>
+                chip.Text == "待审核" && chip.IsMatch && chip.Tone == "");
         }
         finally
         {
             Directory.Delete(root, recursive: true);
+        }
+    }
+
+    [Fact]
+    public void MetadataChips_RenderPersistedAutomaticTagOrigins()
+    {
+        var root = Path.Combine(Path.GetTempPath(), "ClipboardX-QuickFindTagOrigins-" + Guid.NewGuid().ToString("N"));
+        var path = Path.Combine(root, "project", "item.txt");
+        try
+        {
+            Directory.CreateDirectory(Path.GetDirectoryName(path)!);
+            File.WriteAllText(path, "tagged");
+            var data = new ExplorerQuickFindDataStore(Path.Combine(root, "state.json"));
+            data.MutateTags(
+                [path],
+                TagMutationKind.Append,
+                ["star"],
+                MetadataTagOrigins.ClipboardX);
+            data.MutateTags(
+                [path],
+                TagMutationKind.Append,
+                ["project"],
+                MetadataTagOrigins.Generated);
+            data.MutateTags([path], TagMutationKind.Append, ["manual"]);
+
+            var item = Assert.Single(QuickFindResultItem.FromFullPaths([path], root));
+            item.ApplyMetadata(data.Snapshot());
+
+            Assert.Contains(item.MetadataChips, chip =>
+                chip.Text == "star" && chip.Tone == SearchMetadataChip.ClipboardXTagTone);
+            Assert.Contains(item.MetadataChips, chip =>
+                chip.Text == "project" && chip.Tone == SearchMetadataChip.GeneratedTagTone);
+            Assert.Contains(item.MetadataChips, chip => chip.Text == "manual" && chip.Tone == "");
+        }
+        finally
+        {
+            if (Directory.Exists(root)) Directory.Delete(root, recursive: true);
         }
     }
 

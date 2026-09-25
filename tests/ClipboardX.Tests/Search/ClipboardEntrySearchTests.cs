@@ -1,5 +1,6 @@
 using ClipboardManager;
 using ClipboardManager.Models;
+using ClipboardManager.Services;
 
 namespace ClipboardX.Tests;
 
@@ -174,5 +175,19 @@ public sealed class ClipboardEntrySearchTests
         Assert.Equal("clipboard_owner|u0-c", entry.Source!.CaptureMethod);
         Assert.Equal(["u0-c"], entry.SourceActionTags);
         Assert.True(entry.MatchesSearch("u0-c"));
+    }
+
+    [Fact]
+    public void SourceTagPresentation_DistinguishesClipboardXAndExternalAutomation()
+    {
+        var legacyClipboardX = SearchMetadataChip.CreateSourceTag("cx-g");
+        var clipboardX = SearchMetadataChip.CreateSourceTag("g");
+        var external = SearchMetadataChip.CreateSourceTag("u0-c");
+
+        Assert.Equal("g", legacyClipboardX.Text);
+        Assert.Equal(SearchMetadataChip.ClipboardXTagTone, legacyClipboardX.Tone);
+        Assert.Equal(SearchMetadataChip.ClipboardXTagTone, clipboardX.Tone);
+        Assert.Equal(SearchMetadataChip.AutomationTagTone, external.Tone);
+        Assert.Equal("g|l|u0-c", SourceTagList.Normalize("cx-g|g|cx-l|u0-c"));
     }
 }

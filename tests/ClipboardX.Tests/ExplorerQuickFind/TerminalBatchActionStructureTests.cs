@@ -105,7 +105,7 @@ public sealed class TerminalBatchActionStructureTests
         Assert.Contains("ExternalEditorLauncher.OpenWithAgy(paths, elevated: false)", sessionSource);
         Assert.Contains("ExternalEditorLauncher.OpenWithAgy(paths, elevated: true)", sessionSource);
         Assert.Equal(4, CountOccurrences(sessionSource, "RecordPanelItemUse(p, projectUse: true);"));
-        Assert.Contains("_settings.RecordProjectFolderUse(path, \"cx-l\");", sessionSource);
+        Assert.Contains("_settings.RecordProjectFolderUse(path, \"l\");", sessionSource);
     }
 
     [Fact]
@@ -192,7 +192,7 @@ public sealed class TerminalBatchActionStructureTests
         Assert.Contains("_itemData.ApplyTransferResult(operation, result);", quickFindSession);
         Assert.DoesNotContain("_settings.RecordRecentFolderUse(path);\n            FileTransferRequested?.Invoke(operation, paths);", fileJumpSelection);
         Assert.Contains("FileTransferRequested?.Invoke(operation, paths);", fileJumpSelection);
-        Assert.Contains("RecordPickerFolderUse(row.Path, \"cx-l\");\n        ExplorerQuickFindRequested?.Invoke", fileJumpSelection);
+        Assert.Contains("RecordPickerFolderUse(row.Path, \"l\");\n        ExplorerQuickFindRequested?.Invoke", fileJumpSelection);
         Assert.Contains("PanelPathTextFormatter.Format(selectedPaths, format);", fileJumpActions);
         Assert.Contains("CommitNavigateKeepOpen(text, pasteText: true, recordUse: false);", fileJumpActions);
     }

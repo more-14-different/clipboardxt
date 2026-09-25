@@ -6,10 +6,10 @@ public partial class FileDialogJumpPickerWindow
 {
     private string PickerSourceTag => _purpose switch
     {
-        TargetFolderPickerPurpose.Export => "cx-e",
-        TargetFolderPickerPurpose.Copy => "cx-d",
-        TargetFolderPickerPurpose.Move => "cx-m",
-        _ => "cx-g",
+        TargetFolderPickerPurpose.Export => "e",
+        TargetFolderPickerPurpose.Copy => "d",
+        TargetFolderPickerPurpose.Move => "m",
+        _ => "g",
     };
 
     private void RecordPickerFolderUse(

@@ -9,6 +9,12 @@ namespace ClipboardManager;
 
 public enum EntryType { Text, Image, Files }
 
+internal static class MetadataTagOrigins
+{
+    internal const string ClipboardX = "clipboardx";
+    internal const string Generated = "generated";
+}
+
 public sealed record SearchMetadataChip(
     string Text,
     bool IsMatch,
@@ -16,11 +22,30 @@ public sealed record SearchMetadataChip(
     bool IsWebUrl = false,
     string Tone = "")
 {
+    public const string ClipboardXTagTone = "ClipboardXTag";
+    public const string AutomationTagTone = "AutomationTag";
+    public const string GeneratedTagTone = "GeneratedTag";
+    public const string ContextTagTone = "ContextTag";
+
     public static string FormatRecentText(int count) =>
         UiLanguage.IsEnglish ? $"Recent {Math.Max(1, count)}" : $"常用 {Math.Max(1, count)}";
 
     public static SearchMetadataChip CreateRecent(int count, bool isSpecial = false) =>
         new(FormatRecentText(count), false, IsSpecial: isSpecial, Tone: "Recent");
+
+    public static SearchMetadataChip CreateSourceTag(string tag, bool isMatch = false) =>
+        SourceTagList.IsClipboardXActionTag(tag)
+            ? new SearchMetadataChip(
+                SourceTagList.WithoutLegacyClipboardXPrefix(tag),
+                isMatch,
+                Tone: ClipboardXTagTone)
+            : new SearchMetadataChip(tag.Trim(), isMatch, Tone: AutomationTagTone);
+
+    public static SearchMetadataChip CreateGeneratedTag(string tag, bool isMatch = false) =>
+        new(tag.Trim(), isMatch, Tone: GeneratedTagTone);
+
+    public static SearchMetadataChip CreateContextTag(string tag, bool isMatch = false) =>
+        new(tag.Trim(), isMatch, Tone: ContextTagTone);
 }
 
 public partial class ClipboardEntry : INotifyPropertyChanged

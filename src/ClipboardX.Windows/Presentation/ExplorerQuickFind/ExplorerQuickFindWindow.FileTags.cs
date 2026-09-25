@@ -72,7 +72,7 @@ public partial class ExplorerQuickFindWindow
             && TagMutation.Parse(text).Count == 0)
             return;
         CancelFileTagEdit();
-        FileTagsChangedRequested?.Invoke(paths, kind, text);
+        FileTagsChangedRequested?.Invoke(paths, kind, text, null);
     }
 
     internal void CancelFileTagEdit()
@@ -195,7 +195,7 @@ public partial class ExplorerQuickFindWindow
             .Distinct(StringComparer.OrdinalIgnoreCase)
             .ToList();
         if (paths.Count > 0)
-            FileTagsChangedRequested?.Invoke(paths, TagMutationKind.Clear, "");
+            FileTagsChangedRequested?.Invoke(paths, TagMutationKind.Clear, "", null);
     }
 
     private List<QuickFindResultItem> GetSelectedTagItems() =>

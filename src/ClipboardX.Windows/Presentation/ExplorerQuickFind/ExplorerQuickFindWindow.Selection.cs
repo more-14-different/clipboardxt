@@ -603,7 +603,11 @@ public partial class ExplorerQuickFindWindow
             FavoriteToggleRequested?.Invoke(targetPaths);
 
         foreach (var mutation in parentTagMutations)
-            FileTagsChangedRequested?.Invoke(mutation.Paths, TagMutationKind.Append, mutation.Tag);
+            FileTagsChangedRequested?.Invoke(
+                mutation.Paths,
+                TagMutationKind.Append,
+                mutation.Tag,
+                MetadataTagOrigins.Generated);
     }
 
     internal void ExecuteRemoveRecent()

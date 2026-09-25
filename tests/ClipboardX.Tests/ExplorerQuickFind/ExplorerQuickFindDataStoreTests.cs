@@ -72,6 +72,7 @@ public sealed class ExplorerQuickFindDataStoreTests
             Assert.Contains("待审核", snapshot.AllTags);
             Assert.Contains("2026", snapshot.AllTags);
             Assert.Contains(path, snapshot.CandidatePaths, StringComparer.OrdinalIgnoreCase);
+            Assert.All(snapshot.Tags(path), tag => Assert.Equal("", snapshot.TagOrigin(path, tag)));
 
             Assert.True(store.RemoveTags([path]));
             Assert.Empty(new ExplorerQuickFindDataStore(stateFile).Snapshot().Tags(path));
@@ -118,11 +119,16 @@ public sealed class ExplorerQuickFindDataStoreTests
                 new(path, IsDirectory: false),
                 new(@"C:\clients\alpha\budget.xlsx", IsDirectory: false),
             ], isAddingFavorites: true));
-            Assert.True(store.MutateTags(mutation.Paths, TagMutationKind.Append, [mutation.Tag]));
+            Assert.True(store.MutateTags(
+                mutation.Paths,
+                TagMutationKind.Append,
+                [mutation.Tag],
+                MetadataTagOrigins.Generated));
 
             var snapshot = new ExplorerQuickFindDataStore(stateFile).Snapshot();
             Assert.Equal(["important", "alpha"], snapshot.Tags(path));
             Assert.Equal(["alpha"], snapshot.Tags(@"C:\clients\alpha\budget.xlsx"));
+            Assert.Equal(MetadataTagOrigins.Generated, snapshot.TagOrigin(path, "alpha"));
         });
     }
 
@@ -157,6 +163,12 @@ public sealed class ExplorerQuickFindDataStoreTests
             Assert.Contains(ExplorerQuickFavoriteService.SourceTag, snapshot.Tags(folder));
             Assert.Contains("project", snapshot.Tags(first));
             Assert.Contains("project", snapshot.Tags(second));
+            Assert.Equal(
+                MetadataTagOrigins.ClipboardX,
+                snapshot.TagOrigin(first, ExplorerQuickFavoriteService.SourceTag));
+            Assert.Equal(
+                MetadataTagOrigins.Generated,
+                snapshot.TagOrigin(first, "project"));
 
             result = ExplorerQuickFavoriteService.AddToQuickFind(store, [first, second, folder]);
             Assert.False(result.Changed);
@@ -171,6 +183,33 @@ public sealed class ExplorerQuickFindDataStoreTests
         {
             if (Directory.Exists(root)) Directory.Delete(root, recursive: true);
         }
+    }
+
+    [Fact]
+    public void LegacyGeneratedTags_AreMigratedWithoutVisibleCxPrefix()
+    {
+        WithStore((_, stateFile) =>
+        {
+            const string path = @"C:\clients\alpha\brief.docx";
+            Directory.CreateDirectory(Path.GetDirectoryName(stateFile)!);
+            File.WriteAllText(stateFile, System.Text.Json.JsonSerializer.Serialize(new
+            {
+                Version = 2,
+                Favorites = Array.Empty<string>(),
+                Usage = Array.Empty<object>(),
+                Tags = new[]
+                {
+                    new { Path = path, Tags = new[] { "cx-star", "alpha", "manual" } },
+                },
+            }));
+
+            var snapshot = new ExplorerQuickFindDataStore(stateFile).Snapshot();
+
+            Assert.Equal(["star", "alpha", "manual"], snapshot.Tags(path));
+            Assert.Equal(MetadataTagOrigins.ClipboardX, snapshot.TagOrigin(path, "star"));
+            Assert.Equal(MetadataTagOrigins.Generated, snapshot.TagOrigin(path, "alpha"));
+            Assert.Equal("", snapshot.TagOrigin(path, "manual"));
+        });
     }
 
     [Fact]

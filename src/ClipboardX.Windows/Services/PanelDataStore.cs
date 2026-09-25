@@ -1,5 +1,6 @@
 using System.IO;
 using System.Text.Json;
+using ClipboardManager.Services;
 
 namespace ClipboardManager;
 
@@ -8,7 +9,7 @@ internal static class PanelDataStore
 {
     private sealed class FileJumpState
     {
-        public int Version { get; set; } = 2;
+        public int Version { get; set; } = 3;
         public List<FolderFavoriteEntry> Favorites { get; set; } = new();
         public List<string> RecentFolders { get; set; } = new();
         public string LastFolder { get; set; } = "";
@@ -40,7 +41,10 @@ internal static class PanelDataStore
             ? new Dictionary<string, int>(state.ConfirmationCounts, StringComparer.OrdinalIgnoreCase)
             : new Dictionary<string, int>(StringComparer.OrdinalIgnoreCase);
         settings.RecentFolderSources = state.RecentSources != null
-            ? new Dictionary<string, string>(state.RecentSources, StringComparer.OrdinalIgnoreCase)
+            ? state.RecentSources.ToDictionary(
+                pair => pair.Key,
+                pair => SourceTagList.Normalize(pair.Value),
+                StringComparer.OrdinalIgnoreCase)
             : new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
     }
 

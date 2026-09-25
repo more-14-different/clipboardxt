@@ -50,8 +50,16 @@ public partial class PopupWindow
 
         foreach (var tag in item.SourceActionTags)
         {
-            if (!chips.Any(chip => string.Equals(chip.Text, tag, StringComparison.OrdinalIgnoreCase)))
-                chips.Add(new SearchMetadataChip(tag, !spec.IsEmpty && SourceMetadataPartMatchesQuery(tag, spec)));
+            var sourceChip = SearchMetadataChip.CreateSourceTag(
+                tag,
+                !spec.IsEmpty && SourceMetadataPartMatchesQuery(tag, spec));
+            if (!chips.Any(chip => string.Equals(
+                    chip.Text,
+                    sourceChip.Text,
+                    StringComparison.OrdinalIgnoreCase)))
+            {
+                chips.Add(sourceChip);
+            }
         }
 
         if (!spec.IsEmpty && item.Source != null && item.Source.HasAny)
@@ -64,7 +72,9 @@ public partial class PopupWindow
                 && SourceMetadataMatchesQuery(sourceSearchText, displayText, spec))
             {
                 chips.AddRange(displayParts
-                    .Select(part => new SearchMetadataChip(part, SourceMetadataPartMatchesQuery(part, spec))));
+                    .Select(part => SearchMetadataChip.CreateContextTag(
+                        part,
+                        SourceMetadataPartMatchesQuery(part, spec))));
             }
         }
 

@@ -365,6 +365,31 @@
                             <Setter Property="BorderBrush" Value="#51535E"/>
                             <Setter Property="Opacity" Value="0.9"/>
                         </DataTrigger>
+                        <DataTrigger Binding="{Binding IsMatch}" Value="True">
+                            <Setter Property="Background" Value="#273B35"/>
+                            <Setter Property="BorderBrush" Value="#426258"/>
+                            <Setter Property="Opacity" Value="1"/>
+                        </DataTrigger>
+                        <DataTrigger Binding="{Binding Tone}" Value="ClipboardXTag">
+                            <Setter Property="Background" Value="#173D3B"/>
+                            <Setter Property="BorderBrush" Value="#2E817C"/>
+                            <Setter Property="Opacity" Value="1"/>
+                        </DataTrigger>
+                        <DataTrigger Binding="{Binding Tone}" Value="AutomationTag">
+                            <Setter Property="Background" Value="#2D2944"/>
+                            <Setter Property="BorderBrush" Value="#625A91"/>
+                            <Setter Property="Opacity" Value="1"/>
+                        </DataTrigger>
+                        <DataTrigger Binding="{Binding Tone}" Value="GeneratedTag">
+                            <Setter Property="Background" Value="#34351E"/>
+                            <Setter Property="BorderBrush" Value="#6E733A"/>
+                            <Setter Property="Opacity" Value="1"/>
+                        </DataTrigger>
+                        <DataTrigger Binding="{Binding Tone}" Value="ContextTag">
+                            <Setter Property="Background" Value="#243746"/>
+                            <Setter Property="BorderBrush" Value="#466B83"/>
+                            <Setter Property="Opacity" Value="1"/>
+                        </DataTrigger>
                         <DataTrigger Binding="{Binding Tone}" Value="CurrentFolder">
                             <Setter Property="Background" Value="#183A35"/>
                             <Setter Property="BorderBrush" Value="#2F756A"/>
@@ -383,11 +408,6 @@
                         <DataTrigger Binding="{Binding Tone}" Value="Recent">
                             <Setter Property="Background" Value="#3B3020"/>
                             <Setter Property="BorderBrush" Value="#76613B"/>
-                            <Setter Property="Opacity" Value="1"/>
-                        </DataTrigger>
-                        <DataTrigger Binding="{Binding IsMatch}" Value="True">
-                            <Setter Property="Background" Value="#273B35"/>
-                            <Setter Property="BorderBrush" Value="#426258"/>
                             <Setter Property="Opacity" Value="1"/>
                         </DataTrigger>
                         <DataTrigger Binding="{Binding IsWebUrl}" Value="True">
@@ -410,6 +430,21 @@
                                 <Setter Property="HighlightQuery" Value=""/>
                                 <Setter Property="NormalForegroundOverride" Value="#B7BBC7"/>
                             </DataTrigger>
+                            <DataTrigger Binding="{Binding IsMatch}" Value="True">
+                                <Setter Property="NormalForegroundOverride" Value="#C7D8D0"/>
+                            </DataTrigger>
+                            <DataTrigger Binding="{Binding Tone}" Value="ClipboardXTag">
+                                <Setter Property="NormalForegroundOverride" Value="#8EDDD5"/>
+                            </DataTrigger>
+                            <DataTrigger Binding="{Binding Tone}" Value="AutomationTag">
+                                <Setter Property="NormalForegroundOverride" Value="#C0B9EF"/>
+                            </DataTrigger>
+                            <DataTrigger Binding="{Binding Tone}" Value="GeneratedTag">
+                                <Setter Property="NormalForegroundOverride" Value="#D8DA8B"/>
+                            </DataTrigger>
+                            <DataTrigger Binding="{Binding Tone}" Value="ContextTag">
+                                <Setter Property="NormalForegroundOverride" Value="#ABD0E5"/>
+                            </DataTrigger>
                             <DataTrigger Binding="{Binding Tone}" Value="CurrentFolder">
                                 <Setter Property="HighlightQuery" Value=""/>
                                 <Setter Property="NormalForegroundOverride" Value="#91D5C8"/>
@@ -425,9 +460,6 @@
                             <DataTrigger Binding="{Binding Tone}" Value="Recent">
                                 <Setter Property="HighlightQuery" Value=""/>
                                 <Setter Property="NormalForegroundOverride" Value="#E0C083"/>
-                            </DataTrigger>
-                            <DataTrigger Binding="{Binding IsMatch}" Value="True">
-                                <Setter Property="NormalForegroundOverride" Value="#C7D8D0"/>
                             </DataTrigger>
                             <DataTrigger Binding="{Binding IsWebUrl}" Value="True">
                                 <Setter Property="NormalForegroundOverride" Value="#FFE2D8"/>

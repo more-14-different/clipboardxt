@@ -332,7 +332,7 @@ public partial class FileDialogJumpPickerWindow
             return;
         }
 
-        RecordPickerFolderUse(row.Path, "cx-l");
+        RecordPickerFolderUse(row.Path, "l");
         ExplorerQuickFindRequested?.Invoke(row.Path, InteractionTargetHwnd);
     }
 

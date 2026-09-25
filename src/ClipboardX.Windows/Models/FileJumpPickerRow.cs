@@ -118,11 +118,15 @@ public sealed class FileJumpPickerRow : INotifyPropertyChanged
         if (IsRecentFolder)
             chips.Add(SearchMetadataChip.CreateRecent(UseCount, isSpecial: true));
         if (!IsNonSearchableSourceLabel(SourceLabel))
-            AddTag(chips, SourceLabel, spec);
+            AddTag(chips, SourceLabel, spec, SearchMetadataChip.ContextTagTone);
         foreach (var source in SourceTagList.Split(ExternalSource))
-            AddTag(chips, source, spec);
+            AddSourceTag(chips, source, spec);
         foreach (var phrase in TagMutation.Parse(Phrase))
-            AddTag(chips, phrase, spec);
+            AddTag(
+                chips,
+                phrase,
+                spec,
+                IsGeneratedFavoritePhrase(phrase) ? SearchMetadataChip.GeneratedTagTone : "");
         return chips.ToArray();
     }
 
@@ -137,7 +141,27 @@ public sealed class FileJumpPickerRow : INotifyPropertyChanged
         }
     }
 
-    private static void AddTag(List<SearchMetadataChip> chips, string? text, SearchQuerySpec? spec)
+    private static void AddSourceTag(
+        List<SearchMetadataChip> chips,
+        string source,
+        SearchQuerySpec? spec)
+    {
+        var chip = SearchMetadataChip.CreateSourceTag(
+            source,
+            spec != null && !spec.IsEmpty && TagMatchesQuery(source, spec));
+        if (chip.Text.Length == 0
+            || chips.Any(existing => string.Equals(existing.Text, chip.Text, StringComparison.OrdinalIgnoreCase)))
+        {
+            return;
+        }
+        chips.Add(chip);
+    }
+
+    private static void AddTag(
+        List<SearchMetadataChip> chips,
+        string? text,
+        SearchQuerySpec? spec,
+        string tone = "")
     {
         text = text?.Trim();
         if (string.IsNullOrWhiteSpace(text)) return;
@@ -146,7 +170,21 @@ public sealed class FileJumpPickerRow : INotifyPropertyChanged
         var isSpecial = IsNonSearchableSourceLabel(text);
         chips.Add(new SearchMetadataChip(text,
             !isSpecial && spec != null && !spec.IsEmpty && TagMatchesQuery(text, spec),
-            isSpecial));
+            isSpecial,
+            Tone: tone));
+    }
+
+    private bool IsGeneratedFavoritePhrase(string phrase)
+    {
+        try
+        {
+            var name = System.IO.Path.GetFileName(System.IO.Path.TrimEndingDirectorySeparator(Path));
+            return name.Length > 0 && string.Equals(name, phrase, StringComparison.OrdinalIgnoreCase);
+        }
+        catch (ArgumentException)
+        {
+            return false;
+        }
     }
 
     private static bool TagMatchesQuery(string text, SearchQuerySpec spec)

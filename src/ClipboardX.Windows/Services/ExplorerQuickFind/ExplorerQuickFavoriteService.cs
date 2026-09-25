@@ -5,7 +5,7 @@ namespace ClipboardManager.Services;
 /// <summary>把文件管理器选区按现有 Ctrl+D 语义写入各路径面板共享的收藏元数据。</summary>
 internal static class ExplorerQuickFavoriteService
 {
-    internal const string SourceTag = "cx-star";
+    internal const string SourceTag = "star";
 
     internal sealed record ItemResult(
         string Path,
@@ -39,7 +39,8 @@ internal static class ExplorerQuickFavoriteService
             changed = store.MutateTags(
                 selections.Select(item => item.Path),
                 TagMutationKind.Append,
-                [SourceTag]);
+                [SourceTag],
+                MetadataTagOrigins.ClipboardX);
 
             // 保持 Quick Find 中批量 Ctrl+D 的既有行为：多个文件按父目录名追加标签。
             foreach (var mutation in ExplorerQuickFindFavoriteTagPlanner.Build(
@@ -49,7 +50,8 @@ internal static class ExplorerQuickFavoriteService
                 changed |= store.MutateTags(
                     mutation.Paths,
                     TagMutationKind.Append,
-                    [mutation.Tag]);
+                    [mutation.Tag],
+                    MetadataTagOrigins.Generated);
             }
         }
         catch (Exception ex)

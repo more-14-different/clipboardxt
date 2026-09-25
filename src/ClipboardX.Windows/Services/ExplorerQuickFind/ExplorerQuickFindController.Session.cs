@@ -670,7 +670,7 @@ public sealed partial class ExplorerQuickFindController : IDisposable
             _itemData.RecordUse(path);
 
         if (Directory.Exists(path))
-            _settings.RecordProjectFolderUse(path, "cx-l");
+            _settings.RecordProjectFolderUse(path, "l");
     }
 
     private void OnRecentRemoveRequested(IReadOnlyList<string> paths)
@@ -689,11 +689,16 @@ public sealed partial class ExplorerQuickFindController : IDisposable
     private void OnFileTagsChangedRequested(
         IReadOnlyList<string> paths,
         TagMutationKind kind,
-        string text)
+        string text,
+        string? origin)
     {
         var files = paths.Where(path => !string.IsNullOrWhiteSpace(path) && !Directory.Exists(path)).ToArray();
         if (files.Length > 0
-            && _itemData.MutateTags(files, kind, ExplorerQuickFindDataStore.ParseTags(text)))
+            && _itemData.MutateTags(
+                files,
+                kind,
+                ExplorerQuickFindDataStore.ParseTags(text),
+                origin))
         {
             _window?.SetAvailableFileTags(_itemData.Snapshot().AllTags);
             ScheduleQuery();

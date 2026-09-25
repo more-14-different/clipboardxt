@@ -91,7 +91,7 @@ public partial class ExplorerQuickFindWindow : FloatingOverlayWindowBase
     public event Action<IReadOnlyList<string>>? OpenAgyAdminRequested;
     public event Action<IReadOnlyList<string>>? FavoriteToggleRequested;
     public event Action<IReadOnlyList<string>>? RecentRemoveRequested;
-    internal event Action<IReadOnlyList<string>, TagMutationKind, string>? FileTagsChangedRequested;
+    internal event Action<IReadOnlyList<string>, TagMutationKind, string, string?>? FileTagsChangedRequested;
     internal event Action<ShellFileTransferOperation, IReadOnlyList<string>>? FileTransferRequested;
     internal event Action<ExplorerQuickFindItemAction, IReadOnlyList<string>>? ItemActionRequested;
     public event Action<int>? FilterModeChanged;

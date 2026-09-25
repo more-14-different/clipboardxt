@@ -81,7 +81,9 @@ public sealed class FileJumpPickerRowSearchTests
             externalSource: "ahk的win-c");
 
         Assert.Contains(row.MetadataChips, chip => chip.Tone == "Recent" && chip.Text == SearchMetadataChip.FormatRecentText(3));
-        Assert.Contains(row.MetadataChips, chip => chip.Text == "ahk的win-c");
+        Assert.Contains(row.MetadataChips, chip =>
+            chip.Text == "ahk的win-c"
+            && chip.Tone == SearchMetadataChip.AutomationTagTone);
         Assert.True(row.MatchesSearch("ahk的win-c"));
     }
 
@@ -99,6 +101,38 @@ public sealed class FileJumpPickerRowSearchTests
         Assert.Contains(row.MetadataChips, chip => chip.Text == "cde");
         Assert.Contains(row.MetadataChips, chip => chip.Text == "yazi");
         Assert.Contains(row.MetadataChips, chip => chip.Text == "u0-c");
+    }
+
+    [Fact]
+    public void ClipboardXSources_DropLegacyPrefixAndShareClipboardXTone()
+    {
+        var row = new FileJumpPickerRow(
+            "常用",
+            @"D:\Projects",
+            isFavorite: true,
+            externalSource: "cx-g|l|u0-c");
+
+        Assert.Contains(row.MetadataChips, chip =>
+            chip.Text == "g" && chip.Tone == SearchMetadataChip.ClipboardXTagTone);
+        Assert.Contains(row.MetadataChips, chip =>
+            chip.Text == "l" && chip.Tone == SearchMetadataChip.ClipboardXTagTone);
+        Assert.Contains(row.MetadataChips, chip =>
+            chip.Text == "u0-c" && chip.Tone == SearchMetadataChip.AutomationTagTone);
+        Assert.DoesNotContain(row.MetadataChips, chip => chip.Text.StartsWith("cx-"));
+    }
+
+    [Fact]
+    public void GuessedFolderName_UsesGeneratedToneWhileCustomPhraseStaysUserTone()
+    {
+        var row = new FileJumpPickerRow(
+            "收藏",
+            @"D:\Projects",
+            isFavorite: true,
+            phrase: "Projects, workspace");
+
+        Assert.Contains(row.MetadataChips, chip =>
+            chip.Text == "Projects" && chip.Tone == SearchMetadataChip.GeneratedTagTone);
+        Assert.Contains(row.MetadataChips, chip => chip.Text == "workspace" && chip.Tone == "");
     }
 
     [Fact]
