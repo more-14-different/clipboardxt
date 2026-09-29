@@ -95,6 +95,33 @@ jobs:
           Compress-Archive -Path 'publish/fdd/*' -DestinationPath "$prefix-$v-win-x64-no-runtime.zip" -Force
           Compress-Archive -Path 'publish/sc/*' -DestinationPath "$prefix-$v-win-x64-self-contained.zip" -Force
 
+      - name: Verify zip layout
+        shell: pwsh
+        run: |
+          Add-Type -AssemblyName System.IO.Compression.FileSystem
+          $v = '${{ steps.ver.outputs.version }}'
+          $prefix = '${{ matrix.artifact_prefix }}'
+          $exeName = '${{ matrix.exe_name }}'
+          $archives = @(
+            "$prefix-$v-win-x64-no-runtime.zip"
+            "$prefix-$v-win-x64-self-contained.zip"
+          )
+          foreach ($archive in $archives) {
+            $zip = [System.IO.Compression.ZipFile]::OpenRead((Resolve-Path -LiteralPath $archive))
+            try {
+              # Keep this as an array even when a package contains only the executable.
+              # Without @(), PowerShell turns a one-item pipeline result into a string.
+              $names = @($zip.Entries | ForEach-Object { $_.FullName })
+              Write-Host "$archive -> $($names -join ', ')"
+              $rootExecutables = @($names | Where-Object { $_ -ceq $exeName })
+              if ($rootExecutables.Count -ne 1) {
+                throw "$archive must contain exactly one root entry named $exeName; entries: [$($names -join ', ')]"
+              }
+            } finally {
+              $zip.Dispose()
+            }
+          }
+
       - name: Build Inno Setup 安装包（框架依赖 + 自包含各一）
         if: matrix.flavor == 'Full'
         shell: pwsh
