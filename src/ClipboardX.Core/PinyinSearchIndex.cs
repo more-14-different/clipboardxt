@@ -19,7 +19,7 @@ public static class PinyinSearchIndex
         if (!HasCjk(text)) return "";
         try
         {
-            var full = NPinyin.Pinyin.GetPinyin(text);
+            var full = GetPinyin(text);
             return Normalize(full) + BuildInitialsFromFullPinyin(full);
         }
         catch
@@ -36,6 +36,21 @@ public static class PinyinSearchIndex
             if (c is >= '\u3400' and <= '\u4dbf') return true; // CJK 扩展 A
         }
         return false;
+    }
+
+    private static string GetPinyin(string text)
+    {
+        if (text.IndexOf('二') < 0) return NPinyin.Pinyin.GetPinyin(text);
+
+        var segments = text.Split('二');
+        var pinyin = new StringBuilder();
+        for (var i = 0; i < segments.Length; i++)
+        {
+            if (i > 0) pinyin.Append(" er ");
+            if (segments[i].Length > 0)
+                pinyin.Append(NPinyin.Pinyin.GetPinyin(segments[i]));
+        }
+        return pinyin.ToString();
     }
 
     private static string Normalize(string s)

@@ -25,7 +25,7 @@ internal static class PinyinSearchIndex
             if (normalizedMode == PinyinFilterModes.Jiandao)
                 return BuildJiandaoBlob(text);
 
-            var full = NPinyin.Pinyin.GetPinyin(text);
+            var full = GetPinyin(text);
             if (PinyinFilterModes.IsCommonShuangpin(normalizedMode))
                 return BuildCommonShuangpinBlob(full, normalizedMode);
             return normalizedMode == PinyinFilterModes.Xiaohe
@@ -152,7 +152,7 @@ internal static class PinyinSearchIndex
 
             var start = position;
             while (position < text.Length && HasCjkChar(text[position])) position++;
-            var parts = NPinyin.Pinyin.GetPinyin(text[start..position])
+            var parts = GetPinyin(text[start..position])
                 .Split(' ', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
             var choices = parts.Select(ToJiandaoCodes).Where(codes => codes.Length > 0).ToArray();
             AppendJiandaoIndexPaths(blob, choices, initialsOnly: false);
@@ -569,7 +569,7 @@ internal static class PinyinSearchIndex
             var start = i;
             while (i < text.Length && HasCjkChar(text[i])) i++;
 
-            var parts = NPinyin.Pinyin.GetPinyin(text[start..i])
+            var parts = GetPinyin(text[start..i])
                 .Split(' ', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
             var codes = new string[parts.Length];
             var initials = new StringBuilder(parts.Length);
@@ -586,6 +586,25 @@ internal static class PinyinSearchIndex
         return false;
     }
 
+    /// <summary>
+    /// NPinyin.Core 3.0.0 incorrectly returns "e" for “二”. Convert the surrounding
+    /// segments separately so the corrected "er" remains one syllable.
+    /// </summary>
+    internal static string GetPinyin(string text)
+    {
+        if (text.IndexOf('二') < 0) return NPinyin.Pinyin.GetPinyin(text);
+
+        var segments = text.Split('二');
+        var pinyin = new StringBuilder();
+        for (var i = 0; i < segments.Length; i++)
+        {
+            if (i > 0) pinyin.Append(" er ");
+            if (segments[i].Length > 0)
+                pinyin.Append(NPinyin.Pinyin.GetPinyin(segments[i]));
+        }
+        return pinyin.ToString();
+    }
+
     private static bool MatchesJiandaoToken(string text, string token)
     {
         var position = 0;
@@ -599,7 +618,7 @@ internal static class PinyinSearchIndex
 
             var start = position;
             while (position < text.Length && HasCjkChar(text[position])) position++;
-            var parts = NPinyin.Pinyin.GetPinyin(text[start..position])
+            var parts = GetPinyin(text[start..position])
                 .Split(' ', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
             var codes = parts.Select(ToJiandaoCodes).Where(c => c.Length > 0).ToArray();
             if (MatchesWholeJiandaoCodes(codes, token)) return true;
@@ -622,7 +641,7 @@ internal static class PinyinSearchIndex
 
             var start = position;
             while (position < text.Length && HasCjkChar(text[position])) position++;
-            var choices = NPinyin.Pinyin.GetPinyin(text[start..position])
+            var choices = GetPinyin(text[start..position])
                 .Split(' ', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
                 .Select(part => ToCommonShuangpinCodes(part, mode))
                 .Where(codes => codes.Length > 0)

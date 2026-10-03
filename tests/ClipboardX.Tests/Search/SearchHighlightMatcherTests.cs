@@ -4,6 +4,19 @@ namespace ClipboardX.Tests;
 
 public sealed class SearchHighlightMatcherTests
 {
+    [Theory]
+    [InlineData(PinyinFilterModes.Xiaohe, "erjm")]
+    [InlineData(PinyinFilterModes.Traditional, "erjian")]
+    public void GetRanges_MapsErjianToSourceCharacters(string mode, string token)
+    {
+        var ranges = SearchHighlightMatcher.GetRanges(
+            "目前 二简、630 固顶 和 二字词的 各级简码",
+            [token],
+            mode);
+
+        Assert.Equal([(3, 5)], ranges);
+    }
+
     [Fact]
     public void CollectTokens_SplitsMixedSegmentsAndDeduplicatesIgnoringCase()
     {

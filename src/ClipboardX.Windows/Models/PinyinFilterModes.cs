@@ -12,7 +12,7 @@ public static class PinyinFilterModes
     public const string IntelligentAbc = "IntelligentAbc";
     public const string PinyinJiajia = "PinyinJiajia";
     public const string Ziguang = "Ziguang";
-    public const int CurrentIndexVersion = 5;
+    public const int CurrentIndexVersion = 6;
 
     public static IReadOnlyList<string> All { get; } =
     [

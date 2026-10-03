@@ -4,6 +4,16 @@ namespace ClipboardX.Tests;
 
 public sealed class PinyinSearchIndexTests
 {
+    private const string ErjianSample = "目前 二简、630 固顶 和 二字词的 各级简码";
+
+    [Theory]
+    [InlineData(PinyinFilterModes.Xiaohe, "erjm")]
+    [InlineData(PinyinFilterModes.Traditional, "erjian")]
+    public void MatchesToken_FindsPinyinInsideMixedText(string mode, string token)
+    {
+        Assert.True(PinyinSearchIndex.MatchesToken(ErjianSample, token, mode));
+    }
+
     [Theory]
     [InlineData("bing", new[] { "bg" })]
     [InlineData("xue", new[] { "xh" })]

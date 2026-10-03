@@ -56,7 +56,7 @@ internal static class SearchHighlightPinyinMatcher
         for (var i = runStart; i < runEnd; i++)
         {
             var value = text[i].ToString();
-            var pinyin = NormalizeToken(NPinyin.Pinyin.GetPinyin(value));
+            var pinyin = NormalizeToken(PinyinSearchIndex.GetPinyin(value));
             var initial = NormalizeToken(NPinyin.Pinyin.GetInitials(value));
             if (pinyin.Length == 0 && initial.Length == 0) continue;
 

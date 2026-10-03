@@ -7,6 +7,21 @@ namespace ClipboardX.Tests;
 public sealed class ClipboardEntrySearchTests
 {
     [Theory]
+    [InlineData(PinyinFilterModes.Xiaohe, "erjm")]
+    [InlineData(PinyinFilterModes.Traditional, "erjian")]
+    public void MatchesSearch_FindsPinyinInsideMixedText(string mode, string query)
+    {
+        ClipboardEntry.PinyinFilterMode = mode;
+        var entry = new ClipboardEntry
+        {
+            Type = EntryType.Text,
+            TextContent = "目前 二简、630 固顶 和 二字词的 各级简码",
+        };
+
+        Assert.True(entry.MatchesSearch(query));
+    }
+
+    [Theory]
     [InlineData("d tauri ")]
     [InlineData(" d tauri ")]
     public void MatchesSearch_FileEntryUsesFullPath(string query)

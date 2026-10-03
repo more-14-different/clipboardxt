@@ -36,6 +36,23 @@ public sealed class ClipboardHistoryStoreSearchTests : IDisposable
         Assert.Contains("quarterly-report-final.pdf", entry.FilePaths![0]);
     }
 
+    [Theory]
+    [InlineData(PinyinFilterModes.Xiaohe, "erjm")]
+    [InlineData(PinyinFilterModes.Traditional, "erjian")]
+    public void Search_FindsPinyinInsideMixedText(string mode, string query)
+    {
+        ClipboardHistoryStore.PinyinFilterMode = mode;
+        var store = new ClipboardHistoryStore(_databasePath);
+        Assert.True(store.TryInsert(new ClipboardEntry
+        {
+            Type = EntryType.Text,
+            TextContent = "目前 二简、630 固顶 和 二字词的 各级简码",
+            CopiedAt = DateTime.Now,
+        }));
+
+        Assert.Single(store.Search(query, null, 10));
+    }
+
     [Fact]
     public void Search_AnchorsEachPersistedFilePathValue()
     {
