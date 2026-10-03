@@ -74,6 +74,7 @@ public sealed class SearchHighlightMatcherTests
     }
 
     [Theory]
+    [InlineData(PinyinFilterModes.ShenyunR9, "bzgz")]
     [InlineData(PinyinFilterModes.Ziranma, "bkgk")]
     [InlineData(PinyinFilterModes.Microsoft, "bkgk")]
     [InlineData(PinyinFilterModes.Sogou, "bkgk")]

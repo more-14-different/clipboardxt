@@ -354,6 +354,7 @@ internal static class PinyinSearchIndex
     {
         mode = PinyinFilterModes.Normalize(mode);
         if (!PinyinFilterModes.IsCommonShuangpin(mode)) return [];
+        if (mode == PinyinFilterModes.ShenyunR9) return ToShenyunR9Codes(syllable);
 
         syllable = Normalize(syllable).Replace("ü", "v");
         while (syllable.Length > 0 && syllable[^1] is >= '1' and <= '5')
@@ -394,6 +395,101 @@ internal static class PinyinSearchIndex
             codes.Add(initial + "v");
         return codes.Distinct(StringComparer.Ordinal).ToArray();
     }
+
+    /// <summary>
+    /// 无飞键道・神韵 R9（R9-21X21-M40-02）的纯双拼部分。
+    /// 映射冻结自 rime-snow-pinyin/docs/shenyun-r9-mapping.json，
+    /// mappingSha256: cef4fa7d303739e432d007331eb2028a241135e2d1c89a81772c14a4a619c6f2。
+    /// </summary>
+    private static string[] ToShenyunR9Codes(string syllable)
+    {
+        syllable = Normalize(syllable).Replace("ü", "v");
+        while (syllable.Length > 0 && syllable[^1] is >= '1' and <= '5')
+            syllable = syllable[..^1];
+        if (syllable.Length == 0 || syllable is "hng" or "m" or "n" or "ng" or "ê")
+            return [];
+
+        string initial;
+        string final;
+        if (syllable.StartsWith("zh", StringComparison.Ordinal))
+        {
+            initial = "f";
+            final = syllable[2..];
+        }
+        else if (syllable.StartsWith("ch", StringComparison.Ordinal))
+        {
+            initial = "w";
+            final = syllable[2..];
+        }
+        else if (syllable.StartsWith("sh", StringComparison.Ordinal))
+        {
+            initial = "e";
+            final = syllable[2..];
+        }
+        else if ("jqx".Contains(syllable[0]))
+        {
+            initial = syllable[0].ToString();
+            final = NormalizeShenyunR9UFinal(syllable[1..]);
+        }
+        else if (syllable[0] == 'y')
+        {
+            initial = "y";
+            final = NormalizeShenyunR9UFinal(syllable[1..]);
+        }
+        else if (syllable[0] == 'w')
+        {
+            initial = "j";
+            final = syllable[1..];
+        }
+        else if ("bpmfdtnlgkhrzcs".Contains(syllable[0]))
+        {
+            initial = syllable[0].ToString();
+            final = syllable[1..];
+        }
+        else
+        {
+            initial = "q";
+            final = syllable;
+        }
+
+        var finalKey = ShenyunR9FinalKey(final);
+        return finalKey.Length == 0 ? [] : [initial + finalKey];
+    }
+
+    private static string NormalizeShenyunR9UFinal(string final) => final switch
+    {
+        "u" => "v",
+        "uan" => "van",
+        "ue" => "ve",
+        "un" => "vn",
+        _ => final
+    };
+
+    private static string ShenyunR9FinalKey(string final) => final switch
+    {
+        "a" => "w",
+        "ai" => "h",
+        "an" or "ia" => "l",
+        "ang" => "m",
+        "ao" => "z",
+        "e" => "s",
+        "ei" => "x",
+        "en" or "vn" => "q",
+        "eng" or "iong" => "n",
+        "er" or "u" => "j",
+        "i" => "k",
+        "ian" or "ong" => "p",
+        "iang" or "ou" => "f",
+        "iao" or "ua" => "c",
+        "ie" => "b",
+        "in" or "un" => "g",
+        "ing" or "uang" => "d",
+        "iu" or "uai" => "t",
+        "o" or "uan" or "van" => "e",
+        "ui" or "v" => "r",
+        "uo" or "ve" => "y",
+        _ => ""
+    };
 
     private static string CommonInitialKey(string initial, string mode) => (mode, initial) switch
     {

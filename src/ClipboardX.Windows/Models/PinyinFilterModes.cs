@@ -5,6 +5,7 @@ public static class PinyinFilterModes
 {
     public const string Traditional = "Traditional";
     public const string Xiaohe = "Xiaohe";
+    public const string ShenyunR9 = "ShenyunR9";
     public const string Jiandao = "Jiandao";
     public const string Ziranma = "Ziranma";
     public const string Microsoft = "Microsoft";
@@ -18,6 +19,7 @@ public static class PinyinFilterModes
     [
         Traditional,
         Xiaohe,
+        ShenyunR9,
         Jiandao,
         Ziranma,
         Microsoft,
@@ -40,6 +42,7 @@ public static class PinyinFilterModes
     public static string DisplayName(string? mode) => Normalize(mode) switch
     {
         Xiaohe => "小鹤双拼",
+        ShenyunR9 => "神韵 R9 双拼",
         Jiandao => "键道双拼",
         Ziranma => "自然码双拼",
         Microsoft => "微软双拼",
@@ -54,6 +57,7 @@ public static class PinyinFilterModes
     {
         Traditional => "使用全拼和首字母过滤中文，例如 nihao / nh。",
         Xiaohe => "使用小鹤双拼全码和声母串过滤中文。",
+        ShenyunR9 => "使用神韵 R9 双拼全码和首键串过滤中文。",
         Jiandao => "使用冰雪键道双拼全码和首键串过滤中文。",
         _ => $"使用{DisplayName(mode)}全码和声母串过滤中文。"
     };
@@ -62,6 +66,7 @@ public static class PinyinFilterModes
     {
         Traditional => "可试拼音全拼或首字母，如「nihao」「nh」",
         Xiaohe => "可试小鹤双拼全码或声母串，如「nihc」「nh」",
+        ShenyunR9 => "可试神韵 R9 双拼全码或首键串，如「bdxypgyg」「bxpy」",
         Jiandao => "可试键道双拼全码或首键串，如「nkhz」「nh」",
         PinyinJiajia => "可试拼音加加双拼全码或声母串，如「nihd」「nh」",
         Ziguang => "可试紫光双拼全码或声母串，如「nihq」「nh」",
@@ -69,5 +74,5 @@ public static class PinyinFilterModes
     };
 
     public static bool IsCommonShuangpin(string? mode) => Normalize(mode) is
-        Ziranma or Microsoft or Sogou or IntelligentAbc or PinyinJiajia or Ziguang;
+        ShenyunR9 or Ziranma or Microsoft or Sogou or IntelligentAbc or PinyinJiajia or Ziguang;
 }

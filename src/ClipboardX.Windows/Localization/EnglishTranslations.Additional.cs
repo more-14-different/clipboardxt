@@ -641,6 +641,8 @@ internal static partial class EnglishTranslations
         ,
         ["使用小鹤双拼全码和声母串过滤中文。"] = "Filter Chinese text using full Xiaohe Shuangpin codes and initial strings."
         ,
+        ["使用神韵 R9 双拼全码和首键串过滤中文。"] = "Filter Chinese text using full Shenyun R9 Shuangpin codes and initial-key strings."
+        ,
         ["使用冰雪键道双拼全码和首键串过滤中文。"] = "Filter Chinese text using full Snow Jiandao Shuangpin codes and initial-key strings."
         ,
         ["使用自然码双拼全码和声母串过滤中文。"] = "Filter Chinese text using full Ziranma Shuangpin codes and initial strings."
@@ -656,6 +658,8 @@ internal static partial class EnglishTranslations
         ["使用紫光双拼全码和声母串过滤中文。"] = "Filter Chinese text using full Ziguang Shuangpin codes and initial strings."
         ,
         ["可试键道双拼全码或首键串，如「nkhz」「nh」"] = "Try full Jiandao Shuangpin codes or initial-key strings, such as “nkhz” or “nh”."
+        ,
+        ["可试神韵 R9 双拼全码或首键串，如「bdxypgyg」「bxpy」"] = "Try full Shenyun R9 Shuangpin codes or initial-key strings, such as “bdxypgyg” or “bxpy”."
         ,
         ["可试自然码双拼全码或声母串，如「nihk」「nh」"] = "Try full Ziranma Shuangpin codes or initial strings, such as “nihk” or “nh”."
         ,

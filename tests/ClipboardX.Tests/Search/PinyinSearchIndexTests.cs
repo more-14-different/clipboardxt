@@ -1,4 +1,5 @@
 using ClipboardManager;
+using System.Text.Json;
 
 namespace ClipboardX.Tests;
 
@@ -71,6 +72,78 @@ public sealed class PinyinSearchIndexTests
     }
 
     [Theory]
+    [InlineData("bing", "bd")]
+    [InlineData("xue", "xy")]
+    [InlineData("ni", "nk")]
+    [InlineData("hao", "hz")]
+    [InlineData("an", "ql")]
+    [InlineData("ju", "jr")]
+    [InlineData("juan", "je")]
+    [InlineData("jue", "jy")]
+    [InlineData("jun", "jq")]
+    [InlineData("zhang", "fm")]
+    [InlineData("chang", "wm")]
+    [InlineData("shang", "em")]
+    [InlineData("ben", "bq")]
+    [InlineData("bo", "be")]
+    [InlineData("duan", "de")]
+    [InlineData("yun", "yq")]
+    [InlineData("yo", "ye")]
+    [InlineData("ou", "qf")]
+    [InlineData("er", "qj")]
+    public void ToCommonShuangpinCodes_FollowsFrozenShenyunR9Layout(string syllable, string expected)
+    {
+        Assert.Equal(
+            [expected],
+            PinyinSearchIndex.ToCommonShuangpinCodes(syllable, PinyinFilterModes.ShenyunR9));
+    }
+
+    [Theory]
+    [InlineData("hng")]
+    [InlineData("m")]
+    [InlineData("n")]
+    [InlineData("ng")]
+    [InlineData("ê")]
+    public void ToCommonShuangpinCodes_LeavesUnsupportedShenyunR9SyllablesUnencoded(string syllable)
+    {
+        Assert.Empty(PinyinSearchIndex.ToCommonShuangpinCodes(syllable, PinyinFilterModes.ShenyunR9));
+    }
+
+    [Fact]
+    public void ToCommonShuangpinCodes_MatchesAllFrozenShenyunR9Syllables()
+    {
+        using var stream = typeof(PinyinSearchIndexTests).Assembly.GetManifestResourceStream(
+            "ClipboardX.Tests.TestData.ShenyunR9Mapping.json");
+        Assert.NotNull(stream);
+        using var snapshot = JsonDocument.Parse(stream);
+        Assert.Equal("R9-21X21-M40-02", snapshot.RootElement.GetProperty("scheme").GetString());
+        Assert.Equal(
+            "cef4fa7d303739e432d007331eb2028a241135e2d1c89a81772c14a4a619c6f2",
+            snapshot.RootElement.GetProperty("mappingSha256").GetString());
+
+        var count = 0;
+        foreach (var entry in snapshot.RootElement.GetProperty("codes").EnumerateObject())
+        {
+            var expected = entry.Value.ValueKind == JsonValueKind.Null
+                ? Array.Empty<string>()
+                : [entry.Value.GetString()!];
+            Assert.Equal(
+                expected,
+                PinyinSearchIndex.ToCommonShuangpinCodes(entry.Name, PinyinFilterModes.ShenyunR9));
+            count++;
+        }
+        Assert.Equal(421, count);
+    }
+
+    [Theory]
+    [InlineData("bdxypgyg")]
+    [InlineData("bxpy")]
+    public void MatchesToken_AcceptsShenyunR9FullCodesAndInitialKeyString(string token)
+    {
+        Assert.True(PinyinSearchIndex.MatchesToken("冰雪拼音", token, PinyinFilterModes.ShenyunR9));
+    }
+
+    [Theory]
     [InlineData(PinyinFilterModes.Ziranma, "zhuang", "vd")]
     [InlineData(PinyinFilterModes.Microsoft, "zhuang", "vd")]
     [InlineData(PinyinFilterModes.Sogou, "zhuang", "vd")]
@@ -127,6 +200,7 @@ public sealed class PinyinSearchIndexTests
     }
 
     [Theory]
+    [InlineData(PinyinFilterModes.ShenyunR9, "神韵 R9 双拼")]
     [InlineData(PinyinFilterModes.Ziranma, "自然码双拼")]
     [InlineData(PinyinFilterModes.Microsoft, "微软双拼")]
     [InlineData(PinyinFilterModes.Sogou, "搜狗双拼")]

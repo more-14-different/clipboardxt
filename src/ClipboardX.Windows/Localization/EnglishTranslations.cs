@@ -322,6 +322,7 @@ internal static partial class EnglishTranslations
         ("中文过滤", "Chinese Search"),
         ("传统拼音", "Traditional Pinyin"),
         ("小鹤双拼", "Xiaohe Shuangpin"),
+        ("神韵 R9 双拼", "Shenyun R9 Shuangpin"),
         ("键道双拼", "Jiandao Shuangpin"),
         ("自然码双拼", "Ziranma Shuangpin"),
         ("微软双拼", "Microsoft Shuangpin"),

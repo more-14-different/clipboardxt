@@ -268,6 +268,7 @@ public sealed class ClipboardHistoryStoreSearchTests : IDisposable
     }
 
     [Theory]
+    [InlineData(PinyinFilterModes.ShenyunR9, "nkhz")]
     [InlineData(PinyinFilterModes.Ziranma, "nihk")]
     [InlineData(PinyinFilterModes.Microsoft, "nihk")]
     [InlineData(PinyinFilterModes.Sogou, "nihk")]
