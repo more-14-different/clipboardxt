@@ -6,9 +6,17 @@ ClipboardX has two operational contexts. Development uses the Debug executable i
 
 - The normal rebuild/relaunch entry point is `tools\ClipboardX.RebuildReboot.ps1` with no configuration switch. It stops existing ClipboardX product processes, rebuilds Debug, and launches `src\ClipboardX.Windows\bin\Debug\<TFM>\ClipboardX.exe`.
 - The machine-local scheduled task named `ClipboardX` is developer-owned. Its logon action points directly to that Debug executable and uses the Debug output directory as its working directory.
-- The script does not create or update the `ClipboardX` scheduled task. Task creation is an explicit, machine-local developer setup step.
+- The rebuild script does not create or update the `ClipboardX` scheduled task. Task creation is an explicit, machine-local developer setup step.
 - Debug builds do not manage application startup registration. In particular, they must not create, replace, or remove `ClipboardX_AutoStart` or the ClipboardX HKCU Run entry.
 - After the Debug executable becomes the primary instance, it registers Explorer's `ClipboardX.CopyTo` and `ClipboardX.MoveTo` verbs against its own executable path. This keeps the developer context-menu workflow on the current Debug build.
+
+To create or refresh the developer logon task, run:
+
+```powershell
+.\tools\Register-ClipboardXTask.ps1
+```
+
+The script requests administrator rights, builds the Full Debug executable when it is missing, and creates or updates only the developer-owned `ClipboardX` task. You can instead run `tools\Register-ClipboardXTask.cmd` from Explorer if you want the console to remain open so you can review the result. Re-run the setup after moving the repository or changing the target framework so that the task action points to the current Debug output.
 
 To inspect the expected developer task without changing it:
 
