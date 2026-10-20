@@ -150,8 +150,7 @@ public partial class PopupWindow
 
     private void CloseContextMenuPopup()
     {
-        ContextMenuController.DeactivateNavigation();
-        ContextPopup.IsOpen = false;
+        ContextMenuView.DismissMenuTree();
         _menuAltGesture.CancelCloseGesture();
     }
 

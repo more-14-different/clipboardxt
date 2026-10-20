@@ -5,6 +5,8 @@ using System.Threading;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Controls.Primitives;
+using System.Windows.Interop;
+using System.Windows.Media;
 using ClipboardManager;
 using Xunit;
 using WpfPopup = System.Windows.Controls.Primitives.Popup;
@@ -343,6 +345,47 @@ public sealed class FloatingActionMenuViewTests
             menu.Measure(new System.Windows.Size(double.PositiveInfinity, double.PositiveInfinity));
 
             Assert.Equal(measuredWidth, menu.StableSubMenuWidth);
+        });
+    }
+
+    [Fact]
+    public void DismissMenuTree_ClosesBothLevelsAndUnregistersDynamicSubMenuBoundary()
+    {
+        RunInSta(() =>
+        {
+            var boundary = new FloatingPopupNativeBoundary();
+            var popup = new WpfPopup();
+            var menu = new FloatingActionMenuView();
+            popup.Child = menu;
+            menu.BindPopup(popup, boundary);
+            menu.SetItems([
+                new FloatingActionItem("parent", "Parent", subItems:
+                [
+                    new FloatingActionItem("child", "Child", action: () => { })
+                ])
+            ]);
+
+            popup.IsOpen = true;
+            Assert.True(menu.Controller!.ActivateNavigation(0));
+
+            var childController = Assert.IsType<FloatingActionMenuController>(
+                menu.Controller.ChildController);
+            var childPopup = childController.MenuPopup;
+            Assert.True(childPopup.IsOpen);
+            Assert.True(childController.IsOpen);
+            Assert.True(boundary.ContainsPopup(childPopup));
+
+            var childVisual = Assert.IsAssignableFrom<Visual>(childPopup.Child);
+            var childHwnd = Assert.IsType<HwndSource>(PresentationSource.FromVisual(childVisual)).Handle;
+            Assert.True(boundary.ContainsWindow(childHwnd));
+
+            menu.DismissMenuTree();
+
+            Assert.False(popup.IsOpen);
+            Assert.False(childPopup.IsOpen);
+            Assert.False(menu.Controller.IsNavigationActive);
+            Assert.False(childController.IsNavigationActive);
+            Assert.False(boundary.ContainsPopup(childPopup));
         });
     }
 

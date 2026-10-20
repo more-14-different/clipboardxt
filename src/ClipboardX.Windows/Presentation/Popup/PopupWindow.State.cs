@@ -283,7 +283,6 @@ public partial class PopupWindow
     private volatile bool _isPhraseEditPopupOpen;
     private volatile bool _isTextEntryEditPopupOpen;
     private volatile bool _isBatchMenuPopupOpen;
-    private volatile bool _isContextPopupOpen;
 
     private readonly EntryPreviewImageNavigator _entryPreviewImageNavigator = new();
 }

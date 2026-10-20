@@ -47,6 +47,9 @@ internal sealed class FloatingPopupNativeBoundary
         return ContainsRoot(root == IntPtr.Zero ? candidateWindow : root);
     }
 
+    internal bool ContainsPopup(Popup? popup) =>
+        popup != null && _registeredRoots.ContainsKey(popup);
+
     internal bool ContainsRoot(IntPtr candidateRoot) =>
         ContainsRoot(Volatile.Read(ref _rootSnapshot), candidateRoot);
 

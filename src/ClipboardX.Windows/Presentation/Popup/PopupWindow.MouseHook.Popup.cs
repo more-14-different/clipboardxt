@@ -199,7 +199,7 @@ public partial class PopupWindow
                             System.Windows.Threading.DispatcherPriority.Background, () =>
                             {
                                 if (_isPopupVisible && !_popupPinned && !_clickReceivedByPopup
-                                    && !_isContextPopupOpen && !_isPhraseEditPopupOpen && !_isTextEntryEditPopupOpen)
+                                    && !_isPhraseEditPopupOpen && !_isTextEntryEditPopupOpen)
                                     HidePopup();
                             });
                     }

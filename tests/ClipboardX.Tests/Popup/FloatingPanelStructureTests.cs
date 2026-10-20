@@ -78,6 +78,51 @@ public sealed class FloatingPanelStructureTests
         Assert.Contains("_floatingPopupBoundary.ContainsRoot(rootHwnd)", hookSource, StringComparison.Ordinal);
     }
 
+    [Fact]
+    public void ActionMenuHosts_UseUnifiedTreeDismissalWhenTheirWindowHides()
+    {
+        var clipboardNavigation = File.ReadAllText(PresentationPath(
+            "Popup",
+            "PopupWindow.ContextMenu.Navigation.cs"));
+        var quickFindWindow = File.ReadAllText(PresentationPath(
+            "ExplorerQuickFind",
+            "ExplorerQuickFindWindow.xaml.cs"));
+        var fileJumpWindow = File.ReadAllText(PresentationPath(
+            "FileDialogPicker",
+            "FileDialogJumpPickerWindow.xaml.cs"));
+        var fileJumpLifecycle = File.ReadAllText(PresentationPath(
+            "FileDialogPicker",
+            "FileDialogJumpPickerWindow.Lifecycle.cs"));
+
+        Assert.Contains("ContextMenuView.DismissMenuTree()", clipboardNavigation, StringComparison.Ordinal);
+        Assert.Contains("ResultActionMenuView.DismissMenuTree()", quickFindWindow, StringComparison.Ordinal);
+        Assert.Contains("IsVisibleChanged +=", fileJumpWindow, StringComparison.Ordinal);
+        Assert.Contains("DismissTransientPopups();", fileJumpWindow, StringComparison.Ordinal);
+        Assert.Contains("JumpActionMenuView.DismissMenuTree()", fileJumpLifecycle, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void NativeOutsideClickBoundaries_IncludeDynamicSubMenus()
+    {
+        var clipboardWindow = File.ReadAllText(PresentationPath("Popup", "PopupWindow.xaml.cs"));
+        var clipboardMouseHook = File.ReadAllText(PresentationPath(
+            "Popup",
+            "PopupWindow.MouseHook.Popup.cs"));
+        var fileJumpWindow = File.ReadAllText(PresentationPath(
+            "FileDialogPicker",
+            "FileDialogJumpPickerWindow.xaml.cs"));
+
+        Assert.Contains(
+            "ContextMenuView.BindPopup(ContextPopup, _floatingPopupBoundary)",
+            clipboardWindow,
+            StringComparison.Ordinal);
+        Assert.Contains(
+            "JumpActionMenuView.BindPopup(JumpActionPopup, _auxiliaryPopupBoundary)",
+            fileJumpWindow,
+            StringComparison.Ordinal);
+        Assert.DoesNotContain("!_isContextPopupOpen", clipboardMouseHook, StringComparison.Ordinal);
+    }
+
     private static XElement FindPopup(XDocument document, string name) =>
         document.Descendants(Presentation + "Popup")
             .Single(element => (string?)element.Attribute(Xaml + "Name") == name);

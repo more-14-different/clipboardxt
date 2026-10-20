@@ -62,6 +62,7 @@ public partial class FloatingActionMenuView : UserControl
     private FloatingActionMenuView? _subMenuView;
     private FrameworkElement? _auxiliaryHost;
     private Popup? _auxiliaryDetailsPopup;
+    private FloatingPopupNativeBoundary? _nativeBoundary;
 
     private List<FloatingActionMenuController.ActionRowItem> _currentNavItems = new();
     private List<FloatingActionItem> _currentItems = new();
@@ -85,11 +86,19 @@ public partial class FloatingActionMenuView : UserControl
     /// <summary>
     /// 绑定宿主 Popup，并初始化键盘/左右穿梭控制器。
     /// </summary>
-    public void BindPopup(Popup popup)
+    public void BindPopup(Popup popup) => BindPopup(popup, null);
+
+    internal void BindPopup(Popup popup, FloatingPopupNativeBoundary? nativeBoundary)
     {
         if (popup == null) throw new ArgumentNullException(nameof(popup));
+        _nativeBoundary = nativeBoundary;
         Controller = new FloatingActionMenuController(popup, this);
         popup.Closed += (_, _) => CloseSubMenu();
+        if (nativeBoundary != null)
+        {
+            popup.Opened += (_, _) => nativeBoundary.Register(popup);
+            popup.Closed += (_, _) => nativeBoundary.Unregister(popup);
+        }
         if (_subMenuView?.Controller != null)
         {
             Controller.ConnectChildController(
@@ -123,7 +132,7 @@ public partial class FloatingActionMenuView : UserControl
         };
 
         _subMenuPopup.Child = _subMenuView;
-        _subMenuView.BindPopup(_subMenuPopup);
+        _subMenuView.BindPopup(_subMenuPopup, _nativeBoundary);
 
         if (Controller != null && _subMenuView.Controller != null)
         {
@@ -203,7 +212,7 @@ public partial class FloatingActionMenuView : UserControl
                     RunOnDispatcher(() =>
                     {
                         action();
-                        CloseSubMenuAndParent();
+                        DismissMenuTree();
                     });
                     return true;
                 }
@@ -220,7 +229,7 @@ public partial class FloatingActionMenuView : UserControl
                             RunOnDispatcher(() =>
                             {
                                 sub.Action();
-                                CloseSubMenuAndParent();
+                                DismissMenuTree();
                             });
                             return true;
                         }
@@ -297,10 +306,11 @@ public partial class FloatingActionMenuView : UserControl
 
     private void CloseSubMenu()
     {
-        if (_subMenuPopup != null && _subMenuPopup.IsOpen)
-        {
+        if (_subMenuPopup == null) return;
+
+        if (_subMenuPopup.IsOpen)
             _subMenuPopup.IsOpen = false;
-        }
+        _nativeBoundary?.Unregister(_subMenuPopup);
     }
 
     private void UpdateStableSubMenuWidth(IReadOnlyList<FloatingActionItem> visibleItems)
@@ -327,16 +337,21 @@ public partial class FloatingActionMenuView : UserControl
         _subMenuView.Width = Math.Max(1, measuringView.DesiredSize.Width);
     }
 
-    internal void CloseSubMenuAndParent()
+    internal void DismissMenuTree()
     {
-        CloseSubMenu();
         if (_parentView != null)
         {
-            _parentView.CloseSubMenuAndParent();
+            _parentView.DismissMenuTree();
         }
-        else if (Controller?.MenuPopup != null)
+        else
         {
-            Controller.MenuPopup.IsOpen = false;
+            CloseSubMenu();
+            Controller?.DeactivateNavigation();
+            if (Controller?.MenuPopup != null)
+            {
+                Controller.MenuPopup.IsOpen = false;
+                _nativeBoundary?.Unregister(Controller.MenuPopup);
+            }
         }
     }
 
@@ -402,7 +417,7 @@ public partial class FloatingActionMenuView : UserControl
                             action?.Invoke();
                             if (IsSubMenu)
                             {
-                                CloseSubMenuAndParent();
+                                DismissMenuTree();
                             }
                         }
                     },
@@ -542,7 +557,7 @@ public partial class FloatingActionMenuView : UserControl
                 act?.Invoke();
                 if (IsSubMenu)
                 {
-                    CloseSubMenuAndParent();
+                    DismissMenuTree();
                 }
             }
         };

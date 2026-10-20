@@ -104,9 +104,7 @@ public partial class PopupWindow : FloatingOverlayWindowBase
         TextEntryEditPopup.Closed += (s, e) => { _isTextEntryEditPopupOpen = false; QueueContextMenuFollow(); };
         BatchMenuPopup.Opened += (s, e) => _isBatchMenuPopupOpen = true;
         BatchMenuPopup.Closed += (s, e) => { _isBatchMenuPopupOpen = false; QueueContextMenuFollow(); };
-        ContextMenuView.BindPopup(ContextPopup);
-        ContextPopup.Opened += (s, e) => _isContextPopupOpen = true;
-        ContextPopup.Closed += (s, e) => { _isContextPopupOpen = false; ContextMenuController.DeactivateNavigation(); };
+        ContextMenuView.BindPopup(ContextPopup, _floatingPopupBoundary);
 
         foreach (var popup in new[]
                  {

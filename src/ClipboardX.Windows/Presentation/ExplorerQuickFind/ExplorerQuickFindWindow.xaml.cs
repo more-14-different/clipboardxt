@@ -100,9 +100,8 @@ public partial class ExplorerQuickFindWindow : FloatingOverlayWindowBase
 
     internal void DismissTransientPopups()
     {
-        _actionMenuController?.DeactivateNavigation();
+        ResultActionMenuView.DismissMenuTree();
         QuickFindShortcutHelpPopup.IsOpen = false;
-        ResultActionPopup.IsOpen = false;
         ResultDetailsPopup.IsOpen = false;
         CancelFileTagEdit();
     }

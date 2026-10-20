@@ -60,7 +60,7 @@ public partial class FileDialogJumpPickerWindow : FloatingOverlayWindowBase
             request => ApplyExternalRefreshNow(request.Candidates, request.PreferredPath));
 
         InitializeComponent();
-        JumpActionMenuView.BindPopup(JumpActionPopup);
+        JumpActionMenuView.BindPopup(JumpActionPopup, _auxiliaryPopupBoundary);
         SearchBox.AttachEditor(_searchEditor);
         SearchBox.SearchTextChanged += (sender, text) =>
         {
@@ -120,6 +120,11 @@ public partial class FileDialogJumpPickerWindow : FloatingOverlayWindowBase
         RefreshFilter(preferPath: pathToSelect);
 
         Closed += FileDialogJumpPickerWindow_Closed;
+        IsVisibleChanged += (_, e) =>
+        {
+            if (e.NewValue is false)
+                DismissTransientPopups();
+        };
         Activated += FileDialogJumpPickerWindow_Activated;
         SizeChanged += FileDialogJumpPickerWindow_SizeChanged;
         SourceInitialized += FileDialogJumpPickerWindow_SourceInitialized;

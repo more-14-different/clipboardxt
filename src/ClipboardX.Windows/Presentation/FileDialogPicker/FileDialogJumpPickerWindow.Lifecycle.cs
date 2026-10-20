@@ -11,8 +11,7 @@ public partial class FileDialogJumpPickerWindow
 {
     private void FileDialogJumpPickerWindow_Closed(object? sender, EventArgs e)
     {
-        JumpActionPopup.IsOpen = false;
-        JumpPreviewPopup.IsOpen = false;
+        DismissTransientPopups();
         _auxiliaryPopupBoundary.Clear();
         // 先释放全局键盘钩子；设置持久化或其它清理稍慢时，也不能继续吞掉宿主的 Enter。
         UninstallKeyboardHook();
@@ -57,6 +56,13 @@ public partial class FileDialogJumpPickerWindow
         }
         if (_restoreOwnerFocusOnClose)
             RestoreOwnerFocusAfterEscape();
+    }
+
+    private void DismissTransientPopups()
+    {
+        JumpActionMenuView.DismissMenuTree();
+        JumpPreviewPopup.IsOpen = false;
+        FileJumpShortcutHelpPopup.IsOpen = false;
     }
 
     private static IntPtr CaptureOwnerFocusBeforePickerActivation(IntPtr ownerHwnd)
