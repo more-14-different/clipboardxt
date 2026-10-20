@@ -500,6 +500,21 @@ internal sealed class FloatingActionMenuController
             return true;
         }
 
+        // Escape closes the whole menu-navigation tree in one step. Letting the
+        // active child consume it first only returned to level 1, leaving the
+        // submenu visible until a second Escape. Directional back-navigation
+        // still returns one level at a time below.
+        if (vkCode == Win32.VK_ESCAPE)
+        {
+            var rootController = this;
+            while (rootController._parentController != null)
+                rootController = rootController._parentController;
+
+            rootController.DeactivateNavigation();
+            result = (IntPtr)1;
+            return true;
+        }
+
         bool isReservedNavigationChord = IsMenuNavigationChord(vkCode, ctrl, alt, shift);
         if (!isReservedNavigationChord
             && _menuView != null
@@ -526,10 +541,10 @@ internal sealed class FloatingActionMenuController
 
         var movementSide = ResolveMovementSide(vkCode, ctrl, alt, shift);
 
-        // 3. 如果本控制器是二级子菜单控制器：检查是否按下了指向父级菜单（Level 1）的方向键/快捷键或 Esc
+        // 3. 如果本控制器是二级子菜单控制器：检查是否按下了指向父级菜单（Level 1）的方向键/快捷键
         if (_parentController != null)
         {
-            if ((movementSide.HasValue && IsMovingTowardParent(movementSide.Value)) || vkCode == Win32.VK_ESCAPE)
+            if (movementSide.HasValue && IsMovingTowardParent(movementSide.Value))
             {
                 DeactivateNavigation();
                 _parentController.NotifyChildDeactivated();

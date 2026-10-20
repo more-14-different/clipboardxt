@@ -217,7 +217,7 @@ public sealed class FloatingSubMenuNavigationTests
     }
 
     [Fact]
-    public void Controller_EscapeInSubMenu_ReturnsToParentController()
+    public void Controller_EscapeInSubMenu_DeactivatesEntireMenuTree()
     {
         RunInSta(() =>
         {
@@ -245,7 +245,7 @@ public sealed class FloatingSubMenuNavigationTests
             l1Controller.ConnectChildController(
                 l2Controller,
                 showSubMenu: (_, _) => { },
-                closeSubMenu: () => { });
+                closeSubMenu: () => l2Popup.IsOpen = false);
 
             var parentRow = new Border();
             l1Controller.Rebuild([
@@ -260,10 +260,11 @@ public sealed class FloatingSubMenuNavigationTests
             l1Controller.TryHandleMenuKey(Win32.VK_RIGHT, out _);
             Assert.True(l2Controller.IsNavigationActive);
 
-            // 在子菜单中按 Escape：退回一级菜单
+            // Escape 一次退出整棵菜单导航，并让二级 Popup 跟随关闭。
             Assert.True(l1Controller.TryHandleMenuKey(Win32.VK_ESCAPE, out _));
             Assert.False(l2Controller.IsNavigationActive);
-            Assert.True(l1Controller.IsNavigationActive);
+            Assert.False(l1Controller.IsNavigationActive);
+            Assert.False(l2Popup.IsOpen);
         });
     }
 
@@ -670,13 +671,12 @@ public sealed class FloatingSubMenuNavigationTests
     }
 
     [Fact]
-    public void Controller_MouseActivatedChild_AllBackKeysExitWithoutRebuildingHoveredSubMenu()
+    public void Controller_MouseActivatedChild_DirectionalBackKeysExitWithoutRebuildingHoveredSubMenu()
     {
         RunInSta(() =>
         {
             var cases = new[]
             {
-                (Key: Win32.VK_ESCAPE, Ctrl: false, Side: FloatingItemPopupPlacementCalculator.PopupSide.Right),
                 (Key: Win32.VK_LEFT, Ctrl: false, Side: FloatingItemPopupPlacementCalculator.PopupSide.Right),
                 (Key: (uint)Win32.VK_U, Ctrl: true, Side: FloatingItemPopupPlacementCalculator.PopupSide.Right),
                 (Key: Win32.VK_RIGHT, Ctrl: false, Side: FloatingItemPopupPlacementCalculator.PopupSide.Left),
