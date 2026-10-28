@@ -161,10 +161,9 @@ public partial class FileDialogJumpPickerWindow
 
         try
         {
+            // ContentRendered is raised after the first layout/render pass, so a
+            // synchronous UpdateLayout here only repeats work while Opacity is 0.
             var sw = Stopwatch.StartNew();
-            UpdateLayout();
-            PerfLog("content_rendered_update_layout", sw.ElapsedMilliseconds, 16);
-            sw.Restart();
             UpdateDockPopupPhysicalSizeCache();
             PerfLog("content_rendered_size_cache", sw.ElapsedMilliseconds, 8);
             sw.Restart();

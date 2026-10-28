@@ -40,8 +40,12 @@ public partial class PopupWindow
         SyncContextMenuForEntry(entry, selectEntry: activateNavigation);
         if (ContextMenuController.Count == 0) return;
 
-        ItemsList.ScrollIntoView(entry);
-        ItemsList.UpdateLayout();
+        var realizedContainer = ItemsList.ItemContainerGenerator.ContainerFromItem(entry) as FrameworkElement;
+        if (realizedContainer is not { IsVisible: true })
+        {
+            ItemsList.ScrollIntoView(entry);
+            ItemsList.UpdateLayout();
+        }
 
         _menuAltGesture.CancelCloseGesture();
         PositionEntryAuxiliaryPopups(entry, revealActionsPopup: true);

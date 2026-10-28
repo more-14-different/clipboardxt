@@ -7,6 +7,11 @@ namespace ClipboardManager;
 
 public partial class PopupWindow
 {
+    // Keep the hotkey-to-visible path bounded. UIA can occasionally stall for
+    // hundreds of milliseconds in Office/Chromium; native caret and cached
+    // positions are preferable to holding an otherwise ready panel invisible.
+    private const int CaretAutomationFirstFrameBudgetMs = 32;
+
     private readonly record struct CaretAutomationResult(
         bool Ok,
         double X,
@@ -125,12 +130,15 @@ public partial class PopupWindow
         probe ??= StartCaretAutomationProbe();
         try
         {
-            // Word/Office/Chromium 走 UIA 文本模式，冷启动 200ms 常超时；放宽到 500ms 才能首次命中
-            // 首次 Show 时探测会在布局前启动；这里只等待尚未消耗的预算，让 UIA 与 WPF 冷布局并行。
+            // Probe in parallel with layout, but never let a slow accessibility
+            // provider dominate panel presentation. Fast UIA hits still win;
+            // otherwise PositionPopup continues through native/cached fallbacks.
             var elapsedBeforeWait = Math.Max(
                 0,
                 Environment.TickCount64 - probe.StartedTickMs);
-            var remainingBudgetMs = (int)Math.Max(0, 500 - elapsedBeforeWait);
+            var remainingBudgetMs = (int)Math.Max(
+                0,
+                CaretAutomationFirstFrameBudgetMs - elapsedBeforeWait);
             if (probe.Task.IsCompleted || probe.Task.Wait(remainingBudgetMs))
             {
                 var result = probe.Task.Result;

@@ -86,6 +86,7 @@ public partial class PopupWindow
         source?.AddHook(WndProc);
 
         WarmUpUiaCaretProxy();
+        ScheduleFirstPresentationWarmUp();
 
 #if CLIPX_CLIPBOARD
         if (!Win32.RegisterHotKey(
