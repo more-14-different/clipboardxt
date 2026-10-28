@@ -11,7 +11,11 @@ public partial class PopupWindow
     private Action<bool>? _setExplorerQuickFindClipboardOverlay;
     private Action<bool>? _setExplorerQuickFindTargetFolderOverlay;
     private Action<string, IntPtr, SequentialPanelInputLease?, IntPtr>? _openExplorerQuickFind;
+    private Func<IntPtr, long>? _openResolvingExplorerQuickFind;
+    private Action<long, string, IntPtr>? _completeResolvingExplorerQuickFind;
     private Func<string, IntPtr, bool>? _startExplorerQuickFindFromTextPaste;
+    private long _pendingExplorerQuickFindScopeToken;
+    private long _pendingExplorerQuickFindScopeTarget;
     private volatile bool _isExplorerQuickFindSearchPasteRoutingActive;
 
     private bool HasHigherPrioritySearchPanel =>
@@ -25,6 +29,8 @@ public partial class PopupWindow
         Action<bool> setClipboardOverlay,
         Action<bool> setTargetFolderOverlay,
         Action<string, IntPtr, SequentialPanelInputLease?, IntPtr> openScopedFolder,
+        Func<IntPtr, long> openResolvingScopedFolder,
+        Action<long, string, IntPtr> completeResolvingScopedFolder,
         Func<string, IntPtr, bool> startFromTextPaste)
     {
         _hasVisibleExplorerQuickFind = hasVisibleSession;
@@ -32,6 +38,8 @@ public partial class PopupWindow
         _setExplorerQuickFindClipboardOverlay = setClipboardOverlay;
         _setExplorerQuickFindTargetFolderOverlay = setTargetFolderOverlay;
         _openExplorerQuickFind = openScopedFolder;
+        _openResolvingExplorerQuickFind = openResolvingScopedFolder;
+        _completeResolvingExplorerQuickFind = completeResolvingScopedFolder;
         _startExplorerQuickFindFromTextPaste = startFromTextPaste;
     }
 
@@ -105,38 +113,100 @@ public partial class PopupWindow
                 : Win32.GetForegroundWindow());
         var pickerFolder = picker?.GetSingleFolderForExplorerQuickFind();
         IReadOnlyList<string> selectedPaths = [];
+        var resolutionToken = 0L;
         if (picker == null)
         {
+            var presentationStarted = Environment.TickCount64;
+            resolutionToken = _openResolvingExplorerQuickFind?.Invoke(interactionTarget) ?? 0;
+            ClipboardDiagnosticsLog.Write(
+                $"quickfind.perf pending_scope_published elapsedMs={Environment.TickCount64 - presentationStarted} " +
+                $"token={resolutionToken != 0} target=0x{interactionTarget.ToInt64():X}");
+            Interlocked.Exchange(ref _pendingExplorerQuickFindScopeToken, resolutionToken);
+            Interlocked.Exchange(ref _pendingExplorerQuickFindScopeTarget, interactionTarget.ToInt64());
             if (ProcessElevation.IsCurrentProcessElevated()
                 && FileTransferCommand.TryCaptureQuickFindThroughUnelevatedExplorer(interactionTarget))
             {
                 return;
             }
 
-            selectedPaths = ExplorerSelectionCollector.Collect(interactionTarget);
+            _ = CollectAndResolveExplorerQuickFindAsync(
+                picker,
+                pickerFolder,
+                interactionTarget,
+                resolutionToken);
+            return;
         }
 
         _ = ResolveAndOpenExplorerQuickFindAsync(
             picker,
             pickerFolder,
             selectedPaths,
-            interactionTarget);
+            interactionTarget,
+            resolutionToken);
     }
 
     internal void OpenExplorerQuickFindFromCapturedSelection(
         IReadOnlyList<string> selectedPaths,
-        IntPtr interactionTarget) =>
+        IntPtr interactionTarget)
+    {
+        var token = Interlocked.Read(ref _pendingExplorerQuickFindScopeTarget) == interactionTarget.ToInt64()
+            ? Interlocked.Read(ref _pendingExplorerQuickFindScopeToken)
+            : 0;
         _ = ResolveAndOpenExplorerQuickFindAsync(
             expectedPicker: null,
             pickerFolder: null,
             selectedPaths,
-            interactionTarget);
+            interactionTarget,
+            token);
+    }
+
+    private async Task CollectAndResolveExplorerQuickFindAsync(
+        FileDialogJumpPickerWindow? expectedPicker,
+        string? pickerFolder,
+        IntPtr interactionTarget,
+        long resolutionToken)
+    {
+        var selectedPaths = await CollectExplorerSelectionStaAsync(interactionTarget);
+        await ResolveAndOpenExplorerQuickFindAsync(
+            expectedPicker,
+            pickerFolder,
+            selectedPaths,
+            interactionTarget,
+            resolutionToken);
+    }
+
+    private static Task<IReadOnlyList<string>> CollectExplorerSelectionStaAsync(IntPtr interactionTarget)
+    {
+        var completion = new TaskCompletionSource<IReadOnlyList<string>>(
+            TaskCreationOptions.RunContinuationsAsynchronously);
+        var worker = new Thread(() =>
+        {
+            try
+            {
+                completion.TrySetResult(ExplorerSelectionCollector.Collect(interactionTarget));
+            }
+            catch (Exception ex)
+            {
+                ClipboardDiagnosticsLog.Write(
+                    $"quick-find hotkey selection failed target=0x{interactionTarget.ToInt64():X}: {ex.GetType().Name}: {ex.Message}");
+                completion.TrySetResult([]);
+            }
+        })
+        {
+            IsBackground = true,
+            Name = "ClipboardX-QuickFind-Selection"
+        };
+        worker.SetApartmentState(ApartmentState.STA);
+        worker.Start();
+        return completion.Task;
+    }
 
     private async Task ResolveAndOpenExplorerQuickFindAsync(
         FileDialogJumpPickerWindow? expectedPicker,
         string? pickerFolder,
         IReadOnlyList<string> selectedPaths,
-        IntPtr interactionTarget)
+        IntPtr interactionTarget,
+        long resolutionToken = 0)
     {
         var selectedFolder = pickerFolder
                              ?? ExplorerQuickFindLaunchPolicy.TryGetSingleSelectedFolder(selectedPaths);
@@ -172,7 +242,19 @@ public partial class PopupWindow
             desktopFolder);
         ClipboardDiagnosticsLog.Write(
             $"quick-find hotkey scope selected={selectedFolder != null} inPlace={inPlaceFolder != null} folder=\"{folder}\" target=0x{interactionTarget.ToInt64():X}");
-        OpenExplorerQuickFindScoped(folder, interactionTarget);
+        if (resolutionToken != 0 && _completeResolvingExplorerQuickFind != null)
+        {
+            _completeResolvingExplorerQuickFind(resolutionToken, folder, interactionTarget);
+            if (Interlocked.Read(ref _pendingExplorerQuickFindScopeToken) == resolutionToken)
+            {
+                Interlocked.Exchange(ref _pendingExplorerQuickFindScopeToken, 0);
+                Interlocked.Exchange(ref _pendingExplorerQuickFindScopeTarget, 0);
+            }
+        }
+        else
+        {
+            OpenExplorerQuickFindScoped(folder, interactionTarget);
+        }
     }
 
     private static string? TryResolveExplorerQuickFindInPlaceFolder(IntPtr interactionTarget)

@@ -16,10 +16,14 @@ public partial class ExplorerQuickFindWindow
         }
 
         if (GetFocusedResultItem() is not { } item) return;
-        ResultsList.ScrollIntoView(item);
-        ResultsList.UpdateLayout();
-        if (ResultsList.ItemContainerGenerator.ContainerFromItem(item) is not ListBoxItem row
-            || !row.IsVisible)
+        var row = ResultsList.ItemContainerGenerator.ContainerFromItem(item) as ListBoxItem;
+        if (row is not { IsVisible: true })
+        {
+            ResultsList.ScrollIntoView(item);
+            ResultsList.UpdateLayout();
+            row = ResultsList.ItemContainerGenerator.ContainerFromItem(item) as ListBoxItem;
+        }
+        if (row is not { IsVisible: true })
             return;
 
         FloatingItemPopupPositioner.UpdateDetailsThenReveal(
@@ -85,10 +89,14 @@ public partial class ExplorerQuickFindWindow
             return;
         }
 
-        ResultsList.ScrollIntoView(item);
-        ResultsList.UpdateLayout();
-        if (ResultsList.ItemContainerGenerator.ContainerFromItem(item) is not ListBoxItem row
-            || !row.IsVisible)
+        var row = ResultsList.ItemContainerGenerator.ContainerFromItem(item) as ListBoxItem;
+        if (row is not { IsVisible: true })
+        {
+            ResultsList.ScrollIntoView(item);
+            ResultsList.UpdateLayout();
+            row = ResultsList.ItemContainerGenerator.ContainerFromItem(item) as ListBoxItem;
+        }
+        if (row is not { IsVisible: true })
         {
             ResultActionPopup.IsOpen = false;
             return;

@@ -21,7 +21,10 @@ public partial class FileDialogJumpPickerWindow
         var selectedCount = selectedPaths.Count;
         var isBatchPath = selectedCount > 1;
 
-        var selectedFolders = GetSelectedFolderPaths();
+        // Building/rebuilding the action menu is presentation work. Avoid probing
+        // network/removable paths here (especially once per item in a batch);
+        // concrete actions validate their inputs when they execute.
+        var selectedFolders = GetSelectedFolderPaths(requireExisting: false);
         var folderCount = selectedFolders.Count;
         var hasFolderSelection = folderCount > 0;
         var isBatchFolder = folderCount > 1;
@@ -38,8 +41,7 @@ public partial class FileDialogJumpPickerWindow
 
         var canQuickFind = !IsTargetFolderMode
             && ItemsList.SelectedItems.Count == 1
-            && row != null
-            && Directory.Exists(row.Path);
+            && row != null;
 
         string commitText;
         bool isBatchCommit;
@@ -446,14 +448,18 @@ public partial class FileDialogJumpPickerWindow
     private void OpenFolderWithExternalEditor(string path, bool isHelix) =>
         OpenFoldersWithExternalEditor([path], isHelix);
 
-    internal IReadOnlyList<string> GetSelectedFolderPaths()
+    internal IReadOnlyList<string> GetSelectedFolderPaths() =>
+        GetSelectedFolderPaths(requireExisting: true);
+
+    private IReadOnlyList<string> GetSelectedFolderPaths(bool requireExisting)
     {
         var selectedPaths = GetSelectedPaths();
         if (selectedPaths.Count == 0 && GetFocusedRow() is { } focused)
             selectedPaths = [focused.Path];
 
         return selectedPaths
-            .Where(p => !string.IsNullOrWhiteSpace(p) && Directory.Exists(p))
+            .Where(p => !string.IsNullOrWhiteSpace(p)
+                && (!requireExisting || Directory.Exists(p)))
             .Distinct(StringComparer.OrdinalIgnoreCase)
             .ToList();
     }

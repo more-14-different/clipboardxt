@@ -213,6 +213,13 @@ public partial class App
                     parentLease,
                     sequentialParentWindow);
             },
+            interactionTarget =>
+                _explorerQuickFind?.OpenResolvingScopedFolder(interactionTarget) ?? 0,
+            (token, folder, interactionTarget) =>
+                _explorerQuickFind?.CompleteResolvingScopedFolder(
+                    token,
+                    folder,
+                    interactionTarget),
             (text, interactionTarget) =>
                 _explorerQuickFind?.TryQueueTextPasteSession(text, interactionTarget) == true);
         _popup?.ConfigureExplorerQuickFindExternalSinkInterop(

@@ -45,6 +45,7 @@ public sealed partial class ExplorerQuickFindController : IDisposable
     private bool _sessionIsDesktop;
     private string _sessionFolderPath = "";
     private string _sessionFolderDisplay = "";
+    private bool _sessionFolderResolving;
     private ExplorerQuickFindFilterMode _itemFilter;
     private ExplorerQuickFindLocationFilterMode _locationFilter;
     private ExplorerQuickFindItemTypeFilterMode _itemTypeFilter;
@@ -52,6 +53,7 @@ public sealed partial class ExplorerQuickFindController : IDisposable
     private string _typing => _searchEditor.Text;
     private int _queryGen;
     private CancellationTokenSource? _queryCts;
+    private DispatcherOperation? _windowWarmUpOperation;
 
     // ---- 钩回调线程快速判断用（原子读写） ----
     private volatile bool _sessionActive;
@@ -63,6 +65,7 @@ public sealed partial class ExplorerQuickFindController : IDisposable
     private long _panelTriggerSuppressionUntilTick;
     private long _sessionInitializationDeadlineTick;
     private long _sessionRequestGeneration;
+    private long _explicitScopeResolutionGeneration;
     private long _lastRenameF2Tick;
     private long _lastRenameF2Host;
     private volatile uint _modifierLatch;
@@ -285,6 +288,7 @@ public sealed partial class ExplorerQuickFindController : IDisposable
 
         LogDiag("SetWindowsHookEx(WH_KEYBOARD_LL) 成功（专用钩子线程）");
         TryAppendLog("键盘钩已安装（专用钩子线程）");
+        ScheduleWindowWarmUp();
     }
 
     /// <summary>
@@ -336,6 +340,8 @@ public sealed partial class ExplorerQuickFindController : IDisposable
 
     public void Dispose()
     {
+        _windowWarmUpOperation?.Abort();
+        _windowWarmUpOperation = null;
         var unhookError = 0;
         InvokeOnHookThread(() =>
         {

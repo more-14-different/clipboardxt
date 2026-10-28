@@ -293,6 +293,11 @@ public partial class App : Application
 
         _popup = new PopupWindow();
         _popup.Initialize(_settings);
+#if CLIPX_FILEJUMP
+        _ = Dispatcher.BeginInvoke(
+            System.Windows.Threading.DispatcherPriority.ApplicationIdle,
+            () => FileDialogJumpPickerWindow.WarmUpFirstPresentation(_settings));
+#endif
         StartFolderUseCommandServer();
         StartClipboardItemTagCommandServer();
         StartFileTransferCommandServer();

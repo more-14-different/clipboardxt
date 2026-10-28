@@ -22,13 +22,15 @@ public partial class FileDialogJumpPickerWindow : FloatingOverlayWindowBase
         Func<string, IntPtr, Task>? standalonePasteCallback = null,
         Func<string, Task>? dialogCopyCallback = null,
         TargetFolderPickerPurpose purpose = TargetFolderPickerPurpose.Navigate,
-        Func<IReadOnlyList<string>, Task>? targetFolderCallback = null)
+        Func<IReadOnlyList<string>, Task>? targetFolderCallback = null,
+        bool isPresentationWarmUp = false)
     {
         _fileDialogOwnerHwnd = fileDialogOwnerHwnd;
         _mouseScreenX = mouseScreenX;
         _mouseScreenY = mouseScreenY;
         _settings = settings;
         _autoForegroundStickyMode = autoForegroundStickyMode;
+        _isPresentationWarmUp = isPresentationWarmUp;
         _isStandaloneMode = standaloneTargetHwnd != IntPtr.Zero || purpose != TargetFolderPickerPurpose.Navigate;
         AutoApplyNoActivateStyle = _isStandaloneMode;
         _standaloneTargetHwnd = standaloneTargetHwnd;

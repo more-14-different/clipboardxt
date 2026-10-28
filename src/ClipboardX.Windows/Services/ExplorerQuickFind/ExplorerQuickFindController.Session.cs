@@ -114,38 +114,50 @@ public sealed partial class ExplorerQuickFindController : IDisposable
         LogDiag($"快捷键/文件夹面板启动会话 folder={_sessionFolderPath} host=0x{_explicitSessionHostRoot:X}");
     }
 
+    internal long OpenResolvingScopedFolder(IntPtr interactionTarget)
+    {
+        var fallback = Environment.GetFolderPath(Environment.SpecialFolder.DesktopDirectory);
+        OpenScopedFolder(fallback, interactionTarget);
+        if (!_session || !_isExplicitSession)
+            return 0;
+
+        var token = Interlocked.Increment(ref _explicitScopeResolutionGeneration);
+        _sessionFolderResolving = true;
+        _sessionFolderDisplay = "正在读取当前位置…";
+        _queryGen++;
+        _queryCts?.Cancel();
+        _queryCts = null;
+        _window?.SetCurrentFolderPath("");
+        _window?.SetQueryText(_sessionFolderDisplay, _typing, TypingHighlightNeedle(_typing));
+        _window?.SetResults([], "正在读取当前位置…", highlightNeedle: TypingHighlightNeedle(_typing));
+        return token;
+    }
+
+    internal void CompleteResolvingScopedFolder(
+        long token,
+        string folder,
+        IntPtr interactionTarget)
+    {
+        if (token == 0
+            || token != Volatile.Read(ref _explicitScopeResolutionGeneration)
+            || !_session
+            || !_isExplicitSession)
+        {
+            return;
+        }
+
+        OpenScopedFolder(folder, interactionTarget);
+    }
+
     private async void BeginSessionAsync(
         IntPtr frame,
         string initialText,
         bool isDesktop,
         long sessionGeneration)
     {
-        string? folder = null;
-
-        if (isDesktop)
-        {
-            folder = Environment.GetFolderPath(Environment.SpecialFolder.DesktopDirectory);
-            LogDiag($"桌面场景，使用桌面目录 folder={folder}");
-        }
-        else
-        {
-            try
-            {
-                folder = await Task.Run(
-                        () => FileManagerPathCollector.TryGetExplorerFolderIfForeground(frame))
-                    .WaitAsync(TimeSpan.FromMilliseconds(1_500));
-            }
-            catch (TimeoutException)
-            {
-                // Do not leave the keyboard owned by an initialization task
-                // that can be delayed by a busy or hung Explorer COM server.
-                LogDiag($"解析 Explorer 路径超时，回退全盘搜索 frame=0x{frame:X}");
-            }
-            catch { /* fall back to whole-disk search */ }
-        }
-
-        // 路径解析期间可能已经打开了 ClipboardX 的其他 NOACTIVATE 面板，或本会话已被取消。
-        // 不能让较晚返回的异步初始化把已结束的键入筛选重新弹出来。
+        // Publish and paint the session before querying Explorer's COM model.
+        // A busy Explorer can otherwise make the first frame wait for the full
+        // 1.5-second folder-discovery timeout.
         if (sessionGeneration != Volatile.Read(ref _sessionRequestGeneration))
             return;
         if (!_sessionActive
@@ -163,18 +175,11 @@ public sealed partial class ExplorerQuickFindController : IDisposable
         _isExplicitSession = false;
         _sessionIsDesktop = isDesktop;
         _sessionExplorerFrame = frame;
-        if (string.IsNullOrEmpty(folder))
-        {
-            _sessionFolderPath = "";
-            _sessionFolderDisplay = "全盘";
-            LogDiag($"非常规文件夹，全盘搜索 frame=0x{frame:X}");
-        }
-        else
-        {
-            try { _sessionFolderPath = Path.GetFullPath(folder.Trim()); }
-            catch { _sessionFolderPath = folder; }
-            _sessionFolderDisplay = _sessionFolderPath;
-        }
+        _sessionFolderResolving = !isDesktop;
+        _sessionFolderPath = isDesktop
+            ? Environment.GetFolderPath(Environment.SpecialFolder.DesktopDirectory)
+            : "";
+        _sessionFolderDisplay = isDesktop ? _sessionFolderPath : "正在读取当前文件夹…";
         var operationStateKind = ExplorerQuickFindPanelOperationKind.Typing;
         var rememberedState = _settings.ShouldRememberExplorerQuickFindPanelOperationState(operationStateKind)
             ? _settings.PanelOperationStates.GetExplorerQuickFind(operationStateKind)
@@ -209,8 +214,61 @@ public sealed partial class ExplorerQuickFindController : IDisposable
         _window.SetItemTypeFilterMode((int)_itemTypeFilter);
         _window!.SetQueryText(_sessionFolderDisplay, _typing, TypingHighlightNeedle(_typing));
         _window!.PositionNearExplorer(_sessionExplorerFrame);
+        if (_sessionFolderResolving)
+            _window.SetResults([], "正在读取当前文件夹…", highlightNeedle: TypingHighlightNeedle(_typing));
+        else
+            ScheduleQuery();
+        LogDiag($"会话已显示 resolving={_sessionFolderResolving} folder={_sessionFolderPath} typing={_typing}");
+
+        if (isDesktop)
+        {
+            LogDiag($"桌面场景，使用桌面目录 folder={_sessionFolderPath}");
+            return;
+        }
+
+        string? folder = null;
+        try
+        {
+            folder = await Task.Run(
+                    () => FileManagerPathCollector.TryGetExplorerFolderIfForeground(frame))
+                .WaitAsync(TimeSpan.FromMilliseconds(1_500));
+        }
+        catch (TimeoutException)
+        {
+            // Do not leave the keyboard owned by an initialization task
+            // that can be delayed by a busy or hung Explorer COM server.
+            LogDiag($"解析 Explorer 路径超时，回退全盘搜索 frame=0x{frame:X}");
+        }
+        catch { /* fall back to whole-disk search */ }
+
+        // Folder discovery may return after Escape, or after another panel took
+        // ownership. Never revive or mutate the superseded session.
+        if (sessionGeneration != Volatile.Read(ref _sessionRequestGeneration)
+            || !_session
+            || !_sessionActive
+            || _sessionExplorerFrame != frame
+            || _hasOtherClipboardXPanel?.Invoke() == true)
+        {
+            return;
+        }
+
+        if (string.IsNullOrEmpty(folder))
+        {
+            _sessionFolderPath = "";
+            _sessionFolderDisplay = "全盘";
+            LogDiag($"非常规文件夹，全盘搜索 frame=0x{frame:X}");
+        }
+        else
+        {
+            try { _sessionFolderPath = Path.GetFullPath(folder.Trim()); }
+            catch { _sessionFolderPath = folder; }
+            _sessionFolderDisplay = _sessionFolderPath;
+        }
+        _sessionFolderResolving = false;
+        _window?.SetCurrentFolderPath(_sessionFolderPath);
+        _window?.SetQueryText(_sessionFolderDisplay, _typing, TypingHighlightNeedle(_typing));
         ScheduleQuery();
-        LogDiag($"会话已启动 folder={_sessionFolderPath} typing={_typing}");
+        LogDiag($"会话目录已解析 folder={_sessionFolderPath} typing={_typing}");
     }
 
     private async void BeginClipboardPasteSessionAsync(
@@ -331,19 +389,11 @@ public sealed partial class ExplorerQuickFindController : IDisposable
 
     // ===================== 会话管理 =====================
 
-    private void EnsureWindow()
+    private ExplorerQuickFindWindow EnsureWindowCreated()
     {
-        if (_window != null)
-        {
-            _window.ApplySettings(_settings);
-            _window.SetAvailableFileTags(_itemData.Snapshot().AllTags);
-            if (!_window.IsVisible)
-                _window.Show();
-            return;
-        }
+        if (_window != null) return _window;
+
         _window = new ExplorerQuickFindWindow(_searchEditor);
-        _window.ApplySettings(_settings);
-        _window.SetAvailableFileTags(_itemData.Snapshot().AllTags);
         _window.SetFilterMode((int)_itemFilter);
         _window.SetLocationFilterMode((int)_locationFilter);
         _window.SetItemTypeFilterMode((int)_itemTypeFilter);
@@ -369,7 +419,41 @@ public sealed partial class ExplorerQuickFindController : IDisposable
         _window.FilterModeChanged += OnFilterModeChanged;
         _window.LocationFilterModeChanged += OnLocationFilterModeChanged;
         _window.ItemTypeFilterModeChanged += OnItemTypeFilterModeChanged;
-        _window.Show();
+        return _window;
+    }
+
+    private void EnsureWindow()
+    {
+        var window = EnsureWindowCreated();
+        window.ApplySettings(_settings);
+        window.SetAvailableFileTags(_itemData.Snapshot().AllTags);
+        if (!window.IsVisible)
+        {
+            var started = Environment.TickCount64;
+            window.Show();
+            LogDiag($"Quick Find 首帧 showMs={Environment.TickCount64 - started} explicit={_isExplicitSession}");
+        }
+    }
+
+    private void ScheduleWindowWarmUp()
+    {
+        _windowWarmUpOperation?.Abort();
+        _windowWarmUpOperation = _dispatcher.BeginInvoke(
+            DispatcherPriority.ApplicationIdle,
+            () =>
+            {
+                _windowWarmUpOperation = null;
+                if (!_settings.ExplorerEverythingQuickFindEnabled
+                    || _window?.IsVisible == true)
+                {
+                    return;
+                }
+
+                var window = EnsureWindowCreated();
+                window.ApplySettings(_settings);
+                window.SetAvailableFileTags(_itemData.Snapshot().AllTags);
+                window.WarmUpFirstPresentation();
+            });
     }
 
     private void OnWindowClosed(object? sender, EventArgs e)
@@ -957,6 +1041,7 @@ public sealed partial class ExplorerQuickFindController : IDisposable
     private void ResetSessionState(bool releaseSequentialParent = true)
     {
         Interlocked.Increment(ref _sessionRequestGeneration);
+        Interlocked.Increment(ref _explicitScopeResolutionGeneration);
         StopVerticalNavigationRepeat();
         _clipboardOverlayActive = false;
         _targetFolderOverlayActive = false;
@@ -970,6 +1055,7 @@ public sealed partial class ExplorerQuickFindController : IDisposable
         _sessionIsDesktop = false;
         _sessionFolderPath = "";
         _sessionFolderDisplay = "";
+        _sessionFolderResolving = false;
         _searchEditor.Reset();
         _pendingChars.Clear();
         _modifierLatch = 0;

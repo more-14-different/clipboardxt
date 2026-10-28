@@ -231,7 +231,9 @@ public partial class PopupWindow
             try
             {
                 var full = Path.GetFullPath(raw.Trim());
-                if (!Directory.Exists(full)) return;
+                // Candidate history may contain sleeping network or removable
+                // paths. Do not synchronously probe every entry before the first
+                // frame; commit already validates the selected destination.
                 if (!candidates.Any(candidate => string.Equals(candidate.Path, full, StringComparison.OrdinalIgnoreCase)))
                     candidates.Add(new FileJumpCandidate(label, full));
             }

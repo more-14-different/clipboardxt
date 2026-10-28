@@ -13,6 +13,18 @@ namespace ClipboardManager;
 public sealed partial class ExplorerQuickFindController : IDisposable
 {    private void ScheduleQuery()
     {
+        // Typing sessions are published before Explorer folder discovery completes
+        // so the panel can paint immediately. Keep editing responsive, but do not
+        // accidentally issue a whole-disk query for the provisional empty path.
+        if (_sessionFolderResolving)
+        {
+            _window?.SetQueryText(
+                _sessionFolderDisplay,
+                _typing,
+                TypingHighlightNeedle(_typing));
+            return;
+        }
+
         _queryGen++;
         var gen = _queryGen;
         _queryCts?.Cancel();

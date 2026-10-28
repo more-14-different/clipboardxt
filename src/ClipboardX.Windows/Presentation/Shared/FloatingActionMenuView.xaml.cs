@@ -1,6 +1,8 @@
 using System;
 using System.Collections.Generic;
+using System.Globalization;
 using System.Linq;
+using System.Text;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Controls.Primitives;
@@ -60,12 +62,16 @@ public partial class FloatingActionMenuView : UserControl
     private FloatingActionMenuView? _parentView;
     private Popup? _subMenuPopup;
     private FloatingActionMenuView? _subMenuView;
+    private FloatingActionMenuView? _subMenuMeasurementView;
     private FrameworkElement? _auxiliaryHost;
     private Popup? _auxiliaryDetailsPopup;
     private FloatingPopupNativeBoundary? _nativeBoundary;
 
     private List<FloatingActionMenuController.ActionRowItem> _currentNavItems = new();
     private List<FloatingActionItem> _currentItems = new();
+    private const int StableSubMenuWidthCacheLimit = 128;
+    private static readonly object StableSubMenuWidthCacheGate = new();
+    private static readonly Dictionary<string, double> StableSubMenuWidthCache = new(StringComparer.Ordinal);
 
     public IReadOnlyList<FloatingActionItem> CurrentItems => _currentItems;
 
@@ -324,17 +330,61 @@ public partial class FloatingActionMenuView : UserControl
             .ToList();
         if (allVisibleSubItems.Count == 0) return;
 
-        // 用独立视图测量统一宽度。过去把所有候选项临时写入真实子菜单，
-        // Popup 在最初几次切换时会复用这份“全集”高度，造成二级菜单过高。
-        var measuringView = new FloatingActionMenuView
+        var cacheKey = BuildStableSubMenuWidthCacheKey(
+            _subMenuView.MinMenuWidth,
+            allVisibleSubItems);
+        lock (StableSubMenuWidthCacheGate)
+        {
+            if (StableSubMenuWidthCache.TryGetValue(cacheKey, out var cachedWidth))
+            {
+                _subMenuView.Width = cachedWidth;
+                return;
+            }
+        }
+
+        // Reuse one detached view per menu. Writing the complete candidate set
+        // into the real submenu makes Popup retain the aggregate height, while
+        // constructing a fresh measuring control on every selection is costly.
+        _subMenuMeasurementView ??= new FloatingActionMenuView
         {
             IsSubMenu = true,
             MinMenuWidth = _subMenuView.MinMenuWidth
         };
-        measuringView.SetItems(allVisibleSubItems);
-        measuringView.Measure(new System.Windows.Size(double.PositiveInfinity, double.PositiveInfinity));
+        _subMenuMeasurementView.MinMenuWidth = _subMenuView.MinMenuWidth;
+        _subMenuMeasurementView.SetItems(allVisibleSubItems);
+        _subMenuMeasurementView.InvalidateMeasure();
+        _subMenuMeasurementView.Measure(
+            new System.Windows.Size(double.PositiveInfinity, double.PositiveInfinity));
 
-        _subMenuView.Width = Math.Max(1, measuringView.DesiredSize.Width);
+        var measuredWidth = Math.Max(1, _subMenuMeasurementView.DesiredSize.Width);
+        _subMenuView.Width = measuredWidth;
+        lock (StableSubMenuWidthCacheGate)
+        {
+            if (StableSubMenuWidthCache.Count >= StableSubMenuWidthCacheLimit)
+                StableSubMenuWidthCache.Clear();
+            StableSubMenuWidthCache[cacheKey] = measuredWidth;
+        }
+    }
+
+    private static string BuildStableSubMenuWidthCacheKey(
+        double minMenuWidth,
+        IReadOnlyList<FloatingActionItem> items)
+    {
+        var key = new StringBuilder(128)
+            .Append(minMenuWidth.ToString("R", CultureInfo.InvariantCulture));
+        foreach (var item in items)
+        {
+            key.Append('\u001e')
+                .Append(item.Id).Append('\u001f')
+                .Append(item.Text).Append('\u001f')
+                .Append(item.Gesture).Append('\u001f')
+                .Append((int?)item.IconKind).Append('\u001f')
+                .Append(item.IsBatch ? '1' : '0').Append('\u001f')
+                .Append(item.IsDestructive ? '1' : '0').Append('\u001f')
+                .Append(item.HasSubItems ? '1' : '0').Append('\u001f')
+                .Append(item.Group);
+        }
+        return key.ToString();
     }
 
     internal void DismissMenuTree()

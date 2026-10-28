@@ -32,6 +32,7 @@ public partial class FileDialogJumpPickerWindow
     private readonly AppSettings _settings;
     private readonly bool _dockBesideDialog;
     private readonly bool _autoForegroundStickyMode;
+    private readonly bool _isPresentationWarmUp;
     private readonly List<FileJumpCandidate> _collectorSnapshot;
     private readonly bool _isStandaloneMode;
     private readonly IntPtr _standaloneTargetHwnd;
@@ -42,6 +43,7 @@ public partial class FileDialogJumpPickerWindow
     private readonly IntPtr _ownerFocusHwndBeforePickerActivation;
     private readonly FileJumpDialogNavigationCoordinator _dialogNavigationCoordinator;
     private readonly FileJumpExternalRefreshCoordinator _externalRefreshCoordinator;
+    private readonly long _presentationStartedTick = Environment.TickCount64;
     private readonly FloatingPopupNativeBoundary _auxiliaryPopupBoundary = new();
     private FloatingActionMenuController? _jumpActionMenuController;
     internal FloatingActionMenuController JumpActionMenuController =>

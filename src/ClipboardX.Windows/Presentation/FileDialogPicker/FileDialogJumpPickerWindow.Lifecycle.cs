@@ -15,7 +15,7 @@ public partial class FileDialogJumpPickerWindow
         _auxiliaryPopupBoundary.Clear();
         // 先释放全局键盘钩子；设置持久化或其它清理稍慢时，也不能继续吞掉宿主的 Enter。
         UninstallKeyboardHook();
-        if (_settings != null)
+        if (!_isPresentationWarmUp && _settings != null)
         {
             _settings.PanelOperationStates.SetFileJump(
                 OperationStateKind,

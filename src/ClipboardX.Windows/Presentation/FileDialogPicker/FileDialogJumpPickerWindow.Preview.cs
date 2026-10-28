@@ -45,7 +45,11 @@ public partial class FileDialogJumpPickerWindow
     private void SyncJumpPreviewWithSelection()
     {
         _pendingSyncPreviewOp?.Abort();
-        _pendingSyncPreviewOp = Dispatcher.BeginInvoke(DispatcherPriority.Loaded, () =>
+        // The full action tree includes stable-width measurement for several
+        // nested, batch-aware menus. Let the picker paint its first frame before
+        // doing that work; ContentRendered schedules this again if an earlier
+        // selection change was coalesced.
+        _pendingSyncPreviewOp = Dispatcher.BeginInvoke(DispatcherPriority.Background, () =>
         {
             _pendingSyncPreviewOp = null;
             if (GetFocusedRow() is { } row)

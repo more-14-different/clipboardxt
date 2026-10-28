@@ -46,6 +46,9 @@ public partial class FileDialogJumpPickerWindow
         }
         catch { /* ignore */ }
 
+        if (_isPresentationWarmUp)
+            return;
+
         _lockJumpPickerNomove = true;
         try
         {
@@ -152,6 +155,7 @@ public partial class FileDialogJumpPickerWindow
 
     private void FileDialogJumpPickerWindow_ContentRendered(object? sender, EventArgs e)
     {
+        if (_isPresentationWarmUp) return;
         if (_snappedPhysicalOnce) return;
         _snappedPhysicalOnce = true;
 
@@ -223,6 +227,10 @@ public partial class FileDialogJumpPickerWindow
         swTotal.Stop();
         PerfLog("content_rendered_total", swTotal.ElapsedMilliseconds, 30,
             $"dock={_dockBesideDialog} sticky={_autoForegroundStickyMode}");
+        ClipboardDiagnosticsLog.Write(
+            $"filejump.perf first_visible elapsedMs={Environment.TickCount64 - _presentationStartedTick} " +
+            $"purpose={_purpose} standalone={_isStandaloneMode} sticky={_autoForegroundStickyMode} " +
+            $"candidates={_collectorSnapshot.Count}");
     }
 
     private void ScheduleInitialFocusSteal()
