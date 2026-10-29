@@ -323,6 +323,100 @@ public sealed class FloatingActionMenuControllerTests
     }
 
     [Fact]
+    public void Rebuild_SameHoveredCachedRowTwice_KeepsPassivePreviewAndSubMenu()
+    {
+        RunInSta(() =>
+        {
+            var popup = new WpfPopup { IsOpen = true };
+            var controller = new FloatingActionMenuController(popup);
+            var child = new FloatingActionMenuController(new WpfPopup());
+            Border? shownForRow = null;
+            var showCount = 0;
+            controller.ConnectChildController(
+                child,
+                (row, _) =>
+                {
+                    shownForRow = row;
+                    showCount++;
+                },
+                () => shownForRow = null);
+
+            var hoveredRow = new Border();
+            var items = new[]
+            {
+                new FloatingActionMenuController.ActionRowItem(
+                    hoveredRow,
+                    () => { },
+                    [new FloatingActionItem("child", "Child")])
+            };
+            bool IsHovered(Border row) => ReferenceEquals(row, hoveredRow);
+
+            controller.Rebuild(items, IsHovered);
+
+            Assert.False(controller.IsNavigationActive);
+            Assert.Equal(0, controller.SelectedIndex);
+            Assert.True(controller.IsSubMenuOpen);
+            Assert.True(FloatingActionMenuView.GetIsSelectionPreview(hoveredRow));
+            Assert.Same(hoveredRow, shownForRow);
+            Assert.Equal(1, showCount);
+
+            controller.Rebuild(items, IsHovered);
+
+            Assert.False(controller.IsNavigationActive);
+            Assert.Equal(0, controller.SelectedIndex);
+            Assert.True(controller.IsSubMenuOpen);
+            Assert.True(FloatingActionMenuView.GetIsSelectionPreview(hoveredRow));
+            Assert.Same(hoveredRow, shownForRow);
+            Assert.Equal(2, showCount);
+        });
+    }
+
+    [Fact]
+    public void Rebuild_HoveredRowThenNoHover_ClearsPassivePreviewAndSubMenu()
+    {
+        RunInSta(() =>
+        {
+            var popup = new WpfPopup { IsOpen = true };
+            var controller = new FloatingActionMenuController(popup);
+            var child = new FloatingActionMenuController(new WpfPopup());
+            Border? shownForRow = null;
+            var closeCount = 0;
+            controller.ConnectChildController(
+                child,
+                (row, _) => shownForRow = row,
+                () =>
+                {
+                    shownForRow = null;
+                    closeCount++;
+                });
+
+            var hoveredRow = new Border();
+            var items = new[]
+            {
+                new FloatingActionMenuController.ActionRowItem(
+                    hoveredRow,
+                    () => { },
+                    [new FloatingActionItem("child", "Child")])
+            };
+
+            controller.Rebuild(items, row => ReferenceEquals(row, hoveredRow));
+
+            Assert.False(controller.IsNavigationActive);
+            Assert.True(controller.IsSubMenuOpen);
+            Assert.True(FloatingActionMenuView.GetIsSelectionPreview(hoveredRow));
+            Assert.Same(hoveredRow, shownForRow);
+
+            controller.Rebuild(items, _ => false);
+
+            Assert.False(controller.IsNavigationActive);
+            Assert.False(controller.IsSubMenuOpen);
+            Assert.False(FloatingActionMenuView.GetIsSelectionPreview(hoveredRow));
+            Assert.Null(shownForRow);
+            Assert.Equal(1, closeCount);
+        });
+    }
+
+    [Fact]
     public void Rebuild_AlreadyHoveredCachedRow_MovesExplicitKeyboardSelection()
     {
         RunInSta(() =>
