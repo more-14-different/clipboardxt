@@ -69,11 +69,22 @@ public partial class FloatingActionMenuView : UserControl
 
     private List<FloatingActionMenuController.ActionRowItem> _currentNavItems = new();
     private List<FloatingActionItem> _currentItems = new();
+    private readonly Dictionary<string, CachedActionRow> _rowCache = new(StringComparer.Ordinal);
     private const int StableSubMenuWidthCacheLimit = 128;
     private static readonly object StableSubMenuWidthCacheGate = new();
     private static readonly Dictionary<string, double> StableSubMenuWidthCache = new(StringComparer.Ordinal);
 
     public IReadOnlyList<FloatingActionItem> CurrentItems => _currentItems;
+
+    private sealed class ActionRowBinding
+    {
+        internal FloatingActionItem Item { get; set; } = new();
+    }
+
+    private sealed record CachedActionRow(
+        Border Row,
+        ActionRowBinding Binding,
+        string Shape);
 
     internal double StableSubMenuWidth => _subMenuView?.Width ?? double.NaN;
     internal int StableSubMenuItemCount => _subMenuView?.CurrentItems.Count ?? 0;
@@ -452,7 +463,7 @@ public partial class FloatingActionMenuView : UserControl
 
             foreach (var item in groupItems)
             {
-                var row = CreateRowElement(item, hasAnySubItems);
+                var row = GetOrCreateRowElement(item, hasAnySubItems);
                 ItemsHost.Children.Add(row);
 
                 var action = item.Action ?? (item.HasSubItems && item.SubItems is { Count: > 0 } subs ? subs[0].Action : null);
@@ -478,7 +489,57 @@ public partial class FloatingActionMenuView : UserControl
         Controller?.Rebuild(_currentNavItems);
     }
 
-    private Border CreateRowElement(FloatingActionItem item, bool hasAnySubItems = false)
+    private Border GetOrCreateRowElement(FloatingActionItem item, bool hasAnySubItems)
+    {
+        var shape = string.Join(
+            '|',
+            item.IconKind?.ToString() ?? "none",
+            item.IsBatch,
+            !string.IsNullOrWhiteSpace(item.Gesture),
+            item.HasSubItems,
+            hasAnySubItems,
+            item.IsDestructive);
+
+        if (!string.IsNullOrEmpty(item.Id)
+            && _rowCache.TryGetValue(item.Id, out var cached)
+            && string.Equals(cached.Shape, shape, StringComparison.Ordinal))
+        {
+            cached.Binding.Item = item;
+            cached.Row.IsEnabled = item.IsEnabled;
+            if (cached.Row.Child is Grid cachedGrid)
+            {
+                foreach (var text in cachedGrid.Children.OfType<TextBlock>())
+                {
+                    var column = Grid.GetColumn(text);
+                    if (column == 1)
+                    {
+                        text.Text = item.Text;
+                        text.SetResourceReference(
+                            TextBlock.StyleProperty,
+                            item.IsDestructive
+                                ? "FloatingActionSecondaryLabelStyle"
+                                : "FloatingActionLabelStyle");
+                    }
+                    else if (column == 2)
+                    {
+                        text.Text = item.Gesture ?? "";
+                    }
+                }
+            }
+            return cached.Row;
+        }
+
+        var binding = new ActionRowBinding { Item = item };
+        var row = CreateRowElement(item, hasAnySubItems, binding);
+        if (!string.IsNullOrEmpty(item.Id))
+            _rowCache[item.Id] = new CachedActionRow(row, binding, shape);
+        return row;
+    }
+
+    private Border CreateRowElement(
+        FloatingActionItem item,
+        bool hasAnySubItems,
+        ActionRowBinding binding)
     {
         var row = new Border();
         row.SetResourceReference(StyleProperty, "FloatingActionRowStyle");
@@ -601,9 +662,13 @@ public partial class FloatingActionMenuView : UserControl
         row.MouseLeftButtonUp += (s, e) =>
         {
             e.Handled = true;
-            if (item.IsEnabled)
+            var currentItem = binding.Item;
+            if (currentItem.IsEnabled)
             {
-                var act = item.Action ?? (item.HasSubItems && item.SubItems is { Count: > 0 } subs ? subs[0].Action : null);
+                var act = currentItem.Action
+                    ?? (currentItem.HasSubItems && currentItem.SubItems is { Count: > 0 } subs
+                        ? subs[0].Action
+                        : null);
                 act?.Invoke();
                 if (IsSubMenu)
                 {

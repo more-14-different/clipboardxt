@@ -23,6 +23,7 @@ public partial class PopupWindow
 
     private void TryJumpFileDialogToLastFolderCore()
     {
+        var requestStartedTick = Environment.TickCount64;
         if (_appSettings == null) return;
         if (HasHigherPrioritySearchPanel) return;
 
@@ -54,7 +55,8 @@ public partial class PopupWindow
             dialogHwnd,
             Win32.GetAncestor(dialogHwnd, Win32.GA_ROOT),
             mem,
-            CopyRecentForJump(_appSettings) ?? []);
+            CopyRecentForJump(_appSettings) ?? [],
+            requestStartedTick);
         var allowCapture = allowShellInject;
 
         if (!_fileJumpCandidateCollection.TryStart(
@@ -183,7 +185,8 @@ public partial class PopupWindow
             armHotkeyDoubleTap: true,
             autoForegroundStickyMode: false,
             collectionTicket,
-            afterPickerAssigned);
+            afterPickerAssigned,
+            request.RequestStartedTick);
     }
 
     private bool IsHotkeyCollectionResultUiCurrent(

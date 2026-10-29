@@ -202,6 +202,11 @@ public partial class PopupWindow
             CancelPendingFileJumpInput();
             return;
         }
+        var requestStartedTick = Environment.TickCount64;
+        var presentationTrace = new PanelPresentationTrace(
+            "filejump",
+            $"target_{purpose.ToString().ToLowerInvariant()}",
+            requestStartedTick);
         if (HasBlockingSearchPanel(allowExplorerQuickFindSource))
         {
             sourceOverlayChanged?.Invoke(false);
@@ -255,7 +260,7 @@ public partial class PopupWindow
         FileDialogJumpPickerWindow? picker = null;
         try
         {
-            picker = new FileDialogJumpPickerWindow(
+            picker = CreateFileJumpPicker(
                 candidates,
                 0,
                 cursor.X,
@@ -264,7 +269,8 @@ public partial class PopupWindow
                 IntPtr.Zero,
                 standaloneTargetHwnd: interactionTargetWindow,
                 purpose: purpose,
-                targetFolderCallback: onSelected);
+                targetFolderCallback: onSelected,
+                presentationTrace: presentationTrace);
             _activeTargetFolderPicker = picker;
             Volatile.Write(ref _explorerTransferIntentUntilTick, 0);
             ClipboardDiagnosticsLog.Write(
@@ -277,6 +283,7 @@ public partial class PopupWindow
                 HandleFileJumpSearchPasteTargetClosed(picker);
             };
             picker.Show();
+            picker.MarkPresentationStage("show_returned");
             if (ReferenceEquals(_activeTargetFolderPicker, picker))
                 CompletePendingFileJumpInput(picker);
             else

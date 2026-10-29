@@ -296,7 +296,11 @@ public partial class App : Application
 #if CLIPX_FILEJUMP
         _ = Dispatcher.BeginInvoke(
             System.Windows.Threading.DispatcherPriority.ApplicationIdle,
-            () => FileDialogJumpPickerWindow.WarmUpFirstPresentation(_settings));
+            () =>
+            {
+                FileDialogJumpPickerWindow.WarmUpFirstPresentation(_settings);
+                _popup?.ScheduleFileJumpPickerShellWarmUp();
+            });
 #endif
         StartFolderUseCommandServer();
         StartClipboardItemTagCommandServer();

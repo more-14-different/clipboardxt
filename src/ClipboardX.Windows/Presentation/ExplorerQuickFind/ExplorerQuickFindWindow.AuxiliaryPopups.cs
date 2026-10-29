@@ -103,6 +103,7 @@ public partial class ExplorerQuickFindWindow
         }
 
         SyncResultActionPanel();
+        _presentationTrace?.MarkActionReady($"items={ActionMenuController.Count}");
         if (ResultDetailsPopup.IsOpen)
         {
             FloatingItemPopupPositioner.UpdateDetailsThenReveal(

@@ -16,7 +16,8 @@ public partial class PopupWindow
         bool armHotkeyDoubleTap,
         bool autoForegroundStickyMode,
         FileJumpCandidateCollectionTicket? collectionTicket,
-        Action? afterPickerAssigned = null)
+        Action? afterPickerAssigned = null,
+        long? requestStartedTick = null)
     {
         var settings = _appSettings;
         if (settings == null) return;
@@ -35,12 +36,16 @@ public partial class PopupWindow
         var dialogRoot = Win32.GetAncestor(dialogForPicker, Win32.GA_ROOT);
         var delay = TimeSpan.FromMilliseconds(
             Math.Clamp(settings.FileJumpPickerShowDelayMs, 0, 10000));
+        var presentationTrace = new PanelPresentationTrace(
+            "filejump",
+            stickyMode ? "passive" : "dialog_hotkey",
+            requestStartedTick is > 0 ? requestStartedTick : null);
 
         var accepted = ScheduleFileJumpPickerOpenCore(
             delay,
             collectionTicket,
             () => IsFileJumpDialogReadyForPicker(dialogForPicker, dialogRoot),
-            () => new FileDialogJumpPickerWindow(
+            () => CreateFileJumpPicker(
                 candidates,
                 preferIdx,
                 jumpX,
@@ -48,7 +53,8 @@ public partial class PopupWindow
                 settings,
                 dialogForPicker,
                 stickyMode,
-                dialogCopyCallback: FileJumpCopyPathAsync),
+                dialogCopyCallback: FileJumpCopyPathAsync,
+                presentationTrace: presentationTrace),
             afterPickerAssigned);
 
         if (!accepted)
@@ -61,6 +67,7 @@ public partial class PopupWindow
     /// <summary>全局 Ctrl+G：非文件对话框界面打开收藏/常用文件夹快速选择窗口。</summary>
     private void OpenGlobalFavoritesPicker(IntPtr standaloneTargetHwnd)
     {
+        var requestStartedTick = Environment.TickCount64;
         var settings = _appSettings;
         if (settings == null || _activeFileJumpPicker != null) return;
 
@@ -92,11 +99,15 @@ public partial class PopupWindow
 
         Win32.GetCursorPos(out var cursor);
         var candidateSnapshot = candidates.ToList();
+        var presentationTrace = new PanelPresentationTrace(
+            "filejump",
+            "global_hotkey",
+            requestStartedTick);
         var accepted = ScheduleFileJumpPickerOpenCore(
             TimeSpan.Zero,
             collectionTicket: null,
             validate: static () => true,
-            createPicker: () => new FileDialogJumpPickerWindow(
+            createPicker: () => CreateFileJumpPicker(
                 candidateSnapshot,
                 0,
                 cursor.X,
@@ -105,7 +116,8 @@ public partial class PopupWindow
                 IntPtr.Zero,
                 autoForegroundStickyMode: false,
                 standaloneTargetHwnd: standaloneTargetHwnd,
-                standalonePasteCallback: FileJumpStandalonePasteAsync),
+                standalonePasteCallback: FileJumpStandalonePasteAsync,
+                presentationTrace: presentationTrace),
             afterPickerAssigned: null);
         if (!accepted)
             CancelPendingFileJumpInputIfIdle();
@@ -170,6 +182,7 @@ public partial class PopupWindow
                 CompleteFileJumpPickerLifetime(picker);
             };
             picker.Show();
+            picker.MarkPresentationStage("show_returned");
             if (!ReferenceEquals(_activeFileJumpPicker, picker))
             {
                 CancelPendingFileJumpInput();

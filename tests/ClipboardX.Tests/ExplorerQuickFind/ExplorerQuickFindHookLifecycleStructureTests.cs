@@ -81,6 +81,43 @@ public sealed class ExplorerQuickFindHookLifecycleStructureTests
     }
 
     [Fact]
+    public void ScopedFolder_ShowsBeforeAsynchronousDirectoryValidation()
+    {
+        var sessionSource = ReadControllerPartialSource("ExplorerQuickFindController.Session.cs");
+        var scopedStart = sessionSource.IndexOf("internal void OpenScopedFolder(", StringComparison.Ordinal);
+        var validationStart = sessionSource.IndexOf(
+            "private async Task ValidateScopedFolderAsync(",
+            scopedStart,
+            StringComparison.Ordinal);
+        var scopedSession = sessionSource[scopedStart..validationStart];
+
+        Assert.Contains("EnsureWindow(presentationTrace);", scopedSession);
+        Assert.Contains("_ = ValidateScopedFolderAsync(validationToken, normalized);", scopedSession);
+        Assert.DoesNotContain("Directory.Exists", scopedSession);
+        Assert.Contains("await Task.Run(() =>", sessionSource[validationStart..]);
+    }
+
+    [Fact]
+    public void ResolvingScopedFolder_CompletesTheVisibleSessionInPlace()
+    {
+        var sessionSource = ReadControllerPartialSource("ExplorerQuickFindController.Session.cs");
+        var completeStart = sessionSource.IndexOf(
+            "internal void CompleteResolvingScopedFolder(",
+            StringComparison.Ordinal);
+        var typedStart = sessionSource.IndexOf(
+            "private async void BeginSessionAsync(",
+            completeStart,
+            StringComparison.Ordinal);
+        var completion = sessionSource[completeStart..typedStart];
+
+        Assert.Contains("_sessionFolderPath = normalized;", completion);
+        Assert.Contains("_sessionFolderResolving = false;", completion);
+        Assert.Contains("ScheduleQuery();", completion);
+        Assert.DoesNotContain("OpenScopedFolder(", completion);
+        Assert.DoesNotContain("Directory.Exists", completion);
+    }
+
+    [Fact]
     public void LowLevelKeyboardHook_ReadsEventDrivenForegroundSnapshot()
     {
         var hookSource = ReadControllerPartialSource("ExplorerQuickFindController.Hooks.cs");
@@ -384,7 +421,7 @@ public sealed class ExplorerQuickFindHookLifecycleStructureTests
             "ReinstallKeyboardHookForSessionInput()",
             publish,
             StringComparison.Ordinal);
-        var show = source.IndexOf("EnsureWindow();", reclaim, StringComparison.Ordinal);
+        var show = source.IndexOf("EnsureWindow(", reclaim, StringComparison.Ordinal);
 
         Assert.True(publish >= 0 && reclaim > publish && show > reclaim);
     }

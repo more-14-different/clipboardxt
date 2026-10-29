@@ -25,7 +25,8 @@ public sealed partial class ExplorerQuickFindController : IDisposable
         IntPtr interactionTarget,
         SequentialPanelInputLease? sequentialParentLease = null,
         IntPtr sequentialParentWindow = default,
-        string? initialText = null)
+        string? initialText = null,
+        bool deferFolderValidation = false)
     {
         if (!_dispatcher.CheckAccess())
         {
@@ -35,9 +36,11 @@ public sealed partial class ExplorerQuickFindController : IDisposable
                     interactionTarget,
                     sequentialParentLease,
                     sequentialParentWindow,
-                    initialText));
+                    initialText,
+                    deferFolderValidation));
             return;
         }
+        var presentationTrace = new PanelPresentationTrace("quickfind", "scoped");
         if (!_settings.ExplorerEverythingQuickFindEnabled)
         {
             sequentialParentLease?.Dispose();
@@ -53,14 +56,6 @@ public sealed partial class ExplorerQuickFindController : IDisposable
         {
             normalized = Environment.GetFolderPath(Environment.SpecialFolder.DesktopDirectory);
         }
-        if (!Directory.Exists(normalized))
-            normalized = Environment.GetFolderPath(Environment.SpecialFolder.DesktopDirectory);
-        if (!Directory.Exists(normalized))
-        {
-            sequentialParentLease?.Dispose();
-            return;
-        }
-
         ResetSessionState();
         Interlocked.Exchange(
             ref _sequentialParentWindow,
@@ -76,6 +71,7 @@ public sealed partial class ExplorerQuickFindController : IDisposable
             : _explicitSessionHostRoot;
         _isExplicitSession = true;
         _sessionIsDesktop = false;
+        _sessionFolderResolving = true;
 
         var operationStateKind = ExplorerQuickFindPanelOperationKind.Hotkey;
         var rememberedState = _settings.ShouldRememberExplorerQuickFindPanelOperationState(operationStateKind)
@@ -102,7 +98,7 @@ public sealed partial class ExplorerQuickFindController : IDisposable
             return;
         }
 
-        EnsureWindow();
+        EnsureWindow(presentationTrace);
         _window!.SetExplicitPathPickerMode(true);
         _window.SetCurrentFolderPath(_sessionFolderPath);
         _window!.SetFilterMode((int)_itemFilter);
@@ -110,14 +106,20 @@ public sealed partial class ExplorerQuickFindController : IDisposable
         _window.SetItemTypeFilterMode((int)_itemTypeFilter);
         _window.SetQueryText(_sessionFolderDisplay, _typing, TypingHighlightNeedle(_typing));
         _window.PositionNearCursor();
-        ScheduleQuery();
+        _window.SetResults([], deferFolderValidation ? "正在读取当前位置…" : "正在验证文件夹…",
+            highlightNeedle: TypingHighlightNeedle(_typing));
+        if (!deferFolderValidation)
+        {
+            var validationToken = Interlocked.Increment(ref _explicitScopeResolutionGeneration);
+            _ = ValidateScopedFolderAsync(validationToken, normalized);
+        }
         LogDiag($"快捷键/文件夹面板启动会话 folder={_sessionFolderPath} host=0x{_explicitSessionHostRoot:X}");
     }
 
     internal long OpenResolvingScopedFolder(IntPtr interactionTarget)
     {
         var fallback = Environment.GetFolderPath(Environment.SpecialFolder.DesktopDirectory);
-        OpenScopedFolder(fallback, interactionTarget);
+        OpenScopedFolder(fallback, interactionTarget, deferFolderValidation: true);
         if (!_session || !_isExplicitSession)
             return 0;
 
@@ -133,6 +135,39 @@ public sealed partial class ExplorerQuickFindController : IDisposable
         return token;
     }
 
+    private async Task ValidateScopedFolderAsync(long token, string requestedFolder)
+    {
+        var resolved = await Task.Run(() =>
+        {
+            if (Directory.Exists(requestedFolder))
+                return requestedFolder;
+
+            var desktop = Environment.GetFolderPath(Environment.SpecialFolder.DesktopDirectory);
+            return Directory.Exists(desktop) ? desktop : "";
+        });
+
+        if (token != Volatile.Read(ref _explicitScopeResolutionGeneration)
+            || !_session
+            || !_isExplicitSession)
+        {
+            return;
+        }
+
+        if (string.IsNullOrEmpty(resolved))
+        {
+            _sessionFolderResolving = false;
+            _window?.SetResults([], "文件夹不可用", highlightNeedle: TypingHighlightNeedle(_typing));
+            return;
+        }
+
+        _sessionFolderPath = resolved;
+        _sessionFolderDisplay = resolved;
+        _sessionFolderResolving = false;
+        _window?.SetCurrentFolderPath(resolved);
+        _window?.SetQueryText(resolved, _typing, TypingHighlightNeedle(_typing));
+        ScheduleQuery();
+    }
+
     internal void CompleteResolvingScopedFolder(
         long token,
         string folder,
@@ -146,7 +181,21 @@ public sealed partial class ExplorerQuickFindController : IDisposable
             return;
         }
 
-        OpenScopedFolder(folder, interactionTarget);
+        string normalized;
+        try { normalized = Path.GetFullPath(folder.Trim()); }
+        catch { normalized = Environment.GetFolderPath(Environment.SpecialFolder.DesktopDirectory); }
+
+        _sessionFolderPath = normalized;
+        _sessionFolderDisplay = normalized;
+        _sessionFolderResolving = false;
+        if (interactionTarget != IntPtr.Zero && Win32.IsWindow(interactionTarget))
+        {
+            _explicitSessionHostRoot = Win32.GetAncestor(interactionTarget, Win32.GA_ROOT);
+            _explicitSessionInteractionTarget = interactionTarget;
+        }
+        _window?.SetCurrentFolderPath(normalized);
+        _window?.SetQueryText(normalized, _typing, TypingHighlightNeedle(_typing));
+        ScheduleQuery();
     }
 
     private async void BeginSessionAsync(
@@ -155,6 +204,7 @@ public sealed partial class ExplorerQuickFindController : IDisposable
         bool isDesktop,
         long sessionGeneration)
     {
+        var presentationTrace = new PanelPresentationTrace("quickfind", "typing");
         // Publish and paint the session before querying Explorer's COM model.
         // A busy Explorer can otherwise make the first frame wait for the full
         // 1.5-second folder-discovery timeout.
@@ -206,7 +256,7 @@ public sealed partial class ExplorerQuickFindController : IDisposable
             return;
         }
 
-        EnsureWindow();
+        EnsureWindow(presentationTrace);
         _window!.SetExplicitPathPickerMode(false);
         _window.SetCurrentFolderPath(_sessionFolderPath);
         _window.SetFilterMode((int)_itemFilter);
@@ -422,16 +472,24 @@ public sealed partial class ExplorerQuickFindController : IDisposable
         return _window;
     }
 
-    private void EnsureWindow()
+    private void EnsureWindow(PanelPresentationTrace presentationTrace)
     {
+        var reused = _window != null;
         var window = EnsureWindowCreated();
+        presentationTrace.Mark(reused ? "window_reused" : "window_constructed");
         window.ApplySettings(_settings);
         window.SetAvailableFileTags(_itemData.Snapshot().AllTags);
+        window.BeginPresentationTrace(presentationTrace);
+        presentationTrace.ObserveFirstRendering(window);
         if (!window.IsVisible)
         {
-            var started = Environment.TickCount64;
             window.Show();
-            LogDiag($"Quick Find 首帧 showMs={Environment.TickCount64 - started} explicit={_isExplicitSession}");
+            presentationTrace.Mark("show_returned", $"explicit={_isExplicitSession}");
+            LogDiag($"Quick Find Show 返回 elapsedMs={presentationTrace.ElapsedMilliseconds} explicit={_isExplicitSession}");
+        }
+        else
+        {
+            presentationTrace.Mark("show_returned", $"explicit={_isExplicitSession} alreadyVisible=true");
         }
     }
 

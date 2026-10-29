@@ -71,12 +71,14 @@ public partial class PopupWindow
 
         var mem = _appSettings.LastFileDialogFolder?.Trim();
         var allowShellInject = _appSettings.EnableShellNavigateInject;
+        var requestStartedTick = Environment.TickCount64;
         var request = new FileJumpCandidateCollectionRequest(
             FileJumpCandidateCollectionChannel.AutoForeground,
             dialogHwnd,
             dialogRoot,
             mem,
-            CopyRecentForJump(_appSettings) ?? []);
+            CopyRecentForJump(_appSettings) ?? [],
+            requestStartedTick);
         var allowCapture = allowShellInject;
 
         _fileJumpCandidateCollection.TryStart(
@@ -112,7 +114,8 @@ public partial class PopupWindow
                     candidates,
                     allowCapture,
                     result.Ticket,
-                    afterPickerAssigned);
+                    afterPickerAssigned,
+                    request.RequestStartedTick);
             },
             out _);
     }
@@ -123,7 +126,8 @@ public partial class PopupWindow
         List<FileJumpCandidate> candidates,
         bool allowShellInject,
         FileJumpCandidateCollectionTicket collectionTicket,
-        Action? afterPickerAssigned = null)
+        Action? afterPickerAssigned = null,
+        long? requestStartedTick = null)
     {
         if (_appSettings == null || !_appSettings.FileJumpPickerOpenWhenDialogForeground) return;
         if (dialogHwnd == IntPtr.Zero || !Win32.IsWindow(dialogHwnd)) return;
@@ -174,7 +178,8 @@ public partial class PopupWindow
             {
                 _fileJumpAutoInteraction.MarkPickerOpened(dialogRootNow);
                 afterPickerAssigned?.Invoke();
-            });
+            },
+            requestStartedTick: requestStartedTick);
     }
 
 }

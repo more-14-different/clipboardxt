@@ -40,7 +40,7 @@ public sealed class PopupKeyboardHookOwnershipStructureTests
             beginPending,
             StringComparison.Ordinal);
         var showCore = visibilitySource.IndexOf(
-            "ShowPopupCore(pendingInputTicket);",
+            "ShowPopupCore(pendingInputTicket, presentationTrace);",
             reclaimHook,
             StringComparison.Ordinal);
 

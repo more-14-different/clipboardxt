@@ -38,6 +38,8 @@ public partial class ExplorerQuickFindWindow : FloatingOverlayWindowBase
     private bool _isExplicitPathPickerMode;
     private string _currentFolderPath = "";
     private FloatingActionMenuController? _actionMenuController;
+    private PanelPresentationTrace? _presentationTrace;
+    private bool _isPresentationWarmUp;
     internal FloatingActionMenuController ActionMenuController =>
         ResultActionMenuView?.Controller ?? (_actionMenuController ??= new(ResultActionPopup));
 
@@ -63,7 +65,7 @@ public partial class ExplorerQuickFindWindow : FloatingOverlayWindowBase
         {
             if (e.NewValue is false)
                 DismissTransientPopups();
-            else
+            else if (!_isPresentationWarmUp)
                 QueueAuxiliaryPopupSync();
         };
         Closed += (_, _) =>
@@ -75,6 +77,9 @@ public partial class ExplorerQuickFindWindow : FloatingOverlayWindowBase
     }
 
     public event EventHandler? UserClosed;
+
+    internal void BeginPresentationTrace(PanelPresentationTrace trace) =>
+        _presentationTrace = trace;
 
     internal event Action<IReadOnlyList<string>, PanelPathTextFormat>? PathPasteRequested;
     internal event Action<IReadOnlyList<string>, PanelPathTextFormat>? PathCopyRequested;

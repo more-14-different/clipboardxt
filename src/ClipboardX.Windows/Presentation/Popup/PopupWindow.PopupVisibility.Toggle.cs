@@ -44,13 +44,15 @@ public partial class PopupWindow
 
     private void ShowPopup()
     {
+        var presentationTrace = new PanelPresentationTrace("clipboard", "hotkey");
+        presentationTrace.Mark("window_reused");
         var pendingInputTicket = BeginPendingPanelInput(PanelInputOwner.Clipboard);
         // 全局提示音会让主钩子常驻；此后安装的 AHK/Kanata/Quick Find 钩子会排在它前面。
         // 每次显式打开都重新取得钩子链首位，确保 NOACTIVATE 面板而非原前台窗口收到输入。
         ReinstallKeyboardHookForPanelInput();
         try
         {
-            ShowPopupCore(pendingInputTicket);
+            ShowPopupCore(pendingInputTicket, presentationTrace);
         }
         finally
         {
@@ -64,7 +66,9 @@ public partial class PopupWindow
         }
     }
 
-    private void ShowPopupCore(PendingPanelInputTicket pendingInputTicket)
+    private void ShowPopupCore(
+        PendingPanelInputTicket pendingInputTicket,
+        PanelPresentationTrace presentationTrace)
     {
         _isPopupOpening = true;
         _targetWindow = Win32.GetForegroundWindow();
@@ -114,8 +118,16 @@ public partial class PopupWindow
             ApplyPendingPositionSetWindowPos();
             TryApplyPendingPositionAsWpfLeftTop();
 
+            presentationTrace.ObserveFirstRendering(this, () =>
+            {
+                _ = Dispatcher.BeginInvoke(
+                    () => OpenInitialContextMenuAfterFirstFrame(presentationTrace),
+                    DispatcherPriority.ContextIdle);
+            });
             Show();
+            presentationTrace.Mark("show_returned");
             UpdateLayout();
+            presentationTrace.Mark("layout_ready");
 
             #region agent log
             AgentDbgLog("H23", "ShowPopup", "phase=post-show",
@@ -148,10 +160,6 @@ public partial class PopupWindow
         if (_displayItems.Count > 0 && ItemsList.SelectedIndex < 0)
             ItemsList.SelectedIndex = 0;
 
-        // 条目操作面板从主面板首帧起就贴着焦点项展示；其默认态不接管键盘，
-        // 因而上下键仍可移动条目，右侧面板会随新焦点项重新定位。
-        OpenContextMenuForFocusedItem();
-
         _hotkeyChordCleanup.SetPending(
             pending: _clipboardPopupHotkey.HasModifier(Win32.MOD_ALT),
             now: Environment.TickCount64,
@@ -177,6 +185,18 @@ public partial class PopupWindow
 
         _popupPinned = false;
         UpdatePinHeaderUi();
+    }
+
+    private void OpenInitialContextMenuAfterFirstFrame(PanelPresentationTrace presentationTrace)
+    {
+        if (!_isPopupVisible)
+            return;
+
+        // Keep construction and measurement of the action tree out of the main
+        // window's first composition pass.  The menu still follows the focused
+        // row from the next frame onward and does not take keyboard ownership.
+        OpenContextMenuForFocusedItem();
+        presentationTrace.MarkActionReady($"items={ContextMenuController.Count}");
     }
 
     private void HidePopup(bool closingViaClipboardHotkey = false)

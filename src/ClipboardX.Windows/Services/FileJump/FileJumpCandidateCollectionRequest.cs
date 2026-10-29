@@ -11,4 +11,5 @@ internal sealed record FileJumpCandidateCollectionRequest(
     IntPtr DialogHwnd,
     IntPtr DialogRootHwnd,
     string? RememberedFolder,
-    IReadOnlyList<string> RecentFolders);
+    IReadOnlyList<string> RecentFolders,
+    long RequestStartedTick = 0);

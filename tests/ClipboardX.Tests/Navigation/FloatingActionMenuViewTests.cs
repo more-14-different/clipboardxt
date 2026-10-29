@@ -124,6 +124,37 @@ public sealed class FloatingActionMenuViewTests
     }
 
     [Fact]
+    public void SetItems_SameStableItem_ReusesRowAndRefreshesItsCurrentState()
+    {
+        RunInSta(() =>
+        {
+            var popup = new WpfPopup();
+            var menu = new FloatingActionMenuView();
+            menu.BindPopup(popup);
+            menu.SetItems([
+                new FloatingActionItem("stable", "Before", gesture: "Alt+B", action: () => { })
+            ]);
+            var originalRow = Assert.IsType<Border>(menu.ItemsHost.Children[0]);
+
+            var executed = false;
+            menu.SetItems([
+                new FloatingActionItem("stable", "After", gesture: "Alt+A", action: () => executed = true)
+            ]);
+
+            var reusedRow = Assert.IsType<Border>(menu.ItemsHost.Children[0]);
+            Assert.Same(originalRow, reusedRow);
+            var grid = Assert.IsType<Grid>(reusedRow.Child);
+            Assert.Equal("After", grid.Children.OfType<TextBlock>().Single(t => Grid.GetColumn(t) == 1).Text);
+            Assert.Equal("Alt+A", grid.Children.OfType<TextBlock>().Single(t => Grid.GetColumn(t) == 2).Text);
+
+            popup.IsOpen = true;
+            Assert.True(menu.Controller!.ActivateNavigation(0));
+            Assert.True(menu.Controller.TryHandleMenuKey(Win32.VK_RETURN, out _));
+            Assert.True(executed);
+        });
+    }
+
+    [Fact]
     public void Enter_ExecutesHighlightedItemInsteadOfFirstEnterGesture()
     {
         RunInSta(() =>

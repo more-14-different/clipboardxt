@@ -25,11 +25,20 @@ public partial class ExplorerQuickFindWindow
                 ? MaxHeight
                 : 520;
         var stopwatch = Stopwatch.StartNew();
+        var previousOpacity = Opacity;
         try
         {
             content.Measure(new System.Windows.Size(width, height));
             content.Arrange(new Rect(0, 0, width, height));
             content.UpdateLayout();
+
+            _isPresentationWarmUp = true;
+            Opacity = 0;
+            Show();
+            UpdateLayout();
+            Hide();
+            Opacity = previousOpacity;
+            _isPresentationWarmUp = false;
             _firstPresentationWarmUpCompleted = true;
         }
         catch (Exception ex)
@@ -39,6 +48,12 @@ public partial class ExplorerQuickFindWindow
         }
         finally
         {
+            if (_isPresentationWarmUp)
+            {
+                try { Hide(); } catch { }
+                Opacity = previousOpacity;
+                _isPresentationWarmUp = false;
+            }
             stopwatch.Stop();
             ClipboardDiagnosticsLog.Write(
                 $"quickfind.perf first_presentation_warmup elapsedMs={stopwatch.ElapsedMilliseconds} completed={_firstPresentationWarmUpCompleted}");

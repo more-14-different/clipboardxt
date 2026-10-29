@@ -55,6 +55,7 @@ public partial class FileDialogJumpPickerWindow
             if (GetFocusedRow() is { } row)
             {
                 SyncJumpActionPanel();
+                _presentationTrace?.MarkActionReady($"items={JumpActionMenuController.Count}");
                 if (JumpPreviewPopup.IsOpen)
                 {
                     FloatingItemPopupPositioner.UpdateDetailsThenReveal(

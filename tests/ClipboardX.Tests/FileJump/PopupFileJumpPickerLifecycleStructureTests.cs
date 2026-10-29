@@ -40,6 +40,33 @@ public sealed class PopupFileJumpPickerLifecycleStructureTests
     }
 
     [Fact]
+    public void PickerCreation_ConsumesActivationSpecificPreconstructedShells()
+    {
+        var pool = ReadPopupSource("PopupWindow.FileJumpPickerPool.cs");
+        var picker = ReadFileJumpPickerSource("FileDialogJumpPickerWindow.xaml.cs");
+        var placement = ReadFileJumpPickerSource("FileDialogJumpPickerWindow.Placement.cs");
+        var lifecycle = ReadPopupSource("PopupWindow.FileJumpPickerLifecycle.cs");
+        var targetFolders = ReadPopupSource("PopupWindow.TargetFolderOperations.cs");
+
+        Assert.Contains("_noActivateFileJumpShell", pool);
+        Assert.Contains("_activatingFileJumpShell", pool);
+        Assert.Contains("DispatcherPriority.ApplicationIdle", pool);
+        Assert.Contains("FileDialogJumpPickerWindow.CreateUnboundShell", pool);
+        Assert.Contains("shell.WarmUpUnboundShell()", pool);
+        Assert.Contains("picker.BindSession(", pool);
+        Assert.Contains("ShowActivated = false;", picker);
+        Assert.Contains("CompleteWarmedShellFirstPresentation", picker);
+        Assert.Contains("if (_nativeShellWarmed)\n            Opacity = 1;", picker);
+        Assert.Contains("FileDialogJumpPickerWindow_ContentRendered(this, EventArgs.Empty);", placement);
+        Assert.Contains("AutoApplyNoActivateStyle != isStandaloneMode", picker);
+        Assert.Contains("A File Jump shell can only be bound once.", picker);
+        Assert.Contains("CreateFileJumpPicker(", lifecycle);
+        Assert.Contains("CreateFileJumpPicker(", targetFolders);
+        Assert.DoesNotContain("new FileDialogJumpPickerWindow(", lifecycle);
+        Assert.DoesNotContain("new FileDialogJumpPickerWindow(", targetFolders);
+    }
+
+    [Fact]
     public void AutoOpen_MarksDialogOpenedOnlyFromPostShowCallback()
     {
         var lifecycle = ReadPopupSource("PopupWindow.FileJumpPickerLifecycle.cs");

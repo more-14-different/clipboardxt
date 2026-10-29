@@ -21,7 +21,8 @@ using Orientation = System.Windows.Controls.Orientation;
 namespace ClipboardManager;
 
 public partial class FileDialogJumpPickerWindow
-{    private void FileDialogJumpPickerWindow_SourceInitialized(object? sender, EventArgs e)
+{
+    private void FileDialogJumpPickerWindow_SourceInitialized(object? sender, EventArgs e)
     {
         _loadedTick = Environment.TickCount64;
         try
@@ -46,8 +47,18 @@ public partial class FileDialogJumpPickerWindow
         }
         catch { /* ignore */ }
 
-        if (_isPresentationWarmUp)
+        if (_isPresentationWarmUp || !_sessionBound)
             return;
+
+        InitializeBoundNativeSession();
+    }
+
+    private void InitializeBoundNativeSession()
+    {
+        if (_nativeSessionInitialized || !_sessionBound || _hwnd == IntPtr.Zero)
+            return;
+
+        _nativeSessionInitialized = true;
 
         _lockJumpPickerNomove = true;
         try
@@ -155,7 +166,7 @@ public partial class FileDialogJumpPickerWindow
 
     private void FileDialogJumpPickerWindow_ContentRendered(object? sender, EventArgs e)
     {
-        if (_isPresentationWarmUp) return;
+        if (_isPresentationWarmUp || !_sessionBound) return;
         if (_snappedPhysicalOnce) return;
         _snappedPhysicalOnce = true;
 
@@ -231,6 +242,20 @@ public partial class FileDialogJumpPickerWindow
             $"filejump.perf first_visible elapsedMs={Environment.TickCount64 - _presentationStartedTick} " +
             $"purpose={_purpose} standalone={_isStandaloneMode} sticky={_autoForegroundStickyMode} " +
             $"candidates={_collectorSnapshot.Count}");
+        _presentationTrace?.Mark(
+            "content_rendered",
+            $"purpose={_purpose} candidates={_collectorSnapshot.Count}");
+    }
+
+    private void CompleteWarmedShellFirstPresentation()
+    {
+        if (!_nativeShellWarmed || _snappedPhysicalOnce || !IsVisible)
+            return;
+
+        // ContentRendered belongs to the shell's transparent idle warm-up and
+        // is not raised again after Hide/Show. Complete the bound session from
+        // its first real composition callback instead.
+        FileDialogJumpPickerWindow_ContentRendered(this, EventArgs.Empty);
     }
 
     private void ScheduleInitialFocusSteal()
