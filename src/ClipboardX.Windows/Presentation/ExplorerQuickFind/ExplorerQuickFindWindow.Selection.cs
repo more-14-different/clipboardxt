@@ -67,6 +67,9 @@ public partial class ExplorerQuickFindWindow
 
     private QuickFindResultItem? GetFocusedResultItem()
     {
+        if (_hoverFocusItem != null && ResultsList.Items.Contains(_hoverFocusItem))
+            return _hoverFocusItem;
+
         var index = GetFocusedResultIndex();
         return index >= 0
             ? ResultsList.Items[index] as QuickFindResultItem
@@ -160,6 +163,19 @@ public partial class ExplorerQuickFindWindow
         ResultsList.ScrollIntoView(result);
         QueueAuxiliaryPopupSync();
         e.Handled = true;
+    }
+
+    private void ResultsListItem_MouseEnter(object sender, System.Windows.Input.MouseEventArgs e)
+    {
+        if (sender is not ListBoxItem { DataContext: QuickFindResultItem item }
+            || !ResultsList.Items.Contains(item)
+            || ReferenceEquals(_hoverFocusItem, item))
+        {
+            return;
+        }
+
+        _hoverFocusItem = item;
+        QueueAuxiliaryPopupSync();
     }
 
     private void ResultsList_OnPreviewMouseLeftButtonUp(object sender, MouseButtonEventArgs e)
@@ -796,6 +812,7 @@ public partial class ExplorerQuickFindWindow
 
     private void SetHitFocus(QuickFindResultItem? item)
     {
+        _hoverFocusItem = null;
         if (ReferenceEquals(_hitFocusItem, item)) return;
         if (_hitFocusItem != null)
             _hitFocusItem.IsKeyboardPointFocus = false;

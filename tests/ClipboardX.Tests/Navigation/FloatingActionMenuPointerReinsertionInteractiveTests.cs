@@ -15,6 +15,7 @@ using WpfPopup = System.Windows.Controls.Primitives.Popup;
 
 namespace ClipboardX.Tests.Navigation;
 
+[Collection(InteractiveUiTestCollection.Name)]
 public sealed class FloatingActionMenuPointerReinsertionInteractiveTests
 {
     [InteractiveUiFact]

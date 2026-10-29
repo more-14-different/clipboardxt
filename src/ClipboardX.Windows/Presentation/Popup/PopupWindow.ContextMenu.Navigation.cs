@@ -14,6 +14,9 @@ public partial class PopupWindow
 
     private ClipboardEntry? GetContextMenuFocusEntry()
     {
+        if (_hoverContextMenuEntry != null && _displayItems.Contains(_hoverContextMenuEntry))
+            return _hoverContextMenuEntry;
+
         if (_keyboardPointFocusEntry != null && _displayItems.Contains(_keyboardPointFocusEntry))
             return _keyboardPointFocusEntry;
 
@@ -65,7 +68,14 @@ public partial class PopupWindow
 
     private void QueueContextMenuFollow()
     {
-        Dispatcher.BeginInvoke(FollowContextMenuToFocusedItem);
+        if (_pendingContextMenuFollow?.Status == DispatcherOperationStatus.Pending)
+            return;
+
+        _pendingContextMenuFollow = Dispatcher.BeginInvoke(() =>
+        {
+            _pendingContextMenuFollow = null;
+            FollowContextMenuToFocusedItem();
+        });
     }
 
     private void PositionEntryAuxiliaryPopups(

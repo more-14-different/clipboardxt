@@ -74,6 +74,19 @@ public partial class PopupWindow
         UpdateVisibleIndices(newFirstVisible);
     }
 
+    private void ItemsListItem_MouseEnter(object sender, System.Windows.Input.MouseEventArgs e)
+    {
+        if (sender is not ListBoxItem { DataContext: ClipboardEntry entry }
+            || !_displayItems.Contains(entry)
+            || ReferenceEquals(_hoverContextMenuEntry, entry))
+        {
+            return;
+        }
+
+        _hoverContextMenuEntry = entry;
+        QueueContextMenuFollow();
+    }
+
     private void ItemsList_PreviewMouseDown(object sender, MouseButtonEventArgs e)
     {
         if (e.ChangedButton == MouseButton.Middle)

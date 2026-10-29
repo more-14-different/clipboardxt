@@ -107,6 +107,7 @@ public partial class PopupWindow
 
     private void SetKeyboardPointFocusVisual(ClipboardEntry? entry)
     {
+        _hoverContextMenuEntry = null;
         if (ReferenceEquals(_keyboardPointFocusEntry, entry)) return;
 
         if (_keyboardPointFocusEntry != null)
