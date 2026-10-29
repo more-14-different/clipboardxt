@@ -7,6 +7,23 @@ namespace ClipboardX.Tests.ExplorerQuickFind;
 public sealed class TerminalBatchActionStructureTests
 {
     [Fact]
+    public void DefaultTerminalStrategy_PrefersGhosttyBeforeWindowsTerminalAndRio()
+    {
+        var source = File.ReadAllText(Path.Combine(FindRepositoryRoot(),
+            "src", "ClipboardX.Windows", "Services", "ExplorerQuickFind", "ExternalEditorLauncher.cs"))
+            .ReplaceLineEndings("\n");
+
+        var strategyStart = source.IndexOf("internal static bool OpenTerminalTabsBatch(", StringComparison.Ordinal);
+        var strategyEnd = source.IndexOf("private static bool OpenWithGhostty(", strategyStart, StringComparison.Ordinal);
+        var strategy = source[strategyStart..strategyEnd];
+
+        var ghostty = strategy.IndexOf("TerminalKind.Default or TerminalKind.Ghostty", StringComparison.Ordinal);
+        var windowsTerminal = strategy.IndexOf("TerminalKind.Default or TerminalKind.WindowsTerminal", StringComparison.Ordinal);
+        var rio = strategy.IndexOf("TerminalKind.Default or TerminalKind.Rio", StringComparison.Ordinal);
+        Assert.True(ghostty >= 0 && ghostty < windowsTerminal && windowsTerminal < rio);
+    }
+
+    [Fact]
     public void PathMenus_UseQuotedFullPathAsTheirDefaultAction()
     {
         var quickFindSource = File.ReadAllText(Path.Combine(FindRepositoryRoot(),
@@ -48,6 +65,23 @@ public sealed class TerminalBatchActionStructureTests
         Assert.Contains("UiLanguage.FormatBatch(pathItemPresentation.OpenWithZed,", selectionSource);
         Assert.Contains("\"open_rio\"", selectionSource);
         Assert.Contains("\"open_rio_admin\"", selectionSource);
+        Assert.Contains("id: \"open_terminal_group\"", selectionSource);
+        Assert.Contains("id: \"open_ghostty\"", selectionSource);
+        Assert.Contains("id: \"open_ghostty_admin\"", selectionSource);
+        Assert.Contains("id: \"open_windows_terminal\"", selectionSource);
+        Assert.Contains("id: \"open_windows_terminal_admin\"", selectionSource);
+        var quickFindGhostty = selectionSource.IndexOf("id: \"open_ghostty\"", StringComparison.Ordinal);
+        var quickFindGhosttyAdmin = selectionSource.IndexOf("id: \"open_ghostty_admin\"", StringComparison.Ordinal);
+        var quickFindWindowsTerminal = selectionSource.IndexOf("id: \"open_windows_terminal\"", StringComparison.Ordinal);
+        var quickFindWindowsTerminalAdmin = selectionSource.IndexOf("id: \"open_windows_terminal_admin\"", StringComparison.Ordinal);
+        var quickFindRio = selectionSource.IndexOf("id: \"open_rio\"", StringComparison.Ordinal);
+        Assert.True(
+            quickFindGhostty >= 0
+            && quickFindGhostty < quickFindGhosttyAdmin
+            && quickFindGhosttyAdmin < quickFindWindowsTerminal
+            && quickFindWindowsTerminal < quickFindWindowsTerminalAdmin
+            && quickFindWindowsTerminalAdmin < quickFindRio);
+        Assert.Contains("id: \"open_terminal_group\",\n                text: ghosttyLabel,", selectionSource);
         Assert.Contains("\"codex_resume\"", selectionSource);
         Assert.Contains("\"codex_resume_admin\"", selectionSource);
         Assert.Contains("\"agy_skip_permissions\"", selectionSource);
@@ -71,6 +105,10 @@ public sealed class TerminalBatchActionStructureTests
         Assert.Contains("gesture: \"Alt+Shift+A\"", selectionSource);
 
         Assert.Contains("public event Action<IReadOnlyList<string>>? OpenRioRequested;", windowSource);
+        Assert.Contains("public event Action<IReadOnlyList<string>>? OpenGhosttyRequested;", windowSource);
+        Assert.Contains("public event Action<IReadOnlyList<string>>? OpenGhosttyAdminRequested;", windowSource);
+        Assert.Contains("public event Action<IReadOnlyList<string>>? OpenWindowsTerminalRequested;", windowSource);
+        Assert.Contains("public event Action<IReadOnlyList<string>>? OpenWindowsTerminalAdminRequested;", windowSource);
         Assert.Contains("public event Action<IReadOnlyList<string>>? ItemAdministratorOpenRequested;", windowSource);
         Assert.Contains("public event Action<IReadOnlyList<string>>? OpenRioAdminRequested;", windowSource);
         Assert.Contains("public event Action<IReadOnlyList<string>>? OpenHelixRequested;", windowSource);
@@ -89,6 +127,10 @@ public sealed class TerminalBatchActionStructureTests
             .ReplaceLineEndings("\n");
 
         Assert.Contains("w.OpenRioRequested += OnOpenRioRequested;", sessionSource);
+        Assert.Contains("w.OpenGhosttyRequested += OnOpenGhosttyRequested;", sessionSource);
+        Assert.Contains("w.OpenGhosttyAdminRequested += OnOpenGhosttyAdminRequested;", sessionSource);
+        Assert.Contains("w.OpenWindowsTerminalRequested += OnOpenWindowsTerminalRequested;", sessionSource);
+        Assert.Contains("w.OpenWindowsTerminalAdminRequested += OnOpenWindowsTerminalAdminRequested;", sessionSource);
         Assert.Contains("w.OpenRioAdminRequested += OnOpenRioAdminRequested;", sessionSource);
         Assert.Contains("w.OpenHelixRequested += OnOpenHelixRequested;", sessionSource);
         Assert.Contains("w.OpenZedRequested += OnOpenZedRequested;", sessionSource);
@@ -98,6 +140,10 @@ public sealed class TerminalBatchActionStructureTests
         Assert.Contains("w.OpenAgyAdminRequested += OnOpenAgyAdminRequested;", sessionSource);
         Assert.Contains("ExternalEditorLauncher.OpenWithRio(paths, elevated: false)", sessionSource);
         Assert.Contains("ExternalEditorLauncher.OpenWithRio(paths, elevated: true)", sessionSource);
+        Assert.Contains("ExternalEditorLauncher.OpenWithGhostty(paths, elevated: false)", sessionSource);
+        Assert.Contains("ExternalEditorLauncher.OpenWithGhostty(paths, elevated: true)", sessionSource);
+        Assert.Contains("ExternalEditorLauncher.OpenWithWindowsTerminal(paths, elevated: false)", sessionSource);
+        Assert.Contains("ExternalEditorLauncher.OpenWithWindowsTerminal(paths, elevated: true)", sessionSource);
         Assert.Contains("ExternalEditorLauncher.OpenWithHelix(paths)", sessionSource);
         Assert.Contains("ExternalEditorLauncher.OpenWithZed(paths)", sessionSource);
         Assert.Contains("ExternalEditorLauncher.OpenWithCodexResume(paths, elevated: false)", sessionSource);
@@ -122,6 +168,23 @@ public sealed class TerminalBatchActionStructureTests
         Assert.Contains("UiLanguage.FormatBatch(pathItemPresentation.OpenWithZed,", source);
         Assert.Contains("\"open_rio\"", source);
         Assert.Contains("\"open_rio_admin\"", source);
+        Assert.Contains("\"open_terminal_group\"", source);
+        Assert.Contains("\"open_ghostty\"", source);
+        Assert.Contains("\"open_ghostty_admin\"", source);
+        Assert.Contains("\"open_windows_terminal\"", source);
+        Assert.Contains("\"open_windows_terminal_admin\"", source);
+        var fileJumpGhostty = source.IndexOf("\"open_ghostty\"", StringComparison.Ordinal);
+        var fileJumpGhosttyAdmin = source.IndexOf("\"open_ghostty_admin\"", StringComparison.Ordinal);
+        var fileJumpWindowsTerminal = source.IndexOf("\"open_windows_terminal\"", StringComparison.Ordinal);
+        var fileJumpWindowsTerminalAdmin = source.IndexOf("\"open_windows_terminal_admin\"", StringComparison.Ordinal);
+        var fileJumpRio = source.IndexOf("\"open_rio\"", StringComparison.Ordinal);
+        Assert.True(
+            fileJumpGhostty >= 0
+            && fileJumpGhostty < fileJumpGhosttyAdmin
+            && fileJumpGhosttyAdmin < fileJumpWindowsTerminal
+            && fileJumpWindowsTerminal < fileJumpWindowsTerminalAdmin
+            && fileJumpWindowsTerminalAdmin < fileJumpRio);
+        Assert.Contains("new(\"open_terminal_group\", ghosttyLabel", source);
         Assert.Contains("\"codex_resume\"", source);
         Assert.Contains("\"codex_resume_admin\"", source);
         Assert.Contains("\"agy_skip_permissions\"", source);
@@ -132,11 +195,12 @@ public sealed class TerminalBatchActionStructureTests
         Assert.Contains("\"Alt+Shift+C\"", source);
         Assert.Contains("\"Alt+A\"", source);
         Assert.Contains("\"Alt+Shift+A\"", source);
-        Assert.Contains("ExternalEditorLauncher.OpenTerminalBatch(validPaths, command, elevated)", source);
+        Assert.Contains("ExternalEditorLauncher.OpenTerminalBatch(validPaths, command, elevated, terminalKind)", source);
         Assert.Contains("ExternalEditorLauncher.OpenWithHelix(validPaths)", source);
         Assert.Contains("ExternalEditorLauncher.OpenWithZed(validPaths)", source);
-        Assert.Contains("OpenFoldersInTerminal(paths, null, elevated: false);", source);
-        Assert.Contains("OpenFoldersInTerminal(paths, null, elevated: true);", source);
+        Assert.Contains("ExternalEditorLauncher.TerminalKind.Ghostty", source);
+        Assert.Contains("ExternalEditorLauncher.TerminalKind.WindowsTerminal", source);
+        Assert.Contains("ExternalEditorLauncher.TerminalKind.Rio", source);
         Assert.Contains("OpenFoldersInTerminal(paths, \"codext resume\", elevated: false);", source);
         Assert.Contains("OpenFoldersInTerminal(paths, \"codext resume\", elevated: true);", source);
         Assert.Contains("RecordPickerFolderUse(normalizedPath);", source);

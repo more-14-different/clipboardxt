@@ -72,6 +72,10 @@ public partial class FileDialogJumpPickerWindow
         var adminOpenFolderLabel = UiLanguage.FormatBatch(pathItemPresentation.OpenAsAdministrator, folderCount);
         var helixLabel = UiLanguage.FormatBatch(pathItemPresentation.OpenWithHelix, folderCount);
         var zedLabel = UiLanguage.FormatBatch(pathItemPresentation.OpenWithZed, folderCount);
+        var ghosttyLabel = UiLanguage.FormatBatch("Ghostty 终端", folderCount);
+        var ghosttyAdminLabel = UiLanguage.FormatBatch("Ghostty 终端 (管理员)", folderCount);
+        var windowsTerminalLabel = UiLanguage.FormatBatch("Windows Terminal", folderCount);
+        var windowsTerminalAdminLabel = UiLanguage.FormatBatch("Windows Terminal (管理员)", folderCount);
         var rioLabel = UiLanguage.FormatBatch("Rio 终端", folderCount);
         var rioAdminLabel = UiLanguage.FormatBatch("Rio 终端 (管理员)", folderCount);
         var codexLabel = UiLanguage.FormatBatch("codext resume", folderCount);
@@ -164,12 +168,32 @@ public partial class FileDialogJumpPickerWindow
                         isEnabled: hasFolderSelection,
                         isBatch: isBatchFolder)
                 ]),
-            new("open_rio_group", rioLabel, null, CommandIconKind.Terminal, group: 0,
+            new("open_terminal_group", ghosttyLabel, null, CommandIconKind.Terminal, group: 0,
                 isVisible: !IsTargetFolderMode && hasFolderSelection,
                 isEnabled: hasFolderSelection,
                 isBatch: isBatchFolder,
                 subItems:
                 [
+                    new("open_ghostty", ghosttyLabel, null, CommandIconKind.Terminal, group: 0,
+                        ExecuteOpenGhostty,
+                        isVisible: !IsTargetFolderMode && hasFolderSelection,
+                        isEnabled: hasFolderSelection,
+                        isBatch: isBatchFolder),
+                    new("open_ghostty_admin", ghosttyAdminLabel, null, CommandIconKind.Terminal, group: 0,
+                        ExecuteOpenGhosttyAdmin,
+                        isVisible: !IsTargetFolderMode && hasFolderSelection,
+                        isEnabled: hasFolderSelection,
+                        isBatch: isBatchFolder),
+                    new("open_windows_terminal", windowsTerminalLabel, null, CommandIconKind.Terminal, group: 0,
+                        ExecuteOpenWindowsTerminal,
+                        isVisible: !IsTargetFolderMode && hasFolderSelection,
+                        isEnabled: hasFolderSelection,
+                        isBatch: isBatchFolder),
+                    new("open_windows_terminal_admin", windowsTerminalAdminLabel, null, CommandIconKind.Terminal, group: 0,
+                        ExecuteOpenWindowsTerminalAdmin,
+                        isVisible: !IsTargetFolderMode && hasFolderSelection,
+                        isEnabled: hasFolderSelection,
+                        isBatch: isBatchFolder),
                     new("open_rio", rioLabel, "Alt+R", CommandIconKind.Terminal, group: 0,
                         ExecuteOpenRio,
                         isVisible: !IsTargetFolderMode && hasFolderSelection,
@@ -470,7 +494,63 @@ public partial class FileDialogJumpPickerWindow
         FlushPendingSearchRefresh();
         var paths = GetSelectedFolderPaths();
         if (paths.Count == 0) return;
-        OpenFoldersInTerminal(paths, null, elevated: false);
+        OpenFoldersInTerminal(
+            paths,
+            null,
+            elevated: false,
+            terminalKind: ExternalEditorLauncher.TerminalKind.Rio);
+    }
+
+    private void ExecuteOpenGhostty()
+    {
+        if (IsTargetFolderMode) return;
+        FlushPendingSearchRefresh();
+        var paths = GetSelectedFolderPaths();
+        if (paths.Count == 0) return;
+        OpenFoldersInTerminal(
+            paths,
+            null,
+            elevated: false,
+            terminalKind: ExternalEditorLauncher.TerminalKind.Ghostty);
+    }
+
+    private void ExecuteOpenGhosttyAdmin()
+    {
+        if (IsTargetFolderMode) return;
+        FlushPendingSearchRefresh();
+        var paths = GetSelectedFolderPaths();
+        if (paths.Count == 0) return;
+        OpenFoldersInTerminal(
+            paths,
+            null,
+            elevated: true,
+            terminalKind: ExternalEditorLauncher.TerminalKind.Ghostty);
+    }
+
+    private void ExecuteOpenWindowsTerminal()
+    {
+        if (IsTargetFolderMode) return;
+        FlushPendingSearchRefresh();
+        var paths = GetSelectedFolderPaths();
+        if (paths.Count == 0) return;
+        OpenFoldersInTerminal(
+            paths,
+            null,
+            elevated: false,
+            terminalKind: ExternalEditorLauncher.TerminalKind.WindowsTerminal);
+    }
+
+    private void ExecuteOpenWindowsTerminalAdmin()
+    {
+        if (IsTargetFolderMode) return;
+        FlushPendingSearchRefresh();
+        var paths = GetSelectedFolderPaths();
+        if (paths.Count == 0) return;
+        OpenFoldersInTerminal(
+            paths,
+            null,
+            elevated: true,
+            terminalKind: ExternalEditorLauncher.TerminalKind.WindowsTerminal);
     }
 
     private void ExecuteOpenRioAdmin()
@@ -479,7 +559,11 @@ public partial class FileDialogJumpPickerWindow
         FlushPendingSearchRefresh();
         var paths = GetSelectedFolderPaths();
         if (paths.Count == 0) return;
-        OpenFoldersInTerminal(paths, null, elevated: true);
+        OpenFoldersInTerminal(
+            paths,
+            null,
+            elevated: true,
+            terminalKind: ExternalEditorLauncher.TerminalKind.Rio);
     }
 
     private void ExecuteOpenCodexResume()
@@ -527,7 +611,8 @@ public partial class FileDialogJumpPickerWindow
     private void OpenFoldersInTerminal(
         IReadOnlyList<string> paths,
         string? command,
-        bool elevated)
+        bool elevated,
+        ExternalEditorLauncher.TerminalKind terminalKind = ExternalEditorLauncher.TerminalKind.Default)
     {
         var validPaths = new List<string>();
         foreach (var path in paths)
@@ -550,7 +635,7 @@ public partial class FileDialogJumpPickerWindow
         _suppressJumpHook = true;
         Close();
 
-        _ = Task.Run(() => ExternalEditorLauncher.OpenTerminalBatch(validPaths, command, elevated));
+        _ = Task.Run(() => ExternalEditorLauncher.OpenTerminalBatch(validPaths, command, elevated, terminalKind));
     }
 
     private void CtxCopyTo_Click(object sender, RoutedEventArgs e) =>

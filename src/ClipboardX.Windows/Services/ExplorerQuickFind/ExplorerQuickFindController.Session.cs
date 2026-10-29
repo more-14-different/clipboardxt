@@ -453,6 +453,10 @@ public sealed partial class ExplorerQuickFindController : IDisposable
         _window.ItemDefaultOpenRequested += OnItemDefaultOpenRequested;
         _window.ItemAdministratorOpenRequested += OnItemAdministratorOpenRequested;
         _window.ItemRevealRequested += OnItemRevealRequested;
+        _window.OpenGhosttyRequested += OnOpenGhosttyRequested;
+        _window.OpenGhosttyAdminRequested += OnOpenGhosttyAdminRequested;
+        _window.OpenWindowsTerminalRequested += OnOpenWindowsTerminalRequested;
+        _window.OpenWindowsTerminalAdminRequested += OnOpenWindowsTerminalAdminRequested;
         _window.OpenRioRequested += OnOpenRioRequested;
         _window.OpenRioAdminRequested += OnOpenRioAdminRequested;
         _window.OpenHelixRequested += OnOpenHelixRequested;
@@ -524,6 +528,10 @@ public sealed partial class ExplorerQuickFindController : IDisposable
             w.ItemDefaultOpenRequested -= OnItemDefaultOpenRequested;
             w.ItemAdministratorOpenRequested -= OnItemAdministratorOpenRequested;
             w.ItemRevealRequested -= OnItemRevealRequested;
+            w.OpenGhosttyRequested -= OnOpenGhosttyRequested;
+            w.OpenGhosttyAdminRequested -= OnOpenGhosttyAdminRequested;
+            w.OpenWindowsTerminalRequested -= OnOpenWindowsTerminalRequested;
+            w.OpenWindowsTerminalAdminRequested -= OnOpenWindowsTerminalAdminRequested;
             w.OpenRioRequested -= OnOpenRioRequested;
             w.OpenRioAdminRequested -= OnOpenRioAdminRequested;
             w.OpenHelixRequested -= OnOpenHelixRequested;
@@ -699,6 +707,42 @@ public sealed partial class ExplorerQuickFindController : IDisposable
             RecordPanelItemUse(p);
         EndSession(rememberQuery: false);
         _ = Task.Run(() => ExternalEditorLauncher.OpenWithRio(paths, elevated: false));
+    }
+
+    private void OnOpenGhosttyRequested(IReadOnlyList<string> paths)
+    {
+        if (paths == null || paths.Count == 0) return;
+        foreach (var p in paths)
+            RecordPanelItemUse(p);
+        EndSession(rememberQuery: false);
+        _ = Task.Run(() => ExternalEditorLauncher.OpenWithGhostty(paths, elevated: false));
+    }
+
+    private void OnOpenGhosttyAdminRequested(IReadOnlyList<string> paths)
+    {
+        if (paths == null || paths.Count == 0) return;
+        foreach (var p in paths)
+            RecordPanelItemUse(p);
+        EndSession(rememberQuery: false);
+        _ = Task.Run(() => ExternalEditorLauncher.OpenWithGhostty(paths, elevated: true));
+    }
+
+    private void OnOpenWindowsTerminalRequested(IReadOnlyList<string> paths)
+    {
+        if (paths == null || paths.Count == 0) return;
+        foreach (var p in paths)
+            RecordPanelItemUse(p);
+        EndSession(rememberQuery: false);
+        _ = Task.Run(() => ExternalEditorLauncher.OpenWithWindowsTerminal(paths, elevated: false));
+    }
+
+    private void OnOpenWindowsTerminalAdminRequested(IReadOnlyList<string> paths)
+    {
+        if (paths == null || paths.Count == 0) return;
+        foreach (var p in paths)
+            RecordPanelItemUse(p);
+        EndSession(rememberQuery: false);
+        _ = Task.Run(() => ExternalEditorLauncher.OpenWithWindowsTerminal(paths, elevated: true));
     }
 
     private void OnOpenRioAdminRequested(IReadOnlyList<string> paths)

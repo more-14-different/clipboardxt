@@ -386,6 +386,10 @@ public sealed partial class ExplorerQuickFindController : IDisposable
                 w.FileTagsChangedRequested -= OnFileTagsChangedRequested;
                 w.FileTransferRequested -= OnFileTransferRequested;
                 w.ItemActionRequested -= OnItemActionRequested;
+                w.OpenGhosttyRequested -= OnOpenGhosttyRequested;
+                w.OpenGhosttyAdminRequested -= OnOpenGhosttyAdminRequested;
+                w.OpenWindowsTerminalRequested -= OnOpenWindowsTerminalRequested;
+                w.OpenWindowsTerminalAdminRequested -= OnOpenWindowsTerminalAdminRequested;
                 w.OpenRioRequested -= OnOpenRioRequested;
                 w.OpenRioAdminRequested -= OnOpenRioAdminRequested;
                 w.OpenHelixRequested -= OnOpenHelixRequested;

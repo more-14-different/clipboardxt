@@ -269,6 +269,10 @@ public partial class ExplorerQuickFindWindow
         var hasFolderSelection = folderCount > 0;
         var isBatchFolder = folderCount > 1;
 
+        var ghosttyLabel = UiLanguage.FormatBatch("Ghostty 终端", folderCount);
+        var ghosttyAdminLabel = UiLanguage.FormatBatch("Ghostty 终端 (管理员)", folderCount);
+        var windowsTerminalLabel = UiLanguage.FormatBatch("Windows Terminal", folderCount);
+        var windowsTerminalAdminLabel = UiLanguage.FormatBatch("Windows Terminal (管理员)", folderCount);
         var rioLabel = UiLanguage.FormatBatch("Rio 终端", folderCount);
         var rioAdminLabel = UiLanguage.FormatBatch("Rio 终端 (管理员)", folderCount);
         var codexLabel = UiLanguage.FormatBatch("codext resume", folderCount);
@@ -388,8 +392,8 @@ public partial class ExplorerQuickFindWindow
                         action: ExecuteOpenHelix)
                 ]),
             new(
-                id: "open_rio_group",
-                text: rioLabel,
+                id: "open_terminal_group",
+                text: ghosttyLabel,
                 group: 0,
                 iconKind: CommandIconKind.Terminal,
                 isVisible: hasFolderSelection,
@@ -397,6 +401,38 @@ public partial class ExplorerQuickFindWindow
                 isBatch: isBatchFolder,
                 subItems:
                 [
+                    new(
+                        id: "open_ghostty",
+                        text: ghosttyLabel,
+                        iconKind: CommandIconKind.Terminal,
+                        isVisible: hasFolderSelection,
+                        isEnabled: hasFolderSelection,
+                        isBatch: isBatchFolder,
+                        action: ExecuteOpenGhostty),
+                    new(
+                        id: "open_ghostty_admin",
+                        text: ghosttyAdminLabel,
+                        iconKind: CommandIconKind.Terminal,
+                        isVisible: hasFolderSelection,
+                        isEnabled: hasFolderSelection,
+                        isBatch: isBatchFolder,
+                        action: ExecuteOpenGhosttyAdmin),
+                    new(
+                        id: "open_windows_terminal",
+                        text: windowsTerminalLabel,
+                        iconKind: CommandIconKind.Terminal,
+                        isVisible: hasFolderSelection,
+                        isEnabled: hasFolderSelection,
+                        isBatch: isBatchFolder,
+                        action: ExecuteOpenWindowsTerminal),
+                    new(
+                        id: "open_windows_terminal_admin",
+                        text: windowsTerminalAdminLabel,
+                        iconKind: CommandIconKind.Terminal,
+                        isVisible: hasFolderSelection,
+                        isEnabled: hasFolderSelection,
+                        isBatch: isBatchFolder,
+                        action: ExecuteOpenWindowsTerminalAdmin),
                     new(
                         id: "open_rio",
                         text: rioLabel,
@@ -653,6 +689,34 @@ public partial class ExplorerQuickFindWindow
         var paths = GetSelectedFolderPaths();
         if (paths.Count > 0)
             OpenRioRequested?.Invoke(paths);
+    }
+
+    private void ExecuteOpenGhostty()
+    {
+        var paths = GetSelectedFolderPaths();
+        if (paths.Count > 0)
+            OpenGhosttyRequested?.Invoke(paths);
+    }
+
+    private void ExecuteOpenGhosttyAdmin()
+    {
+        var paths = GetSelectedFolderPaths();
+        if (paths.Count > 0)
+            OpenGhosttyAdminRequested?.Invoke(paths);
+    }
+
+    private void ExecuteOpenWindowsTerminal()
+    {
+        var paths = GetSelectedFolderPaths();
+        if (paths.Count > 0)
+            OpenWindowsTerminalRequested?.Invoke(paths);
+    }
+
+    private void ExecuteOpenWindowsTerminalAdmin()
+    {
+        var paths = GetSelectedFolderPaths();
+        if (paths.Count > 0)
+            OpenWindowsTerminalAdminRequested?.Invoke(paths);
     }
 
     private void ExecuteOpenRioAdmin()

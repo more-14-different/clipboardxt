@@ -62,6 +62,27 @@ internal static class ExternalEditorLauncher
         return ProbePath("rio.exe");
     }
 
+    internal static string? ResolveGhosttyPath()
+    {
+        var knownPaths = new[]
+        {
+            @"E:\Scoop\shims\ghostty.exe",
+            Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Programs", "Ghostty", "ghostty.exe"),
+            Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Programs", "Ghostty", "bin", "ghostty.exe"),
+        };
+
+        foreach (var p in knownPaths)
+        {
+            if (File.Exists(p))
+                return p;
+        }
+
+        return ProbePath("ghostty.exe");
+    }
+
+    internal static string? ResolveWindowsTerminalPath() =>
+        ProbePath("wt.exe");
+
     internal static string ResolveHelixPath()
     {
         var knownPaths = new[]
@@ -142,7 +163,8 @@ internal static class ExternalEditorLauncher
             }
 
             // Case 3: Multiple directories OR mixed directories and files:
-            // Assemble tab specifications so everything opens in the SAME Rio terminal instance across tabs!
+            // Assemble terminal specifications so each selected location is opened by the
+            // configured default terminal strategy.
             var tabs = new List<TerminalTabSpec>();
             foreach (var dir in dirs)
             {
@@ -168,41 +190,7 @@ internal static class ExternalEditorLauncher
     private static bool OpenHelixSingleOrFiles(IReadOnlyList<string> paths, string workDir)
     {
         var targetArgs = string.Join(" ", paths.Select(p => $"\"{p}\""));
-        var rio = ResolveRioPath();
-        if (!string.IsNullOrEmpty(rio))
-        {
-            var psi = new ProcessStartInfo
-            {
-                FileName = rio,
-                Arguments = $"-e hx {targetArgs}",
-                WorkingDirectory = workDir,
-                UseShellExecute = false,
-            };
-            return StartNormally(psi);
-        }
-
-        var wt = ProbePath("wt.exe");
-        if (!string.IsNullOrEmpty(wt))
-        {
-            var psi = new ProcessStartInfo
-            {
-                FileName = wt,
-                Arguments = $"hx {targetArgs}",
-                WorkingDirectory = workDir,
-                UseShellExecute = true,
-            };
-            return StartNormally(psi);
-        }
-
-        var hx = ResolveHelixPath();
-        var fallbackPsi = new ProcessStartInfo
-        {
-            FileName = hx,
-            Arguments = targetArgs,
-            WorkingDirectory = workDir,
-            UseShellExecute = true,
-        };
-        return StartNormally(fallbackPsi);
+        return OpenTerminalTabsBatch([new TerminalTabSpec(workDir, $"hx {targetArgs}")]);
     }
 
     internal static bool OpenWithZed(string targetFullPath) =>
@@ -246,8 +234,22 @@ internal static class ExternalEditorLauncher
         }
     }
 
+    internal enum TerminalKind
+    {
+        Default,
+        Ghostty,
+        WindowsTerminal,
+        Rio,
+    }
+
+    internal static bool OpenWithGhostty(IReadOnlyList<string> folderPaths, bool elevated = false) =>
+        OpenTerminalBatch(folderPaths, null, elevated, TerminalKind.Ghostty);
+
+    internal static bool OpenWithWindowsTerminal(IReadOnlyList<string> folderPaths, bool elevated = false) =>
+        OpenTerminalBatch(folderPaths, null, elevated, TerminalKind.WindowsTerminal);
+
     internal static bool OpenWithRio(IReadOnlyList<string> folderPaths, bool elevated = false) =>
-        OpenTerminalBatch(folderPaths, null, elevated);
+        OpenTerminalBatch(folderPaths, null, elevated, TerminalKind.Rio);
 
     internal static bool OpenWithCodexResume(IReadOnlyList<string> folderPaths, bool elevated = false) =>
         OpenTerminalBatch(folderPaths, "codext resume", elevated);
@@ -257,7 +259,11 @@ internal static class ExternalEditorLauncher
 
     internal sealed record TerminalTabSpec(string WorkingDirectory, string? Command);
 
-    internal static bool OpenTerminalBatch(IReadOnlyList<string> folderPaths, string? command = null, bool elevated = false)
+    internal static bool OpenTerminalBatch(
+        IReadOnlyList<string> folderPaths,
+        string? command = null,
+        bool elevated = false,
+        TerminalKind terminalKind = TerminalKind.Default)
     {
         if (folderPaths == null || folderPaths.Count == 0)
             return false;
@@ -275,27 +281,48 @@ internal static class ExternalEditorLauncher
             return false;
 
         var tabs = validDirs.Select(d => new TerminalTabSpec(d, command)).ToList();
-        return OpenTerminalTabsBatch(tabs, elevated);
+        return OpenTerminalTabsBatch(tabs, elevated, terminalKind);
     }
 
-    internal static bool OpenTerminalTabsBatch(IReadOnlyList<TerminalTabSpec> tabs, bool elevated = false)
+    internal static bool OpenTerminalTabsBatch(
+        IReadOnlyList<TerminalTabSpec> tabs,
+        bool elevated = false,
+        TerminalKind terminalKind = TerminalKind.Default)
     {
         if (tabs == null || tabs.Count == 0)
             return false;
 
         try
         {
-            var rio = ResolveRioPath();
-            if (!string.IsNullOrEmpty(rio))
+            if (terminalKind is TerminalKind.Default or TerminalKind.Ghostty)
             {
-                return OpenWithRio(rio, tabs, elevated);
+                var ghostty = ResolveGhosttyPath();
+                if (!string.IsNullOrEmpty(ghostty))
+                    return OpenWithGhostty(ghostty, tabs, elevated);
+                if (terminalKind == TerminalKind.Ghostty)
+                    return false;
             }
 
-            var wt = ProbePath("wt.exe");
-            if (!string.IsNullOrEmpty(wt))
+            if (terminalKind is TerminalKind.Default or TerminalKind.WindowsTerminal)
             {
-                return OpenWithWindowsTerminal(wt, tabs, elevated);
+                var wt = ResolveWindowsTerminalPath();
+                if (!string.IsNullOrEmpty(wt))
+                    return OpenWithWindowsTerminal(wt, tabs, elevated);
+                if (terminalKind == TerminalKind.WindowsTerminal)
+                    return false;
             }
+
+            if (terminalKind is TerminalKind.Default or TerminalKind.Rio)
+            {
+                var rio = ResolveRioPath();
+                if (!string.IsNullOrEmpty(rio))
+                    return OpenWithRio(rio, tabs, elevated);
+                if (terminalKind == TerminalKind.Rio)
+                    return false;
+            }
+
+            if (terminalKind != TerminalKind.Default)
+                return false;
 
             return OpenWithPowerShellFallback(tabs, elevated);
         }
@@ -304,6 +331,71 @@ internal static class ExternalEditorLauncher
             ClipboardDiagnosticsLog.Write($"OpenTerminalTabsBatch failed: {ex.Message}");
             return false;
         }
+    }
+
+    private static bool OpenWithGhostty(
+        string ghosttyPath,
+        IReadOnlyList<TerminalTabSpec> tabs,
+        bool elevated)
+    {
+        foreach (var tab in tabs)
+        {
+            var escapedDirectory = tab.WorkingDirectory.Replace("\"", "\\\"");
+            var arguments = $"--working-directory=\"{escapedDirectory}\"";
+            if (!string.IsNullOrWhiteSpace(tab.Command))
+            {
+                var escapedCommand = tab.Command.Replace("\"", "\\\"");
+                arguments += $" -e pwsh -NoLogo -NoExit -Command \"{escapedCommand}\"";
+            }
+
+            if (elevated)
+            {
+                var elevatedStartInfo = new ProcessStartInfo
+                {
+                    FileName = ghosttyPath,
+                    Arguments = arguments,
+                    WorkingDirectory = tab.WorkingDirectory,
+                    UseShellExecute = true,
+                    Verb = "runas",
+                };
+                try
+                {
+                    Process.Start(elevatedStartInfo);
+                }
+                catch (Exception ex)
+                {
+                    ClipboardDiagnosticsLog.Write($"Ghostty elevated launch cancelled or failed: {ex.Message}");
+                    return false;
+                }
+                continue;
+            }
+
+            if (ProcessElevation.IsCurrentProcessElevated())
+            {
+                if (Services.ExplorerShellLauncher.TryExecute(
+                        ghosttyPath,
+                        arguments,
+                        tab.WorkingDirectory,
+                        hidden: false))
+                {
+                    continue;
+                }
+
+                ClipboardDiagnosticsLog.Write("Explorer shell launch for ordinary Ghostty failed; elevated fallback suppressed");
+                return false;
+            }
+
+            var startInfo = new ProcessStartInfo
+            {
+                FileName = ghosttyPath,
+                Arguments = arguments,
+                WorkingDirectory = tab.WorkingDirectory,
+                UseShellExecute = false,
+            };
+            Process.Start(startInfo);
+        }
+
+        return true;
     }
 
     private static bool OpenWithRio(string rioPath, IReadOnlyList<TerminalTabSpec> tabs, bool elevated)

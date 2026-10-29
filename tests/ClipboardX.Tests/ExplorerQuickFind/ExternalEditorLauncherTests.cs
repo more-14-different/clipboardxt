@@ -28,6 +28,27 @@ public sealed class ExternalEditorLauncherTests
     }
 
     [Fact]
+    public void ResolveGhosttyPath_IfGhosttyIsOnPath_ReturnsIt()
+    {
+        var expected = ExternalEditorLauncher.ProbePath("ghostty.exe");
+        if (!string.IsNullOrEmpty(expected))
+        {
+            var ghostty = ExternalEditorLauncher.ResolveGhosttyPath();
+            Assert.False(string.IsNullOrEmpty(ghostty));
+            Assert.True(File.Exists(ghostty));
+        }
+    }
+
+    [Fact]
+    public void ResolveWindowsTerminalPath_MatchesPathProbe()
+    {
+        Assert.Equal(
+            ExternalEditorLauncher.ProbePath("wt.exe"),
+            ExternalEditorLauncher.ResolveWindowsTerminalPath(),
+            ignoreCase: true);
+    }
+
+    [Fact]
     public void ResolveHelixPath_ReturnsNonEmpty()
     {
         var hx = ExternalEditorLauncher.ResolveHelixPath();
@@ -53,6 +74,19 @@ public sealed class ExternalEditorLauncherTests
         var nonExistent = Path.Combine(Path.GetTempPath(), Guid.NewGuid().ToString("N"));
         Assert.False(ExternalEditorLauncher.OpenWithRio([nonExistent], elevated: false));
         Assert.False(ExternalEditorLauncher.OpenWithRio([nonExistent], elevated: true));
+    }
+
+    [Fact]
+    public void ExplicitTerminalLaunchers_WithNullOrEmptyOrNonExistent_ReturnFalse()
+    {
+        Assert.False(ExternalEditorLauncher.OpenWithGhostty(null!, elevated: false));
+        Assert.False(ExternalEditorLauncher.OpenWithGhostty([], elevated: true));
+        Assert.False(ExternalEditorLauncher.OpenWithWindowsTerminal(null!, elevated: false));
+        Assert.False(ExternalEditorLauncher.OpenWithWindowsTerminal([], elevated: true));
+
+        var nonExistent = Path.Combine(Path.GetTempPath(), Guid.NewGuid().ToString("N"));
+        Assert.False(ExternalEditorLauncher.OpenWithGhostty([nonExistent], elevated: false));
+        Assert.False(ExternalEditorLauncher.OpenWithWindowsTerminal([nonExistent], elevated: true));
     }
 
     [Fact]
