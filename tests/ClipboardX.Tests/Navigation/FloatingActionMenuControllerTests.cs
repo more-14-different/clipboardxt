@@ -291,6 +291,106 @@ public sealed class FloatingActionMenuControllerTests
     }
 
     [Fact]
+    public void Rebuild_AlreadyHoveredCachedRow_RestoresPassivePreviewAndSubMenu()
+    {
+        RunInSta(() =>
+        {
+            var popup = new WpfPopup { IsOpen = true };
+            var childPopup = new WpfPopup();
+            var controller = new FloatingActionMenuController(popup);
+            var child = new FloatingActionMenuController(childPopup);
+            Border? shownForRow = null;
+            controller.ConnectChildController(
+                child,
+                (row, _) => shownForRow = row,
+                () => shownForRow = null);
+
+            var firstRow = new Border();
+            var hoveredRow = new Border();
+            controller.Rebuild([
+                new FloatingActionMenuController.ActionRowItem(firstRow, () => { }),
+                new FloatingActionMenuController.ActionRowItem(
+                    hoveredRow,
+                    () => { },
+                    [new FloatingActionItem("child", "Child")])
+            ], row => ReferenceEquals(row, hoveredRow));
+
+            Assert.False(controller.IsNavigationActive);
+            Assert.Equal(1, controller.SelectedIndex);
+            Assert.True(FloatingActionMenuView.GetIsSelectionPreview(hoveredRow));
+            Assert.Same(hoveredRow, shownForRow);
+        });
+    }
+
+    [Fact]
+    public void Rebuild_AlreadyHoveredCachedRow_MovesExplicitKeyboardSelection()
+    {
+        RunInSta(() =>
+        {
+            var popup = new WpfPopup { IsOpen = true };
+            var controller = new FloatingActionMenuController(popup);
+            var firstRow = new Border();
+            var hoveredRow = new Border();
+            var items = new[]
+            {
+                new FloatingActionMenuController.ActionRowItem(firstRow, () => { }),
+                new FloatingActionMenuController.ActionRowItem(hoveredRow, () => { })
+            };
+
+            controller.Rebuild(items);
+            controller.ActivateNavigation(0);
+            controller.Rebuild(items, row => ReferenceEquals(row, hoveredRow));
+
+            Assert.True(controller.IsNavigationActive);
+            Assert.Equal(1, controller.SelectedIndex);
+            Assert.False(FloatingActionMenuView.GetIsActiveSelection(firstRow));
+            Assert.True(FloatingActionMenuView.GetIsActiveSelection(hoveredRow));
+        });
+    }
+
+    [Fact]
+    public void Rebuild_MultipleHoveredRows_UsesFirstEnabledNavigationRow()
+    {
+        RunInSta(() =>
+        {
+            var popup = new WpfPopup { IsOpen = true };
+            var controller = new FloatingActionMenuController(popup);
+            var firstHoveredRow = new Border();
+            var secondHoveredRow = new Border();
+            controller.Rebuild([
+                new FloatingActionMenuController.ActionRowItem(firstHoveredRow, () => { }),
+                new FloatingActionMenuController.ActionRowItem(secondHoveredRow, () => { })
+            ], row => ReferenceEquals(row, firstHoveredRow)
+                      || ReferenceEquals(row, secondHoveredRow));
+
+            Assert.Equal(0, controller.SelectedIndex);
+            Assert.True(FloatingActionMenuView.GetIsSelectionPreview(firstHoveredRow));
+            Assert.False(FloatingActionMenuView.GetIsSelectionPreview(secondHoveredRow));
+        });
+    }
+
+    [Fact]
+    public void Rebuild_DisabledHoveredRow_IsIgnoredForEnabledHoveredRow()
+    {
+        RunInSta(() =>
+        {
+            var popup = new WpfPopup { IsOpen = true };
+            var controller = new FloatingActionMenuController(popup);
+            var disabledHoveredRow = new Border { IsEnabled = false };
+            var enabledHoveredRow = new Border();
+            controller.Rebuild([
+                new FloatingActionMenuController.ActionRowItem(disabledHoveredRow, () => { }),
+                new FloatingActionMenuController.ActionRowItem(enabledHoveredRow, () => { })
+            ], row => ReferenceEquals(row, disabledHoveredRow)
+                      || ReferenceEquals(row, enabledHoveredRow));
+
+            Assert.Equal(0, controller.SelectedIndex);
+            Assert.False(FloatingActionMenuView.GetIsSelectionPreview(disabledHoveredRow));
+            Assert.True(FloatingActionMenuView.GetIsSelectionPreview(enabledHoveredRow));
+        });
+    }
+
+    [Fact]
     public void CanActivateFromMainDirect_BypassesSearchEditorCaret()
     {
         RunInSta(() =>
@@ -372,4 +472,5 @@ public sealed class FloatingActionMenuControllerTests
         if (error != null)
             ExceptionDispatchInfo.Capture(error).Throw();
     }
+
 }

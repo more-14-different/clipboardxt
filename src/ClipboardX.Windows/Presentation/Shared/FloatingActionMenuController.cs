@@ -98,7 +98,11 @@ internal sealed class FloatingActionMenuController
         _childController?.UpdateSide(side);
     }
 
-    public void Rebuild(IEnumerable<ActionRowItem> items)
+    public void Rebuild(IEnumerable<ActionRowItem> items) => Rebuild(items, null);
+
+    internal void Rebuild(
+        IEnumerable<ActionRowItem> items,
+        Func<Border, bool>? isMouseOverOverride)
     {
         var itemList = items as IList<ActionRowItem> ?? items.ToList();
         _itemCount = itemList.Count(i => i.Row.Visibility == Visibility.Visible && i.Row.IsEnabled);
@@ -106,18 +110,28 @@ internal sealed class FloatingActionMenuController
         RunOnDispatcher(() =>
         {
             _navigator.Clear();
+            int hoveredIndex = -1;
             foreach (var item in itemList)
             {
                 if (item.Row.Visibility == Visibility.Visible && item.Row.IsEnabled)
                 {
                     _navigator.Add(item);
+                    if (hoveredIndex < 0
+                        && (isMouseOverOverride?.Invoke(item.Row) ?? item.Row.IsMouseOver))
+                    {
+                        hoveredIndex = _navigator.Count - 1;
+                    }
                     item.Row.MouseEnter -= OnRowMouseEnter;
                     item.Row.MouseEnter += OnRowMouseEnter;
                 }
             }
 
             _itemCount = _navigator.Count;
-            if (_isNavigationActive)
+            if (hoveredIndex >= 0)
+            {
+                HandleItemHover(hoveredIndex);
+            }
+            else if (_isNavigationActive)
             {
                 if (_navigator.Count > 0)
                     ApplyHighlight();
