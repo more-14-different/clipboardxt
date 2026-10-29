@@ -220,7 +220,10 @@ public partial class FileDialogJumpPickerWindow
                 }
             }
         }
-        SyncJumpPreviewWithSelection();
+        _deferInitialActionPanel = false;
+        if (_pendingSyncPreviewOp == null && !JumpActionPopup.IsOpen)
+            SyncJumpPreviewWithSelection();
+        ScheduleDeferredPresentationVisuals();
         if (!_autoForegroundStickyMode)
             InstallJumpPickerOutsideHooks();
         if (_dockBesideDialog)
@@ -247,15 +250,44 @@ public partial class FileDialogJumpPickerWindow
             $"purpose={_purpose} candidates={_collectorSnapshot.Count}");
     }
 
-    private void CompleteWarmedShellFirstPresentation()
+    private void CompleteFirstPresentationRendering()
     {
-        if (!_nativeShellWarmed || _snappedPhysicalOnce || !IsVisible)
+        var realizedRows = 0;
+        for (var index = 0; index < _displayRows.Count; index++)
+        {
+            if (ItemsList.ItemContainerGenerator.ContainerFromIndex(index) != null)
+                realizedRows++;
+        }
+        _presentationTrace?.Mark(
+            "list_first_frame",
+            $"realized={realizedRows} total={_displayRows.Count}");
+        _presentationTrace?.Mark("shadow_ready", "mode=layered_borders");
+
+        if (_nativeShellWarmed && !_snappedPhysicalOnce)
+        {
+            // ContentRendered belongs to the shell's transparent idle warm-up
+            // and is not raised again after Hide/Show. Let the lightweight
+            // frame leave the Rendering callback before refining placement and
+            // opening auxiliary panels.
+            _ = Dispatcher.BeginInvoke(
+                () => FileDialogJumpPickerWindow_ContentRendered(this, EventArgs.Empty),
+                DispatcherPriority.Background);
+        }
+    }
+
+    private void ScheduleDeferredPresentationVisuals() =>
+        _ = Dispatcher.BeginInvoke(
+            RestoreDeferredPresentationVisuals,
+            DispatcherPriority.Background);
+
+    private void RestoreDeferredPresentationVisuals()
+    {
+        if (_deferredPresentationVisualsRestored || !IsVisible)
             return;
 
-        // ContentRendered belongs to the shell's transparent idle warm-up and
-        // is not raised again after Hide/Show. Complete the bound session from
-        // its first real composition callback instead.
-        FileDialogJumpPickerWindow_ContentRendered(this, EventArgs.Empty);
+        _deferredPresentationVisualsRestored = true;
+        ItemsList.ItemTemplate = _fullRowTemplate;
+        _presentationTrace?.Mark("rich_rows_ready");
     }
 
     private void ScheduleInitialFocusSteal()

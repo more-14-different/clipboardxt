@@ -44,6 +44,9 @@ public partial class FileDialogJumpPickerWindow
 
     private void SyncJumpPreviewWithSelection()
     {
+        if (_deferInitialActionPanel)
+            return;
+
         _pendingSyncPreviewOp?.Abort();
         // The full action tree includes stable-width measurement for several
         // nested, batch-aware menus. Let the picker paint its first frame before

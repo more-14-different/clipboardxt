@@ -26,11 +26,15 @@
     </local:FloatingOverlayWindowBase.Resources>
 
     <Grid>
+        <!-- Layered borders keep the same soft depth cue without forcing WPF
+             to blur the entire transparent 500x760 window bitmap. -->
+        <Border x:Name="MainShadowOuter" Background="Black" Opacity="0.08"
+                CornerRadius="16" Margin="9,11,9,5" IsHitTestVisible="False"/>
+        <Border x:Name="MainShadowMiddle" Background="Black" Opacity="0.10"
+                CornerRadius="15" Margin="11,13,11,7" IsHitTestVisible="False"/>
+        <Border x:Name="MainShadowInner" Background="Black" Opacity="0.13"
+                CornerRadius="14" Margin="13,15,13,9" IsHitTestVisible="False"/>
         <Border x:Name="MainBorder" Background="{DynamicResource PopupBgBrush}" CornerRadius="12" Margin="16">
-            <Border.Effect>
-                <DropShadowEffect BlurRadius="20" ShadowDepth="4" Opacity="0.5" Color="Black"/>
-            </Border.Effect>
-
             <Grid>
                 <Grid.RowDefinitions>
                     <RowDefinition Height="Auto"/>
@@ -126,15 +130,20 @@
                          SelectionMode="Extended"
                          ItemContainerStyle="{StaticResource PanelListBoxItemStyle}"
                          Padding="4"
+                         VirtualizingPanel.IsVirtualizing="True"
+                         VirtualizingPanel.VirtualizationMode="Recycling"
+                         VirtualizingPanel.CacheLength="0"
+                         VirtualizingPanel.CacheLengthUnit="Page"
                          VirtualizingPanel.ScrollUnit="Pixel"
+                         ScrollViewer.CanContentScroll="True"
                          ScrollViewer.HorizontalScrollBarVisibility="Disabled"
                          ScrollViewer.ScrollChanged="ItemsList_ScrollChanged"
                          SelectionChanged="ItemsList_SelectionChanged"
                          PreviewMouseLeftButtonDown="ItemsList_OnPreviewMouseLeftButtonDown"
                          PreviewMouseLeftButtonUp="ItemsList_OnPreviewMouseLeftButtonUp"
                          PreviewMouseRightButtonUp="ItemsList_PreviewMouseRightButtonUp">
-                    <ListBox.ItemTemplate>
-                        <DataTemplate DataType="{x:Type local:FileJumpPickerRow}">
+                    <ListBox.Resources>
+                        <DataTemplate x:Key="FileJumpFullRowTemplate" DataType="{x:Type local:FileJumpPickerRow}">
                             <Grid>
                                 <Grid.ColumnDefinitions>
                                     <ColumnDefinition Width="22"/>
@@ -166,6 +175,38 @@
                                             <StaticResource ResourceKey="SearchMetadataChipTemplate"/>
                                         </ItemsControl.ItemTemplate>
                                     </ItemsControl>
+                                </StackPanel>
+                                <Image Grid.Column="3" Source="{local:SvgIcon Kind=Favorite}"
+                                       Width="16" Height="16" VerticalAlignment="Center" Margin="0,0,6,0"
+                                       Visibility="{Binding StarVisibility}"/>
+                            </Grid>
+                        </DataTemplate>
+                    </ListBox.Resources>
+                    <ListBox.ItemTemplate>
+                        <DataTemplate DataType="{x:Type local:FileJumpPickerRow}">
+                            <Grid>
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="22"/>
+                                    <ColumnDefinition Width="Auto"/>
+                                    <ColumnDefinition Width="*"/>
+                                    <ColumnDefinition Width="Auto"/>
+                                </Grid.ColumnDefinitions>
+                                <TextBlock Grid.Column="0" Text="{Binding IndexLabel}"
+                                           FontSize="10" TextAlignment="Center"
+                                           Foreground="{DynamicResource MutedText}" VerticalAlignment="Center"/>
+                                <Image Grid.Column="1" Source="{local:SvgIcon Kind=Folder}"
+                                       Width="20" Height="20" VerticalAlignment="Center" Margin="0,0,12,0"/>
+                                <StackPanel Grid.Column="2" VerticalAlignment="Center" Margin="0,0,8,0">
+                                    <TextBlock Text="{Binding PathLineTruncated}"
+                                               ToolTip="{Binding PathLine}"
+                                               TextTrimming="CharacterEllipsis"
+                                               TextWrapping="NoWrap"
+                                               FontSize="13"
+                                               Foreground="{DynamicResource PrimaryText}"/>
+                                    <!-- Reserve the normal metadata row height so restoring
+                                         the rich template does not visibly move the list. -->
+                                    <Border Height="18" Margin="0,4,0,0"
+                                            Visibility="{Binding MetadataChipsVisibility}"/>
                                 </StackPanel>
                                 <Image Grid.Column="3" Source="{local:SvgIcon Kind=Favorite}"
                                        Width="16" Height="16" VerticalAlignment="Center" Margin="0,0,6,0"

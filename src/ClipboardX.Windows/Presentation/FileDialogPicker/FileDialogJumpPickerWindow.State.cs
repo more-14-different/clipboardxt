@@ -47,6 +47,9 @@ public partial class FileDialogJumpPickerWindow
     private bool _sessionBound;
     private bool _nativeShellWarmed;
     private bool _nativeSessionInitialized;
+    private readonly DataTemplate _fullRowTemplate;
+    private bool _deferredPresentationVisualsRestored;
+    private bool _deferInitialActionPanel;
     private PanelPresentationTrace? _presentationTrace;
     private readonly FloatingPopupNativeBoundary _auxiliaryPopupBoundary = new();
     private FloatingActionMenuController? _jumpActionMenuController;

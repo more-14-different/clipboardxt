@@ -55,9 +55,9 @@ public sealed class PopupFileJumpPickerLifecycleStructureTests
         Assert.Contains("shell.WarmUpUnboundShell()", pool);
         Assert.Contains("picker.BindSession(", pool);
         Assert.Contains("ShowActivated = false;", picker);
-        Assert.Contains("CompleteWarmedShellFirstPresentation", picker);
+        Assert.Contains("CompleteFirstPresentationRendering", picker);
         Assert.Contains("if (_nativeShellWarmed)\n            Opacity = 1;", picker);
-        Assert.Contains("FileDialogJumpPickerWindow_ContentRendered(this, EventArgs.Empty);", placement);
+        Assert.Contains("() => FileDialogJumpPickerWindow_ContentRendered(this, EventArgs.Empty)", placement);
         Assert.Contains("AutoApplyNoActivateStyle != isStandaloneMode", picker);
         Assert.Contains("A File Jump shell can only be bound once.", picker);
         Assert.Contains("CreateFileJumpPicker(", lifecycle);

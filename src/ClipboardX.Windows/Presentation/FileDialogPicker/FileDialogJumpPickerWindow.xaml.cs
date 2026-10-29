@@ -65,6 +65,7 @@ public partial class FileDialogJumpPickerWindow : FloatingOverlayWindowBase
             request => ApplyExternalRefreshNow(request.Candidates, request.PreferredPath));
 
         InitializeComponent();
+        _fullRowTemplate = (DataTemplate)ItemsList.FindResource("FileJumpFullRowTemplate");
         JumpActionMenuView.BindPopup(JumpActionPopup, _auxiliaryPopupBoundary);
         SearchBox.AttachEditor(_searchEditor);
         SearchBox.SearchTextChanged += (sender, text) =>
@@ -166,6 +167,8 @@ public partial class FileDialogJumpPickerWindow : FloatingOverlayWindowBase
         _dialogCopyCallback = dialogCopyCallback;
         _purpose = purpose;
         _targetFolderCallback = targetFolderCallback;
+        _deferredPresentationVisualsRestored = false;
+        _deferInitialActionPanel = true;
         _ownerFocusHwndBeforePickerActivation = CaptureOwnerFocusBeforePickerActivation(fileDialogOwnerHwnd);
         // 自动弹出模式强制贴对话框；其他模式服从用户的跟随设置。
         _dockBesideDialog = fileDialogOwnerHwnd != IntPtr.Zero
@@ -238,9 +241,7 @@ public partial class FileDialogJumpPickerWindow : FloatingOverlayWindowBase
     internal void BeginPresentationTrace(PanelPresentationTrace trace)
     {
         _presentationTrace = trace;
-        trace.ObserveFirstRendering(
-            this,
-            _nativeShellWarmed ? CompleteWarmedShellFirstPresentation : null);
+        trace.ObserveFirstRendering(this, CompleteFirstPresentationRendering);
     }
 
     internal void MarkPresentationStage(string stage, string? detail = null) =>

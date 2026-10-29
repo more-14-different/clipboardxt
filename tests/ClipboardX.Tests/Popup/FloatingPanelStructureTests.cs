@@ -69,6 +69,33 @@ public sealed class FloatingPanelStructureTests
     }
 
     [Fact]
+    public void FileJump_FirstFrameUsesBoundedVirtualizationAndDeferredRichVisuals()
+    {
+        var document = XDocument.Load(PresentationPath(
+            "FileDialogPicker",
+            "FileDialogJumpPickerWindow.xaml"));
+        var list = document.Descendants(Presentation + "ListBox")
+            .Single(element => (string?)element.Attribute(Xaml + "Name") == "ItemsList");
+        var mainBorder = document.Descendants(Presentation + "Border")
+            .Single(element => (string?)element.Attribute(Xaml + "Name") == "MainBorder");
+        var placement = File.ReadAllText(PresentationPath(
+            "FileDialogPicker",
+            "FileDialogJumpPickerWindow.Placement.cs"));
+
+        Assert.Equal("True", (string?)list.Attribute("VirtualizingPanel.IsVirtualizing"));
+        Assert.Equal("Recycling", (string?)list.Attribute("VirtualizingPanel.VirtualizationMode"));
+        Assert.Equal("0", (string?)list.Attribute("VirtualizingPanel.CacheLength"));
+        Assert.Contains(
+            document.Descendants(Presentation + "DataTemplate"),
+            template => (string?)template.Attribute(Xaml + "Key") == "FileJumpFullRowTemplate");
+        Assert.Contains(
+            document.Descendants(Presentation + "Border"),
+            border => (string?)border.Attribute(Xaml + "Name") == "MainShadowOuter");
+        Assert.Contains("RestoreDeferredPresentationVisuals", placement, StringComparison.Ordinal);
+        Assert.Empty(mainBorder.Elements(Presentation + "Border.Effect"));
+    }
+
+    [Fact]
     public void ClipboardFloatingPopupsParticipateInNativeOutsideClickBoundary()
     {
         var initializationSource = File.ReadAllText(PresentationPath("Popup", "PopupWindow.xaml.cs"));
