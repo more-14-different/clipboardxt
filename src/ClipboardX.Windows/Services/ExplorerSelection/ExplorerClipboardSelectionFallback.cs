@@ -168,7 +168,14 @@ internal static class ExplorerClipboardSelectionFallback
             {
                 Win32.CloseClipboard();
                 if (backup != null)
-                    System.Windows.Clipboard.SetDataObject(backup, true);
+                {
+                    // The backup can be a foreign delayed-rendering OLE object. Asking WPF
+                    // to persist it (copy=true) calls OleFlushClipboard and may synchronously
+                    // block the hotkey/UI thread for five seconds. ClipboardX stays alive as
+                    // the clipboard owner, so non-persistent restoration preserves the data
+                    // without forcing every foreign format to render before the picker opens.
+                    System.Windows.Clipboard.SetDataObject(backup, false);
+                }
                 else
                     System.Windows.Clipboard.Clear();
                 ClipboardDiagnosticsLog.Write(

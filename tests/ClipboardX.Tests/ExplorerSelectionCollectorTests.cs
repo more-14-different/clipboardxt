@@ -1,4 +1,5 @@
 using ClipboardManager.Services;
+using System.IO;
 
 namespace ClipboardX.Tests;
 
@@ -25,6 +26,26 @@ public sealed class ExplorerSelectionCollectorTests
         Assert.Equal(fallback, FileTransferCommand.ReadSourceWindowArgument(
             [FileTransferCommand.CopyArgument, FileTransferCommand.SourceWindowArgumentPrefix + "not-hex"],
             fallback));
+    }
+
+    [Fact]
+    public void ClipboardFallback_RestoresForeignDataWithoutSynchronousOleFlush()
+    {
+        var source = File.ReadAllText(Path.Combine(
+            FindRepositoryRoot(),
+            "src", "ClipboardX.Windows", "Services", "ExplorerSelection",
+            "ExplorerClipboardSelectionFallback.cs"));
+
+        Assert.Contains("Clipboard.SetDataObject(backup, false)", source, StringComparison.Ordinal);
+        Assert.DoesNotContain("Clipboard.SetDataObject(backup, true)", source, StringComparison.Ordinal);
+    }
+
+    private static string FindRepositoryRoot()
+    {
+        var directory = new DirectoryInfo(AppContext.BaseDirectory);
+        while (directory != null && !File.Exists(Path.Combine(directory.FullName, "clipboardx.sln")))
+            directory = directory.Parent;
+        return directory?.FullName ?? throw new DirectoryNotFoundException("Repository root not found.");
     }
 
 }

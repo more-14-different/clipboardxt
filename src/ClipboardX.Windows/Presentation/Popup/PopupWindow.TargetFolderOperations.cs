@@ -17,6 +17,11 @@ public partial class PopupWindow
         Action<ShellFileTransferResult>? transferCompleted = null)
     {
         if (HasBlockingSearchPanel(allowExplorerQuickFindSource)) return;
+        if (HasTargetFolderPickerConflict(sourceFileJumpPicker))
+        {
+            RejectTargetFolderPickerRequest(sourceOverlayChanged, sourceFileJumpPicker);
+            return;
+        }
         sourceOverlayChanged?.Invoke(true);
         BeginPendingFileJumpInput();
         ArmExplorerTransferIntent();
@@ -214,18 +219,9 @@ public partial class PopupWindow
             CancelPendingFileJumpInput();
             return;
         }
-        if (_activeTargetFolderPicker != null
-            || (_activeFileJumpPicker != null
-                && !ReferenceEquals(_activeFileJumpPicker, sourceFileJumpPicker))
-            || _fileJumpPickerOpen.IsOpening)
+        if (HasTargetFolderPickerConflict(sourceFileJumpPicker))
         {
-            sourceOverlayChanged?.Invoke(false);
-            ClipboardDiagnosticsLog.Write(
-                $"target folder picker suppressed targetActive={_activeTargetFolderPicker != null} " +
-                $"fileJumpConflict={_activeFileJumpPicker != null && !ReferenceEquals(_activeFileJumpPicker, sourceFileJumpPicker)} " +
-                $"opening={_fileJumpPickerOpen.IsOpening}");
-            Volatile.Write(ref _explorerTransferIntentUntilTick, 0);
-            CancelPendingFileJumpInput();
+            RejectTargetFolderPickerRequest(sourceOverlayChanged, sourceFileJumpPicker);
             return;
         }
 
@@ -304,6 +300,26 @@ public partial class PopupWindow
         _isPopupOpening
         || _isPopupVisible
         || (!allowExplorerQuickFindSource && _hasVisibleExplorerQuickFind?.Invoke() == true);
+
+    private bool HasTargetFolderPickerConflict(FileDialogJumpPickerWindow? sourceFileJumpPicker) =>
+        _activeTargetFolderPicker != null
+        || (_activeFileJumpPicker != null
+            && !ReferenceEquals(_activeFileJumpPicker, sourceFileJumpPicker))
+        || _fileJumpPickerOpen.IsOpening;
+
+    private void RejectTargetFolderPickerRequest(
+        Action<bool>? sourceOverlayChanged,
+        FileDialogJumpPickerWindow? sourceFileJumpPicker)
+    {
+        sourceOverlayChanged?.Invoke(false);
+        ClipboardDiagnosticsLog.Write(
+            $"target folder picker suppressed before selection capture " +
+            $"targetActive={_activeTargetFolderPicker != null} " +
+            $"fileJumpConflict={_activeFileJumpPicker != null && !ReferenceEquals(_activeFileJumpPicker, sourceFileJumpPicker)} " +
+            $"opening={_fileJumpPickerOpen.IsOpening}");
+        Volatile.Write(ref _explorerTransferIntentUntilTick, 0);
+        CancelPendingFileJumpInput();
+    }
 
     internal void ArmExplorerTransferIntent(int milliseconds = 2500)
     {

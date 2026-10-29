@@ -159,6 +159,32 @@ public sealed class PopupFileJumpPickerLifecycleStructureTests
     }
 
     [Fact]
+    public void TargetFolderTransfer_RejectsConflictsBeforeSynchronousSelectionCapture()
+    {
+        var targetFolders = ReadPopupSource("PopupWindow.TargetFolderOperations.cs");
+        var earlyGuard = targetFolders.IndexOf(
+            "if (HasTargetFolderPickerConflict(sourceFileJumpPicker))",
+            StringComparison.Ordinal);
+        var selectionCapture = targetFolders.IndexOf(
+            "ExplorerSelectionCollector.Collect(sourceWindow)",
+            StringComparison.Ordinal);
+
+        Assert.True(earlyGuard >= 0 && earlyGuard < selectionCapture);
+        Assert.Contains("suppressed before selection capture", targetFolders);
+    }
+
+    [Fact]
+    public void FileJumpActionSync_CoalescesSignalsWithoutPerpetualRescheduling()
+    {
+        var preview = ReadFileJumpPickerSource("FileDialogJumpPickerWindow.Preview.cs");
+
+        Assert.Contains(
+            "_pendingSyncPreviewOp?.Status == DispatcherOperationStatus.Pending",
+            preview);
+        Assert.DoesNotContain("_pendingSyncPreviewOp?.Abort()", preview);
+    }
+
+    [Fact]
     public void NestedQuickFind_KeepsCtrlGAsDormantParentUntilChildCloses()
     {
         var quickFind = ReadPopupSource("PopupWindow.ExplorerQuickFindSearchPaste.cs");
