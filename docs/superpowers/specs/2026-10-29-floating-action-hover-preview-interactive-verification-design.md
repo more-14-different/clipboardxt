@@ -9,6 +9,7 @@ Strengthen the hover-reconciliation regression coverage with the two state trans
 - Prove repeated rebuilds of the same hovered cached row keep passive preview and submenu state.
 - Prove a later rebuild with no hovered row clears an existing passive preview and closes its submenu.
 - Exercise the public `FloatingActionMenuView.SetItems` path with a real WPF popup, a real HWND, the OS cursor, and the same cached `Border` instance across reinsertion.
+- Prove the actual second-level popup position follows different hovered rows, including near the work-area bottom.
 - Run the interactive check explicitly in this task without moving the cursor during ordinary test runs.
 - Rebuild and relaunch the normal Debug runtime for human verification.
 
@@ -23,6 +24,8 @@ Strengthen the hover-reconciliation regression coverage with the two state trans
 The controller test file gains two deterministic tests using the existing internal hover-predicate seam. One performs two consecutive rebuilds with the same row reported hovered and asserts passive preview/submenu state after each rebuild. The other establishes a hovered submenu preview, rebuilds with no row hovered, and asserts that selection preview and submenu state are cleared.
 
 A separate interactive test owns a dedicated STA thread and visible WPF `Window`/`Popup`. It saves the OS cursor position, opens the action menu, moves the cursor into a stable row through `SetCursorPos`, waits by pumping the Dispatcher until WPF reports `IsMouseOver`, calls `SetItems` again with the same stable item ID, and asserts row identity, hover, preview, and submenu state. Cleanup closes all WPF surfaces and restores the cursor in `finally`.
+
+When top-aligning a submenu to a lower parent row would cross the work-area bottom, placement bottom-aligns the submenu with that row instead of clamping every lower row to one shared screen Y. This keeps the submenu on-screen while preserving a distinct visual anchor for each hovered item.
 
 The interactive fact is discovered as skipped unless `CLIPBOARDX_RUN_INTERACTIVE_UI_TESTS=1`. This task runs it with that variable enabled. Ordinary focused and full-suite runs therefore remain deterministic and do not take control of the user's pointer.
 

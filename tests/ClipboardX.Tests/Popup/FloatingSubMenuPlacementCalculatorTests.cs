@@ -44,7 +44,7 @@ public sealed class FloatingSubMenuPlacementCalculatorTests
     }
 
     [Fact]
-    public void Place_ClampsVerticallyWithinScreenBottom()
+    public void Place_WhenTopAlignmentWouldOverflow_AlignsSubMenuBottomToParentRow()
     {
         var placement = FloatingSubMenuPlacementCalculator.Place(
             workArea: new(0, 0, 1920, 1080),
@@ -56,8 +56,33 @@ public sealed class FloatingSubMenuPlacementCalculatorTests
             workAreaMargin: 8);
 
         Assert.Equal(FloatingItemPopupPlacementCalculator.PopupSide.Right, placement.Side);
-        Assert.Equal(872, placement.Bounds.Top);
-        Assert.Equal(1072, placement.Bounds.Bottom);
+        Assert.Equal(782, placement.Bounds.Top);
+        Assert.Equal(982, placement.Bounds.Bottom);
+    }
+
+    [Fact]
+    public void Place_NearBottomAdjacentRows_KeepDistinctParentAnchors()
+    {
+        var upper = FloatingSubMenuPlacementCalculator.Place(
+            workArea: new(0, 0, 1920, 1080),
+            parentRowBounds: new(600, 910, 300, 32),
+            level1Bounds: new(600, 850, 300, 120),
+            subMenuSize: new(240, 200),
+            preferredSide: FloatingItemPopupPlacementCalculator.PopupSide.Right,
+            gap: 2,
+            workAreaMargin: 8);
+        var lower = FloatingSubMenuPlacementCalculator.Place(
+            workArea: new(0, 0, 1920, 1080),
+            parentRowBounds: new(600, 942, 300, 32),
+            level1Bounds: new(600, 850, 300, 120),
+            subMenuSize: new(240, 200),
+            preferredSide: FloatingItemPopupPlacementCalculator.PopupSide.Right,
+            gap: 2,
+            workAreaMargin: 8);
+
+        Assert.Equal(942, upper.Bounds.Bottom);
+        Assert.Equal(974, lower.Bounds.Bottom);
+        Assert.Equal(32, lower.Bounds.Top - upper.Bounds.Top);
     }
 
     [Fact]

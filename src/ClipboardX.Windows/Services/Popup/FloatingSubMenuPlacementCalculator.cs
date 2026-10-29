@@ -23,8 +23,15 @@ internal static class FloatingSubMenuPlacementCalculator
         var minY = workArea.Top + workAreaMargin;
         var maxY = workArea.Bottom - workAreaMargin;
 
-        // 垂直对齐：与激活父级条目的顶部齐平，并安全约束在屏幕工作区内
-        var y = Math.Clamp(parentRowBounds.Top, minY, Math.Max(minY, maxY - subMenuSize.Height));
+        // Prefer top alignment with the hovered row. Near the work-area bottom,
+        // align the submenu's bottom with the row's bottom instead of clamping
+        // every lower row to one shared Y coordinate; this preserves the visual
+        // anchor while keeping the whole submenu on-screen.
+        var maxTop = Math.Max(minY, maxY - subMenuSize.Height);
+        var desiredY = parentRowBounds.Top + subMenuSize.Height <= maxY
+            ? parentRowBounds.Top
+            : parentRowBounds.Bottom - subMenuSize.Height;
+        var y = Math.Clamp(desiredY, minY, maxTop);
 
         var rightX = level1Bounds.Right + gap;
         var leftX = level1Bounds.Left - gap - subMenuSize.Width;

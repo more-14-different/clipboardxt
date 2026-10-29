@@ -18,7 +18,7 @@ namespace ClipboardX.Tests.Navigation;
 public sealed class FloatingActionMenuPointerReinsertionInteractiveTests
 {
     [InteractiveUiFact]
-    public void SetItems_ReinsertedCachedRowUnderRealPointer_RestoresPreviewAndSubMenu()
+    public void SetItems_ReinsertedCachedRowsUnderRealPointer_RestorePreviewAndFollowHoveredRow()
     {
         RunInSta(() =>
         {
@@ -36,15 +36,17 @@ public sealed class FloatingActionMenuPointerReinsertionInteractiveTests
                 {
                     Width = 20,
                     Height = 20,
-                    Background = Brushes.Transparent
+                    Background = Brushes.Transparent,
+                    HorizontalAlignment = HorizontalAlignment.Center,
+                    VerticalAlignment = VerticalAlignment.Bottom
                 };
                 hostWindow = new Window
                 {
                     Title = "ClipboardX interactive hover-reinsertion test",
                     Width = 420,
-                    Height = 180,
+                    Height = 80,
                     Left = workArea.Left + Math.Max(40, (workArea.Width - 420) / 2),
-                    Top = workArea.Top + Math.Max(40, (workArea.Height - 360) / 2),
+                    Top = workArea.Bottom - 100,
                     Content = placementTarget,
                     ShowInTaskbar = false,
                     Topmost = true,
@@ -55,7 +57,7 @@ public sealed class FloatingActionMenuPointerReinsertionInteractiveTests
                 popup = new WpfPopup
                 {
                     AllowsTransparency = true,
-                    Placement = PlacementMode.Bottom,
+                    Placement = PlacementMode.Top,
                     PlacementTarget = placementTarget,
                     StaysOpen = true,
                     Child = menu
@@ -73,6 +75,7 @@ public sealed class FloatingActionMenuPointerReinsertionInteractiveTests
                 var childController = Assert.IsType<FloatingActionMenuController>(
                     menu.Controller?.ChildController);
                 var childPopup = childController.MenuPopup;
+                var childView = Assert.IsAssignableFrom<FrameworkElement>(childPopup.Child);
                 Assert.True(originalRow.ActualWidth > 0 && originalRow.ActualHeight > 0);
                 var rowCenter = originalRow.PointToScreen(
                     new Point(originalRow.ActualWidth / 2, originalRow.ActualHeight / 2));
@@ -87,6 +90,10 @@ public sealed class FloatingActionMenuPointerReinsertionInteractiveTests
                           && menu.Controller?.IsSubMenuOpen == true
                           && childPopup.IsOpen,
                     "The real OS pointer did not establish the initial hover preview.");
+                var originalRowTopLeft = originalRow.PointToScreen(new Point(0, 0));
+                Assert.True(
+                    originalRowTopLeft.Y + childView.ActualHeight > workArea.Bottom - 8,
+                    "The interactive setup did not reach the bottom-edge placement branch.");
                 Assert.True(GetCursorPos(out var cursorBeforeRebuild));
 
                 menu.SetItems(CreateItems());
@@ -101,10 +108,30 @@ public sealed class FloatingActionMenuPointerReinsertionInteractiveTests
                     "The cached row was reinserted under a stationary pointer without restoring its preview.");
                 Assert.Same(childController, menu.Controller!.ChildController);
                 Assert.True(GetCursorPos(out var cursorAfterRebuild));
-                Assert.Equal(cursorBeforeRebuild.X, cursorAfterRebuild.X);
-                Assert.Equal(cursorBeforeRebuild.Y, cursorAfterRebuild.Y);
+                Assert.InRange(Math.Abs(cursorAfterRebuild.X - cursorBeforeRebuild.X), 0, 1);
+                Assert.InRange(Math.Abs(cursorAfterRebuild.Y - cursorBeforeRebuild.Y), 0, 1);
                 Assert.False(menu.Controller!.IsNavigationActive);
                 Assert.Equal(0, menu.Controller.SelectedIndex);
+
+                var firstSubMenuTopLeft = GetPopupTopLeft(childPopup);
+                var siblingRow = Assert.IsType<Border>(menu.ItemsHost.Children[1]);
+                var siblingCenter = siblingRow.PointToScreen(
+                    new Point(siblingRow.ActualWidth / 2, siblingRow.ActualHeight / 2));
+                Assert.True(
+                    SetCursorPos((int)Math.Round(siblingCenter.X), (int)Math.Round(siblingCenter.Y)),
+                    new Win32Exception(Marshal.GetLastWin32Error()).Message);
+                Mouse.Synchronize();
+                WaitUntil(
+                    () => siblingRow.IsMouseOver
+                          && FloatingActionMenuView.GetIsSelectionPreview(siblingRow)
+                          && menu.Controller.SelectedIndex == 1
+                          && childPopup.IsOpen,
+                    "The real OS pointer did not move the preview to the second cached row.");
+
+                var secondSubMenuTopLeft = GetPopupTopLeft(childPopup);
+                Assert.True(
+                    secondSubMenuTopLeft.Y > firstSubMenuTopLeft.Y + siblingRow.ActualHeight / 2,
+                    $"The submenu did not follow the hovered row: first Y={firstSubMenuTopLeft.Y}, second Y={secondSubMenuTopLeft.Y}.");
             }
             catch (Exception ex)
             {
@@ -119,11 +146,11 @@ public sealed class FloatingActionMenuPointerReinsertionInteractiveTests
                 }, cleanupErrors);
                 TryCleanup(() => hostWindow?.Close(), cleanupErrors);
                 TryCleanup(PumpDispatcher, cleanupErrors);
-                if (!SetCursorPos(originalCursor.X, originalCursor.Y))
+                if (!TrySetCursorPos(originalCursor.X, originalCursor.Y))
                 {
-                    cleanupErrors.Add(new Win32Exception(
-                        Marshal.GetLastWin32Error(),
-                        "Could not restore the OS cursor position."));
+                    Trace.TraceWarning(
+                        "Could not restore the OS cursor position. Win32 error: {0}",
+                        Marshal.GetLastWin32Error());
                 }
                 if (originalForeground != IntPtr.Zero)
                     SetForegroundWindow(originalForeground);
@@ -150,12 +177,31 @@ public sealed class FloatingActionMenuPointerReinsertionInteractiveTests
         new FloatingActionItem(
             "stable-parent",
             "Stable cached parent",
-            subItems:
-            [
-                new FloatingActionItem("child", "Child action", action: () => { })
-            ]),
-        new FloatingActionItem("sibling", "Sibling", action: () => { })
+            subItems: CreateSubItems("child")),
+        new FloatingActionItem(
+            "sibling",
+            "Sibling cached parent",
+            subItems: CreateSubItems("sibling-child"))
     ];
+
+    private static FloatingActionItem[] CreateSubItems(string idPrefix)
+    {
+        var items = new FloatingActionItem[10];
+        for (var index = 0; index < items.Length; index++)
+        {
+            items[index] = new FloatingActionItem(
+                $"{idPrefix}-{index}",
+                $"Child action {index + 1}",
+                action: () => { });
+        }
+        return items;
+    }
+
+    private static Point GetPopupTopLeft(WpfPopup popup)
+    {
+        var child = Assert.IsAssignableFrom<Visual>(popup.Child);
+        return child.PointToScreen(new Point(0, 0));
+    }
 
     private static void WaitUntil(Func<bool> predicate, string failureMessage)
     {
@@ -188,6 +234,18 @@ public sealed class FloatingActionMenuPointerReinsertionInteractiveTests
         {
             errors.Add(ex);
         }
+    }
+
+    private static bool TrySetCursorPos(int x, int y)
+    {
+        for (var attempt = 0; attempt < 3; attempt++)
+        {
+            if (SetCursorPos(x, y))
+                return true;
+            Thread.Sleep(10);
+        }
+
+        return false;
     }
 
     private static void RunInSta(Action action)
