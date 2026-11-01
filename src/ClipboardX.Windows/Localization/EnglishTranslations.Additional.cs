@@ -641,7 +641,9 @@ internal static partial class EnglishTranslations
         ,
         ["使用小鹤双拼全码和声母串过滤中文。"] = "Filter Chinese text using full Xiaohe Shuangpin codes and initial strings."
         ,
-        ["使用神韵 R9 双拼全码和首键串过滤中文。"] = "Filter Chinese text using full Shenyun R9 Shuangpin codes and initial-key strings."
+        ["使用无飞键道(U357) 2121 双拼全码和首键串过滤中文。"] = "Filter Chinese text using full Wufei Jiandao (U357) 2121 Shuangpin codes and initial-key strings."
+        ,
+        ["使用神韵(Overall-17) 2126 双拼全码和首键串过滤中文。"] = "Filter Chinese text using full Shenyun (Overall-17) 2126 Shuangpin codes and initial-key strings."
         ,
         ["使用冰雪键道双拼全码和首键串过滤中文。"] = "Filter Chinese text using full Snow Jiandao Shuangpin codes and initial-key strings."
         ,
@@ -659,7 +661,9 @@ internal static partial class EnglishTranslations
         ,
         ["可试键道双拼全码或首键串，如「nkhz」「nh」"] = "Try full Jiandao Shuangpin codes or initial-key strings, such as “nkhz” or “nh”."
         ,
-        ["可试神韵 R9 双拼全码或首键串，如「bdxypgyg」「bxpy」"] = "Try full Shenyun R9 Shuangpin codes or initial-key strings, such as “bdxypgyg” or “bxpy”."
+        ["可试无飞键道(U357) 2121 双拼全码或首键串，如「btxkpbyb」「bxpy」"] = "Try full Wufei Jiandao (U357) 2121 Shuangpin codes or initial-key strings, such as “btxkpbyb” or “bxpy”."
+        ,
+        ["可试神韵(Overall-17) 2126 双拼全码或首键串，如「brxgpcyc」「bxpy」"] = "Try full Shenyun (Overall-17) 2126 Shuangpin codes or initial-key strings, such as “brxgpcyc” or “bxpy”."
         ,
         ["可试自然码双拼全码或声母串，如「nihk」「nh」"] = "Try full Ziranma Shuangpin codes or initial strings, such as “nihk” or “nh”."
         ,

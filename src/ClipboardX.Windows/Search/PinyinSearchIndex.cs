@@ -354,7 +354,8 @@ internal static class PinyinSearchIndex
     {
         mode = PinyinFilterModes.Normalize(mode);
         if (!PinyinFilterModes.IsCommonShuangpin(mode)) return [];
-        if (mode == PinyinFilterModes.ShenyunR9) return ToShenyunR9Codes(syllable);
+        if (mode is PinyinFilterModes.ShenyunU357 or PinyinFilterModes.ShenyunOverall17)
+            return ToShenyunCodes(syllable, mode);
 
         syllable = Normalize(syllable).Replace("ü", "v");
         while (syllable.Length > 0 && syllable[^1] is >= '1' and <= '5')
@@ -397,11 +398,13 @@ internal static class PinyinSearchIndex
     }
 
     /// <summary>
-    /// 无飞键道・神韵 R9（R9-21X21-M40-02）的纯双拼部分。
-    /// 映射冻结自 rime-snow-pinyin/docs/shenyun-r9-mapping.json，
-    /// mappingSha256: cef4fa7d303739e432d007331eb2028a241135e2d1c89a81772c14a4a619c6f2。
+    /// 无飞键道 U357（U357-21X21-M40-D0）与神韵 Overall-17
+    ///（SNOW-SHENYUN-21X26-PRODUCTION）的纯双拼部分。
+    /// 映射冻结自 rime-snow-pinyin/docs/shenyun-u357-mapping.json 与
+    /// config/shenyun-21x26-mapping.json；U357 mappingSha256：
+    /// e8e3a96f7b929e3e947f9f15c11282349a37ea4f980892b35056badc5f9367a3。
     /// </summary>
-    private static string[] ToShenyunR9Codes(string syllable)
+    private static string[] ToShenyunCodes(string syllable, string mode)
     {
         syllable = Normalize(syllable).Replace("ü", "v");
         while (syllable.Length > 0 && syllable[^1] is >= '1' and <= '5')
@@ -413,50 +416,53 @@ internal static class PinyinSearchIndex
         string final;
         if (syllable.StartsWith("zh", StringComparison.Ordinal))
         {
-            initial = "f";
+            initial = mode == PinyinFilterModes.ShenyunU357 ? "k" : "f";
             final = syllable[2..];
         }
         else if (syllable.StartsWith("ch", StringComparison.Ordinal))
         {
-            initial = "w";
+            initial = mode == PinyinFilterModes.ShenyunU357 ? "w" : "v";
             final = syllable[2..];
         }
         else if (syllable.StartsWith("sh", StringComparison.Ordinal))
         {
-            initial = "e";
+            initial = mode == PinyinFilterModes.ShenyunU357 ? "e" : "w";
             final = syllable[2..];
         }
         else if ("jqx".Contains(syllable[0]))
         {
             initial = syllable[0].ToString();
-            final = NormalizeShenyunR9UFinal(syllable[1..]);
+            final = NormalizeShenyunUFinal(syllable[1..]);
         }
         else if (syllable[0] == 'y')
         {
             initial = "y";
-            final = NormalizeShenyunR9UFinal(syllable[1..]);
+            final = NormalizeShenyunUFinal(syllable[1..]);
         }
         else if (syllable[0] == 'w')
         {
-            initial = "j";
+            initial = mode == PinyinFilterModes.ShenyunU357 ? "s" : "q";
             final = syllable[1..];
         }
         else if ("bpmfdtnlgkhrzcs".Contains(syllable[0]))
         {
-            initial = syllable[0].ToString();
+            initial = mode == PinyinFilterModes.ShenyunOverall17 && syllable[0] == 'f'
+                ? "j"
+                : syllable[0].ToString();
             final = syllable[1..];
         }
         else
         {
-            initial = "q";
+            initial = mode == PinyinFilterModes.ShenyunU357 ? "r" : "x";
             final = syllable;
         }
 
-        var finalKey = ShenyunR9FinalKey(final);
+        if (final == "ue") final = "ve";
+        var finalKey = ShenyunFinalKey(final, mode);
         return finalKey.Length == 0 ? [] : [initial + finalKey];
     }
 
-    private static string NormalizeShenyunR9UFinal(string final) => final switch
+    private static string NormalizeShenyunUFinal(string final) => final switch
     {
         "u" => "v",
         "uan" => "van",
@@ -465,29 +471,30 @@ internal static class PinyinSearchIndex
         _ => final
     };
 
-    private static string ShenyunR9FinalKey(string final) => final switch
+    private static string ShenyunFinalKey(string final, string mode) => mode switch
     {
-        "a" => "w",
-        "ai" => "h",
-        "an" or "ia" => "l",
-        "ang" => "m",
-        "ao" => "z",
-        "e" => "s",
-        "ei" => "x",
-        "en" or "vn" => "q",
-        "eng" or "iong" => "n",
-        "er" or "u" => "j",
-        "i" => "k",
-        "ian" or "ong" => "p",
-        "iang" or "ou" => "f",
-        "iao" or "ua" => "c",
-        "ie" => "b",
-        "in" or "un" => "g",
-        "ing" or "uang" => "d",
-        "iu" or "uai" => "t",
-        "o" or "uan" or "van" => "e",
-        "ui" or "v" => "r",
-        "uo" or "ve" => "y",
+        PinyinFilterModes.ShenyunU357 => final switch
+        {
+            "a" => "w", "ai" => "k", "an" => "j", "ang" => "n", "ao" => "f",
+            "e" => "s", "ei" or "er" or "vn" => "e", "en" => "m", "eng" => "r",
+            "i" => "l", "ia" => "f", "ian" or "ong" => "p", "iang" => "j",
+            "iao" or "ua" => "c", "ie" => "z", "in" or "un" => "b",
+            "ing" or "uang" => "t", "iong" => "n", "iu" or "o" or "uai" => "d",
+            "ou" => "q", "u" => "h", "uan" => "x", "ui" or "v" => "g",
+            "uo" => "y", "van" => "r", "ve" => "k",
+            _ => ""
+        },
+        PinyinFilterModes.ShenyunOverall17 => final switch
+        {
+            "a" => "a", "ai" => "h", "an" => "o", "ang" => "y", "ao" => "s",
+            "e" => "e", "ei" => "w", "en" => "j", "eng" => "n", "er" => "u",
+            "i" => "i", "ia" or "ong" => "k", "ian" or "uang" => "p",
+            "iang" or "ui" => "l", "iao" => "d", "ie" => "z", "in" => "c",
+            "ing" or "uai" => "r", "iong" or "uan" => "q", "iu" or "ua" => "x",
+            "o" or "uo" => "m", "ou" => "f", "u" => "u", "un" or "van" => "t",
+            "v" => "v", "ve" => "g", "vn" => "b",
+            _ => ""
+        },
         _ => ""
     };
 
