@@ -168,14 +168,13 @@ internal static class ExternalEditorLauncher
             var tabs = new List<TerminalTabSpec>();
             foreach (var dir in dirs)
             {
-                tabs.Add(new TerminalTabSpec(dir, "hx ."));
+                tabs.Add(new TerminalTabSpec(dir, BuildHelixCommand([dir])));
             }
 
             if (files.Count > 0)
             {
                 var fileWorkDir = Path.GetDirectoryName(files[0]) ?? "";
-                var fileArgs = string.Join(" ", files.Select(f => $"\"{f}\""));
-                tabs.Add(new TerminalTabSpec(fileWorkDir, $"hx {fileArgs}"));
+                tabs.Add(new TerminalTabSpec(fileWorkDir, BuildHelixCommand(files)));
             }
 
             return OpenTerminalTabsBatch(tabs);
@@ -189,8 +188,13 @@ internal static class ExternalEditorLauncher
 
     private static bool OpenHelixSingleOrFiles(IReadOnlyList<string> paths, string workDir)
     {
-        var targetArgs = string.Join(" ", paths.Select(p => $"\"{p}\""));
-        return OpenTerminalTabsBatch([new TerminalTabSpec(workDir, $"hx {targetArgs}")]);
+        return OpenTerminalTabsBatch([new TerminalTabSpec(workDir, BuildHelixCommand(paths))]);
+    }
+
+    internal static string BuildHelixCommand(IReadOnlyList<string> paths)
+    {
+        static string Literal(string value) => "'" + value.Replace("'", "''") + "'";
+        return $"& {Literal(ResolveHelixPath())} {string.Join(" ", paths.Select(Literal))}";
     }
 
     internal static bool OpenWithZed(string targetFullPath) =>
@@ -340,13 +344,7 @@ internal static class ExternalEditorLauncher
     {
         foreach (var tab in tabs)
         {
-            var escapedDirectory = tab.WorkingDirectory.Replace("\"", "\\\"");
-            var arguments = $"--working-directory=\"{escapedDirectory}\"";
-            if (!string.IsNullOrWhiteSpace(tab.Command))
-            {
-                var escapedCommand = tab.Command.Replace("\"", "\\\"");
-                arguments += $" -e pwsh -NoLogo -NoExit -Command \"{escapedCommand}\"";
-            }
+            var arguments = BuildGhosttyArguments(tab);
 
             if (elevated)
             {
@@ -396,6 +394,23 @@ internal static class ExternalEditorLauncher
         }
 
         return true;
+    }
+
+    internal static string BuildGhosttyArguments(TerminalTabSpec tab)
+    {
+        // Double a trailing backslash before the closing Windows argument quote (e.g. C:\).
+        var directory = tab.WorkingDirectory.TrimEnd('\\');
+        var trailingBackslashes = tab.WorkingDirectory.Length - directory.Length;
+        var arguments = $"--working-directory=\"{directory}{new string('\\', trailingBackslashes * 2)}\"";
+        if (!string.IsNullOrWhiteSpace(tab.Command))
+        {
+            // The Windows Ghostty shell integration injects its own -Command before ours,
+            // swallowing the requested command. Disable injection only for command launches.
+            // Encoding also preserves literal paths through Ghostty's command-line parsing.
+            var encodedCommand = Convert.ToBase64String(Encoding.Unicode.GetBytes(tab.Command));
+            arguments += $" --shell-integration=none -e pwsh -NoLogo -NoExit -EncodedCommand {encodedCommand}";
+        }
+        return arguments;
     }
 
     private static bool OpenWithRio(string rioPath, IReadOnlyList<TerminalTabSpec> tabs, bool elevated)

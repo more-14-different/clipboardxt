@@ -1,10 +1,82 @@
 using System.IO;
+using System.Runtime.InteropServices;
+using System.Text;
 using ClipboardManager;
 
 namespace ClipboardX.Tests.ExplorerQuickFind;
 
 public sealed class ExternalEditorLauncherTests
 {
+    [Theory]
+    [InlineData(@"C:\")]
+    [InlineData(@"D:\中文 folder\chapters")]
+    [InlineData(@"D:\中文 folder\chapters\")]
+    public void GhosttyCommandArguments_PreserveWorkingDirectoryAndPowerShellScript(string directory)
+    {
+        const string command = "& 'C:\\editor path\\hx.exe' 'D:\\中文 $file`name\\O''Brien;$(value).tex'";
+        var arguments = ParseWindowsArguments(ExternalEditorLauncher.BuildGhosttyArguments(
+            new ExternalEditorLauncher.TerminalTabSpec(directory, command)));
+
+        Assert.Equal($"--working-directory={directory}", arguments[0]);
+        Assert.Equal("--shell-integration=none", arguments[1]);
+        Assert.Equal("-e", arguments[2]);
+        Assert.Equal("pwsh", arguments[3]);
+        Assert.Equal("-NoLogo", arguments[4]);
+        Assert.Equal("-NoExit", arguments[5]);
+        Assert.Equal("-EncodedCommand", arguments[6]);
+        Assert.Equal(command, Encoding.Unicode.GetString(Convert.FromBase64String(arguments[7])));
+        Assert.Equal(8, arguments.Length);
+    }
+
+    [Theory]
+    [InlineData(null)]
+    [InlineData("")]
+    [InlineData("   ")]
+    public void GhosttyWithoutCommand_KeepsDefaultShellIntegration(string? command)
+    {
+        var arguments = ParseWindowsArguments(ExternalEditorLauncher.BuildGhosttyArguments(
+            new ExternalEditorLauncher.TerminalTabSpec(@"C:\", command)));
+
+        Assert.Equal(new[] { @"--working-directory=C:\" }, arguments);
+    }
+
+    [Fact]
+    public void HelixCommand_UsesResolvedExecutableAndLiteralPaths()
+    {
+        var paths = new[]
+        {
+            @"D:\C2D\Desktop\Code\Latex\TexStudio\0.njuthesis\NJU_thesis_doctor__xcz\docs\chapters\chapter5.tex",
+            @"D:\中文 folder\O'Brien $file`name;$(value).tex",
+        };
+
+        var command = ExternalEditorLauncher.BuildHelixCommand(paths);
+
+        Assert.Equal($"& '{ExternalEditorLauncher.ResolveHelixPath().Replace("'", "''")}' " +
+            $"'{paths[0]}' 'D:\\中文 folder\\O''Brien $file`name;$(value).tex'", command);
+    }
+
+    private static string[] ParseWindowsArguments(string arguments)
+    {
+        var argv = CommandLineToArgvW("ghostty.exe " + arguments, out var count);
+        Assert.NotEqual(IntPtr.Zero, argv);
+        try
+        {
+            return Enumerable.Range(1, count - 1)
+                .Select(i => Marshal.PtrToStringUni(Marshal.ReadIntPtr(argv, i * IntPtr.Size))!)
+                .ToArray();
+        }
+        finally
+        {
+            LocalFree(argv);
+        }
+    }
+
+    [DllImport("shell32.dll", CharSet = CharSet.Unicode, SetLastError = true)]
+    private static extern IntPtr CommandLineToArgvW(string commandLine, out int count);
+
+    [DllImport("kernel32.dll")]
+    private static extern IntPtr LocalFree(IntPtr memory);
+
     [Fact]
     public void ResolveZedPath_ReturnsNonEmptyPath()
     {
