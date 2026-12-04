@@ -103,10 +103,12 @@ public partial class PopupWindow
         // 普通选择态仍须有一个持续的“命中项”；仅清除 point-selection 游标语义，
         // 视觉焦点回落到最后选中的条目。
         SetKeyboardPointFocusVisual(_selectionOutlineFocusEntry);
+        QueueContextMenuFollow();
     }
 
     private void SetKeyboardPointFocusVisual(ClipboardEntry? entry)
     {
+        _hoverContextMenuEntry = null;
         if (ReferenceEquals(_keyboardPointFocusEntry, entry)) return;
 
         if (_keyboardPointFocusEntry != null)

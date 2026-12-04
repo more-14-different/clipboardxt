@@ -50,6 +50,28 @@ public sealed class FloatingPanelStructureTests
         Assert.Contains("FloatingItemPopupPositioner.Position(", source, StringComparison.Ordinal);
     }
 
+    [Theory]
+    [InlineData("ExplorerQuickFind", "ExplorerQuickFindWindow.xaml", "ResultsList", "ResultsListItem_MouseEnter")]
+    [InlineData("FileDialogPicker", "FileDialogJumpPickerWindow.xaml", "ItemsList", "ItemsListItem_MouseEnter")]
+    [InlineData("Popup", "PopupWindow.xaml", "ItemsList", "ItemsListItem_MouseEnter")]
+    public void MainPanelRows_TriggerActionPanelFollowOnMouseEnter(
+        string folder,
+        string file,
+        string listName,
+        string handlerName)
+    {
+        var document = XDocument.Load(PresentationPath(folder, file));
+        var list = document.Descendants(Presentation + "ListBox")
+            .Single(element => (string?)element.Attribute(Xaml + "Name") == listName);
+        var eventSetter = list
+            .Descendants(Presentation + "EventSetter")
+            .Single(element => (string?)element.Attribute("Event") == "MouseEnter");
+
+        Assert.Equal(handlerName, (string?)eventSetter.Attribute("Handler"));
+        Assert.Empty(list.Attributes("MouseMove"));
+        Assert.Empty(list.Attributes("PreviewMouseMove"));
+    }
+
     [Fact]
     public void FileJumpFloatingPopups_RegisterTheirNativeOutsideClickBoundary()
     {

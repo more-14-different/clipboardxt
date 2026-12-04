@@ -69,7 +69,14 @@ public partial class ExplorerQuickFindWindow
     private void QueueAuxiliaryPopupSync()
     {
         if (Dispatcher.HasShutdownStarted || Dispatcher.HasShutdownFinished) return;
-        Dispatcher.BeginInvoke(SyncAuxiliaryPopups, DispatcherPriority.Loaded);
+        if (_pendingAuxiliaryPopupSync?.Status == DispatcherOperationStatus.Pending)
+            return;
+
+        _pendingAuxiliaryPopupSync = Dispatcher.BeginInvoke(DispatcherPriority.Loaded, () =>
+        {
+            _pendingAuxiliaryPopupSync = null;
+            SyncAuxiliaryPopups();
+        });
     }
 
     private void SyncAuxiliaryPopups()

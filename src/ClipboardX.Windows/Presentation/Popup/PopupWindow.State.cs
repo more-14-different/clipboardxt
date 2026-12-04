@@ -50,6 +50,7 @@ public partial class PopupWindow
 #endif
     private readonly SelectionCursorController _selectionCursor = new();
     private ClipboardEntry? _keyboardPointFocusEntry;
+    private ClipboardEntry? _hoverContextMenuEntry;
     private ClipboardEntry? _selectionOutlineFocusEntry;
     private readonly CyclicMenuNavigator<(Border Row, Action Activate)> _batchMenuNav = new();
 
@@ -116,6 +117,7 @@ public partial class PopupWindow
     /// <summary>Win+V 被本程序拦截后，吞掉后续 Win KeyUp 以防止开始菜单弹出。</summary>
     private bool _winVIntercepted;
     private FloatingActionMenuController? _contextMenuController;
+    private DispatcherOperation? _pendingContextMenuFollow;
     internal FloatingActionMenuController ContextMenuController =>
         ContextMenuView?.Controller ?? (_contextMenuController ??= new(ContextPopup));
     private readonly FloatingPopupNativeBoundary _floatingPopupBoundary = new();

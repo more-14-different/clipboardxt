@@ -128,7 +128,6 @@
                          BorderThickness="0"
                          FocusVisualStyle="{x:Null}"
                          SelectionMode="Extended"
-                         ItemContainerStyle="{StaticResource PanelListBoxItemStyle}"
                          Padding="4"
                          VirtualizingPanel.IsVirtualizing="True"
                          VirtualizingPanel.VirtualizationMode="Recycling"
@@ -142,6 +141,11 @@
                          PreviewMouseLeftButtonDown="ItemsList_OnPreviewMouseLeftButtonDown"
                          PreviewMouseLeftButtonUp="ItemsList_OnPreviewMouseLeftButtonUp"
                          PreviewMouseRightButtonUp="ItemsList_PreviewMouseRightButtonUp">
+                    <ListBox.ItemContainerStyle>
+                        <Style TargetType="ListBoxItem" BasedOn="{StaticResource PanelListBoxItemStyle}">
+                            <EventSetter Event="MouseEnter" Handler="ItemsListItem_MouseEnter"/>
+                        </Style>
+                    </ListBox.ItemContainerStyle>
                     <ListBox.Resources>
                         <DataTemplate x:Key="FileJumpFullRowTemplate" DataType="{x:Type local:FileJumpPickerRow}">
                             <Grid>

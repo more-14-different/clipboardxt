@@ -67,7 +67,7 @@ public sealed class FloatingItemPopupPlacementCalculatorTests
     }
 
     [Fact]
-    public void Place_ClampsOppositeSidePopupsIndependentlyAtBottomEdge()
+    public void Place_TailAlignsOppositeSidePopupsToAnchorAtBottomEdge()
     {
         var layout = FloatingItemPopupPlacementCalculator.Place(
             new(0, 0, 1920, 800),
@@ -79,8 +79,40 @@ public sealed class FloatingItemPopupPlacementCalculatorTests
             gap: 10,
             workAreaMargin: 8);
 
-        Assert.Equal(492, layout.Actions.Bounds.Top);
-        Assert.Equal(392, Assert.IsType<FloatingItemPopupPlacementCalculator.Placement>(layout.Details).Bounds.Top);
+        Assert.Equal(440, layout.Actions.Bounds.Top);
+        Assert.Equal(340, Assert.IsType<FloatingItemPopupPlacementCalculator.Placement>(layout.Details).Bounds.Top);
+    }
+
+    [Fact]
+    public void Place_LowerHoveredRowsKeepDistinctActionPanelHeightsNearBottomEdge()
+    {
+        var workArea = new FloatingItemPopupPlacementCalculator.RectD(0, 0, 1920, 800);
+        var host = new FloatingItemPopupPlacementCalculator.RectD(700, 300, 400, 440);
+        var actions = new FloatingItemPopupPlacementCalculator.SizeD(300, 300);
+        var details = new FloatingItemPopupPlacementCalculator.SizeD(1, 1);
+
+        var first = FloatingItemPopupPlacementCalculator.Place(
+            workArea,
+            new(700, 650, 400, 40),
+            host,
+            actions,
+            details,
+            detailsVisible: false,
+            gap: 10,
+            workAreaMargin: 8);
+        var second = FloatingItemPopupPlacementCalculator.Place(
+            workArea,
+            new(700, 700, 400, 40),
+            host,
+            actions,
+            details,
+            detailsVisible: false,
+            gap: 10,
+            workAreaMargin: 8);
+
+        Assert.Equal(390, first.Actions.Bounds.Top);
+        Assert.Equal(440, second.Actions.Bounds.Top);
+        Assert.Equal(50, second.Actions.Bounds.Top - first.Actions.Bounds.Top);
     }
 
     [Fact]

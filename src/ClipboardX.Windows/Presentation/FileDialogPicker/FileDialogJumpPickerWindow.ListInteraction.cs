@@ -86,6 +86,19 @@ public partial class FileDialogJumpPickerWindow
         e.Handled = true;
     }
 
+    private void ItemsListItem_MouseEnter(object sender, System.Windows.Input.MouseEventArgs e)
+    {
+        if (sender is not ListBoxItem { DataContext: FileJumpPickerRow row }
+            || !_displayRows.Contains(row)
+            || ReferenceEquals(_hoverFocusRow, row))
+        {
+            return;
+        }
+
+        _hoverFocusRow = row;
+        SyncJumpPreviewWithSelection();
+    }
+
     private void ItemsList_OnPreviewMouseLeftButtonUp(object sender, MouseButtonEventArgs e)
     {
         var modifiers = Keyboard.Modifiers;
@@ -192,7 +205,9 @@ public partial class FileDialogJumpPickerWindow
                 : ItemsList.SelectedIndex < 0 ? 0 : ItemsList.SelectedIndex,
             delta);
         ItemsList.SelectedIndex = index;
+        SetHitFocus(ItemsList.SelectedItem as FileJumpPickerRow);
         ItemsList.ScrollIntoView(ItemsList.SelectedItem);
+        SyncJumpPreviewWithSelection();
     }
 
     private void MoveSelectionToBoundary(bool moveToEnd, bool extendSelection = false)
@@ -214,7 +229,9 @@ public partial class FileDialogJumpPickerWindow
         ItemsList.SelectedIndex = _selectionCursor.MoveSingleTo(
             _displayRows.Count,
             moveToEnd ? _displayRows.Count - 1 : 0);
+        SetHitFocus(ItemsList.SelectedItem as FileJumpPickerRow);
         ItemsList.ScrollIntoView(ItemsList.SelectedItem);
+        SyncJumpPreviewWithSelection();
     }
 
     private void ScrollPage(int direction)
@@ -279,6 +296,9 @@ public partial class FileDialogJumpPickerWindow
 
     private FileJumpPickerRow? GetFocusedRow()
     {
+        if (_hoverFocusRow != null && _displayRows.Contains(_hoverFocusRow))
+            return _hoverFocusRow;
+
         var index = GetFocusedRowIndex();
         return index >= 0
             ? _displayRows[index]
@@ -380,6 +400,7 @@ public partial class FileDialogJumpPickerWindow
 
     private void SetHitFocus(FileJumpPickerRow? row)
     {
+        _hoverFocusRow = null;
         if (ReferenceEquals(_hitFocusRow, row)) return;
         if (_hitFocusRow != null)
             _hitFocusRow.IsKeyboardPointFocus = false;

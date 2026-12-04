@@ -37,14 +37,14 @@ internal static class FloatingItemPopupPlacementCalculator
 
         var actionsRight = HeadAligned(
             hostBounds.Right + gap,
-            anchor.Top,
+            anchor,
             actionsSize,
             PopupSide.Right,
             minY,
             maxY);
         var actionsLeft = HeadAligned(
             hostBounds.Left - gap - actionsSize.Width,
-            anchor.Top,
+            anchor,
             actionsSize,
             PopupSide.Left,
             minY,
@@ -67,7 +67,7 @@ internal static class FloatingItemPopupPlacementCalculator
 
         var detailsLeft = HeadAligned(
             hostBounds.Left - gap - detailsSize.Width,
-            anchor.Top,
+            anchor,
             detailsSize,
             PopupSide.Left,
             minY,
@@ -80,7 +80,7 @@ internal static class FloatingItemPopupPlacementCalculator
 
         var detailsRight = HeadAligned(
             hostBounds.Right + gap,
-            anchor.Top,
+            anchor,
             detailsSize,
             PopupSide.Right,
             minY,
@@ -119,7 +119,7 @@ internal static class FloatingItemPopupPlacementCalculator
             : PopupSide.Left;
 
         var blockHeight = actionsSize.Height + gap + detailsSize.Height;
-        var blockTop = Clamp(anchor.Top, minY, Math.Max(minY, maxY - blockHeight));
+        var blockTop = TailAlignWhenHeadOverflows(anchor, blockHeight, minY, maxY);
         var actionsX = side == PopupSide.Right
             ? hostBounds.Right + gap
             : hostBounds.Left - gap - actionsSize.Width;
@@ -146,7 +146,7 @@ internal static class FloatingItemPopupPlacementCalculator
 
     private static Placement HeadAligned(
         double left,
-        double anchorTop,
+        RectD anchor,
         SizeD size,
         PopupSide side,
         double minY,
@@ -154,10 +154,22 @@ internal static class FloatingItemPopupPlacementCalculator
         new(
             new RectD(
                 left,
-                Clamp(anchorTop, minY, Math.Max(minY, maxY - size.Height)),
+                TailAlignWhenHeadOverflows(anchor, size.Height, minY, maxY),
                 size.Width,
                 size.Height),
             side);
+
+    private static double TailAlignWhenHeadOverflows(
+        RectD anchor,
+        double height,
+        double minY,
+        double maxY)
+    {
+        var desiredTop = anchor.Top + height <= maxY
+            ? anchor.Top
+            : anchor.Bottom - height;
+        return Clamp(desiredTop, minY, Math.Max(minY, maxY - height));
+    }
 
     private static Placement ClampHorizontally(Placement placement, double minX, double maxX) =>
         placement with

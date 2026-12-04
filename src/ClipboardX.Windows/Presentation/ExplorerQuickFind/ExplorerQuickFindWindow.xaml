@@ -179,13 +179,17 @@
                 <ListBox x:Name="ResultsList" Grid.Row="5" Margin="4,2,4,0"
                          Background="Transparent" BorderThickness="0" FocusVisualStyle="{x:Null}"
                          Padding="4" SelectionMode="Extended"
-                         ItemContainerStyle="{StaticResource PanelListBoxItemStyle}"
                          SelectionChanged="ResultsList_SelectionChanged"
                          PreviewMouseLeftButtonDown="ResultsList_OnPreviewMouseLeftButtonDown"
                          PreviewMouseLeftButtonUp="ResultsList_OnPreviewMouseLeftButtonUp"
                          PreviewMouseRightButtonUp="ResultsList_OnPreviewMouseRightButtonUp"
                          ScrollViewer.HorizontalScrollBarVisibility="Disabled"
                          ScrollViewer.ScrollChanged="ResultsList_ScrollChanged">
+                    <ListBox.ItemContainerStyle>
+                        <Style TargetType="ListBoxItem" BasedOn="{StaticResource PanelListBoxItemStyle}">
+                            <EventSetter Event="MouseEnter" Handler="ResultsListItem_MouseEnter"/>
+                        </Style>
+                    </ListBox.ItemContainerStyle>
                     <ListBox.ItemTemplate>
                         <DataTemplate DataType="{x:Type local:QuickFindResultItem}">
                             <Grid ToolTip="{Binding FullPath}">

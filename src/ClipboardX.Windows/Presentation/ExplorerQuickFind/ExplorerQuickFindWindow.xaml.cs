@@ -8,6 +8,7 @@ using System.Windows.Documents;
 using System.Windows.Input;
 using System.Windows.Interop;
 using System.Windows.Media;
+using System.Windows.Threading;
 using ClipboardManager.Services;
 using ClipboardManager.Models;
 using Brush = System.Windows.Media.Brush;
@@ -35,9 +36,11 @@ public partial class ExplorerQuickFindWindow : FloatingOverlayWindowBase
     private readonly SelectionCursorController _selectionCursor = new();
     private QuickFindResultItem? _selectionOutlineFocusItem;
     private QuickFindResultItem? _hitFocusItem;
+    private QuickFindResultItem? _hoverFocusItem;
     private bool _isExplicitPathPickerMode;
     private string _currentFolderPath = "";
     private FloatingActionMenuController? _actionMenuController;
+    private DispatcherOperation? _pendingAuxiliaryPopupSync;
     private PanelPresentationTrace? _presentationTrace;
     private bool _isPresentationWarmUp;
     internal FloatingActionMenuController ActionMenuController =>

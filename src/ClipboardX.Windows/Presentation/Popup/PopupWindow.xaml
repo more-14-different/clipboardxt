@@ -209,8 +209,12 @@
                          ScrollViewer.ScrollChanged="ItemsList_ScrollChanged"
                          PreviewMouseLeftButtonUp="ItemsList_PreviewMouseUp"
                          PreviewMouseRightButtonUp="ItemsList_PreviewMouseRightUp"
-                         PreviewMouseDown="ItemsList_PreviewMouseDown"
-                         ItemContainerStyle="{StaticResource PanelListBoxItemStyle}">
+                         PreviewMouseDown="ItemsList_PreviewMouseDown">
+                    <ListBox.ItemContainerStyle>
+                        <Style TargetType="ListBoxItem" BasedOn="{StaticResource PanelListBoxItemStyle}">
+                            <EventSetter Event="MouseEnter" Handler="ItemsListItem_MouseEnter"/>
+                        </Style>
+                    </ListBox.ItemContainerStyle>
                     <ListBox.ItemTemplate>
                         <DataTemplate>
                             <Grid Margin="0,0" UseLayoutRounding="True">
