@@ -36,6 +36,7 @@ public sealed partial class ExplorerQuickFindController
         ExplorerQuickFindLocationFilterMode locationFilterMode = ExplorerQuickFindLocationFilterMode.All,
         ExplorerQuickFindItemTypeFilterMode itemTypeFilterMode = ExplorerQuickFindItemTypeFilterMode.All)
     {
+        spec = NormalizeQuickFindQuery(spec);
         var items = source.ToList();
         var seen = new HashSet<string>(
             items.Select(item => item.FullPath),
@@ -57,7 +58,7 @@ public sealed partial class ExplorerQuickFindController
         foreach (var item in items)
         {
             item.ApplyMetadata(snapshot);
-            item.ApplyPathMatch(spec, QuickFindSearchablePath(item.FullPath, baseFolder));
+            item.ApplyPathMatch(spec, QuickFindSearchablePath(item.FullPath, baseFolder, spec));
         }
 
         IEnumerable<(QuickFindResultItem item, int index)> filtered = items

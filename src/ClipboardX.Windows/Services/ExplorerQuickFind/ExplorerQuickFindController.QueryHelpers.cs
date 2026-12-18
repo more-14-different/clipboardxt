@@ -74,25 +74,38 @@ public sealed partial class ExplorerQuickFindController : IDisposable
         return token + " " + query;
     }
 
-    private static string BuildEverythingBroadSearch(SearchQuerySpec spec) =>
-        string.Join(" ", spec.BroadTokens.Select(QuoteEverythingTerm));
+    internal static string BuildEverythingBroadSearch(SearchQuerySpec spec) =>
+        string.Join(" ", spec.BroadTokens.Select(term =>
+        {
+            var normalized = term.Replace('/', '\\');
+            return (normalized.Contains('\\') ? "path:" : "") + QuoteEverythingTerm(normalized);
+        }));
+
+    private static SearchQuerySpec NormalizeQuickFindQuery(SearchQuerySpec spec) =>
+        spec.Raw.Contains('/') ? SearchQuerySpec.Parse(spec.Raw.Replace('/', '\\')) : spec;
 
     private static string QuoteEverythingTerm(string term) =>
         "\"" + term.Replace("\"", "\\\"") + "\"";
 
-    private static void FilterQuickFindPaths(List<string> paths, string baseFolder, SearchQuerySpec spec)
+    internal static void FilterQuickFindPaths(List<string> paths, string baseFolder, SearchQuerySpec spec)
     {
         if (spec.IsEmpty) return;
+        spec = NormalizeQuickFindQuery(spec);
         for (var i = paths.Count - 1; i >= 0; i--)
         {
-            if (!spec.MatchesText(QuickFindSearchablePath(paths[i], baseFolder)))
+            if (!spec.MatchesText(QuickFindSearchablePath(paths[i], baseFolder, spec)))
                 paths.RemoveAt(i);
         }
     }
 
-    private static string QuickFindSearchablePath(string path, string baseFolder)
+    private static string QuickFindSearchablePath(string path, string baseFolder, SearchQuerySpec spec)
     {
+        // Explicit path fragments can include ancestors outside the current scope.
+        // Plain name queries retain their relative-path / global-filename behavior.
+        path = path.Replace('/', '\\');
+        baseFolder = baseFolder.Replace('/', '\\');
         var trimmed = path.TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar);
+        if (spec.Raw.Contains('\\')) return trimmed;
         var baseTrimmed = baseFolder.TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar);
         if (!string.IsNullOrEmpty(baseTrimmed)
             && (trimmed.StartsWith(baseTrimmed + "\\", StringComparison.OrdinalIgnoreCase)
