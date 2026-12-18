@@ -251,10 +251,12 @@ public sealed class FileJumpPickerRow : INotifyPropertyChanged
 
     public bool MatchesSearch(string query)
     {
-        var spec = SearchQuerySpec.Parse(query);
+        var spec = PathSearchQuery.Normalize(SearchQuerySpec.Parse(query));
         if (spec.IsEmpty) return true;
 
-        return spec.MatchesTextOrPinyin(SearchablePrimary, NormalizeDirectoryAnchorPath(Path), MatchesSearchToken);
+        return spec.MatchesTextOrPinyin(
+            PathSearchQuery.NormalizeSeparators(SearchablePrimary),
+            NormalizeDirectoryAnchorPath(Path), MatchesSearchToken);
     }
 
     private bool MatchesSearchToken(string searchable, string token)
@@ -270,7 +272,8 @@ public sealed class FileJumpPickerRow : INotifyPropertyChanged
     internal static string NormalizeDirectoryAnchorPath(string path)
     {
         if (string.IsNullOrEmpty(path)) return path;
-        var trimmed = path.TrimEnd(System.IO.Path.DirectorySeparatorChar, System.IO.Path.AltDirectorySeparatorChar);
+        var trimmed = PathSearchQuery.NormalizeSeparators(path)
+            .TrimEnd(System.IO.Path.DirectorySeparatorChar, System.IO.Path.AltDirectorySeparatorChar);
         return trimmed.Length == 2 && trimmed[1] == ':' ? trimmed + System.IO.Path.DirectorySeparatorChar : trimmed;
     }
 

@@ -10,6 +10,7 @@ Search behavior is separated into editor state, matching/query services, refresh
 | `src/ClipboardX.Windows/Services/Search/SearchEdit*.cs` | Keyboard command resolution and undo history. |
 | `src/ClipboardX.Windows/Services/Search/SearchHighlight*.cs` | Match range calculation, pinyin matching, and highlight inline construction. |
 | `src/ClipboardX.Windows/Services/Search/SearchQuerySpec.cs` | Parsed search-query semantics. |
+| `src/ClipboardX.Windows/Services/Search/PathSearchQuery.cs` | Shared Quick Find / Ctrl+G path separator normalization: accept `/`, `\`, repeated or mixed separators, preserve UNC prefixes and whitespace anchors. |
 | `src/ClipboardX.Windows/Services/Search/SearchRefreshController.cs` | Cancellation, latest-request identity, and applied-filter criteria. |
 | `src/ClipboardX.Windows/Services/ClipboardHistory/ClipboardHistoryStore.Search*.cs` | Persistent history search and hydration. |
 

@@ -4,6 +4,7 @@ internal static class EverythingFolderQueryBuilder
 {
     internal static string Build(SearchQuerySpec spec)
     {
+        spec = PathSearchQuery.Normalize(spec);
         var clauses = new List<string>();
 
         if (spec.AnchorStart && !string.IsNullOrWhiteSpace(spec.StartNeedle))

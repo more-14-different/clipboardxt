@@ -8,6 +8,11 @@ public sealed class ExplorerQuickFindPathQueryTests
     [Theory]
     [InlineData(@"chaoyue\preview.html", @"chaoyue\preview.html")]
     [InlineData("chaoyue/preview.html", @"chaoyue\preview.html")]
+    [InlineData("chaoyue//preview.html", @"chaoyue\preview.html")]
+    [InlineData(@"chaoyue\\preview.html", @"chaoyue\preview.html")]
+    [InlineData("output//mobile-toned-semantic//chaoyue//preview.html", @"output\mobile-toned-semantic\chaoyue\preview.html")]
+    [InlineData(@"output\\mobile-toned-semantic\\chaoyue\\preview.html", @"output\mobile-toned-semantic\chaoyue\preview.html")]
+    [InlineData("//server//share//preview.html", @"\\server\share\preview.html")]
     [InlineData("output/mobile-toned-semantic/chaoyue/preview.html", @"output\mobile-toned-semantic\chaoyue\preview.html")]
     [InlineData(@"output\mobile-toned-semantic\chaoyue\preview.html", @"output\mobile-toned-semantic\chaoyue\preview.html")]
     [InlineData(@"output/mobile-toned-semantic\chaoyue/preview.html", @"output\mobile-toned-semantic\chaoyue\preview.html")]
@@ -34,6 +39,11 @@ public sealed class ExplorerQuickFindPathQueryTests
     [InlineData(@"output\mobile-toned-semantic\chaoyue\preview.html")]
     [InlineData(@"output/mobile-toned-semantic\chaoyue/preview.html")]
     [InlineData("CHAOYUE/PREVIEW.HTML")]
+    [InlineData("chaoyue//preview.html")]
+    [InlineData(@"chaoyue\\preview.html")]
+    [InlineData("output//mobile-toned-semantic//chaoyue//preview.html")]
+    [InlineData(@"output\\mobile-toned-semantic\\chaoyue\\preview.html")]
+    [InlineData(@"output/\mobile-toned-semantic\/chaoyue//preview.html")]
     public void FilterQuickFindPaths_MatchesLocalAndGlobalContiguousPathFragments(string query)
     {
         const string local = @"C:\work\output\mobile-toned-semantic\chaoyue\preview.html";
@@ -81,6 +91,8 @@ public sealed class ExplorerQuickFindPathQueryTests
     [InlineData("output/mobile-toned-semantic/chaoyue/preview.html", false)]
     [InlineData(@"output\mobile-toned-semantic\chaoyue\preview.html", false)]
     [InlineData("chaoyue/preview.html", true)]
+    [InlineData("output//mobile-toned-semantic//chaoyue//preview.html", false)]
+    [InlineData(@"output\\mobile-toned-semantic\\chaoyue\\preview.html", true)]
     public void PrepareResultItems_MatchesSavedCandidatesAndKeepsPathTextActive(string query, bool global)
     {
         var root = Path.Combine(Path.GetTempPath(), "ClipboardX-PathQuery-" + Guid.NewGuid().ToString("N"));

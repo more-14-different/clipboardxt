@@ -77,12 +77,9 @@ public sealed partial class ExplorerQuickFindController : IDisposable
     internal static string BuildEverythingBroadSearch(SearchQuerySpec spec) =>
         string.Join(" ", spec.BroadTokens.Select(term =>
         {
-            var normalized = term.Replace('/', '\\');
+            var normalized = PathSearchQuery.NormalizeSeparators(term);
             return (normalized.Contains('\\') ? "path:" : "") + QuoteEverythingTerm(normalized);
         }));
-
-    private static SearchQuerySpec NormalizeQuickFindQuery(SearchQuerySpec spec) =>
-        spec.Raw.Contains('/') ? SearchQuerySpec.Parse(spec.Raw.Replace('/', '\\')) : spec;
 
     private static string QuoteEverythingTerm(string term) =>
         "\"" + term.Replace("\"", "\\\"") + "\"";
@@ -90,7 +87,7 @@ public sealed partial class ExplorerQuickFindController : IDisposable
     internal static void FilterQuickFindPaths(List<string> paths, string baseFolder, SearchQuerySpec spec)
     {
         if (spec.IsEmpty) return;
-        spec = NormalizeQuickFindQuery(spec);
+        spec = PathSearchQuery.Normalize(spec);
         for (var i = paths.Count - 1; i >= 0; i--)
         {
             if (!spec.MatchesText(QuickFindSearchablePath(paths[i], baseFolder, spec)))
@@ -102,8 +99,8 @@ public sealed partial class ExplorerQuickFindController : IDisposable
     {
         // Explicit path fragments can include ancestors outside the current scope.
         // Plain name queries retain their relative-path / global-filename behavior.
-        path = path.Replace('/', '\\');
-        baseFolder = baseFolder.Replace('/', '\\');
+        path = PathSearchQuery.NormalizeSeparators(path);
+        baseFolder = PathSearchQuery.NormalizeSeparators(baseFolder);
         var trimmed = path.TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar);
         if (spec.Raw.Contains('\\')) return trimmed;
         var baseTrimmed = baseFolder.TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar);

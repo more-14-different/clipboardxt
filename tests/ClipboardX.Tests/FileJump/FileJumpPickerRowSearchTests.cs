@@ -4,6 +4,41 @@ namespace ClipboardX.Tests;
 
 public sealed class FileJumpPickerRowSearchTests
 {
+    [Theory]
+    [InlineData("output/chaoyue")]
+    [InlineData(@"output\chaoyue")]
+    [InlineData("output//chaoyue")]
+    [InlineData(@"output\\chaoyue")]
+    [InlineData(@"output/\chaoyue")]
+    [InlineData(" d://output//chaoyue ")]
+    public void MatchesSearch_AcceptsSingleDoubleAndMixedPathSeparators(string query)
+    {
+        var row = new FileJumpPickerRow("收藏", @"D:\output\chaoyue", true, phrase: "work");
+
+        Assert.True(row.MatchesSearch(query));
+        Assert.False(new FileJumpPickerRow("explorer", @"D:\output\other\chaoyue", false).MatchesSearch(query));
+    }
+
+    [Theory]
+    [InlineData("//server//share//chaoyue")]
+    [InlineData(@"\\server\\share\\chaoyue")]
+    [InlineData(" //server/share/chaoyue ")]
+    public void MatchesSearch_PreservesUncPrefix(string query)
+    {
+        var row = new FileJumpPickerRow("explorer", @"\\server\share\chaoyue", false);
+
+        Assert.True(row.MatchesSearch(query));
+        Assert.False(new FileJumpPickerRow("explorer", @"D:\server\share\chaoyue", false).MatchesSearch(query));
+    }
+
+    [Fact]
+    public void MatchesSearch_NormalizesCandidatePathSeparators()
+    {
+        var row = new FileJumpPickerRow("explorer", "D://output//chaoyue//", false);
+
+        Assert.True(row.MatchesSearch(@" d:\output\chaoyue "));
+    }
+
     [Fact]
     public void OrderForDisplay_UsesRecentRankBeforeFavoriteTag()
     {

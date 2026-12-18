@@ -4,6 +4,24 @@ namespace ClipboardX.Tests;
 
 public sealed class EverythingFolderQueryBuilderTests
 {
+    [Theory]
+    [InlineData("output/chaoyue")]
+    [InlineData(@"output\chaoyue")]
+    [InlineData("output//chaoyue")]
+    [InlineData(@"output\\chaoyue")]
+    public void Build_NormalizesPathSeparators(string query)
+    {
+        Assert.Equal("folder: \"output\\chaoyue\"",
+            EverythingFolderQueryBuilder.Build(SearchQuerySpec.Parse(query)));
+    }
+
+    [Fact]
+    public void Build_NormalizesAnchorsAndPreservesUncPrefix()
+    {
+        Assert.Equal("folder: startwith:\"\\\\server\\share\" endwith:\"chaoyue\"",
+            EverythingFolderQueryBuilder.Build(SearchQuerySpec.Parse(" //server//share chaoyue ")));
+    }
+
     [Fact]
     public void Build_UsesEndAnchorAndUnanchoredTokensOnce()
     {

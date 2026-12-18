@@ -34,7 +34,7 @@ internal static partial class EverythingIpc
     {
         paths.Clear();
         lastError = LastErrorDllNotFound;
-        var spec = SearchQuerySpec.Parse(userTyping);
+        var spec = PathSearchQuery.Normalize(SearchQuerySpec.Parse(userTyping));
         if (spec.IsEmpty)
         {
             lastError = unchecked((int)EverythingErrorOk);

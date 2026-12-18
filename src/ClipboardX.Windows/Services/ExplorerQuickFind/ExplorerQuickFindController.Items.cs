@@ -36,7 +36,7 @@ public sealed partial class ExplorerQuickFindController
         ExplorerQuickFindLocationFilterMode locationFilterMode = ExplorerQuickFindLocationFilterMode.All,
         ExplorerQuickFindItemTypeFilterMode itemTypeFilterMode = ExplorerQuickFindItemTypeFilterMode.All)
     {
-        spec = NormalizeQuickFindQuery(spec);
+        spec = PathSearchQuery.Normalize(spec);
         var items = source.ToList();
         var seen = new HashSet<string>(
             items.Select(item => item.FullPath),
@@ -48,7 +48,7 @@ public sealed partial class ExplorerQuickFindController
             var tags = snapshot.IsFavorite(path) ? " 收藏" : "";
             if (snapshot.IsRecent(path)) tags += " 常用";
             tags += " " + string.Join(" ", snapshot.Tags(path));
-            if (!spec.IsEmpty && !MatchesPathOrTags(spec, path + tags)) continue;
+            if (!spec.IsEmpty && !MatchesPathOrTags(spec, PathSearchQuery.NormalizeSeparators(path) + tags)) continue;
 
             var global = !IsWithinFolder(path, baseFolder);
             items.Add(QuickFindResultItem.FromPath(path, baseFolder, global));

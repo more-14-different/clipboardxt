@@ -23,7 +23,7 @@
 - Before claiming the first printable key, revalidate the cached host with native foreground/focus/caret reads. Reject missing focus, edit controls, and caret evidence even when focus belongs to a shell host control; focus WinEvents alone can lag behind editing transitions.
 - Allow implicit typing only on known shell browsing controls (`DirectUIHWND`, `SysListView32`, `SysTreeView32`, `SHELLDLL_DefView`). Modern Explorer address/search inputs may expose `InputSiteWindowClass` or a XAML bridge without a native caret; unknown focus classes must not claim input.
 - Keep Everything IPC/query composition in `Query` and `QueryHelpers`.
-- Quick Find queries containing `/` or `\` match contiguous fragments of the full path, including global results and favorite/recent candidates. Normalize `/` to `\` and use Everything's `path:` modifier for path tokens; plain queries retain relative-path / global-filename filtering.
+- Quick Find queries containing `/` or `\` match contiguous fragments of the full path, including global results and favorite/recent candidates. Share `PathSearchQuery` normalization with Ctrl+G: collapse repeated/mixed separators to `\`, preserve leading UNC `\\`, and use Everything's `path:` modifier for path tokens; plain queries retain relative-path / global-filename filtering.
 - Keep Shell COM and Explorer selection behavior in `Navigation`.
 - Keep window state and session lifecycle in `Session`.
 - Default-open of one folder from an implicit typing/paste session in a normal Explorer window navigates that same Explorer HWND. Desktop sessions, explicit panels, files, multi-selection, and failed in-place navigation retain shell default-open behavior.
